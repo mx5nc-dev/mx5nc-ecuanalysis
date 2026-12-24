@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switch inputs and air-conditioning request · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/switches.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html" class="cur">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Auxiliaries</div>
+<h1>Switch inputs and air-conditioning request</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> reads a handful of on/off inputs: clutch, neutral, two brake switches, power steering, air-conditioning request, and one more input shown by <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1102</code>. Two come straight from port F pins; the others come from an external input chip read over a serial link.</li>
+<li>Every input is debounced by a majority vote: a change is accepted only after two identical samples in a row.</li>
+<li>The states are published in DID <code>0x1101</code> (<abbr title="A/C request input — Input telling the ECU that air conditioning is requested (bit 0 of DID 0x1101).">ACCS</abbr> <span class="acr">(A/C request input)</span>, <abbr title="Brake On/Off (switch) — Brake pedal switch input.">BOO</abbr> <span class="acr">(Brake On/Off (switch))</span>, INGEAR, <abbr title="Power Steering Pressure (switch) — Switch that signals high power-steering pressure so the ECU can raise idle speed.">PSP</abbr> <span class="acr">(Power Steering Pressure (switch))</span>) and DID <code>0xA211</code> (<abbr title="Idle Validation Switch — Switch input signalling that the accelerator pedal is at rest.">IVS</abbr> <span class="acr">(Idle Validation Switch)</span>, <abbr title="Park/Neutral Position (switch) — Neutral/park position switch input.">PNP</abbr> <span class="acr">(Park/Neutral Position (switch))</span>, <abbr title="Clutch Pedal Position (switch) — Clutch pedal switch input.">CPP</abbr> <span class="acr">(Clutch Pedal Position (switch))</span>, <abbr title="Brake Pedal (second switch) — Second, inverted brake pedal switch input.">BPA</abbr> <span class="acr">(Brake Pedal (second switch))</span>).</li>
+<li>INGEAR is not a switch. It is computed: in the usual case it is 1 when the clutch is released and the gearbox is not in neutral.</li>
+<li>The power-steering switch raises the idle floor to 750 rpm and, like the air-conditioning request, raises the engine speed at which fuel resumes after a fuel cut to 1531 or 1250 rpm.</li>
+<li>The air-conditioning request is active low. A short-delayed copy of it gates the compressor permission. The compressor relay command (DID <code>0x1104</code>) is computed by a separate chain.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="how-a-switch-is-read"><span class="secno">1.1</span>How a switch is read<a class="anchor" href="#how-a-switch-is-read" aria-label="Link to this section">#</a></h3>
+<p>A switch has two states: open or closed. The ECU cannot read a contact directly; it reads a voltage. A resistor inside the ECU ties the input to a known voltage, and the switch, when it closes, pulls the input to the other level.</p>
+<p>The most common arrangement is a switch to ground with a pull-up resistor. With the switch open, no current flows, and the input sits at the battery voltage. With the switch closed, the input is tied to ground and reads almost 0 V.</p>
+<figure class="fig fig-svg" id="fig-1"><div class="fig-body"><svg width="680" height="244" class="dg dg-free" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" viewBox="0 0 680 244" xmlns="http://www.w3.org/2000/svg"><text x="20" y="22" font-size="12.5" font-weight="600" fill="#1f2328">Switch open: input high</text><rect x="60" y="36" width="230" height="112" rx="5" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="282" y="52" font-size="10.5" text-anchor="end" fill="#5f6770">inside the ECU</text><line x1="95" y1="50" x2="125" y2="50" stroke="#444c56" stroke-width="1.6"/><text x="132" y="54" font-size="10.5" fill="#5f6770">battery voltage</text><line x1="110" y1="50" x2="110" y2="66" stroke="#444c56" stroke-width="1.3"/><rect x="102" y="66" width="16" height="42" fill="#fff" stroke="#444c56" stroke-width="1.3"/><text x="126" y="91" font-size="10.5" fill="#5f6770">pull-up resistor</text><line x1="110" y1="108" x2="110" y2="172" stroke="#444c56" stroke-width="1.3"/><circle cx="110" cy="128" r="3" fill="#444c56"/><line x1="110" y1="128" x2="236" y2="128" stroke="#1f4e79" stroke-width="1.6"/><path d="M236 123 L246 128 L236 133 z" fill="#1f4e79"/><text x="178" y="121" font-size="10.5" text-anchor="middle" fill="#1f4e79">input reads battery voltage</text><circle cx="110" cy="172" r="2.6" fill="#fff" stroke="#444c56" stroke-width="1.3"/><circle cx="110" cy="200" r="2.6" fill="#fff" stroke="#444c56" stroke-width="1.3"/><line x1="110" y1="174" x2="128" y2="194" stroke="#1f2328" stroke-width="2"/><text x="136" y="190" font-size="10.5" fill="#5f6770">switch on the car</text><line x1="110" y1="202" x2="110" y2="218" stroke="#444c56" stroke-width="1.3"/><line x1="96" y1="218" x2="124" y2="218" stroke="#444c56" stroke-width="1.3"/><line x1="101" y1="223" x2="119" y2="223" stroke="#444c56" stroke-width="1.3"/><line x1="106" y1="228" x2="114" y2="228" stroke="#444c56" stroke-width="1.3"/><text x="132" y="226" font-size="10.5" fill="#5f6770">ground</text><text x="360" y="22" font-size="12.5" font-weight="600" fill="#1f2328">Switch closed: input low</text><rect x="400" y="36" width="230" height="112" rx="5" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="622" y="52" font-size="10.5" text-anchor="end" fill="#5f6770">inside the ECU</text><line x1="435" y1="50" x2="465" y2="50" stroke="#444c56" stroke-width="1.6"/><text x="472" y="54" font-size="10.5" fill="#5f6770">battery voltage</text><line x1="450" y1="50" x2="450" y2="66" stroke="#444c56" stroke-width="1.3"/><rect x="442" y="66" width="16" height="42" fill="#fff" stroke="#444c56" stroke-width="1.3"/><text x="466" y="91" font-size="10.5" fill="#5f6770">pull-up resistor</text><line x1="450" y1="108" x2="450" y2="172" stroke="#444c56" stroke-width="1.3"/><circle cx="450" cy="128" r="3" fill="#444c56"/><line x1="450" y1="128" x2="576" y2="128" stroke="#1f4e79" stroke-width="1.6"/><path d="M576 123 L586 128 L576 133 z" fill="#1f4e79"/><text x="518" y="121" font-size="10.5" text-anchor="middle" fill="#1f4e79">input reads about 0 V</text><circle cx="450" cy="172" r="2.6" fill="#fff" stroke="#444c56" stroke-width="1.3"/><circle cx="450" cy="200" r="2.6" fill="#fff" stroke="#444c56" stroke-width="1.3"/><line x1="450" y1="174" x2="450" y2="198" stroke="#1f2328" stroke-width="2"/><text x="476" y="190" font-size="10.5" fill="#5f6770">switch on the car</text><line x1="450" y1="202" x2="450" y2="218" stroke="#444c56" stroke-width="1.3"/><line x1="436" y1="218" x2="464" y2="218" stroke="#444c56" stroke-width="1.3"/><line x1="441" y1="223" x2="459" y2="223" stroke="#444c56" stroke-width="1.3"/><line x1="446" y1="228" x2="454" y2="228" stroke="#444c56" stroke-width="1.3"/><text x="472" y="226" font-size="10.5" fill="#5f6770">ground</text></svg></div><figcaption><b>Figure 1.</b> A switch to ground with a pull-up resistor. Illustrative sketch: the voltages are those of the workshop manual, the input circuit itself is not described in the sources. An input that is active when its voltage is low is called "active low".</figcaption></figure>
+<p>The level that means "active" is a convention of each input. An input is <strong>active low</strong> when the low voltage means "yes". The ECU then inverts the bit it reads: a raw bit at 0 gives a variable at 1.</p>
+<p>An active-low input has a useful property. A broken wire looks like an open switch, so it reads "inactive". It cannot switch the function on by accident, but it also hides the fault.</p>
+<p>The workshop manual gives the voltage of each switch terminal <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> PCM terminal voltages</a>. The clutch, neutral, power-steering and refrigerant-pressure inputs are low when active. The two brake switches are the other way round: they feed battery voltage to the ECU when the pedal is pressed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Input</th>
+<th>Voltage when active</th>
+<th>Voltage at rest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1D</td>
+<td>clutch switch (manual gearbox)</td>
+<td>below 1.0 V, pedal depressed</td>
+<td>battery voltage</td>
+</tr>
+<tr>
+<td>1X</td>
+<td>neutral switch (manual gearbox) or selector position (automatic)</td>
+<td>below 1.0 V, lever in neutral</td>
+<td>battery voltage</td>
+</tr>
+<tr>
+<td>2T</td>
+<td>power-steering pressure switch</td>
+<td>below 1.0 V, while turning the wheel at idle</td>
+<td>battery voltage</td>
+</tr>
+<tr>
+<td>1AU</td>
+<td>refrigerant pressure switch, high and low</td>
+<td>below 1.0 V, air conditioning operating</td>
+<td>battery voltage</td>
+</tr>
+<tr>
+<td>1J</td>
+<td>refrigerant pressure switch, middle</td>
+<td>below 1.0 V, pressure above the specification</td>
+<td>battery voltage</td>
+</tr>
+<tr>
+<td>1AB, 1AF</td>
+<td>brake switches No.1 and No.2</td>
+<td>battery voltage, pedal depressed</td>
+<td>below 1.0 V</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="debouncing"><span class="secno">1.2</span>Debouncing<a class="anchor" href="#debouncing" aria-label="Link to this section">#</a></h3>
+<p>A mechanical contact does not close cleanly. For a few thousandths of a second it bounces: closed, open, closed again. Electrical noise can also flip an input for an instant. If the ECU believed every sample, one press of the clutch would look like several.</p>
+<p>The remedy is debouncing: the ECU samples the input at regular intervals and accepts a change only when it is confirmed. This ECU uses a majority vote between three values: the last accepted state, the previous sample and the current sample. In practice a change is accepted only after two identical samples in a row, and a single odd sample is ignored.</p>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi184" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha184" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr184" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm184" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="92.1" y1="26" x2="92.1" y2="128" stroke="#e3e6ea"/><text x="92.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="126.2" y1="26" x2="126.2" y2="128" stroke="#e3e6ea"/><text x="126.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="160.3" y1="26" x2="160.3" y2="128" stroke="#e3e6ea"/><text x="160.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="194.4" y1="26" x2="194.4" y2="128" stroke="#e3e6ea"/><text x="194.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="228.5" y1="26" x2="228.5" y2="128" stroke="#e3e6ea"/><text x="228.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="262.6" y1="26" x2="262.6" y2="128" stroke="#e3e6ea"/><text x="262.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="296.7" y1="26" x2="296.7" y2="128" stroke="#e3e6ea"/><text x="296.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="330.9" y1="26" x2="330.9" y2="128" stroke="#e3e6ea"/><text x="330.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="365" y1="26" x2="365" y2="128" stroke="#e3e6ea"/><text x="365" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="399.1" y1="26" x2="399.1" y2="128" stroke="#e3e6ea"/><text x="399.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="433.2" y1="26" x2="433.2" y2="128" stroke="#e3e6ea"/><text x="433.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="467.3" y1="26" x2="467.3" y2="128" stroke="#e3e6ea"/><text x="467.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">11</text><line x1="501.4" y1="26" x2="501.4" y2="128" stroke="#e3e6ea"/><text x="501.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="535.5" y1="26" x2="535.5" y2="128" stroke="#e3e6ea"/><text x="535.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">13</text><line x1="569.6" y1="26" x2="569.6" y2="128" stroke="#e3e6ea"/><text x="569.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="603.7" y1="26" x2="603.7" y2="128" stroke="#e3e6ea"/><text x="603.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="637.8" y1="26" x2="637.8" y2="128" stroke="#e3e6ea"/><text x="637.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="671.9" y1="26" x2="671.9" y2="128" stroke="#e3e6ea"/><text x="671.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">17</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">18</text><line x1="92.1" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="399.1" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Sampling instants</text><text x="83.1" y="47" font-size="11" text-anchor="end" fill="#1f2328">Raw input</text><line x1="92.1" y1="53" x2="706" y2="53" stroke="#e3e6ea"/><path d="M92.1 53 L170.6 53 L170.6 33 L180.8 33 L180.8 53 L191 53 L191 33 L208.1 33 L208.1 53 L214.9 53 L214.9 33 L460.4 33 L460.4 53 L477.5 53 L477.5 33 L549.1 33 L549.1 53 L706 53" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="83.1" y="81" font-size="11" text-anchor="end" fill="#1f2328">Samples</text><line x1="92.1" y1="77" x2="706" y2="77" stroke="#e3e6ea"/><path d="M92.1 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="97.1" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><path d="M126.2 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="131.2" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><path d="M160.3 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="165.3" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><path d="M194.4 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="199.4" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M228.5 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="233.5" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M262.6 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="267.6" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M296.7 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="301.7" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M330.9 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="335.9" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M365 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="370" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M399.1 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="404.1" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M433.2 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="438.2" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M467.3 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="472.3" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><path d="M501.4 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="506.4" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M535.5 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="540.5" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1</text><path d="M569.6 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="574.6" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><path d="M603.7 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="608.7" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><path d="M637.8 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="642.8" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><path d="M671.9 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="676.9" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><text x="83.1" y="115" font-size="11" text-anchor="end" fill="#1f2328">Accepted state</text><line x1="92.1" y1="121" x2="706" y2="121" stroke="#e3e6ea"/><path d="M92.1 121 L228.5 121 L228.5 101 L603.7 101 L603.7 121 L706 121" fill="none" stroke="#1f2328" stroke-width="1.6"/><line x1="228.5" y1="24" x2="228.5" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="228.5" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">accepted</text><line x1="467.3" y1="24" x2="467.3" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="467.3" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">glitch ignored</text><line x1="603.7" y1="24" x2="603.7" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="603.7" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">accepted</text></svg></div><figcaption><b>Figure 2.</b> Debouncing by majority vote. The raw input bounces when it closes and shows a short glitch later. The accepted state changes only after two identical samples in a row: at sample 4 and at sample 15. The glitch seen by sample 11 alone is ignored. The sampling period is not established.</figcaption></figure>
+<p>The price is a small delay: a real change is seen one sample late.</p>
+<h3 id="why-the-ecu-needs-these-inputs"><span class="secno">1.3</span>Why the ECU needs these inputs<a class="anchor" href="#why-the-ecu-needs-these-inputs" aria-label="Link to this section">#</a></h3>
+<p>Each switch tells the ECU something that no engine sensor can tell.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>What it tells</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clutch and neutral</td>
+<td>whether the engine is connected to the wheels</td>
+<td>With the drivetrain open, the engine speed can run away or collapse in an instant. The idle control, the fuel cut on deceleration and the engine speed limit use different settings in each case.</td>
+</tr>
+<tr>
+<td>Brake</td>
+<td>the driver wants to slow down</td>
+<td>Typical uses are cancelling the cruise control and checking the pedals against each other. Two switches make a failure detectable.</td>
+</tr>
+<tr>
+<td>Power steering</td>
+<td>the pump is under high pressure, as in a parking manoeuvre</td>
+<td>The pump takes torque from the engine at idle. Knowing it in advance lets the ECU raise the idle instead of waiting for the speed to drop: this is load anticipation.</td>
+</tr>
+<tr>
+<td>Air-conditioning request</td>
+<td>the driver asks for the compressor</td>
+<td>The compressor is a large load. The ECU decides when to engage it, raises the fan stage and protects the idle.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>A feedback loop reacts after the engine speed has moved. A switch lets the ECU act before: it knows that a load is coming, or that the drivetrain has just opened, and it prepares the idle, the fuel and the torque for it.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>Each switch is acquired into one byte of <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span>, a <code>g_bSwitch_</code> variable. These variables are then read by the idle, fuel-cut, air-conditioning, torque and fuel logic, and published as diagnostic data.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 768" width="708" height="768" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi185" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha185" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr185" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm185" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 65 L106 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M354 65 L354 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M354 145 L354 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M106 145 L106 202.5 Q106 208.5 112 208.5 L164.3 208.5 Q170.3 208.5 170.3 214.5 L170.3 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M354 238 L354 249 Q354 255 348 255 L295.7 255 Q289.7 255 289.7 261 L289.7 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M170.3 331 L170.3 342 Q170.3 348 164.3 348 L112 348 Q106 348 106 354 L106 365" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M289.7 331 L289.7 342 Q289.7 348 295.7 348 L348 348 Q354 348 354 354 L354 365" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M106 424 L106 458" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M354 424 L354 458" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M106 544 L106 578" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M354 544 L354 578" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M106 637 L106 648 Q106 654 112 654 L164.3 654 Q170.3 654 170.3 660 L170.3 671" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M354 637 L354 648 Q354 654 348 654 L295.7 654 Q289.7 654 289.7 660 L289.7 671" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M454 607.5 L502 607.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><path d="M602 637 L602 671" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi185)"/><rect x="6" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Brake switches</text><text x="106" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">terminals 1AB and 1AF</text><rect x="254" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Switches to ground</text><text x="354" y="40" font-size="11" text-anchor="middle" fill="#5f6770">clutch 1D, neutral 1X,</text><text x="354" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">power steering 2T, A/C request</text><rect x="6" y="99" width="200" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="119.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Port F pins</text><text x="106" y="133.2" font-size="11" text-anchor="middle" fill="#5f6770">PFDR 0xFFFFF74E</text><rect x="254" y="99" width="200" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="354" y="119.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">External input chip</text><text x="354" y="133.2" font-size="11" text-anchor="middle" fill="#5f6770">three bytes, serial link SCI0</text><rect x="254" y="179" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Read one byte</text><text x="354" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">IO_SerialInput_ReadByte</text><text x="354" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00008DA8</text><rect x="6" y="272" width="448" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="230" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Debounce: majority vote</text><text x="230" y="306" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">IO_SerialInputs_SampleDebounce</text><text x="230" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000C2CC</text><rect x="6" y="365" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="106" y="391.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Filtered port F</text><text x="106" y="405.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4ECE</text><rect x="254" y="365" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="354" y="385" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Filtered serial bytes</text><text x="354" y="399" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_u8SerialIn_Byte1_Filt</text><text x="354" y="412.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4ED0 to 0xFFFF4ED2</text><rect x="6" y="458" width="200" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="491.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Brake functions</text><text x="106" y="505.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Switch_BOO_Update</text><text x="106" y="519" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Switch_BPA_Update</text><rect x="254" y="458" width="200" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="478" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">One function per switch</text><text x="354" y="492" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Switch_CPP_Update,</text><text x="354" y="505.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Switch_PNP_Update</text><text x="354" y="519" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Switch_PSP_Update,</text><text x="354" y="532.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Switch_ACCS_Update</text><rect x="6" y="578" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="106" y="598" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Brake variables</text><text x="106" y="612" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bSwitch_BOO</text><text x="106" y="625.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bSwitch_BPA_Inv</text><rect x="254" y="578" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="354" y="598" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Switch variables</text><text x="354" y="612" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bSwitch_CPP, g_bSwitch_PNP</text><text x="354" y="625.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bSwitch_PSP, g_bSwitch_ACCS</text><rect x="502" y="578" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="598" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">In-gear state, computed</text><text x="602" y="612" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Switch_InGear_Update</text><text x="602" y="625.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003C530</text><rect x="6" y="671" width="448" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="230" y="691" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Published</text><text x="230" y="705" font-size="11" text-anchor="middle" fill="#5f6770">DID 0x1101, 0xA211, 0x1102</text><text x="230" y="718.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Switch_PackDiagByte 0x0007A284</text><rect x="502" y="671" width="200" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="602" y="704.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle, fuel cut, A/C, torque</text><rect x="8" y="744" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="754" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="744" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="754" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="744" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="754" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="744" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="356.1" y="754" font-size="10" fill="#5f6770">actuator / output</text><rect x="450.7" y="744" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="480.7" y="754" font-size="10" fill="#5f6770">other module</text><rect x="558.4" y="744" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="588.4" y="754" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> From the terminal to the variable. Two brake pins are read directly on port F; the other switches come from an external input chip read over the serial module SCI0. Both paths pass through the same majority-vote filter.</figcaption></figure>
+<p>Bits are numbered from the least significant one: bit 0 is the mask <code>0x01</code>. No bit reversal takes place between the RAM and the bus: the byte built by the handler goes as it is into the answer of service 0x22, where <code>OBD_Service22_GetSupportedPIDs</code> (<code>0x000813E0</code>) only applies a mask. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The parameter names (ACCS_SW, BOO_SW and so on) are those of the community parameter list; the masks and the sources are read in the code.</p>
+<h3 id="acquisition"><span class="secno">2.1</span>Acquisition<a class="anchor" href="#acquisition" aria-label="Link to this section">#</a></h3>
+<p><strong>Three paths.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Register or function</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Port F, direct inputs</td>
+<td><code>PFDR</code> (<code>0xFFFFF74E</code>), filtered into <code>0xFFFF4ECE</code> by <code>IO_SerialInputs_SampleDebounce</code> (<code>0x0000C2CC</code>)</td>
+<td>bit <code>0x01</code> = ignition switch (<code>g_bIgnitionSwitch_On</code>); bit <code>0x04</code> gives BPA; bit <code>0x20</code> gives BOO</td>
+</tr>
+<tr>
+<td>Port D</td>
+<td><code>PDDR</code> (<code>0xFFFFF746</code>), filtered into <code>0xFFFF4ECC</code></td>
+<td>not used</td>
+</tr>
+<tr>
+<td>Serial inputs, module SCI0</td>
+<td><code>IO_SerialInput_ReadByte</code> (<code>0x00008DA8</code>), bytes 0, 1 and 2, filtered into three bytes from <code>0xFFFF4ED0</code> to <code>0xFFFF4ED2</code>: <code>RAM_g_u8SerialIn_Byte0_Filt</code>, <code>RAM_g_u8SerialIn_Byte1_Filt</code> and <code>RAM_g_u8SerialIn_Byte2_Filt</code></td>
+<td>see the next table</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Reading the input chip.</strong> <code>IO_SerialInput_ReadByte</code> reads one byte from an external chip. It configures the serial module SCI0 (registers <code>0xFFFFF000</code> to <code>0xFFFFF006</code>), drives the chip selection through the port at <code>0xFFFFF72C</code> (bits <code>0x4000</code> and <code>0x8000</code>), and protects the access with <code>Mutex_HW_Lock</code> (<code>0x00003920</code>). Its argument, 0, 1 or 2, selects the byte. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IO_SerialInputs_InitSample</code> (<code>0x0000C274</code>)</td>
+<td>first sampling at start-up: direct copy into the filtered bytes and into the "previous sample" bytes <code>RAM_g_u8SerialIn_Byte0_Prev</code>, <code>RAM_g_u8SerialIn_Byte1_Prev</code> and <code>RAM_g_u8SerialIn_Byte2_Prev</code> (<code>0xFFFF4EDC</code> to <code>0xFFFF4EDE</code>)</td>
+</tr>
+<tr>
+<td><code>IO_SerialInputs_SampleDebounce</code> (<code>0x0000C2CC</code>)</td>
+<td>periodic sampling with the filter</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The filter.</strong> For each bit: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">filtered = (old_filtered AND (previous OR current)) OR (previous AND current)
+previous = current
+</code></pre>
+<p>This is the majority vote between the filtered value, the previous sample and the current sample. The same filter applies to the port F and port D samples.</p>
+<p><strong>Bits of the serial bytes.</strong> All are active low. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Byte, bit</th>
+<th>Function</th>
+<th>Variable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1, <code>0x80</code></td>
+<td><code>Switch_PSP_Update</code> (<code>0x0003E142</code>)</td>
+<td><code>g_bSwitch_PSP</code>, power steering</td>
+</tr>
+<tr>
+<td>1, <code>0x40</code></td>
+<td><code>Switch_CPP_Update</code> (<code>0x0003E0EA</code>)</td>
+<td><code>g_bSwitch_CPP</code>, clutch</td>
+</tr>
+<tr>
+<td>1, <code>0x20</code></td>
+<td><code>Switch_SerialIn1_Bit20_Update</code> (<code>0x0003E158</code>)</td>
+<td>flags at <code>0xFFFF7108</code> and <code>0xFFFF7109</code>, not identified</td>
+</tr>
+<tr>
+<td>1, <code>0x01</code></td>
+<td><code>Switch_PNP_Update</code> (<code>0x0003E038</code>)</td>
+<td><code>g_bSwitch_PNP</code>, neutral</td>
+</tr>
+<tr>
+<td>2, <code>0x04</code></td>
+<td><code>Switch_DID1102_Update</code> (<code>0x0003DF54</code>)</td>
+<td><code>RAM_g_bSwitch_DID1102</code>, see <a href="#did1102">the DID 0x1102 input</a></td>
+</tr>
+<tr>
+<td>2, <code>0x01</code></td>
+<td><code>Switch_ACCS_Update</code> (<code>0x0003DFCE</code>)</td>
+<td><code>g_bSwitch_ACCS</code>, air-conditioning request</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two of these functions have extra branches:</p>
+<ul>
+<li><code>Switch_CPP_Update</code> also forces the clutch variable to 1 if another flag (<code>PTR_DAT_0003e1a4</code>) is 1. This flag is not identified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><code>Switch_PNP_Update</code> gives 1 if the same flag <code>PTR_DAT_0003e1a4</code> is 1. Otherwise, if <code>CAN_TX_0x231_staging_extra</code> is 1, it gives 1 when <code>PTR_DAT_0003e1b0</code> or <code>PTR_DAT_0003e1b4</code> is 1. Otherwise it gives 1 when bit <code>0x01</code> is 0. These flags are not identified. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p><strong>Brake inputs and helpers.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>Switch_BOO_Update</code> (<code>0x0003DEF0</code>) writes <code>g_bSwitch_BOO</code> from bit <code>0x20</code> of <code>0xFFFF4ECE</code>.</li>
+<li><code>Switch_BPA_Update</code> (<code>0x0003DF0C</code>) writes <code>RAM_g_bSwitch_BPA_Inv</code> = 1 if bit <code>0x04</code> of <code>0xFFFF4ECE</code> is 0. The variable is therefore the inverse of the pin.</li>
+<li>The writes go through <code>WriteVerify_u16</code> (<code>0x0001B988</code>), a write to protected memory, and the reads through <code>ReadInt8_Deref</code> (<code>0x0001B978</code>).</li>
+</ul>
+<p><strong>Terminals.</strong> The link between the serial bits and the connector cannot be read in the firmware. It rests on the workshop manual and on the polarity. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> PCM terminal voltages</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Terminal</th>
+<th>Hardware path</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>g_bSwitch_CPP</code></td>
+<td>1D</td>
+<td>serial byte 1, bit <code>0x40</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> polarity consistent</td>
+</tr>
+<tr>
+<td><code>g_bSwitch_PSP</code></td>
+<td>2T</td>
+<td>serial byte 1, bit <code>0x80</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> polarity consistent</td>
+</tr>
+<tr>
+<td><code>g_bSwitch_PNP</code></td>
+<td>1X</td>
+<td>serial byte 1, bit <code>0x01</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>g_bSwitch_ACCS</code></td>
+<td>1AU or 1J, the refrigerant pressure switches</td>
+<td>serial byte 2, bit <code>0x01</code></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><code>g_bSwitch_BOO</code>, <code>RAM_g_bSwitch_BPA_Inv</code></td>
+<td>1AB, 1AF</td>
+<td>port F, PF5 and PF2</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> function; <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> which is No.1 and which is No.2</td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="pinout.html">Connector and terminals</a>.</p>
+<h3 id="did-mapping"><span class="secno">2.2</span>Identifier mapping<a class="anchor" href="#did-mapping" aria-label="Link to this section">#</a></h3>
+<p><strong>DID <code>0x1101</code></strong>, handler <code>OBD_PID_22_ACCS_BOO_INGEAR_PSP_SW</code> (<code>0x00080330</code>), one byte.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Bit</th>
+<th>Mask</th>
+<th>Variable</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ACCS_SW</td>
+<td>0</td>
+<td><code>0x01</code></td>
+<td><code>g_bSwitch_ACCS</code> (<code>0xFFFF70F7</code>)</td>
+<td>serial byte 2, bit <code>0x01</code>, active low <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>BOO_SW</td>
+<td>1</td>
+<td><code>0x02</code></td>
+<td><code>g_bSwitch_BOO</code> (<code>0xFFFF70EE</code>)</td>
+<td>port F, bit <code>0x20</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>INGEAR_SW</td>
+<td>3</td>
+<td><code>0x08</code></td>
+<td><code>g_bSwitch_InGear</code> (<code>0xFFFF6FBA</code>)</td>
+<td>computed value, see <a href="#in-gear">the in-gear computation</a> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>PSP_SW</td>
+<td>7</td>
+<td><code>0x80</code></td>
+<td><code>g_bSwitch_PSP</code> (<code>0xFFFF7104</code>)</td>
+<td>serial byte 1, bit <code>0x80</code>, active low <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Two uses confirm the mapping. <code>AC_PermitConditions_Check</code> allows the compressor only if the delayed copy of <code>g_bSwitch_ACCS</code> is 1: this input is the air-conditioning request. <code>DFCO_ExitRPM_Compute</code> applies a floor if <code>g_bSwitch_PSP</code> is 1 or if the air-conditioning latch is 1: these are the two accessory loads. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>DID <code>0xA211</code></strong>, handler <code>OBD_PID_22_CPP_BPA_PNP_IVS_SW</code> (<code>0x000805A8</code>), two bytes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Byte, bit</th>
+<th>Variable</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IVS_SW</td>
+<td>byte 1, bit 4 (<code>0x10</code>)</td>
+<td><code>g_bSwitch_IVS_Inv</code> (<code>0xFFFF722A</code>); the bit is 1 if the variable is 0</td>
+<td>internal variable, read in more than 100 functions <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>PNP_SW</td>
+<td>byte 1, bit 2 (<code>0x04</code>)</td>
+<td><code>g_bSwitch_PNP</code> (<code>0xFFFF7106</code>)</td>
+<td>serial byte 1, bit <code>0x01</code>, active low, with the alternate path above <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>CPP_SW</td>
+<td>byte 2, bit 0 (<code>0x01</code>)</td>
+<td><code>g_bSwitch_CPP</code> (<code>0xFFFF7100</code>)</td>
+<td>serial byte 1, bit <code>0x40</code>, active low <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>BPA_SW</td>
+<td>byte 2, bit 1 (<code>0x02</code>)</td>
+<td><code>RAM_g_bSwitch_BPA_Inv</code> (<code>0xFFFF70F1</code>); the bit is 1 if the variable is 0</td>
+<td>port F, bit <code>0x04</code>: the variable is 1 if this bit is 0 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Diagnostic status byte and functional test.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><code>Switch_PackDiagByte</code> (<code>0x0007A284</code>) packs the switches into <code>RAM_g_u8Switch_PackedBits</code> (<code>0xFFFF90C0</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Switch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x01</code></td>
+<td><code>g_bSwitch_BOO</code> (<code>0xFFFF70EE</code>)</td>
+</tr>
+<tr>
+<td><code>0x02</code></td>
+<td><code>RAM_g_bSwitch_BPA_Inv</code> (<code>0xFFFF70F1</code>) equal to 0</td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td><code>g_bSwitch_ACCS</code> (<code>0xFFFF70F7</code>)</td>
+</tr>
+<tr>
+<td><code>0x08</code></td>
+<td><code>RAM_g_bSwitch_DID1102</code> (<code>0xFFFF70F4</code>)</td>
+</tr>
+<tr>
+<td><code>0x10</code></td>
+<td><code>g_bSwitch_PSP</code> (<code>0xFFFF7104</code>)</td>
+</tr>
+<tr>
+<td><code>0x20</code></td>
+<td><code>g_bSwitch_CPP</code> (<code>0xFFFF7100</code>)</td>
+</tr>
+<tr>
+<td><code>0x40</code></td>
+<td><code>g_bSwitch_PNP</code> (<code>0xFFFF7106</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Switch_ToggleTest_Update</code> (<code>0x0007A1E2</code>) clears the bit of a switch in <code>RAM_g_u8SwitchTest_Pending1</code> (<code>0xFFFF2828</code>) as soon as that switch changes state. The initial mask is <code>ROM_SwitchTest_InitMask1</code> (<code>0x000DC856</code>) = <code>0x77</code>: it leaves out bit <code>0x08</code>, the DID <code>0x1102</code> input. This byte is byte 5 of DID <code>0x1710</code>. A bit at 1 means "switch not toggled yet"; a bit at 0 means that the test has passed. Bit <code>0x04</code> is ACCS and bit <code>0x10</code> is PSP. A technician can thus check that every switch has been seen to move.</p>
+<figure class="fig fig-svg" id="fig-4"><div class="fig-body"><svg width="710" height="170" class="dg dg-free" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" viewBox="0 0 710 170" xmlns="http://www.w3.org/2000/svg"><text x="671.0" y="16" font-size="10.5" text-anchor="middle" fill="#5f6770">bit 0</text><text x="605.0" y="16" font-size="10.5" text-anchor="middle" fill="#5f6770">bit 1</text><text x="539.0" y="16" font-size="10.5" text-anchor="middle" fill="#5f6770">bit 2</text><text x="473.0" y="16" font-size="10.5" text-anchor="middle" fill="#5f6770">bit 3</text><text x="407.0" y="16" font-size="10.5" text-anchor="middle" fill="#5f6770">bit 4</text><text x="341.0" y="16" font-size="10.5" text-anchor="middle" fill="#5f6770">bit 5</text><text x="275.0" y="16" font-size="10.5" text-anchor="middle" fill="#5f6770">bit 6</text><text x="209.0" y="16" font-size="10.5" text-anchor="middle" fill="#5f6770">bit 7</text><text x="166" y="47.0" font-size="11.5" text-anchor="end" fill="#1f2328">DID 0x1101</text><rect x="639" y="29" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="671.0" y="47.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">ACCS</text><rect x="573" y="29" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="605.0" y="47.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">BOO</text><rect x="507" y="29" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="441" y="29" width="64" height="28" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="473.0" y="47.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f4e79">INGEAR</text><rect x="375" y="29" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="309" y="29" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="243" y="29" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="177" y="29" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="209.0" y="47.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">PSP</text><text x="166" y="81.0" font-size="11.5" text-anchor="end" fill="#1f2328">DID 0xA211, byte 1</text><rect x="639" y="63" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="573" y="63" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="507" y="63" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="539.0" y="81.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">PNP</text><rect x="441" y="63" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="375" y="63" width="64" height="28" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="407.0" y="81.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f4e79">IVS, inverse</text><rect x="309" y="63" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="243" y="63" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="177" y="63" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><text x="166" y="115.0" font-size="11.5" text-anchor="end" fill="#1f2328">DID 0xA211, byte 2</text><rect x="639" y="97" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="671.0" y="115.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">CPP</text><rect x="573" y="97" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="605.0" y="115.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">BPA, inverse</text><rect x="507" y="97" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="441" y="97" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="375" y="97" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="309" y="97" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="243" y="97" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><rect x="177" y="97" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/><text x="166" y="149.0" font-size="11.5" text-anchor="end" fill="#1f2328">Status byte and test byte</text><rect x="639" y="131" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="671.0" y="149.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">BOO</text><rect x="573" y="131" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="605.0" y="149.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">BPA</text><rect x="507" y="131" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="539.0" y="149.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">ACCS</text><rect x="441" y="131" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="473.0" y="149.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">DID 0x1102</text><rect x="375" y="131" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="407.0" y="149.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">PSP</text><rect x="309" y="131" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="341.0" y="149.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">CPP</text><rect x="243" y="131" width="64" height="28" fill="#f3f4f6" stroke="#444c56"/><text x="275.0" y="149.0" font-size="10.5" text-anchor="middle" font-weight="600" fill="#1f2328">PNP</text><rect x="177" y="131" width="64" height="28" fill="#fff" stroke="#c3c9d0" stroke-dasharray="3 3"/></svg></div><figcaption><b>Figure 4.</b> Where each switch sits in the identifiers. Bit 7 is on the left. The framed cells are internal states, not physical switch inputs. In DID 0xA211 the IVS and BPA bits are the inverse of their variables. The last two rows share one layout: the packed status byte and the pending-test byte.</figcaption></figure>
+<h3 id="in-gear"><span class="secno">2.3</span>In-gear computation<a class="anchor" href="#in-gear" aria-label="Link to this section">#</a></h3>
+<p><code>g_bSwitch_InGear</code> (<code>0xFFFF6FBA</code>) is not a switch. It is a computed state, updated by <code>Switch_InGear_Update</code> (<code>0x0003C530</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">g_bSwitch_InGear (0xFFFF6FBA) = RAM_g_bSwitchIn_FuelMode08Req (0xFFFF6FB8)
+                             OR RAM_g_bInGear_AltCond          (0xFFFF6FB6)
+</code></pre>
+<p><strong>The "drivetrain decoupled" state.</strong> <code>Drivetrain_Decoupled_Update</code> (<code>0x0003C5E8</code>) builds <code>RAM_g_bDrivetrain_Decoupled</code> (<code>0xFFFF6FCC</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">if 0xFFFF6FAA = 1                              : decoupled = 1
+else if (RAM_g_bVSS_StatusBits AND 0x40) = 0   : decoupled = (0xFFFF6DEE = 1)
+else                                           : decoupled = g_bSwitch_CPP OR g_bSwitch_PNP
+</code></pre>
+<p>When the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> signal <code>0x40</code> is present, the state is therefore "clutch pressed or neutral". This variable drives the engine speed cut with the clutch pressed (<code>RPM_Throttle_Cut_CPP_set</code>) and many fuel and torque conditions. No identifier reads it. Older material calls it <code>RAM_g_bSwitch_CPP</code>.</p>
+<p>Bit <code>0x40</code> of <code>RAM_g_bVSS_StatusBits</code> (<code>0xFFFF6C4E</code>) is written by <code>CAN_VSS_SignalDecode_AndFuelInhibit</code> (<code>0x00038114</code>) from the decoding done by <code>CAN_VSS_AuxSignal_Decode</code>: state value 1 gives <code>0x40</code>, value 3 gives <code>0x20</code>. Its exact physical meaning, a signal received from the CAN bus, is not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The byte is <code>0x40</code> on the stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> (see <a href="can-bus.html">CAN bus</a>).</p>
+<p><strong>First term.</strong> <code>Switch_FuelMode08Req_Update</code> (<code>0x0003C4FE</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_bSwitchIn_FuelMode08Req = (RAM_g_bVSS_StatusBits AND 0x40) is not 0   AND   NOT decoupled
+</code></pre>
+<p><strong>Second term.</strong> <code>InGear_AltCond_Update</code> (<code>0x0003C480</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_bInGear_AltCond = ( 0xFFFF6FB2 = 0  AND  0xFFFF6FB4 = 1 )
+                     OR ( 0xFFFF6FB3 = 0  AND  (0xFFFF6DF0 OR 0xFFFF6DF2 OR 0xFFFF6DF4 OR 0xFFFF6DF6 = 1)
+                          AND  ROM(0x000B8760) = 0 )
+
+0xFFFF6FB4 = (RAM_g_bVSS_StatusBits AND 0x40) = 0   AND  0xFFFF6FB0 = 0
+             AND  NOT decoupled   AND  (RAM_g_u8FuelSys_Mode AND 0x80) = 0
+</code></pre>
+<ul>
+<li><code>0xFFFF6FB2</code> and <code>0xFFFF6FB3</code> are timers written by <code>FUN_0003C326</code>: 0 means "delay elapsed".</li>
+<li><code>ROM(0x000B8760)</code> is 0 in this ROM, so the second branch depends only on the timers and on the four inputs <code>0xFFFF6DF0</code> to <code>0xFFFF6DF6</code>, which are not identified.</li>
+<li><code>0xFFFF6FB4</code> is computed by <code>FUN_0003C2D8</code>.</li>
+</ul>
+<p><strong>Practical reading.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>CAN signal <code>0x40</code></th>
+<th>INGEAR_SW is 1 if</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>present (stock ROM)</td>
+<td>the drivetrain is not decoupled: clutch released and gearbox not in neutral</td>
+</tr>
+<tr>
+<td>absent</td>
+<td><code>0xFFFF6FB4</code> has been active since the end of its timer (not decoupled, <code>0xFFFF6FB0</code> = 0, fuel mode without bit <code>0x80</code>), or the branch of the <code>0xFFFF6DF0</code> to <code>0xFFFF6DF6</code> inputs is true</td>
+</tr>
+</tbody>
+</table></div>
+<p>The main readers of the in-gear state are <code>FuelSys_DecelConditions_Update</code> (deceleration path B), <code>DFCO_ExitRPM_Compute</code>, <code>Idle_TargetFloor_Compute</code>, <code>AC_StartDelay_Update</code>, <code>AC_RelayHoldTimer_Update</code>, <code>KR_Retard_Integrator</code>, <code>Load_MAP_Threshold_Flag</code>, <code>Load_SelectMethod_Compute</code> and about forty other functions. See <a href="dfco.html">Deceleration fuel cut</a>, <a href="idle.html">Idle control</a> and <a href="knock.html">Knock detection</a>.</p>
+<h3 id="did1102"><span class="secno">2.4</span>The DID 0x1102 input<a class="anchor" href="#did1102" aria-label="Link to this section">#</a></h3>
+<p><code>RAM_g_bSwitch_DID1102</code> (<code>0xFFFF70F4</code>) is an input whose role is only partly known. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Source.</strong> <code>Switch_DID1102_Update</code> (<code>0x0003DF54</code>) writes it as <code>(RAM_g_u8SerialIn_Byte2_Filt (0xFFFF4ED2) AND 0x04) = 0</code>: active low, like the air-conditioning request. It is the only other bit of byte 2 that the firmware uses. The connector terminal cannot be deduced from the firmware: a schematic of the input circuit or a test on the vehicle is needed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Display.</strong> DID <code>0x1102</code>, handler <code>OBD_PID_22_1102</code> (<code>0x00080396</code>): bit <code>0x01</code> is 1 when the variable is 1. The input is also bit <code>0x08</code> of the packed status byte, and it is absent from the switch test mask. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Readers.</strong> All are in the idle family, except the fan request. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FUN_00056920</code> (<code>0x00056920</code>), <code>FUN_0005718a</code> (<code>0x0005718A</code>)</td>
+<td>compute the idle state index <code>DAT_ffff8083</code>: +4 if <code>DAT_ffff6fb6</code> (the alternate in-gear condition) is 0; if <code>RAM_g_bAC_CompressorPermit</code> (<code>0xFFFF6774</code>) is 0, +2 if <code>DAT_ffff6c7c</code> is 1, else +3; if <code>RAM_g_bAC_CompressorPermit</code> is 1, +1 when the DID <code>0x1102</code> input is 0. The index, 0 to 7, selects a value in the RAM table at <code>0xFFFF230C</code> (step of 8 bytes), copied into <code>DAT_ffff8078</code></td>
+</tr>
+<tr>
+<td><code>FUN_00055758</code> (<code>0x00055758</code>)</td>
+<td>ramps <code>DAT_ffff7fcc</code> between 0 and 1 in steps of 0.007: up if the input is 1, down otherwise</td>
+</tr>
+<tr>
+<td><code>FUN_00057e0c</code> (<code>0x00057E0C</code>)</td>
+<td>detects a change of the input (with <code>DAT_ffff6c7c</code>) to correct <code>DAT_ffff80bc</code> with <code>DAT_ffff8078</code></td>
+</tr>
+<tr>
+<td><code>Idle_TargetFloor_Compute</code> (<code>0x0003E78C</code>)</td>
+<td>reads the input when <code>RAM_g_bAC_CompressorPermit</code> is 1; the value read is not used</td>
+</tr>
+<tr>
+<td><code>FUN_0002f4b0</code> (<code>0x0002F4B0</code>)</td>
+<td>the input at 1 is one of the conditions that set <code>DAT_ffff68ff</code> to 1</td>
+</tr>
+<tr>
+<td><code>FUN_0009914e</code> (<code>0x0009914E</code>)</td>
+<td>the input at 1 gives <code>DAT_ffffa001</code> = 3: this is the fan stage request from the air conditioning, <code>Fan_StageRequest_AC_Compute</code>, see <a href="fan-control.html">Cooling fan control</a></td>
+</tr>
+<tr>
+<td><code>Switch_PackDiagByte</code> (<code>0x0007A284</code>)</td>
+<td>packed status byte</td>
+</tr>
+<tr>
+<td><code>TorqueCoordinator_ConsumeDSCRequests</code> (<code>0x000243D0</code>)</td>
+<td>reads the address through <code>NVM_IsDataCorrupted</code>; not analysed</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Interpretation.</strong> The input separates two load levels when <code>RAM_g_bAC_CompressorPermit</code> is 1, a flag tied to the air conditioning. Older material calls this flag <code>RAM_g_fIdle_InputB</code>. It is probably a load or accessory input that goes with the air-conditioning request: a feedback of the compressor clutch, a second load level, or the middle refrigerant pressure switch of terminal 1J. This is not demonstrated. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="psp"><span class="secno">2.5</span>Effects of the power-steering switch<a class="anchor" href="#psp" aria-label="Link to this section">#</a></h3>
+<p>The power-steering switch <code>g_bSwitch_PSP</code> (<code>0xFFFF7104</code>, DID <code>0x1101</code> bit <code>0x80</code>) has four effects in this calibration. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle floor <code>RAM_g_fIdle_Floor_AC</code></td>
+<td>750 rpm</td>
+</tr>
+<tr>
+<td>Fuel-resume floor after a fuel cut, <code>RAM_g_fDFCO_ExitRPM_ACFloor</code></td>
+<td>1531 rpm, or 1250 rpm if <code>RAM_g_bDFCO_ACFloor_Sel</code> is not 0; shared with the air-conditioning latch</td>
+</tr>
+<tr>
+<td>Functional switch test, DID <code>0x1710</code> byte 5, bit <code>0x10</code></td>
+<td>passed at the first change of state</td>
+</tr>
+<tr>
+<td>Two branches of the compressor relay chain, <code>AC_IdleDroop_Detect</code> and <code>AC_RelayHoldTimer_Update</code></td>
+<td>both disabled by the calibration, see <a href="#relay-chain">the compressor relay chain</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Idle floor.</strong> In <code>Idle_TargetFloor_Compute</code> (<code>0x0003E78C</code>), if <code>g_bSwitch_PSP</code> is 1, or if <code>RAM_g_bIdle_ACFloor_AltReq</code> (<code>0xFFFF71D1</code>) is not 0: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fIdle_Floor_AC (0xFFFF715C) = ROM_Idle_Floor_AC_BOO   if g_bSwitch_InGear = 1
+                                  = ROM_Idle_Floor_AC       otherwise
+                                  = 750 rpm in both cases
+</code></pre>
+<p>A priority branch, with a threshold of 9999 at <code>0x000D6A6C</code>, cannot be reached in practice. The floor is combined with the other floors by a maximum in <code>RAM_g_fIdle_TargetFloor_Max</code> (<code>0xFFFF7144</code>). The idle therefore rises to at least 750 rpm as soon as the power-steering switch is active. <code>Idle_Speed_Target_Commit</code> (<code>0x0003E514</code>) stores the state of the switch. About twenty other readers of <code>g_bSwitch_PSP</code>, in the idle, torque and transient logic, have not been analysed in detail.</p>
+<p>The constants <code>ROM_Idle_Floor_AC</code>, <code>ROM_Idle_Floor_AC_BOO</code>, <code>ROM_DFCO_ExitRPM_ACFloor</code> and <code>ROM_AC_HoldCancelByACCS_Enable</code> carry names that point to the air conditioning, but they are applied to the power-steering switch and, for the fuel-resume floor, to the air-conditioning latch as well. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> No direct effect of <code>g_bSwitch_ACCS</code> on the idle floor was found. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="ac-request"><span class="secno">2.6</span>Air-conditioning request<a class="anchor" href="#ac-request" aria-label="Link to this section">#</a></h3>
+<p><code>ACCS_SW</code> is bit 0 (<code>0x01</code>) of DID <code>0x1101</code>. Its value is that of <code>g_bSwitch_ACCS</code> (<code>0xFFFF70F7</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><strong>Origin</strong>: an on/off input, active low: bit <code>0x01</code> of byte 2 of the external input chip, written by <code>Switch_ACCS_Update</code> (<code>0x0003DFCE</code>) as <code>(byte 2, bit 0x01) = 0</code>, from <code>RAM_g_u8SerialIn_Byte2_Filt</code> (<code>0xFFFF4ED2</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Meaning</strong>: the air-conditioning request, that is the <abbr title="Air Conditioning — Cabin air-conditioning compressor system.">A/C</abbr> <span class="acr">(Air Conditioning)</span> button with the blower on, through the refrigerant pressure switch. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Condition</strong>: the bit is 1 as soon as the input has been grounded for two samples in a row. No other condition, such as engine speed or temperature, affects it. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>It does not drive the compressor relay directly.</strong> The relay command, published as <code>AC_REQ_SW</code> in DID <code>0x1104</code>, is computed by a separate chain.</li>
+</ul>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 850.5" width="708" height="850.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi186" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha186" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr186" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm186" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 52 L106 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M106 132 L106 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M106 225 L106 259" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M206 288.5 L254 288.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M106 318 L106 352" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M206 396.2 L254 396.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M602 318 L602 390.2 Q602 396.2 596 396.2 L454 396.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M106 440.5 L106 474.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M106 533.5 L106 567.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M106 626.5 L106 660.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M206 690 L254 690" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M106 719.5 L106 753.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><path d="M206 783 L254 783" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi186)"/><rect x="6" y="6" width="200" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/C request wire</text><text x="106" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">grounded when requested</text><rect x="6" y="86" width="200" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="106" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">External input chip</text><text x="106" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">byte 2, bit 0x01</text><rect x="6" y="166" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="186" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Debounce</text><text x="106" y="200" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">IO_SerialInputs_SampleDebounce</text><text x="106" y="213.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000C2CC</text><rect x="6" y="259" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="106" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/C request</text><text x="106" y="293" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bSwitch_ACCS</text><text x="106" y="306.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF70F7</text><rect x="254" y="259" width="200" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="354" y="285.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">DID 0x1101, bit 0x01</text><text x="354" y="299.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ACCS_SW</text><rect x="502" y="259" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="602" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Power-steering switch</text><text x="602" y="293" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bSwitch_PSP</text><text x="602" y="306.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7104</text><rect x="6" y="352" width="200" height="88.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="106" y="386.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Delayed copy, 4 cycles</text><text x="106" y="400.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bSwitch_ACCS_Latched</text><text x="106" y="414.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6FBC</text><rect x="254" y="352" width="200" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="372" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel cut: conditions, resume</text><text x="354" y="388" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">floor</text><text x="354" y="402" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DFCO_Enable_Conditions</text><text x="354" y="415.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DFCO_ExitRPM_Compute</text><text x="354" y="429" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00041ACA</text><rect x="6" y="474.5" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="494.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Permission conditions</text><text x="106" y="508.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">AC_PermitConditions_Check</text><text x="106" y="522" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002E550</text><rect x="6" y="567.5" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="587.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Compressor permission</text><text x="106" y="601.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">AC_CompressorPermit_Update</text><text x="106" y="615" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002E5E6</text><rect x="6" y="660.5" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="680.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Relay request</text><text x="106" y="694.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">AC_RelayRequest_Compute</text><text x="106" y="708" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002E1F8</text><rect x="254" y="660.5" width="200" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="354" y="687.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fan stage request</text><text x="354" y="701.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_StageRequest_AC_Compute</text><rect x="6" y="753.5" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="773.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Relay output</text><text x="106" y="787.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">AC_Relay_OutputUpdate</text><text x="106" y="801" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002E8B2</text><rect x="254" y="753.5" width="200" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="354" y="780.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/C relay, terminal 1I</text><text x="354" y="794.2" font-size="11" text-anchor="middle" fill="#5f6770">DID 0x1104, AC_REQ_SW</text><rect x="8" y="826.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="836.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="826.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="836.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="826.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="836.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="826.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="356.1" y="836.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="450.7" y="826.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="480.7" y="836.5" font-size="10" fill="#5f6770">other module</text><rect x="558.4" y="826.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="588.4" y="836.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 5.</b> The air-conditioning request, from the wire to its uses. The delayed copy is the variable that the rest of the firmware reads. The compressor relay is commanded at the end of a separate chain; the power-steering switch shares the fuel-resume floor.</figcaption></figure>
+<p><strong>Readers.</strong> <code>g_bSwitch_ACCS</code> itself is read by a few functions only: <code>ACCS_Latch_Update</code>, <code>Switch_PackDiagByte</code>, the handler of DID <code>0x1101</code> and <code>Switch_ACCS_Update</code>. Most uses go through the delayed copy.</p>
+<p><strong>The latch.</strong> <code>ACCS_Latch_Update</code> (<code>0x0003C208</code>): if <code>g_bSwitch_ACCS</code> is 1, a counter is reloaded; otherwise it counts down. <code>RAM_g_bSwitch_ACCS_Latched</code> (<code>0xFFFF6FBC</code>) goes to 0 when the counter is zero, to 1 if the request is 1 with a counter that is not zero, and is otherwise unchanged. It therefore stays at 1 during the delay, 4 cycles (<code>0x000B875A</code>), after the request is released. It is read by <code>AC_PermitConditions_Check</code>, <code>DFCO_Enable_Conditions</code> and <code>DFCO_ExitRPM_Compute</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>The switch test.</strong> In the packed status byte the request is bit <code>0x04</code>. In the test byte (byte 5 of DID <code>0x1710</code>, <code>RAM_g_u8SwitchTest_Pending1</code>), bit <code>0x04</code> at 1 means that the request has not changed state yet.</p>
+<p><strong>The compressor relay chain.</strong><span class="anc" id="relay-chain"></span> The relay command is built in five steps: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li><code>AC_PermitConditions_Check</code> (<code>0x0002E550</code>) gives <code>RAM_g_bAC_PermitConditions</code> (<code>0xFFFF6776</code>). It requires, among others, the delayed request at 1, no fuel cut in progress and no inhibit timer running.</li>
+<li><code>AC_CompressorPermit_Update</code> (<code>0x0002E5E6</code>) gives <code>RAM_g_bAC_CompressorPermit</code> (<code>0xFFFF6774</code>).</li>
+<li><code>AC_RelayRequest_Compute</code> (<code>0x0002E1F8</code>) gives <code>RAM_g_bAC_RelayRequest</code> (<code>0xFFFF6772</code>). This is the request that the fan logic reads.</li>
+<li><code>AC_Relay_OutputUpdate</code> (<code>0x0002E8B2</code>) gives <code>RAM_g_bAC_Relay_Cmd</code> (<code>0xFFFF6784</code>), through <code>OBD_Svc2F_ACRelay_WriteBoolean</code> (<code>0x0007B520</code>), which the output-control service 0x2F can force.</li>
+<li>Bit 0 of byte 2 of <code>RAM_g_u8OutputLatch</code> (<code>0xFFFF5171</code>) is written by <code>IO_OutputLatch_SetBit</code> (<code>0x0000FB94</code>), active low.</li>
+</ol>
+<p><code>RAM_g_bAC_Relay_Cmd</code> feeds DID <code>0x1104</code>, <code>AC_REQ_SW</code>. Despite its name, this identifier shows the relay command, not the request.</p>
+<p>The power-steering switch appears twice in this chain. Both branches are disabled by the calibration. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Role of the power-steering switch</th>
+<th>Calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AC_RelayHoldTimer_Update</code> (<code>0x0002E344</code>)</td>
+<td>if the compressor permission drops and the switch is 1, the relay hold timer <code>RAM_g_u8AC_RelayHoldTimer</code> (<code>0xFFFF676E</code>) is reset to 0</td>
+<td><code>ROM_AC_HoldCancelByACCS_Enable</code> (<code>0x000D80D2</code>) = 0: never</td>
+</tr>
+<tr>
+<td><code>AC_IdleDroop_Detect</code> (<code>0x0002E774</code>)</td>
+<td>if the switch is 1, the compressor is permitted and the engine speed is below the idle target minus a value by coolant temperature (<code>TABLE2D_9497C</code>, <code>0x0009497C</code>), then <code>RAM_g_bAC_IdleDroop</code> (<code>0xFFFF677A</code>) = 1. <code>AC_IdleDroop_CutTimer_Update</code> (<code>0x0002E752</code>) arms a compressor cut</td>
+<td><code>ROM_AC_IdleDroop_CutTime</code> (<code>0x000D80CB</code>) = 0: no cut</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>AC_RelayHoldTimer_Update</code> also reads <code>g_bSwitch_InGear</code> to choose the hold duration, <code>ROM_AC_RelayHold_BOO</code> or <code>ROM_AC_RelayHold</code>.</p>
+<p><strong>Fuel-resume threshold after a fuel cut.</strong> In <code>DFCO_ExitRPM_Compute</code> (<code>0x00041ACA</code>), if <code>g_bSwitch_PSP</code> is 1 or <code>RAM_g_bSwitch_ACCS_Latched</code> is 1: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>RAM_g_bDFCO_ACFloor_Sel</code> (<code>0xFFFF7D82</code>)</th>
+<th><code>RAM_g_fDFCO_ExitRPM_ACFloor</code> (<code>0xFFFF7350</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>ROM_DFCO_ExitRPM_ACFloor</code> (<code>0x000C48E0</code>) = 1531.25 rpm</td>
+</tr>
+<tr>
+<td>not 0</td>
+<td><code>ROM_DFCO_ExitRPM_ACFloor_Alt</code> (<code>0x000C48E4</code>) = 1250 rpm</td>
+</tr>
+</tbody>
+</table></div>
+<p>Otherwise this floor is 0. The final threshold <code>RAM_g_fDFCO_RPM_ExitThresh</code> (<code>0xFFFF72F8</code>) is the maximum of this floor, of the floor tied to the temperature and of the other floors. The idea is simple: with a compressor or a steering pump loading the engine, the fuel must come back at a higher engine speed, or the engine would dip below idle. See <a href="dfco.html">Deceleration fuel cut</a>.</p>
+<p><strong>Practical reading.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Input wire</th>
+<th><code>g_bSwitch_ACCS</code></th>
+<th>ACCS_SW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Air conditioning requested (A/C button and blower), pressure switch closed <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>grounded</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Air conditioning not requested</td>
+<td>open</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Broken wire</td>
+<td>open</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Change shorter than two samples</td>
+<td>either</td>
+<td>unchanged</td>
+<td>unchanged</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-note"><div class="c-label">Note</div><p>ACCS_SW is 1 when the input wire of the ECU is grounded. A broken wire gives 0, that is no request. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+</div>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>The switch logic has no table in the definition. Its constants are scalars read by the code. Stock values.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Address</th>
+<th>Stock value</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Delay of the air-conditioning latch</td>
+<td><code>0x000B875A</code></td>
+<td>4 cycles</td>
+<td>time during which the delayed copy stays at 1 after the request is released</td>
+</tr>
+<tr>
+<td><code>ROM_SwitchTest_InitMask1</code></td>
+<td><code>0x000DC856</code></td>
+<td><code>0x77</code></td>
+<td>switches to be seen moving in the functional test</td>
+</tr>
+<tr>
+<td>Select of the second in-gear branch</td>
+<td><code>0x000B8760</code></td>
+<td>0</td>
+<td>lets the branch of the four unidentified inputs act</td>
+</tr>
+<tr>
+<td><code>ROM_Idle_Floor_AC</code>, <code>ROM_Idle_Floor_AC_BOO</code></td>
+<td>not recorded</td>
+<td>750 rpm each</td>
+<td>idle floor with the power-steering switch active</td>
+</tr>
+<tr>
+<td>Priority branch of the idle floor</td>
+<td><code>0x000D6A6C</code></td>
+<td>9999</td>
+<td>threshold that cannot be reached</td>
+</tr>
+<tr>
+<td><code>ROM_DFCO_ExitRPM_ACFloor</code></td>
+<td><code>0x000C48E0</code></td>
+<td>1531.25 rpm</td>
+<td>fuel-resume floor with an accessory load</td>
+</tr>
+<tr>
+<td><code>ROM_DFCO_ExitRPM_ACFloor_Alt</code></td>
+<td><code>0x000C48E4</code></td>
+<td>1250 rpm</td>
+<td>alternative fuel-resume floor</td>
+</tr>
+<tr>
+<td><code>ROM_AC_HoldCancelByACCS_Enable</code></td>
+<td><code>0x000D80D2</code></td>
+<td>0</td>
+<td>cancellation of the relay hold timer: off</td>
+</tr>
+<tr>
+<td><code>ROM_AC_IdleDroop_CutTime</code></td>
+<td><code>0x000D80CB</code></td>
+<td>0</td>
+<td>compressor cut on idle droop: off</td>
+</tr>
+<tr>
+<td><code>TABLE2D_9497C</code></td>
+<td><code>0x0009497C</code></td>
+<td>not read</td>
+<td>idle droop margin by coolant temperature</td>
+</tr>
+<tr>
+<td><code>ROM_AC_RelayHold</code>, <code>ROM_AC_RelayHold_BOO</code></td>
+<td>not recorded</td>
+<td>not read</td>
+<td>relay hold duration, out of gear and in gear</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table definition exposes the activation flags of the fault codes of these circuits: <code>P0704 - CPP switch input circuit problem</code>, <code>P0850 - Neutral switch input circuit problem</code>, <code>P0703 - Brake switch input circuit problem</code> and <code>P0571 - Brake switch circuit problem</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DTC - Activation Flags</a>. Their monitors are not described in the notes. It also exposes two engine speed limits selected by the decoupled state, <code>RPM Throttle Cut | CPP set</code> (<code>0x000C53BC</code>, 6500 rpm) and <code>RPM Throttle Cut | CPP clear</code> (<code>0x000C53C0</code>, 10 000 rpm, hence inactive), described in <a href="torque.html">Torque model</a>.</p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>); the identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format, identifier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Air-conditioning request</td>
+<td><code>g_bSwitch_ACCS</code></td>
+<td><code>0xFFFF70F7</code></td>
+<td>byte 0 or 1; DID <code>0x1101</code> bit <code>0x01</code></td>
+</tr>
+<tr>
+<td>Delayed air-conditioning request</td>
+<td><code>RAM_g_bSwitch_ACCS_Latched</code></td>
+<td><code>0xFFFF6FBC</code></td>
+<td>byte 0 or 1</td>
+</tr>
+<tr>
+<td>Brake switch</td>
+<td><code>g_bSwitch_BOO</code></td>
+<td><code>0xFFFF70EE</code></td>
+<td>byte; DID <code>0x1101</code> bit <code>0x02</code></td>
+</tr>
+<tr>
+<td>Second brake switch, inverted</td>
+<td><code>RAM_g_bSwitch_BPA_Inv</code></td>
+<td><code>0xFFFF70F1</code></td>
+<td>byte; DID <code>0xA211</code> byte 2 bit <code>0x02</code>, inverted</td>
+</tr>
+<tr>
+<td>Clutch</td>
+<td><code>g_bSwitch_CPP</code></td>
+<td><code>0xFFFF7100</code></td>
+<td>byte; DID <code>0xA211</code> byte 2 bit <code>0x01</code></td>
+</tr>
+<tr>
+<td>Neutral</td>
+<td><code>g_bSwitch_PNP</code></td>
+<td><code>0xFFFF7106</code></td>
+<td>byte; DID <code>0xA211</code> byte 1 bit <code>0x04</code></td>
+</tr>
+<tr>
+<td>Power steering</td>
+<td><code>g_bSwitch_PSP</code></td>
+<td><code>0xFFFF7104</code></td>
+<td>byte; DID <code>0x1101</code> bit <code>0x80</code></td>
+</tr>
+<tr>
+<td>Idle validation, inverted</td>
+<td><code>g_bSwitch_IVS_Inv</code></td>
+<td><code>0xFFFF722A</code></td>
+<td>byte; DID <code>0xA211</code> byte 1 bit <code>0x10</code>, inverted</td>
+</tr>
+<tr>
+<td>In-gear state</td>
+<td><code>g_bSwitch_InGear</code></td>
+<td><code>0xFFFF6FBA</code></td>
+<td>byte; DID <code>0x1101</code> bit <code>0x08</code></td>
+</tr>
+<tr>
+<td>Drivetrain decoupled</td>
+<td><code>RAM_g_bDrivetrain_Decoupled</code></td>
+<td><code>0xFFFF6FCC</code></td>
+<td>byte; no identifier</td>
+</tr>
+<tr>
+<td>In-gear, first term</td>
+<td><code>RAM_g_bSwitchIn_FuelMode08Req</code></td>
+<td><code>0xFFFF6FB8</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>In-gear, second term</td>
+<td><code>RAM_g_bInGear_AltCond</code></td>
+<td><code>0xFFFF6FB6</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>CAN status bits</td>
+<td><code>RAM_g_bVSS_StatusBits</code></td>
+<td><code>0xFFFF6C4E</code></td>
+<td>byte; bit <code>0x40</code></td>
+</tr>
+<tr>
+<td>DID <code>0x1102</code> input</td>
+<td><code>RAM_g_bSwitch_DID1102</code></td>
+<td><code>0xFFFF70F4</code></td>
+<td>byte; DID <code>0x1102</code> bit <code>0x01</code></td>
+</tr>
+<tr>
+<td>Packed status byte</td>
+<td><code>RAM_g_u8Switch_PackedBits</code></td>
+<td><code>0xFFFF90C0</code></td>
+<td>byte, bits as listed above</td>
+</tr>
+<tr>
+<td>Pending switch test</td>
+<td><code>RAM_g_u8SwitchTest_Pending1</code></td>
+<td><code>0xFFFF2828</code></td>
+<td>byte; DID <code>0x1710</code> byte 5; bit <code>0x04</code> = request not tested yet</td>
+</tr>
+<tr>
+<td>Filtered serial byte 2</td>
+<td><code>RAM_g_u8SerialIn_Byte2_Filt</code></td>
+<td><code>0xFFFF4ED2</code></td>
+<td>byte; bit <code>0x01</code> active at 0</td>
+</tr>
+<tr>
+<td>Idle floor of the accessory load</td>
+<td><code>RAM_g_fIdle_Floor_AC</code></td>
+<td><code>0xFFFF715C</code></td>
+<td>float, rpm; follows the power-steering switch</td>
+</tr>
+<tr>
+<td>Largest idle floor</td>
+<td><code>RAM_g_fIdle_TargetFloor_Max</code></td>
+<td><code>0xFFFF7144</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Fuel-resume floor of the accessory load</td>
+<td><code>RAM_g_fDFCO_ExitRPM_ACFloor</code></td>
+<td><code>0xFFFF7350</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Final fuel-resume threshold</td>
+<td><code>RAM_g_fDFCO_RPM_ExitThresh</code></td>
+<td><code>0xFFFF72F8</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Compressor permission conditions</td>
+<td><code>RAM_g_bAC_PermitConditions</code></td>
+<td><code>0xFFFF6776</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Compressor permission</td>
+<td><code>RAM_g_bAC_CompressorPermit</code></td>
+<td><code>0xFFFF6774</code></td>
+<td>byte 0 or 1</td>
+</tr>
+<tr>
+<td>Compressor relay request</td>
+<td><code>RAM_g_bAC_RelayRequest</code></td>
+<td><code>0xFFFF6772</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Compressor relay command</td>
+<td><code>RAM_g_bAC_Relay_Cmd</code></td>
+<td><code>0xFFFF6784</code></td>
+<td>byte 0 or 1; DID <code>0x1104</code>, <code>AC_REQ_SW</code></td>
+</tr>
+<tr>
+<td>Relay hold timer</td>
+<td><code>RAM_g_u8AC_RelayHoldTimer</code></td>
+<td><code>0xFFFF676E</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Idle droop flag</td>
+<td><code>RAM_g_bAC_IdleDroop</code></td>
+<td><code>0xFFFF677A</code></td>
+<td>byte</td>
+</tr>
+</tbody>
+</table></div>
+<p>A useful first log: DIDs <code>0x1101</code> and <code>0xA211</code> while each pedal and control is operated in turn, engine running. It validates the mapping of the bits on the vehicle, which has not been done. To identify the DID <code>0x1102</code> input, read it while operating the air conditioning, the fans, the demister, the heated rear window and the headlights.</p>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The guide by NyxOne has no section on the switches themselves; it meets them through the features that use them. The forum thread discusses the in-gear state at length, mostly in posts by speeps. The table compares each statement with the LFH9EE code.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What INGEAR is</td>
+<td>It uses both the neutral switch and the clutch switch: clutch down gives 0 whatever the lever, neutral gives 0 whatever the clutch <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, speeps</a></td>
+<td>With the CAN signal <code>0x40</code> present: in gear = not (clutch OR neutral). A second path exists when that signal is absent</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Conditions to be in gear</td>
+<td>"the clutch pedal must be released and shifter not in neutral" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a></td>
+<td>Same condition, through <code>RAM_g_bDrivetrain_Decoupled</code></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>How widely it is used</td>
+<td>"Internally, the ECU uses INGEAR quite a bit" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.133, speeps</a></td>
+<td>Eight named readers and about forty others</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Idle target by gear state</td>
+<td>The in-gear flag selects the idle target tables; checked on a log <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a></td>
+<td><code>Idle_TargetFloor_Compute</code> reads the in-gear state; the definition has <code>Idle Speed | In-Gear</code> and <code>Idle Speed | Not In-Gear</code></td>
+<td>Agrees; details in the idle chapter</td>
+</tr>
+<tr>
+<td>PNP_SW</td>
+<td>It only tells that the gearbox is in neutral; it is not the idle flag <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, speeps</a></td>
+<td><code>g_bSwitch_PNP</code> is the neutral input (serial byte 1, bit <code>0x01</code>), terminal 1X <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 1X</a></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Idle validation</td>
+<td>The idle validation flag needs the pedal below 2.3, and "not in gear OR in gear with it's timer expired" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a></td>
+<td>IVS_SW is the inverse of an internal variable read by more than 100 functions; the second in-gear term does use timers</td>
+<td>Consistent with a computed flag; its logic is not in the notes</td>
+</tr>
+<tr>
+<td>IVS_SW on a log</td>
+<td>With the engine off, IVS_SW answers only when the accelerator pedal is pressed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.133, yonkinator</a></td>
+<td>Not a switch input in this ROM: an internal variable, inverted in the identifier</td>
+<td>Consistent</td>
+</tr>
+<tr>
+<td>Clutch switch on the pedal</td>
+<td>The switch that reports to the ECU is the top one; the bottom one only prevents cranking with the pedal released <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, speeps</a></td>
+<td>One clutch input only (serial byte 1, bit <code>0x40</code>), one clutch terminal 1D <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 1D</a></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>CPP_SW identifier</td>
+<td>Logged as DID <code>0xA211</code>, one bit, offset 0 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, speeps</a></td>
+<td>Byte 2, bit <code>0x01</code> of DID <code>0xA211</code></td>
+<td>Agrees, if the offset counts from the last bit of the answer</td>
+</tr>
+<tr>
+<td>Engine speed limit with the clutch</td>
+<td>"<abbr title="Revolutions Per Minute — Engine speed.">RPM</abbr> <span class="acr">(Revolutions Per Minute)</span> Throttle Cut - CPP Set" limits the speed with the clutch in; laggy when tried as a launch limiter <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.54, speeps</a></td>
+<td>The limit is selected by the decoupled state: 6500 rpm, with the clutch pressed or in neutral</td>
+<td>Agrees, more precise: neutral counts too</td>
+</tr>
+<tr>
+<td>Fuel cut and the clutch</td>
+<td>Stock, pressing the clutch usually forces a full fuel cut; a patch bypasses this <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling Decel Fuel Cut Off (DFCO)</a></td>
+<td>The clutch reaches the fuel-cut logic through the decoupled and in-gear states; the cut itself is in the fuel-cut chapter</td>
+<td>Not covered here</td>
+</tr>
+<tr>
+<td>Brake consumers</td>
+<td>The brake switch goes directly to the stability control unit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a>; the definition has fuel-cut rates "Brake On" and "Brake Off" <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DFCO Multiplier - Enleanment Rate</a></td>
+<td>Two brake inputs on port F; no explicit brake consumer was isolated</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Brake override</td>
+<td>Brake override parameters exist on some calibrations only <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a></td>
+<td>No such table in the LFH9EE definition</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Accessory compensations at idle</td>
+<td>The idle air model adds compensations for power steering, air conditioning and in-gear state <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a></td>
+<td>The power-steering switch sets a 750 rpm idle floor; about twenty other readers are not analysed</td>
+<td>Agrees in outline</td>
+</tr>
+<tr>
+<td>Air-conditioning status on the bus</td>
+<td>The ECU sends an "AC status" to the stability control unit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a></td>
+<td>Not traced in the notes on the switches</td>
+<td>Not covered</td>
+</tr>
+<tr>
+<td>Pressing the A/C button to force the fan</td>
+<td>A known trick on boosted cars, made unnecessary by the fan thresholds <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.26, speeps</a></td>
+<td>The request does not act on the fan directly: the fan logic reads the compressor relay request, at the end of the chain</td>
+<td>Agrees, more precise</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The forum and the code agree on the central point: INGEAR is a computed state built from the clutch and neutral switches, and it is the variable that the rest of the firmware reads. The code adds the condition on a CAN signal, the second path, and the fact that IVS_SW is an internal variable. On the brake switches the sources say more than the notes: a consumer exists in the fuel-cut rates, and it has not been traced.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The switches have nothing to calibrate, but they select what the calibration does. See <a href="tuning-driveability.html">Driveability tuning</a>.</p>
+<ul>
+<li><strong>Read the tables by state.</strong> Many tables come in pairs, in gear and not in gear, or clutch set and clutch clear. "In gear" means clutch released and gearbox not in neutral. Coasting with the clutch pressed is "not in gear".</li>
+<li><strong>The clutch limit also applies in neutral.</strong> The 6500 rpm limit selected by the decoupled state acts when revving in neutral, not only with the clutch pressed.</li>
+<li><strong>A dead switch changes the behaviour without a fault lamp.</strong> An in-gear state stuck at 0 makes the ECU use the "not in gear" idle and fuel-cut settings all the time. Before tuning idle or deceleration, check that INGEAR_SW, CPP_SW and PNP_SW move on a log; a forum case of INGEAR_SW stuck at 0 came from the log configuration, not from the car <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, yonkinator</a>.</li>
+<li><strong>Fuel resume with accessories.</strong> With the air conditioning requested or the steering loaded, fuel resumes at 1531 rpm at least. A deceleration log made with the air conditioning on is not comparable with one made with it off.</li>
+<li><strong>Features added by patches</strong>, such as launch control or flat-foot shifting, rely on the clutch and neutral states <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Launch control</a>. They are not part of the stock ROM.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Sources of <code>0xFFFF6FAA</code>, <code>0xFFFF6DEE</code>, <code>0xFFFF6FB0</code> and <code>0xFFFF6DF0</code> to <code>0xFFFF6DF6</code>, and meaning of the CAN signal <code>0x40</code> of <code>RAM_g_bVSS_StatusBits</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact role of <code>g_bSwitch_IVS_Inv</code> (<code>0xFFFF722A</code>), read in more than 100 functions. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Readers of <code>g_bSwitch_BOO</code> (<code>0xFFFF70EE</code>): no explicit brake consumer has been isolated. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Second flag that forces the clutch variable to 1 in <code>Switch_CPP_Update</code> (<code>PTR_DAT_0003e1a4</code>); the same flag forces the neutral variable. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Validation on the vehicle of the bit-to-switch mapping of DID <code>0x1101</code> (brake, clutch, power steering, air conditioning), and confirmation that ACCS_SW follows the A/C button. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Physical switch behind <code>RAM_g_bSwitch_DID1102</code> (serial byte 2, bit <code>0x04</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Role of <code>RAM_g_bAC_CompressorPermit</code> (<code>0xFFFF6774</code>) in the idle functions, and identity of <code>DAT_ffff6c7c</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Role of <code>g_bSwitch_PSP</code> in <code>AC_IdleDroop_Detect</code> and <code>AC_RelayHoldTimer_Update</code>: the names suggest an air-conditioning purpose, and both paths are disabled by the calibration. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Terminal of the air-conditioning request: 1AU or 1J. No reader of the refrigerant pressure switches was identified by direct reading. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Sampling period of the debounce filter, hence the delay it adds in milliseconds. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="fan-control.html"><span>Previous</span>Cooling fan control</a><a class="next" href="evap.html"><span>Next</span>Fuel vapour purge and leak detection</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#how-a-switch-is-read">How a switch is read</a></li><li><a href="#debouncing">Debouncing</a></li><li><a href="#why-the-ecu-needs-these-inputs">Why the ECU needs these inputs</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#acquisition">Acquisition</a></li><li><a href="#did-mapping">Identifier mapping</a></li><li><a href="#in-gear">In-gear computation</a></li><li><a href="#did1102">The DID 0x1102 input</a></li><li><a href="#psp">Effects of the power-steering switch</a></li><li><a href="#ac-request">Air-conditioning request</a></li></ul></li><li><a href="#calibration">Calibration data</a></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

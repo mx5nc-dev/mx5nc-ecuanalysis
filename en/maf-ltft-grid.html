@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air-flow breakpoints and the long-term trim grid · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/maf-ltft-grid.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html" class="cur">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Air and load</div>
+<h1>Air-flow breakpoints and the long-term trim grid</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> sorts the air flow, in grams per second, into ranges. Six thresholds, the <abbr title="Mass Air Flow — Sensor measuring the air mass entering the engine; its voltage is the main input of the air-load model.">MAF</abbr> <span class="acr">(Mass Air Flow)</span> breakpoints, separate the ranges. Only three are active in the stock calibration: 5.7, 15 and 30 g/s.</li>
+<li>Each range owns one cell of a small grid. The cell stores the long-term fuel trim (<abbr title="Long-Term Fuel Trim — Slowly learned fuel correction stored per operating cell.">LTFT</abbr>) learned in that range. The grid has 2 x 7 cells; 4 are used on this engine.</li>
+<li>The first range, the idle range, needs two things at once: a flow below 5.7 g/s and a released accelerator pedal.</li>
+<li>A cell learns when the short-term trim (<abbr title="Short-Term Fuel Trim — Fast closed-loop fuel correction driven by the oxygen sensor.">STFT</abbr>) has accumulated a correction for 150 passes without a change of range. Any change of range restarts the count.</li>
+<li>When the engine moves from one range to the next, the fuel changes at once by the difference between the two cells. The hysteresis of the breakpoints limits the toggling but does not smooth the step.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="how-a-hot-wire-air-flow-meter-works"><span class="secno">1.1</span>How a hot-wire air-flow meter works<a class="anchor" href="#how-a-hot-wire-air-flow-meter-works" aria-label="Link to this section">#</a></h3>
+<p>The ECU meters the fuel from the mass of air that enters the engine. The air-flow meter measures this mass directly.</p>
+<p>A small heated element sits in the intake stream. An electronic circuit keeps it at a fixed temperature above the incoming air. The air that passes carries heat away: the more air, the more electrical current the circuit must supply to hold the temperature. This current becomes a voltage between 0 and 5 V, which the ECU reads.</p>
+<p>The link between voltage and flow is not a straight line. The heat taken from the element grows much more slowly than the flow, so the voltage rises fast at low flow and slowly at high flow. The ECU turns the voltage back into grams per second with a curve of 129 points, <code>MAF Scaling | Default</code>. Its stock values go from 0 g/s at 0 V to 213.6 g/s at 5 V. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340" width="700" height="340" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi78" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha78" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr78" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm78" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp78"><rect x="49.6" y="33" width="634.4" height="264"/></clipPath><rect x="49.6" y="260.3" width="634.4" height="35.7" fill="#eef3f8"/><line x1="49.6" y1="34" x2="49.6" y2="296" stroke="#e3e6ea"/><text x="49.6" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="113.1" y1="34" x2="113.1" y2="296" stroke="#e3e6ea"/><text x="113.1" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="176.5" y1="34" x2="176.5" y2="296" stroke="#e3e6ea"/><text x="176.5" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="239.9" y1="34" x2="239.9" y2="296" stroke="#e3e6ea"/><text x="239.9" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">1.5</text><line x1="303.4" y1="34" x2="303.4" y2="296" stroke="#e3e6ea"/><text x="303.4" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="366.8" y1="34" x2="366.8" y2="296" stroke="#e3e6ea"/><text x="366.8" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">2.5</text><line x1="430.3" y1="34" x2="430.3" y2="296" stroke="#e3e6ea"/><text x="430.3" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="493.7" y1="34" x2="493.7" y2="296" stroke="#e3e6ea"/><text x="493.7" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">3.5</text><line x1="557.1" y1="34" x2="557.1" y2="296" stroke="#e3e6ea"/><text x="557.1" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="620.6" y1="34" x2="620.6" y2="296" stroke="#e3e6ea"/><text x="620.6" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">4.5</text><line x1="684" y1="34" x2="684" y2="296" stroke="#e3e6ea"/><text x="684" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="49.6" y1="296" x2="684" y2="296" stroke="#e3e6ea"/><text x="42.6" y="299.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="272.2" x2="684" y2="272.2" stroke="#e3e6ea"/><text x="42.6" y="275.7" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="248.4" x2="684" y2="248.4" stroke="#e3e6ea"/><text x="42.6" y="251.9" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="224.5" x2="684" y2="224.5" stroke="#e3e6ea"/><text x="42.6" y="228" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="200.7" x2="684" y2="200.7" stroke="#e3e6ea"/><text x="42.6" y="204.2" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="176.9" x2="684" y2="176.9" stroke="#e3e6ea"/><text x="42.6" y="180.4" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="153.1" x2="684" y2="153.1" stroke="#e3e6ea"/><text x="42.6" y="156.6" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><line x1="49.6" y1="129.3" x2="684" y2="129.3" stroke="#e3e6ea"/><text x="42.6" y="132.8" font-size="10.5" text-anchor="end" fill="#5f6770">140</text><line x1="49.6" y1="105.5" x2="684" y2="105.5" stroke="#e3e6ea"/><text x="42.6" y="109" font-size="10.5" text-anchor="end" fill="#5f6770">160</text><line x1="49.6" y1="81.6" x2="684" y2="81.6" stroke="#e3e6ea"/><text x="42.6" y="85.1" font-size="10.5" text-anchor="end" fill="#5f6770">180</text><line x1="49.6" y1="57.8" x2="684" y2="57.8" stroke="#e3e6ea"/><text x="42.6" y="61.3" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">220</text><path d="M49.6 34 V296 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="332" font-size="11.5" text-anchor="middle" fill="#1f2328">Sensor voltage (V)</text><text transform="translate(13 165) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Air flow (g/s)</text><path d="M49.6 296 L69.4 296 L89.4 296 L109.1 295.9 L128.9 295.6 L148.7 295.2 L168.6 294.7 L188.4 293.9 L208.2 292.8 L228 291.4 L247.9 289.6 L267.7 287.6 L287.5 285.1 L307.3 282 L327.2 278.2 L347 273.5 L366.8 268 L386.6 261.7 L406.5 254.5 L426.3 246.2 L446.1 237.1 L465.9 227.3 L485.8 216.8 L505.6 205.3 L525.4 192.7 L545.2 178.9 L565.1 163.7 L584.9 147.3 L604.7 129.3 L624.5 109.9 L644.4 88.8 L664.2 66 L684 41.6" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp78)"/><line x1="227.3" y1="34" x2="227.3" y2="296" stroke="#7a828c" stroke-dasharray="4 3"/><text x="232.3" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">idle, about 1.4 V</text><text x="582.5" y="50.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">213.6 g/s at 5 V</text><text x="57.3" y="250.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">shaded: up to 30 g/s</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">MAF Scaling | Default</text></svg></div><figcaption><b>Figure 1.</b> Stock air-flow meter curve, MAF Scaling | Default: grams per second as a function of the sensor voltage. The shaded band is the zone of the three active breakpoints, 5.7, 15 and 30 g/s: it ends at about 2.7 V, in the lower half of the voltage range.</figcaption></figure>
+<p>The workshop manual gives about 1.4 V on the sensor terminal at idle. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 1AK</a> On the curve, 1.4 V is 3.8 g/s. This agrees with the estimate of about 4 g/s made from the load at 720 rpm (see <a href="#airflow">Theoretical air flow</a>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="why-the-error-varies-with-the-flow"><span class="secno">1.2</span>Why the error varies with the flow<a class="anchor" href="#why-the-error-varies-with-the-flow" aria-label="Link to this section">#</a></h3>
+<p>No measurement is exact, and the errors of the air and fuel paths do not weigh the same everywhere.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source of error</th>
+<th>In plain words</th>
+<th>Where it weighs most</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Voltage error of the meter</td>
+<td>The curve is steep in relative terms at low voltage. With the stock curve, 10 mV of error is 2.2 % of flow at 1.4 V, 1.4 % at 2.5 V and 0.7 % at 4.5 V. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Low flow</td>
+</tr>
+<tr>
+<td>Air that the meter does not see</td>
+<td>A small leak after the meter adds a nearly fixed amount of air. For example 0.3 g/s is 7.5 % of 4 g/s but 0.3 % of 100 g/s.</td>
+<td>Idle</td>
+</tr>
+<tr>
+<td>Pulsations and backflow</td>
+<td>At low speed with a wide throttle, or with a large valve overlap, air moves back and forth in the intake. The hot element cannot tell the direction and counts some air twice.</td>
+<td>Low speed</td>
+</tr>
+<tr>
+<td>Injector opening delay</td>
+<td>The injector needs a fixed time to open. An error of 0.05 ms on this time is 2.5 % of a 2 ms pulse but 0.5 % of a 10 ms pulse.</td>
+<td>Idle, light load</td>
+</tr>
+<tr>
+<td>Fuel pressure, fuel quality</td>
+<td>These shift the fuel delivered by the same percentage everywhere.</td>
+<td>Everywhere</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first four errors depend on the flow. Only the last one is a plain offset. The percentages in the second and fourth rows are examples, not measurements.</p>
+<h3 id="two-corrections-two-speeds"><span class="secno">1.3</span>Two corrections, two speeds<a class="anchor" href="#two-corrections-two-speeds" aria-label="Link to this section">#</a></h3>
+<p>The ECU corrects the fuel continuously with the oxygen sensor in the exhaust, which tells whether the mixture burnt rich or lean. Two corrections share the work.</p>
+<ul>
+<li>The short-term fuel trim, STFT, reacts fast. It adds or removes a few per cent of fuel, several times per second. It forgets: after the engine is switched off it starts again from zero.</li>
+<li>The long-term fuel trim, LTFT, learns. When the STFT keeps asking for the same correction, the ECU stores it in the LTFT, and the STFT returns close to zero. The LTFT is kept from one trip to the next.</li>
+</ul>
+<p>A positive trim adds fuel; a negative trim removes fuel. A trim of +5 % lengthens the injection by 5 %.</p>
+<p>The arithmetic of the two trims and their place in the injection time are described in <a href="fuel-trims.html">Short-term and long-term fuel trims</a>. The closed-loop state that allows them is described in <a href="fuel-modes.html">Fuel modes</a>.</p>
+<h3 id="why-the-learned-correction-is-stored-per-zone"><span class="secno">1.4</span>Why the learned correction is stored per zone<a class="anchor" href="#why-the-learned-correction-is-stored-per-zone" aria-label="Link to this section">#</a></h3>
+<p>A single stored number can only remove an error that is the same everywhere. The table above shows that most errors change with the flow: an engine can need +8 % at idle and nothing on the motorway.</p>
+<p>The ECU therefore cuts the air-flow axis into a few ranges and keeps one learned correction per range. Each range, with its own stored number, is called a bucket, a bin or a cell: it collects what is learned while the engine runs inside it, and nothing else. The breakpoints are the boundaries between the buckets.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>The engine runs at 2000 rpm with a load of 0.35. With an air density of 0.0012 g/cm³, the flow is <code>0.35 x 1998 x 0.0012 x 2000 / 120</code> = 14.0 g/s. This is above 5.7 and below 15, so the point falls into range 1. The load is far below 1.99, so the load bucket is 0. The cell used is range 1 of load bucket 0, at <code>0xFFFF2194</code>. Whatever the STFT learns there stays in that cell.</p>
+</div>
+<p>Two opposite needs set the number of buckets. More buckets follow the shape of the error better. Fewer buckets learn faster, because the engine spends more time in each of them. The stock calibration places its buckets where the errors are largest: idle and low flow.</p>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The chain has three parts: choose the cell from the air flow and the load, read the cell to correct the injection, and let the STFT fill the cell.</p>
+<figure class="fig fig-flow" id="fig-2"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 987.9 587.5" width="987.9" height="587.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi79" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha79" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr79" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm79" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="6" width="202" height="543.5" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">WHICH RANGE</text><rect x="521.9" y="121.5" width="202" height="300" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="530.9" y="135.5" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">LEARNING</text><path d="M107 87.5 L107 141.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M107 214 L107 248" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M107 307 L107 341" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M107 455.5 L107 413.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M196 377.2 L276 377.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M365 214 L365 248" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M365 307 L365 341" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M365 413.5 L365 455.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M454 498.5 L791.9 498.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M622.9 214 L622.9 248" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M622.9 307 L622.9 341" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><path d="M533.9 377.2 L454 377.2" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#aha79)"/><path d="M711.9 277.5 L874.9 277.5 Q880.9 277.5 880.9 283.5 L880.9 455.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi79)"/><rect x="18" y="26" width="178" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="107" y="46" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final load, air density,</text><text x="107" y="62" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">speed</text><text x="107" y="76" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoadFinal_SD</text><rect x="18" y="141.5" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="161.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Theoretical air flow</text><text x="107" y="175.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">MAF_</text><text x="107" y="189" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ComputeTheoreticalAirflow</text><text x="107" y="202.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003A5DA</text><rect x="18" y="248" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="268" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Six breakpoint flags</text><text x="107" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">MAF_ComputeRangeBucketFlags</text><text x="107" y="295.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00018904</text><rect x="18" y="341" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="367.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flow range 0 to 6</text><text x="107" y="381.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">MAF_SelectRangeBucketIndex</text><text x="107" y="395.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0004696E</text><rect x="18" y="455.5" width="178" height="86" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="495.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pedal released</text><text x="107" y="509.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bSwitch_IVS_Inv</text><rect x="276" y="141.5" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="365" y="175" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normalised load</text><text x="365" y="189" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Normalized</text><rect x="276" y="248" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="365" y="268" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load bucket 0 or 1</text><text x="365" y="282" font-size="11" text-anchor="middle" fill="#5f6770">1 above a load of 1.9922</text><text x="365" y="295.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bLoad_BucketIndex</text><rect x="276" y="341" width="178" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="365" y="367.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">LTFT cell</text><text x="365" y="381.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLTFT_CellTable</text><text x="365" y="395.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF218C</text><rect x="276" y="455.5" width="178" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="365" y="489" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">LTFT in use</text><text x="365" y="503" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LTFT_BucketUpdate</text><text x="365" y="516.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLTFT_pct</text><rect x="533.9" y="141.5" width="178" height="72.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="622.9" y="181.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Oxygen sensor</text><rect x="533.9" y="248" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="622.9" y="268" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Short-term trim</text><text x="622.9" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSTFT_pct</text><text x="622.9" y="295.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF75E0</text><rect x="533.9" y="341" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="622.9" y="361" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Accumulate and learn</text><text x="622.9" y="375" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LTFT_STFT_Accumulate_And_</text><text x="622.9" y="388.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Learn</text><text x="622.9" y="402" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00046D6A</text><rect x="791.9" y="455.5" width="178" height="86" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="880.9" y="475.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injection correction</text><text x="880.9" y="489.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">IPW_FuelTrimCorrection_</text><text x="880.9" y="503" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Combine</text><text x="880.9" y="516.5" font-size="11" text-anchor="middle" fill="#5f6770">100 % + STFT + LTFT +</text><text x="880.9" y="530" font-size="11" text-anchor="middle" fill="#5f6770">others</text><text x="494" y="372.2" font-size="10.5" text-anchor="middle" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">150 passes</text><rect x="8" y="563.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="573.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="563.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="573.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="563.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="573.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="563.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="356.1" y="573.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="450.7" y="563.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="480.7" y="573.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 2.</b> From the air flow to the fuel trim. Left: which cell is selected. Centre: the cell is read and added to the injection correction. Right: the short-term trim, built from the oxygen sensor, is accumulated and written into the same cell.</figcaption></figure>
+<h3 id="airflow"><span class="secno">2.1</span>Theoretical air flow<a class="anchor" href="#airflow" aria-label="Link to this section">#</a></h3>
+<p>The breakpoints are in grams of air per second. The value compared with them is not the sensor voltage but a flow recomputed from the load: <code>RAM_g_fAirflow_Theoretical_gps</code> (<code>0xFFFF6E7C</code>), produced by <code>MAF_ComputeTheoreticalAirflow</code> (<code>0x0003A5DA</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">flow (g/s) = RAM_g_fLoadFinal_SD x displacement x air density x engine speed / 120
+                                   0x000C93D8     0xFFFF6ECC    g_fRPM_Filtered
+                                   = 1998 cm³
+</code></pre>
+<ul>
+<li>The factor 120 is 2 revolutions per combustion cycle times 60 seconds per minute. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>This number equals the real flow when the load was computed from the air-flow meter, because the displacement cancels between the load computation and this one (see <a href="load-scaling.html">Load scaling</a> and <a href="load-model.html">Engine load model</a>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The variable is not a vehicle speed, although it carried the label <code>g_fVSS_kmh</code> at one time. The table <code>ReentryDelay_vs_VSS</code> of the closed-loop re-entry delay is therefore read against this flow, not against the road speed (see <a href="fuel-modes.html">Fuel modes</a>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>Orders of magnitude, with an air density assumed at 0.0012 g/cm³: <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operating point</th>
+<th>Flow</th>
+<th>Range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>720 rpm, load 0.28 (idle)</td>
+<td>about 4.0 g/s</td>
+<td>0 with the pedal released</td>
+</tr>
+<tr>
+<td>1000 rpm, load 0.28</td>
+<td>about 5.6 g/s</td>
+<td>0, just below the first breakpoint</td>
+</tr>
+<tr>
+<td>2000 rpm, load 0.35</td>
+<td>about 14 g/s</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3000 rpm, load 0.50</td>
+<td>about 30 g/s</td>
+<td>boundary between 2 and 3</td>
+</tr>
+<tr>
+<td>6500 rpm, load 1.0</td>
+<td>about 130 g/s</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last row shows why a threshold of 200 g/s is never reached by this engine, although the meter curve itself goes up to 213.6 g/s.</p>
+<h3 id="breakpoints"><span class="secno">2.2</span>Breakpoints and hysteresis<a class="anchor" href="#breakpoints" aria-label="Link to this section">#</a></h3>
+<p>Six breakpoints are stored from <code>0x000D3DB4</code> to <code>0x000D3DDC</code>, one every 8 bytes (labels <code>CAL_fMAF_Breakpoint0_Idle_gps</code> to <code>CAL_fMAF_Breakpoint5_gps</code>). Each one is a pair of floats: the threshold, then a hysteresis. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Definition name</th>
+<th>Address</th>
+<th>Threshold (g/s)</th>
+<th>Hysteresis (g/s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>MAF Breakpoint 0 - Idle</code></td>
+<td><code>0x000D3DB4</code></td>
+<td>5.7</td>
+<td>0.64</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>MAF Breakpoint 1</code></td>
+<td><code>0x000D3DBC</code></td>
+<td>15.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>MAF Breakpoint 2</code></td>
+<td><code>0x000D3DC4</code></td>
+<td>30.0</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>MAF Breakpoint 3</code></td>
+<td><code>0x000D3DCC</code></td>
+<td>200.0</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>MAF Breakpoint 4</code></td>
+<td><code>0x000D3DD4</code></td>
+<td>200.0</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>MAF Breakpoint 5</code></td>
+<td><code>0x000D3DDC</code></td>
+<td>200.0</td>
+<td>1.5</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>MAF_ComputeRangeBucketFlags</code> (<code>0x00018904</code>) computes one flag per breakpoint, at <code>0xFFFF52B7</code> to <code>0xFFFF52BC</code>. A group wrapper, <code>Flags_Threshold_Hysteresis_Group_Battery</code>, sits at <code>0x00018944</code>. The rule is <code>Math_Threshold_WithHysteresis</code> (<code>0x00018ACE</code>), the same one that drives the engine-speed and road-speed flags (see <a href="fuel-modes.html">Fuel modes</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">flag = 1   as soon as   flow &gt;= threshold
+flag = 0   only when    flow &lt;  threshold - hysteresis
+between the two, the flag keeps its previous value
+</code></pre>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>Hysteresis means two different switching points, one on the way up and one on the way down. When the flow rises, the boundary of breakpoint 0 is at 5.7 g/s. When it falls, the boundary is at 5.7 - 0.64 = 5.06 g/s. A flow that wanders around 5.7 g/s no longer changes range at every instant.</p>
+</div>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi80" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha80" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr80" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm80" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp80"><rect x="46.6" y="33" width="637.4" height="224"/></clipPath><rect x="75" y="34" width="164.1" height="222" fill="#f3f4f6"/><text x="157" y="249" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">flag at 1</text><rect x="422.2" y="34" width="163.3" height="222" fill="#f3f4f6"/><text x="503.9" y="249" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">flag at 1</text><line x1="46.6" y1="34" x2="46.6" y2="256" stroke="#e3e6ea"/><text x="46.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="126.3" y1="34" x2="126.3" y2="256" stroke="#e3e6ea"/><text x="126.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="205.9" y1="34" x2="205.9" y2="256" stroke="#e3e6ea"/><text x="205.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="285.6" y1="34" x2="285.6" y2="256" stroke="#e3e6ea"/><text x="285.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="365.3" y1="34" x2="365.3" y2="256" stroke="#e3e6ea"/><text x="365.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="445" y1="34" x2="445" y2="256" stroke="#e3e6ea"/><text x="445" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">25</text><line x1="524.6" y1="34" x2="524.6" y2="256" stroke="#e3e6ea"/><text x="524.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="604.3" y1="34" x2="604.3" y2="256" stroke="#e3e6ea"/><text x="604.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">35</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="46.6" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="39.6" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">4.6</text><line x1="46.6" y1="228.2" x2="684" y2="228.2" stroke="#e3e6ea"/><text x="39.6" y="231.7" font-size="10.5" text-anchor="end" fill="#5f6770">4.8</text><line x1="46.6" y1="200.5" x2="684" y2="200.5" stroke="#e3e6ea"/><text x="39.6" y="204" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="46.6" y1="172.8" x2="684" y2="172.8" stroke="#e3e6ea"/><text x="39.6" y="176.3" font-size="10.5" text-anchor="end" fill="#5f6770">5.2</text><line x1="46.6" y1="145" x2="684" y2="145" stroke="#e3e6ea"/><text x="39.6" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">5.4</text><line x1="46.6" y1="117.3" x2="684" y2="117.3" stroke="#e3e6ea"/><text x="39.6" y="120.8" font-size="10.5" text-anchor="end" fill="#5f6770">5.6</text><line x1="46.6" y1="89.5" x2="684" y2="89.5" stroke="#e3e6ea"/><text x="39.6" y="93" font-size="10.5" text-anchor="end" fill="#5f6770">5.8</text><line x1="46.6" y1="61.8" x2="684" y2="61.8" stroke="#e3e6ea"/><text x="39.6" y="65.3" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="46.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="39.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">6.2</text><path d="M46.6 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.3" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (arbitrary units)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Theoretical air flow (g/s)</text><path d="M46.6 147.8 L50 131.1 L53.5 123.3 L56.9 127 L60.3 136.9 L63.8 143.3 L67.2 139 L70.6 124.5 L74.1 107.3 L77.5 96.9 L81 98.2 L84.4 108 L87.8 117.3 L91.3 117.5 L94.7 106.5 L98.1 90.2 L101.6 78.4 L105 77.7 L108.4 87.4 L111.9 99.4 L115.3 104.4 L118.8 97.9 L122.2 83.9 L125.6 71.7 L129.1 69.3 L132.5 78.5 L135.9 92.7 L139.4 102.3 L142.8 101 L146.2 90.2 L149.7 78.3 L153.1 74.5 L156.5 82.6 L160 98.1 L163.4 111.7 L166.9 115.4 L170.3 108.4 L173.7 97.4 L177.2 92.1 L180.6 98.3 L184 114 L187.5 130.4 L190.9 138.6 L194.3 135.3 L197.8 125.5 L201.2 118.6 L204.7 122.2 L208.1 136.5 L211.5 154.3 L215 166 L218.4 166.1 L221.8 157.5 L225.3 148.8 L228.7 149 L232.1 160.6 L235.6 178.2 L239 192 L242.4 195 L245.9 187.5 L249.3 177.1 L252.8 173.3 L256.2 180.9 L259.6 196.6 L263.1 211.3 L266.5 216.5 L269.9 210.1 L273.4 198.1 L276.8 190.1 L280.2 192.8 L283.7 205.3 L287.1 219.7 L290.6 226.4 L294 221.2 L297.4 208 L300.9 196.1 L304.3 193.6 L307.7 202.1 L311.2 215.1 L314.6 222.8 L318 219.1 L321.5 205.6 L324.9 190.4 L328.3 183 L331.8 186.9 L335.2 197.9 L338.7 206.4 L342.1 204.6 L345.5 191.7 L349 174.5 L352.4 162.8 L355.8 162.4 L359.3 171 L362.7 180.2 L366.1 180.8 L369.6 169.8 L373 152.1 L376.5 137.4 L379.9 133 L383.3 139.4 L386.8 149.2 L390.2 152.7 L393.6 144.8 L397.1 128.3 L400.5 111.9 L403.9 104.5 L407.4 108.7 L410.8 119.1 L414.2 126 L417.7 122.2 L421.1 108.3 L424.6 91.8 L428 82.4 L431.4 84.7 L434.9 95.6 L438.3 105.8 L441.7 106.9 L445.2 96.8 L448.6 81.7 L452 71.1 L455.5 71.8 L458.9 82.7 L462.4 96 L465.8 102 L469.2 96.7 L472.7 84 L476.1 73 L479.5 72.1 L483 82.6 L486.4 98.1 L489.8 108.8 L493.3 108.5 L496.7 98.8 L500.1 88 L503.6 85.4 L507 94.7 L510.5 111.2 L513.9 125.7 L517.3 130.1 L520.8 123.8 L524.2 113.5 L527.6 109 L531.1 116 L534.5 132.2 L537.9 149.1 L541.4 157.5 L544.8 154.4 L548.3 144.7 L551.7 138 L555.1 141.8 L558.6 156.2 L562 173.9 L565.4 185.3 L568.9 185 L572.3 175.9 L575.7 166.9 L579.2 166.7 L582.6 177.8 L586 194.8 L589.5 207.8 L592.9 209.9 L596.4 201.4" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp80)"/><line x1="46.6" y1="103.4" x2="684" y2="103.4" stroke="#1f4e79" stroke-dasharray="4 3"/><text x="679" y="98.4" font-size="10" text-anchor="end" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">rises at 5.7</text><line x1="46.6" y1="192.2" x2="684" y2="192.2" stroke="#1f4e79" stroke-dasharray="4 3"/><text x="679" y="187.2" font-size="10" text-anchor="end" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">falls at 5.06</text><line x1="46.6" y1="13" x2="70.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="76.6" y="16.5" font-size="10.5" fill="#1f2328">Air flow</text></svg></div><figcaption><b>Figure 3.</b> Effect of the hysteresis of breakpoint 0. Illustrative flow, real thresholds. With the two switching points, the flag changes 4 times over this trace. With a single threshold at 5.7 g/s it would change 14 times.</figcaption></figure>
+<p>A seventh entry is handled by the same loop: flag <code>0xFFFF52CF</code>, threshold 22 g/s, hysteresis 1.0, at <code>0x000D3EB4</code>. Its use has not been traced. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="range"><span class="secno">2.3</span>Choosing the flow range<a class="anchor" href="#range" aria-label="Link to this section">#</a></h3>
+<p><code>MAF_SelectRangeBucketIndex</code> (<code>0x0004696E</code>) sorts the flow into one of 7 ranges and writes the result to <code>g_bMAF_RangeBucketIndex</code> (<code>0xFFFF7619</code>). In the listing, "flow &lt; <abbr title="Breakpoint — Axis value of a calibration table or bucket boundary.">BP</abbr> <span class="acr">(Breakpoint)</span>" means "flag at 0", hysteresis included. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">if flow &lt; BP0  and  pedal released (g_bSwitch_IVS_Inv = 1)   : range 0   (idle)
+else if flow &lt; BP1                                            : range 1
+else if flow &lt; BP2                                            : range 2
+else if flow &lt; BP3                                            : range 3
+else if flow &lt; BP4                                            : range 4
+else if flow &lt; BP5                                            : range 5
+else                                                          : range 6
+</code></pre>
+<p>Range 0 requires both a low flow and a released pedal. With the pedal pressed, even a very low flow falls into range 1. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-timing" id="fig-4"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 238" width="720" height="238" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi81" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha81" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr81" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm81" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="99.2" y1="26" x2="99.2" y2="196" stroke="#e3e6ea"/><text x="99.2" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="175" y1="26" x2="175" y2="196" stroke="#e3e6ea"/><text x="175" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="250.9" y1="26" x2="250.9" y2="196" stroke="#e3e6ea"/><text x="250.9" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="326.7" y1="26" x2="326.7" y2="196" stroke="#e3e6ea"/><text x="326.7" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="402.6" y1="26" x2="402.6" y2="196" stroke="#e3e6ea"/><text x="402.6" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="478.4" y1="26" x2="478.4" y2="196" stroke="#e3e6ea"/><text x="478.4" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">25</text><line x1="554.3" y1="26" x2="554.3" y2="196" stroke="#e3e6ea"/><text x="554.3" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="630.1" y1="26" x2="630.1" y2="196" stroke="#e3e6ea"/><text x="630.1" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">35</text><line x1="706" y1="26" x2="706" y2="196" stroke="#e3e6ea"/><text x="706" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="99.2" y1="196" x2="706" y2="196" stroke="#444c56" stroke-width="1.2"/><text x="402.6" y="230" font-size="11.5" text-anchor="middle" fill="#1f2328">Theoretical air flow (g/s)</text><text x="90.2" y="47" font-size="11" text-anchor="end" fill="#1f2328">Pedal released</text><rect x="99.2" y="30" width="86.5" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="142.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">range 0</text><rect x="185.6" y="30" width="141.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="256.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">range 1</text><rect x="326.7" y="30" width="227.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="440.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">range 2</text><rect x="554.3" y="30" width="151.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="630.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">range 3, to 200 g/s</text><text x="90.2" y="81" font-size="11" text-anchor="end" fill="#1f2328">Pedal pressed</text><rect x="99.2" y="64" width="227.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="212.9" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">range 1</text><rect x="326.7" y="64" width="227.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="440.5" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">range 2</text><rect x="554.3" y="64" width="151.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="630.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">range 3, to 200 g/s</text><text x="90.2" y="115" font-size="11" text-anchor="end" fill="#1f2328">Hysteresis</text><rect x="175.9" y="98" width="9.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="190.6" y="114.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0.64</text><rect x="311.6" y="98" width="15.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="331.7" y="114.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1.0</text><rect x="531.5" y="98" width="22.8" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="542.9" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">1.5</text><text x="90.2" y="149" font-size="11" text-anchor="end" fill="#1f2328">Idle at 720 rpm</text><line x1="99.2" y1="145" x2="706" y2="145" stroke="#e3e6ea"/><path d="M159.8 136 V154" stroke="#8f3a2b" stroke-width="2.2"/><text x="164.8" y="148.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">about 4 g/s</text><text x="90.2" y="183" font-size="11" text-anchor="end" fill="#1f2328">Idle at 1000 rpm</text><line x1="99.2" y1="179" x2="706" y2="179" stroke="#e3e6ea"/><path d="M184.1 170 V188" stroke="#8f3a2b" stroke-width="2.2"/><text x="189.1" y="182.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">about 5.6 g/s</text><line x1="185.6" y1="24" x2="185.6" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="185.6" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5.7</text><line x1="326.7" y1="24" x2="326.7" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="326.7" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">15</text><line x1="554.3" y1="24" x2="554.3" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="554.3" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">30</text></svg></div><figcaption><b>Figure 4.</b> The stock breakpoints on the air-flow axis, up to 40 g/s. Range 3 continues to 200 g/s. The dashed boxes are the hysteresis margins below each threshold. The two idle points are approximate.</figcaption></figure>
+<h3 id="why-six-breakpoints"><span class="secno">2.4</span>Why six breakpoints<a class="anchor" href="#why-six-breakpoints" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Six boundaries make seven ranges.</strong> Seven is the number of cells of the grid per load bucket: indices 0 to 6, 7 cells of 8 bytes, <code>0x38</code> bytes. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The slots exist in the program whatever the car. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Only three are used in the stock calibration</strong>: 5.7, 15 and 30 g/s. The other three are parked at 200 g/s, a value the flow does not reach. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> In practice the ECU has four ranges: idle, low flow, medium flow, and everything else.</li>
+<li><strong>Probable reason.</strong> The same software serves several engines. A supercharged or turbocharged engine has a much higher flow and a load above 1. It needs more ranges at high flow: breakpoints 3 to 5, which the naturally aspirated engine leaves in reserve. The code does not demonstrate it. The second load bucket, active only beyond a load of 1.99, points the same way. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Why not more ranges at the bottom.</strong> One range is one cell to learn. The more cells there are, the longer each one needs before it has learned. Few ranges, placed where the errors are largest, is a common compromise. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h3 id="load-buckets"><span class="secno">2.5</span>Load buckets<a class="anchor" href="#load-buckets" aria-label="Link to this section">#</a></h3>
+<p>Besides the flow range, the grid has a second index: <code>g_bLoad_BucketIndex</code> (<code>0xFFFF7618</code>), equal to 0 or 1. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>It equals 1 when the flag <code>RAM_g_bLoad_BucketFlag_Above199</code> (<code>0xFFFF527D</code>) is set, that is when the normalised load <code>RAM_g_fLoad_Normalized</code> (<code>0xFFFF6EC8</code>) is above 1.9922. The threshold is <code>CAL_fLoad_BucketThreshold</code> (<code>0x000D3DAC</code>), with a hysteresis of 0.0469. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>A normalised load of 1.99 is out of reach for a naturally aspirated engine. Load bucket 1 is not used on this car, and the 7 cells of bucket 0 are the only live ones. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The load itself is described in <a href="load-model.html">Engine load model</a>.</p>
+<h3 id="grid"><span class="secno">2.6</span>The grid<a class="anchor" href="#grid" aria-label="Link to this section">#</a></h3>
+<p>The learned corrections sit in a grid of 14 cells, 2 load buckets by 7 ranges, starting at <code>0xFFFF218C</code> (<code>RAM_g_fLTFT_CellTable</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">cell address = 0xFFFF218C + load bucket x 0x38 + range x 8
+</code></pre>
+<figure class="fig fig-svg" id="fig-5"><div class="fig-body"><svg width="840" height="196" class="dg dg-free" viewBox="0 0 840 196" font-family="sans-serif">
+<rect x="0" y="0" width="840" height="196" fill="#ffffff"/>
+<text x="118" y="14" font-size="11" fill="#5f6770">Flow range</text>
+<g font-size="11.5" fill="#1f2328" text-anchor="middle">
+<text x="169" y="34">0, idle</text><text x="271" y="34">1</text><text x="373" y="34">2</text><text x="475" y="34">3</text><text x="577" y="34">4</text><text x="679" y="34">5</text><text x="781" y="34">6</text>
+</g>
+<g font-size="10.5" fill="#5f6770" text-anchor="middle">
+<text x="169" y="50">below 5.7 g/s</text><text x="271" y="50">5.7 to 15</text><text x="373" y="50">15 to 30</text><text x="475" y="50">30 to 200</text><text x="577" y="50">200 to 200</text><text x="679" y="50">200 to 200</text><text x="781" y="50">above 200</text>
+<text x="169" y="63">pedal released</text><text x="577" y="63">empty</text><text x="679" y="63">empty</text>
+</g>
+<g font-size="11.5" fill="#1f2328">
+<text x="4" y="94">Load bucket 0</text><text x="4" y="154">Load bucket 1</text>
+</g>
+<g font-size="10.5" fill="#5f6770">
+<text x="4" y="108">load up to 1.99</text><text x="4" y="168">load above 1.99</text>
+</g>
+<g fill="#f3f4f6" stroke="#1f4e79" stroke-width="1.4">
+<rect x="120" y="72" width="98" height="46"/><rect x="222" y="72" width="98" height="46"/><rect x="324" y="72" width="98" height="46"/><rect x="426" y="72" width="98" height="46"/>
+</g>
+<g fill="#ffffff" stroke="#444c56" stroke-dasharray="4 3">
+<rect x="528" y="72" width="98" height="46"/><rect x="630" y="72" width="98" height="46"/><rect x="732" y="72" width="98" height="46"/>
+<rect x="120" y="132" width="98" height="46"/><rect x="222" y="132" width="98" height="46"/><rect x="324" y="132" width="98" height="46"/><rect x="426" y="132" width="98" height="46"/><rect x="528" y="132" width="98" height="46"/><rect x="630" y="132" width="98" height="46"/><rect x="732" y="132" width="98" height="46"/>
+</g>
+<g font-family="monospace" font-size="10.5" fill="#1f4e79" text-anchor="middle">
+<text x="169" y="92">0xFFFF218C</text><text x="271" y="92">0xFFFF2194</text><text x="373" y="92">0xFFFF219C</text><text x="475" y="92">0xFFFF21A4</text>
+</g>
+<g font-family="monospace" font-size="10.5" fill="#5f6770" text-anchor="middle">
+<text x="577" y="92">0xFFFF21AC</text><text x="679" y="92">0xFFFF21B4</text><text x="781" y="92">0xFFFF21BC</text>
+<text x="169" y="152">0xFFFF21C4</text><text x="271" y="152">0xFFFF21CC</text><text x="373" y="152">0xFFFF21D4</text><text x="475" y="152">0xFFFF21DC</text><text x="577" y="152">0xFFFF21E4</text><text x="679" y="152">0xFFFF21EC</text><text x="781" y="152">0xFFFF21F4</text>
+</g>
+<g font-size="10.5" fill="#1f4e79" text-anchor="middle">
+<text x="169" y="108">used</text><text x="271" y="108">used</text><text x="373" y="108">used</text><text x="475" y="108">used</text>
+</g>
+<g font-size="10.5" fill="#5f6770" text-anchor="middle">
+<text x="577" y="108">never reached</text><text x="679" y="108">never reached</text><text x="781" y="108">never reached</text>
+<text x="475" y="168">never reached</text><text x="373" y="168">never reached</text><text x="271" y="168">never reached</text><text x="169" y="168">never reached</text><text x="577" y="168">never reached</text><text x="679" y="168">never reached</text><text x="781" y="168">never reached</text>
+</g>
+</svg></div><figcaption><b>Figure 5.</b> The long-term trim grid. Top: the flow boundaries of the stock calibration. Each box is one cell with its RAM address. The four accented cells are the only ones the stock 2.0 L engine can reach.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Range</th>
+<th>Cell in load bucket 0</th>
+<th>Stock use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0, idle</td>
+<td><code>0xFFFF218C</code></td>
+<td>used</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0xFFFF2194</code></td>
+<td>used</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0xFFFF219C</code></td>
+<td>used</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0xFFFF21A4</code></td>
+<td>used</td>
+</tr>
+<tr>
+<td>4 to 6</td>
+<td><code>0xFFFF21AC</code>, <code>0xFFFF21B4</code>, <code>0xFFFF21BC</code></td>
+<td>never used in the stock calibration</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each cell occupies 8 bytes. It holds one float, the correction in per cent, read and written by verified functions (<code>ReadVerify_Locked_u32</code>, <code>WriteVerify_Locked_u32</code>). This suggests a second check word, a complement. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The accesses are made under a hardware lock (<code>Mutex_HW_Lock</code>).</p>
+<p>The word at <code>0xFFFF2A0C</code>, read by <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1111</code>, is not part of the grid. It is a cycle counter for the alternative idle tables (see <a href="idle.html">Idle speed control</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="read"><span class="secno">2.7</span>What the injection reads<a class="anchor" href="#read" aria-label="Link to this section">#</a></h3>
+<p><code>LTFT_BucketUpdate</code> (<code>0x00047220</code>) updates <code>RAM_g_fLTFT_pct</code> (<code>0xFFFF75F0</code>), the value reported by <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x07</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">LTFT = 0                                     if the closed loop is bypassed (RAM_g_bFuelSys_CL_ReadyBypass),
+                                             or if fuel mode &amp; 4 and LTFT &lt;= 0,
+                                             or if adaptation fault and LTFT &gt;= 0
+LTFT = cell(load bucket, range)              if this cell has already learned
+LTFT = max(load fallback, flow fallback)     otherwise
+</code></pre>
+<p>This percentage is added to the other corrections in <code>IPW_FuelTrimCorrection_Combine</code> (<code>0x00045A1A</code>): base 100 %, plus STFT, plus LTFT, plus the temperature and load corrections (see <a href="fuel-trims.html">Short-term and long-term fuel trims</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The second line of the listing matters at full throttle. When the fuel mode has bit 4 set, a negative LTFT is replaced by 0: the ECU does not remove fuel on the strength of a learned value. A positive LTFT is kept.</p>
+<p><strong>If the range has never learned</strong>, the ECU borrows a neighbouring value. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>LTFT_FallbackLowerLoadBucket_Read</code> (<code>0x00047122</code>, result in <code>RAM_g_fLTFT_FallbackLoadBucket</code> at <code>0xFFFF75F8</code>): the cell of the lower load bucket, same range, bounded between -3.125 % and +5.859 %.</li>
+<li><code>LTFT_FallbackLowerMAFBucket_Read</code> (<code>0x000471A8</code>, result in <code>RAM_g_fLTFT_FallbackMAFBucket</code> at <code>0xFFFF75FC</code>): the nearest learned cell in a lower flow range.</li>
+</ul>
+<p>A cell counts as learned according to <code>LTFT_CellLearned_Check</code> (<code>0x000474F6</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>As a function of the flow, the LTFT is therefore a staircase: constant over each range, changing at once at each boundary. With the pedal pressed, range 0 does not exist and the first step extends up to 15 g/s.</p>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi82" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha82" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr82" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm82" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp82"><rect x="43.8" y="33" width="640.2" height="244"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="276" stroke="#e3e6ea"/><text x="43.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="302.2" y1="34" x2="302.2" y2="276" stroke="#e3e6ea"/><text x="302.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="560.7" y1="34" x2="560.7" y2="276" stroke="#e3e6ea"/><text x="560.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="43.8" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="36.8" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">-4</text><line x1="43.8" y1="241.4" x2="684" y2="241.4" stroke="#e3e6ea"/><text x="36.8" y="244.9" font-size="10.5" text-anchor="end" fill="#5f6770">-2</text><line x1="43.8" y1="206.9" x2="684" y2="206.9" stroke="#e3e6ea"/><text x="36.8" y="210.4" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="172.3" x2="684" y2="172.3" stroke="#e3e6ea"/><text x="36.8" y="175.8" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="43.8" y1="137.7" x2="684" y2="137.7" stroke="#e3e6ea"/><text x="36.8" y="141.2" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="43.8" y1="103.1" x2="684" y2="103.1" stroke="#e3e6ea"/><text x="36.8" y="106.6" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="43.8" y1="68.6" x2="684" y2="68.6" stroke="#e3e6ea"/><text x="36.8" y="72.1" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><path d="M43.8 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Theoretical air flow (g/s)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">LTFT in use (%)</text><path d="M43.8 68.6 L239.1 68.6 L239.1 155 L347.7 155 L347.7 206.9 L425.5 206.9 L425.5 241.4 L684 241.4 L684 241.4" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp82)"/><path d="M43.8 155 L239.1 155" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp82)"/><line x1="239.1" y1="34" x2="239.1" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="244.1" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5.7</text><line x1="347.7" y1="34" x2="347.7" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="352.7" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">15</text><line x1="425.5" y1="34" x2="425.5" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="430.5" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">30</text><line x1="638.5" y1="34" x2="638.5" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="633.5" y="46" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">200</text><line x1="167.1" y1="72" x2="167.1" y2="149.8" stroke="#444c56" stroke-width="1.2" marker-end="url(#ahi82)"/><text x="174.3" y="113.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pedal pressed</text><text x="503.3" y="227.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">range 3</text><text x="96.5" y="56.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">range 0</text><text x="269.9" y="142.9" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">range 1</text><text x="365" y="194.8" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">range 2</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Pedal released</text><line x1="164.7" y1="13" x2="188.7" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="194.7" y="16.5" font-size="10.5" fill="#1f2328">Pedal pressed, below 5.7 g/s</text></svg></div><figcaption><b>Figure 6.</b> The LTFT in use as a function of the air flow, on a logarithmic axis. Illustrative cell values (+8 %, +3 %, 0 %, -2 %); the boundaries are the stock breakpoints. The arrow shows the pedal being pressed at constant flow: the operating point leaves cell 0 for cell 1.</figcaption></figure>
+<h3 id="learning"><span class="secno">2.8</span>How a cell learns<a class="anchor" href="#learning" aria-label="Link to this section">#</a></h3>
+<p><code>LTFT_STFT_Accumulate_And_Learn</code> (<code>0x00046D6A</code>) is called on each pass of <code>FuelAdapt_PerCycle_Main</code> (<code>0x000468E0</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li><strong>Accumulation.</strong> While the closed loop is active, the ECU adds up, in the accumulator <code>g_fO2_DeltaRatio</code>, the correction that the STFT has just applied.</li>
+<li><strong>Timer.</strong> A counter counts down on each pass. Its start value is <code>LTFT - STFT Accumulation Timer</code> (<code>CAL_u8LTFT_STFT_AccumTimer</code>, <code>0x000D3DA3</code>), equal to 150. The counter is reloaded as soon as the conditions cease: open loop, fault, change of range.</li>
+<li><strong>Learning.</strong> When the timer reaches 0, the current cell receives the accumulator: <code>cell = limit(accumulator / factor + cell, -20 %, +20 %)</code>. The two limits are at <code>0x000D3E08</code> and <code>0x000D3E04</code>. A second quantity is written into an associated table, bounded between -12.5 % and 0 % (<code>0x000D3DFC</code> and <code>0x000D3E00</code>). Its use has not been traced. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Reset.</strong> The accumulator and the timer are reset, and the cell is marked as learned.</li>
+</ol>
+<p><strong>Learning conditions</strong>, from <code>LTFT_AdaptEnable_Eval</code> (<code>0x00046C0C</code>) and <code>LTFT_BucketDwellCounter_Update</code> (<code>0x00046ADC</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the closed loop is active, with no fault and no adaptation inhibition;</li>
+<li>the ECU stays in the same range, of flow and of load, during the whole countdown; any change of range restarts the counter from the beginning;</li>
+<li>the cell has already learned, or the engine is at idle with the pedal released;</li>
+<li>the control modes of the oxygen sensor are normal;</li>
+<li>no open-loop correction is in progress (<code>g_fOL_FuelTrim_Combined</code> not at zero).</li>
+</ul>
+<p>The call period of the timer has not been measured. The real duration of 150 passes depends on the engine speed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<figure class="fig fig-plot" id="fig-7"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 250" width="700" height="250" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi83" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha83" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr83" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm83" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp83"><rect x="49.6" y="33" width="634.4" height="174"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="206" stroke="#e3e6ea"/><text x="49.6" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="102.5" y1="34" x2="102.5" y2="206" stroke="#e3e6ea"/><text x="102.5" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="155.4" y1="34" x2="155.4" y2="206" stroke="#e3e6ea"/><text x="155.4" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="208.2" y1="34" x2="208.2" y2="206" stroke="#e3e6ea"/><text x="208.2" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="261.1" y1="34" x2="261.1" y2="206" stroke="#e3e6ea"/><text x="261.1" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="314" y1="34" x2="314" y2="206" stroke="#e3e6ea"/><text x="314" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">150</text><line x1="366.8" y1="34" x2="366.8" y2="206" stroke="#e3e6ea"/><text x="366.8" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="419.7" y1="34" x2="419.7" y2="206" stroke="#e3e6ea"/><text x="419.7" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">210</text><line x1="472.5" y1="34" x2="472.5" y2="206" stroke="#e3e6ea"/><text x="472.5" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">240</text><line x1="525.4" y1="34" x2="525.4" y2="206" stroke="#e3e6ea"/><text x="525.4" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">270</text><line x1="578.3" y1="34" x2="578.3" y2="206" stroke="#e3e6ea"/><text x="578.3" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="631.1" y1="34" x2="631.1" y2="206" stroke="#e3e6ea"/><text x="631.1" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">330</text><line x1="684" y1="34" x2="684" y2="206" stroke="#e3e6ea"/><text x="684" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">360</text><line x1="49.6" y1="206" x2="684" y2="206" stroke="#e3e6ea"/><text x="42.6" y="209.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="184.5" x2="684" y2="184.5" stroke="#e3e6ea"/><text x="42.6" y="188" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="163" x2="684" y2="163" stroke="#e3e6ea"/><text x="42.6" y="166.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="141.5" x2="684" y2="141.5" stroke="#e3e6ea"/><text x="42.6" y="145" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="120" x2="684" y2="120" stroke="#e3e6ea"/><text x="42.6" y="123.5" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="98.5" x2="684" y2="98.5" stroke="#e3e6ea"/><text x="42.6" y="102" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="77" x2="684" y2="77" stroke="#e3e6ea"/><text x="42.6" y="80.5" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><line x1="49.6" y1="55.5" x2="684" y2="55.5" stroke="#e3e6ea"/><text x="42.6" y="59" font-size="10.5" text-anchor="end" fill="#5f6770">140</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">160</text><path d="M49.6 34 V206 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="242" font-size="11.5" text-anchor="middle" fill="#1f2328">Passes of the adaptation task</text><text transform="translate(13 120) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Timer (passes left)</text><path d="M49.6 44.8 L208.2 141.5 L208.2 44.8 L314 109.2 L314 44.8 L578.3 206 L578.3 44.8 L684 109.2" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp83)"/><line x1="208.2" y1="34" x2="208.2" y2="206" stroke="#7a828c" stroke-dasharray="4 3"/><text x="213.2" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">range change</text><line x1="314" y1="34" x2="314" y2="206" stroke="#7a828c" stroke-dasharray="4 3"/><text x="319" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">range change</text><line x1="578.3" y1="34" x2="578.3" y2="206" stroke="#1f4e79" stroke-dasharray="4 3"/><text x="573.3" y="46" font-size="10" text-anchor="end" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">learning</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Accumulation timer</text></svg></div><figcaption><b>Figure 7.</b> The 150-pass timer during a learning. Illustrative sequence; only the start value of 150 comes from the ROM. Two changes of range, at passes 90 and 150, reload the timer. The learning takes place at pass 300, when the timer reaches 0.</figcaption></figure>
+<figure class="fig fig-plot" id="fig-8"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 250" width="700" height="250" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi84" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha84" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr84" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm84" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp84"><rect x="41.6" y="33" width="642.4" height="174"/></clipPath><line x1="41.6" y1="34" x2="41.6" y2="206" stroke="#e3e6ea"/><text x="41.6" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="95.1" y1="34" x2="95.1" y2="206" stroke="#e3e6ea"/><text x="95.1" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="148.6" y1="34" x2="148.6" y2="206" stroke="#e3e6ea"/><text x="148.6" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="202.2" y1="34" x2="202.2" y2="206" stroke="#e3e6ea"/><text x="202.2" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="255.7" y1="34" x2="255.7" y2="206" stroke="#e3e6ea"/><text x="255.7" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="309.2" y1="34" x2="309.2" y2="206" stroke="#e3e6ea"/><text x="309.2" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">150</text><line x1="362.8" y1="34" x2="362.8" y2="206" stroke="#e3e6ea"/><text x="362.8" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="416.3" y1="34" x2="416.3" y2="206" stroke="#e3e6ea"/><text x="416.3" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">210</text><line x1="469.9" y1="34" x2="469.9" y2="206" stroke="#e3e6ea"/><text x="469.9" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">240</text><line x1="523.4" y1="34" x2="523.4" y2="206" stroke="#e3e6ea"/><text x="523.4" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">270</text><line x1="576.9" y1="34" x2="576.9" y2="206" stroke="#e3e6ea"/><text x="576.9" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="630.5" y1="34" x2="630.5" y2="206" stroke="#e3e6ea"/><text x="630.5" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">330</text><line x1="684" y1="34" x2="684" y2="206" stroke="#e3e6ea"/><text x="684" y="222" font-size="10.5" text-anchor="middle" fill="#5f6770">360</text><line x1="41.6" y1="206" x2="684" y2="206" stroke="#e3e6ea"/><text x="34.6" y="209.5" font-size="10.5" text-anchor="end" fill="#5f6770">-1</text><line x1="41.6" y1="186.9" x2="684" y2="186.9" stroke="#e3e6ea"/><text x="34.6" y="190.4" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="41.6" y1="167.8" x2="684" y2="167.8" stroke="#e3e6ea"/><text x="34.6" y="171.3" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="41.6" y1="148.7" x2="684" y2="148.7" stroke="#e3e6ea"/><text x="34.6" y="152.2" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="41.6" y1="129.6" x2="684" y2="129.6" stroke="#e3e6ea"/><text x="34.6" y="133.1" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><line x1="41.6" y1="110.4" x2="684" y2="110.4" stroke="#e3e6ea"/><text x="34.6" y="113.9" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="41.6" y1="91.3" x2="684" y2="91.3" stroke="#e3e6ea"/><text x="34.6" y="94.8" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="41.6" y1="72.2" x2="684" y2="72.2" stroke="#e3e6ea"/><text x="34.6" y="75.7" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="41.6" y1="53.1" x2="684" y2="53.1" stroke="#e3e6ea"/><text x="34.6" y="56.6" font-size="10.5" text-anchor="end" fill="#5f6770">7</text><line x1="41.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="34.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><path d="M41.6 34 V206 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="362.8" y="242" font-size="11.5" text-anchor="middle" fill="#1f2328">Passes of the adaptation task</text><text transform="translate(13 120) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Trim (%)</text><path d="M41.6 186.9 L63 72.2 L576.9 72.2 L576.9 181.2 L684 186.9" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp84)"/><path d="M41.6 186.9 L576.9 186.9 L576.9 72.2 L684 72.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp84)"/><line x1="576.9" y1="34" x2="576.9" y2="206" stroke="#1f4e79" stroke-dasharray="4 3"/><text x="571.9" y="46" font-size="10" text-anchor="end" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">learning</text><line x1="41.6" y1="13" x2="65.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="71.6" y="16.5" font-size="10.5" fill="#1f2328">STFT</text><line x1="119.3" y1="13" x2="143.3" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="149.3" y="16.5" font-size="10.5" fill="#1f2328">LTFT cell of range 1</text></svg></div><figcaption><b>Figure 8.</b> The same sequence seen from the trims, for an engine that needs 6 % more fuel. Illustrative. The short-term trim carries the correction alone until pass 300. Then the cell takes it over and the short-term trim returns near zero. The size of the step written to the cell depends on a divisor that is not identified; it is drawn here as the full correction.</figcaption></figure>
+<p>A write through diagnostic service <code>0x2E</code> also exists (<code>OBD_Svc2E_LTFT_Write_Handler</code>, <code>0x000831FC</code>), and a write controller checks the integrity of the table (<code>LTFT_BucketWrite_Controller</code>, <code>0x00083046</code>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The diagnostic services are described in <a href="diagnostics.html">Diagnostic protocol</a>.</p>
+<h3 id="sharing"><span class="secno">2.9</span>How the two trims share the correction<a class="anchor" href="#sharing" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>The STFT corrects immediately, in every range, whatever the cell contains.</li>
+<li>If it asks for the same thing long enough in the same range, the cell of that range absorbs the correction, and the STFT returns towards zero.</li>
+<li>Each range learns on its own. A range the engine rarely visits learns slowly, or never.</li>
+<li>The sum applied to the injection is the same before and after a learning. Only its distribution between the two trims changes.</li>
+<li>Outside the closed loop nothing is learned, but the cell of the current range is still read, with the sign rule seen above.</li>
+</ul>
+<h3 id="consequences"><span class="secno">2.10</span>Practical consequences<a class="anchor" href="#consequences" aria-label="Link to this section">#</a></h3>
+<p><strong>A change of range makes the fuel jump.</strong> At the boundary, the LTFT goes from cell A to cell B. The injection changes by the difference B - A at once. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The hysteresis, 0.64 to 1.5 g/s, limits the back-and-forth but does not smooth the step.</p>
+<p><strong>Special case of range 0.</strong> It is selected as soon as the pedal is released and the flow is below 5.7 g/s. The moment the pedal is pressed again, the range becomes 1 even before the flow has risen. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The LTFT goes from cell 0, learned at idle, to cell 1, learned at low flow, at that precise moment.</p>
+<figure class="fig fig-timing" id="fig-9"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 204" width="720" height="204" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi85" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha85" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr85" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm85" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="87.4" y1="26" x2="87.4" y2="162" stroke="#e3e6ea"/><text x="87.4" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="149.3" y1="26" x2="149.3" y2="162" stroke="#e3e6ea"/><text x="149.3" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="211.1" y1="26" x2="211.1" y2="162" stroke="#e3e6ea"/><text x="211.1" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="273" y1="26" x2="273" y2="162" stroke="#e3e6ea"/><text x="273" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="334.8" y1="26" x2="334.8" y2="162" stroke="#e3e6ea"/><text x="334.8" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="396.7" y1="26" x2="396.7" y2="162" stroke="#e3e6ea"/><text x="396.7" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="458.6" y1="26" x2="458.6" y2="162" stroke="#e3e6ea"/><text x="458.6" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="520.4" y1="26" x2="520.4" y2="162" stroke="#e3e6ea"/><text x="520.4" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="582.3" y1="26" x2="582.3" y2="162" stroke="#e3e6ea"/><text x="582.3" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="644.1" y1="26" x2="644.1" y2="162" stroke="#e3e6ea"/><text x="644.1" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="706" y1="26" x2="706" y2="162" stroke="#e3e6ea"/><text x="706" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="87.4" y1="162" x2="706" y2="162" stroke="#444c56" stroke-width="1.2"/><text x="396.7" y="196" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (arbitrary units)</text><text x="78.4" y="47" font-size="11" text-anchor="end" fill="#1f2328">Pedal pressed</text><line x1="87.4" y1="53" x2="706" y2="53" stroke="#e3e6ea"/><path d="M87.4 53 L334.8 53 L334.8 33 L706 33" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="78.4" y="81" font-size="11" text-anchor="end" fill="#1f2328">Air flow</text><rect x="87.4" y="64" width="309.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="242" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">below 5.7 g/s</text><rect x="396.7" y="64" width="309.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="551.3" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">rising</text><text x="78.4" y="115" font-size="11" text-anchor="end" fill="#1f2328">Flow range</text><rect x="87.4" y="98" width="247.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="211.1" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">range 0</text><rect x="334.8" y="98" width="371.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="520.4" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">range 1</text><text x="78.4" y="149" font-size="11" text-anchor="end" fill="#1f2328">LTFT in use</text><rect x="87.4" y="132" width="247.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="211.1" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">+8 % (cell 0)</text><rect x="334.8" y="132" width="371.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="520.4" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">+3 % (cell 1)</text><line x1="334.8" y1="24" x2="334.8" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="334.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pedal pressed</text></svg></div><figcaption><b>Figure 9.</b> A light press on the pedal from idle. Illustrative values: cell 0 at +8 %, cell 1 at +3 %. The range changes with the pedal, before the air flow has risen: the engine gets 5 % less fuel just before the air arrives. Only the logic comes from the ROM.</figcaption></figure>
+<p>This could be linked with the bang heard on a light press of the pedal after a deceleration (see <a href="dfco.html">Deceleration fuel cut-off</a> and <a href="transients.html">Transient fuelling</a>). If cell 0 holds for example +8 %, because the idle was learned lean, and cell 1 holds 0 %, the press removes 8 % of fuel at the instant the air arrives, with no warm enrichment to compensate. This is a hypothesis. Reading the two cells around such an event settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Reading the cells.</strong> A difference of more than a few per cent between two neighbouring cells points to an error that depends on the flow, rather than to a global offset.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Probable cause</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All cells offset by the same percentage</td>
+<td>Global error: fuel pressure, air-flow meter calibration</td>
+<td>Fix the cause, or the injector flow rate</td>
+</tr>
+<tr>
+<td>Cell 0, idle, very different from the others</td>
+<td>Injector at very short pulses (opening-delay offset), air leak, backflow due to valve overlap</td>
+<td>Correct the injector parameters at short pulses (see <a href="fuel-trims.html">Short-term and long-term fuel trims</a>)</td>
+</tr>
+<tr>
+<td>Cell 1 or 2 saturated at +20 % or -20 %</td>
+<td>Error too large for the LTFT</td>
+<td>Fix the air or injector table, then let the cells learn again</td>
+</tr>
+<tr>
+<td>The idle jumps from one cell to another</td>
+<td>Breakpoint too close to the idle flow</td>
+<td>Move <code>MAF Breakpoint 0 - Idle</code> (see <a href="#tuning">Tuning notes</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Resetting the learning.</strong> After any change to the engine or to the air and injection calibration, the cells are reset to zero (<code>LTFT_Reset</code>, <code>0x0004655C</code>, or a loss of the adaptive memory) and must learn again over a complete drive that crosses every range.</p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values. The category names are those of the table definition: <code>Fuel Comp - MAF Breakpoints</code> and <code>Fuel Comp - LTFT</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Format</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MAF Breakpoint 0 - Idle</code> (<code>CAL_fMAF_Breakpoint0_Idle_gps</code>)</td>
+<td><code>0x000D3DB4</code></td>
+<td>float threshold, then float hysteresis</td>
+<td>5.7 g/s, 0.64 g/s</td>
+</tr>
+<tr>
+<td><code>MAF Breakpoint 1</code></td>
+<td><code>0x000D3DBC</code></td>
+<td>same</td>
+<td>15.0 g/s, 1.0 g/s</td>
+</tr>
+<tr>
+<td><code>MAF Breakpoint 2</code></td>
+<td><code>0x000D3DC4</code></td>
+<td>same</td>
+<td>30.0 g/s, 1.5 g/s</td>
+</tr>
+<tr>
+<td><code>MAF Breakpoint 3</code></td>
+<td><code>0x000D3DCC</code></td>
+<td>same</td>
+<td>200.0 g/s, 1.5 g/s</td>
+</tr>
+<tr>
+<td><code>MAF Breakpoint 4</code></td>
+<td><code>0x000D3DD4</code></td>
+<td>same</td>
+<td>200.0 g/s, 1.5 g/s</td>
+</tr>
+<tr>
+<td><code>MAF Breakpoint 5</code> (<code>CAL_fMAF_Breakpoint5_gps</code>)</td>
+<td><code>0x000D3DDC</code></td>
+<td>same</td>
+<td>200.0 g/s, 1.5 g/s</td>
+</tr>
+<tr>
+<td>Seventh threshold, use not traced</td>
+<td><code>0x000D3EB4</code></td>
+<td>same</td>
+<td>22 g/s, 1.0 g/s</td>
+</tr>
+<tr>
+<td><code>CAL_fLoad_BucketThreshold</code></td>
+<td><code>0x000D3DAC</code></td>
+<td>float threshold, then float hysteresis</td>
+<td>1.9922, 0.0469</td>
+</tr>
+<tr>
+<td><code>LTFT - STFT Accumulation Timer</code> (<code>CAL_u8LTFT_STFT_AccumTimer</code>)</td>
+<td><code>0x000D3DA3</code></td>
+<td>byte, passes</td>
+<td>150</td>
+</tr>
+<tr>
+<td>Limits of a cell</td>
+<td><code>0x000D3E08</code>, <code>0x000D3E04</code></td>
+<td>float, per cent</td>
+<td>-20 %, +20 %</td>
+</tr>
+<tr>
+<td>Limits of the second learned quantity</td>
+<td><code>0x000D3DFC</code>, <code>0x000D3E00</code></td>
+<td>float, per cent</td>
+<td>-12.5 %, 0 %</td>
+</tr>
+<tr>
+<td>Bounds of the load-bucket fallback</td>
+<td>in <code>LTFT_FallbackLowerLoadBucket_Read</code></td>
+<td>per cent</td>
+<td>-3.125 %, +5.859 %</td>
+</tr>
+<tr>
+<td>Displacement used by the theoretical flow</td>
+<td><code>0x000C93D8</code></td>
+<td>float, cm³</td>
+<td>1998</td>
+</tr>
+<tr>
+<td><code>MAF Scaling | Default</code>, sensor voltage to flow</td>
+<td><code>0x000C9A1C</code></td>
+<td>129 floats</td>
+<td>0 to 213.6 g/s</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). Floats are 4 bytes, big-endian. The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Theoretical air flow</td>
+<td><code>RAM_g_fAirflow_Theoretical_gps</code></td>
+<td><code>0xFFFF6E7C</code></td>
+<td>float, g/s</td>
+</tr>
+<tr>
+<td>Air density</td>
+<td>none</td>
+<td><code>0xFFFF6ECC</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Current flow range</td>
+<td><code>g_bMAF_RangeBucketIndex</code></td>
+<td><code>0xFFFF7619</code></td>
+<td>byte, 0 to 6</td>
+</tr>
+<tr>
+<td>Load bucket</td>
+<td><code>g_bLoad_BucketIndex</code></td>
+<td><code>0xFFFF7618</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Breakpoint flags 0 to 5</td>
+<td>none</td>
+<td><code>0xFFFF52B7</code> to <code>0xFFFF52BC</code></td>
+<td>one byte each</td>
+</tr>
+<tr>
+<td>Flag of the seventh threshold</td>
+<td>none</td>
+<td><code>0xFFFF52CF</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Load above 1.99</td>
+<td><code>RAM_g_bLoad_BucketFlag_Above199</code></td>
+<td><code>0xFFFF527D</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Normalised load</td>
+<td><code>RAM_g_fLoad_Normalized</code></td>
+<td><code>0xFFFF6EC8</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>LTFT in use</td>
+<td><code>RAM_g_fLTFT_pct</code>, or PID <code>0x07</code></td>
+<td><code>0xFFFF75F0</code></td>
+<td>float, per cent</td>
+</tr>
+<tr>
+<td>STFT</td>
+<td><code>RAM_g_fSTFT_pct</code>, or PID <code>0x06</code></td>
+<td><code>0xFFFF75E0</code></td>
+<td>float, per cent</td>
+</tr>
+<tr>
+<td>LTFT cells of ranges 0 to 3</td>
+<td><code>RAM_g_fLTFT_CellTable</code></td>
+<td><code>0xFFFF218C</code>, <code>0xFFFF2194</code>, <code>0xFFFF219C</code>, <code>0xFFFF21A4</code></td>
+<td>float each, per cent</td>
+</tr>
+<tr>
+<td>Fallback from the lower load bucket</td>
+<td><code>RAM_g_fLTFT_FallbackLoadBucket</code></td>
+<td><code>0xFFFF75F8</code></td>
+<td>float, per cent</td>
+</tr>
+<tr>
+<td>Fallback from a lower flow range</td>
+<td><code>RAM_g_fLTFT_FallbackMAFBucket</code></td>
+<td><code>0xFFFF75FC</code></td>
+<td>float, per cent</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-example"><div class="c-label">Example</div><p>To settle the question of the step at the idle boundary, log the range, the pedal, the theoretical flow, <code>RAM_g_fLTFT_pct</code> and the cells at <code>0xFFFF218C</code> and <code>0xFFFF2194</code> around a light press on the pedal. If the LTFT drops by several per cent at the instant the range goes from 0 to 1, the step is real on that car.</p>
+</div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The breakpoints were named and explained on the forum by speeps, then used by several owners to keep the closed loop at full throttle. The tuning guide by NyxOne takes up this last use. The table compares each statement with the stock LFH9EE values.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock values</td>
+<td>The stock bins are 5.69, 15, 30 and 200 g/s; a stock car never reaches 200, so there is one large catch-all bin from 30 to 200 g/s <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a>. Listed as 5.7, 15.0, 30.0, 200.0, 200.0, 200.0 by two owners <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.63, Fiveopac</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.35, SJP0tato</a>. The first two speak of stock calibrations in general; the third reads an NC1 calibration, LFG3EE.</td>
+<td>5.7, 15, 30, 200, 200, 200 g/s.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Number of ranges</td>
+<td>Five intervals: 0 to 5.7, 5.7 to 15, 15 to 30, 30 to 200, above 200 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a>. Four buckets, quoted from memory as 1 to 5, 6 to 15, 15 to 30, 30 to 200 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.12, IND</a>. Three buckets defined out of five available, also from memory <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a>.</td>
+<td>Six thresholds, seven range indices. Three thresholds are distinct, so five intervals exist and four can be reached.</td>
+<td>Agrees with speeps; the two counts from memory differ</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>The buckets are thresholds of air flow in g/s, not trims in per cent <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.55, speeps</a>.</td>
+<td>Floats in g/s, compared with the theoretical flow.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Quantity compared</td>
+<td>A "MAF corrected" value, <code>load x displacement x air density x RPM / 120</code>, is used for the breakpoints, for the short-term trim coefficients and for the delay of the return to closed loop <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> MAF corrected</a>.</td>
+<td>Same formula in <code>MAF_ComputeTheoreticalAirflow</code>. The re-entry delay table is read against this flow.</td>
+<td>Agrees; confirms the inferred reading of <code>ReentryDelay_vs_VSS</code></td>
+</tr>
+<tr>
+<td>Idle condition</td>
+<td>Not mentioned. The first interval is described by the flow only.</td>
+<td>Range 0 also needs the pedal released; with the pedal pressed a low flow goes to range 1.</td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Hysteresis</td>
+<td>Not mentioned.</td>
+<td>0.64, 1.0 and 1.5 g/s below the thresholds.</td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>The LTFT is an array indexed by the breakpoint <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, speeps</a>.</td>
+<td>A grid of 2 x 7 cells: the flow range, and a load bucket that needs a load above 1.99.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>What learning is</td>
+<td>The long-term trims are an average of the short-term trims under specific conditions; setting an LTFT resets the STFT to 0 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.12, speeps</a>. The ECU averages the STFT values that are within 3 % of the target in each range <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a>. A persistent STFT turns into an LTFT <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a>.</td>
+<td>The STFT correction is accumulated for 150 passes in the same range, then added to the cell within -20 % and +20 %; the accumulator is reset. The 3 % condition does not appear in the notes.</td>
+<td>Agrees on the principle; the 3 % window is open</td>
+</tr>
+<tr>
+<td>Length of the timer</td>
+<td>An owner asks how long one count of <code>LTFT - STFT Accumulation Timer</code> lasts; the answer is that these routines were never timed and the values are only counts <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.117, speeps</a>.</td>
+<td>150 passes; period not measured.</td>
+<td>Agrees: open on both sides</td>
+</tr>
+<tr>
+<td>LTFT in open loop</td>
+<td>At full throttle in open loop, a negative LTFT is set to 0 and a positive one is used; the ECU refuses to lean the mixture through a trim <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.27, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a>.</td>
+<td><code>LTFT_BucketUpdate</code>: LTFT = 0 when the fuel mode has bit 4 and the LTFT is negative or zero.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Which cell applies in open loop</td>
+<td>The LTFT follows the bins while the flow rises <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a>. An earlier answer, given as uncertain, said that the value present at the transition is kept <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, IND</a>.</td>
+<td>The cell of the current range is read at every update.</td>
+<td>Agrees with speeps</td>
+</tr>
+<tr>
+<td>Breakpoints 3 to 5</td>
+<td>Set them below the largest expected flow when the closed loop is kept at full throttle, for example 50, 80 and 120 g/s <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.45, albuquerquefx</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> MAF Breakpoints for FTCL</a>. The author of the post owns an NC2; the guide gives the advice for any engine.</td>
+<td>The three slots exist, with cells at <code>0xFFFF21AC</code>, <code>0xFFFF21B4</code> and <code>0xFFFF21BC</code>, and are parked at 200 g/s.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Do the extra ranges work</td>
+<td>One member is fairly sure that the ECU only writes to the first four ranges <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.35, IND</a>. With breakpoints at 5.7, 15, 30, 45, 60 and 200 g/s on a 2.5 L engine that peaks near 140 g/s, the logged LTFT changes at each boundary <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.35, SJP0tato</a>. The ECU can read beyond the first four, but may compute the LTFT differently there <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.35, speeps</a>.</td>
+<td>The notes describe one selection and one learning routine for the seven ranges, with no special case above range 3. A range that has not learned returns the nearest learned cell of a lower range, so identical values in the upper ranges are expected until those ranges have learned.</td>
+<td>Agrees with the log; the doubt about writing above range 3 stays open</td>
+</tr>
+<tr>
+<td>Fewer or more buckets</td>
+<td>Fewer buckets give a lower resolution but a faster training; with the stock layout, moderate driving is enough to set the trim used at full throttle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.123, shifty35</a>.</td>
+<td>One cell per range, each with its own 150-pass count.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>What the LTFT can fix</td>
+<td>Offsets of the meter and injector calibrations are handled by the LTFT; errors that are not linear with the flow cannot be, because the buckets are arranged by flow <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.107, shifty35</a>.</td>
+<td>One value per range: a staircase, constant inside each range.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Switching the LTFT off</td>
+<td>Set the breakpoints to a flow that is never reached, so that the LTFT stays at 0; given as untested <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a>.</td>
+<td>With every flag at 0, the selection gives range 0 with the pedal released and range 1 otherwise. The grid shrinks to two cells; it is not switched off by this logic alone. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Differs; untested on both sides</td>
+</tr>
+<tr>
+<td>Load above 1</td>
+<td>A load of 1 is full power; forced induction reaches loads above 1; the load axis of a turbocharged 2.5 L example goes to 2.2 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Turbocharged 2.5 example</a>.</td>
+<td>The second row of the grid needs a load above 1.9922.</td>
+<td>Agrees with the reading that this row serves boosted engines</td>
+</tr>
+<tr>
+<td>Meter curve</td>
+<td>The curve must be multiplied by the ratio of the tube areas after an intake change, 1.21 for a tube of 66 mm instead of 60 mm; a factor of 1.38 is quoted, with reserve, for the meter of another Mazda model <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - MAF scaling - Intake</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - MAF scaling - MS3 MAF sensor</a>. The factory meter is calibrated to its housing; the 1.8 L and the 2.0 L share the same curve <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.81, speeps</a>.</td>
+<td><code>MAF Scaling | Default</code>: 129 points, 213.6 g/s at 5 V. The breakpoints are compared with a flow recomputed from the load, so they keep their meaning in g/s after a rescaling.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Idle and data filtering</td>
+<td>For the load-scaling histogram, the idle region is filtered out: pedal at 0 and speed below 1000 rpm <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Histogram filtering</a>. Cams with a longer duration need a higher idle speed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - CAMs</a>.</td>
+<td>The idle has its own cell, selected by the released pedal. At 1000 rpm the idle flow is already near 5.6 g/s, against a threshold of 5.7 g/s.</td>
+<td>Agrees; the consequence for breakpoint 0 is not stated in the sources</td>
+</tr>
+<tr>
+<td>Trim behaviour at a pedal press</td>
+<td>On some early calibrations the STFT stays applied in open loop when the LTFT changes at the moment the pedal is pressed; a patch is published <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.34, speeps</a>.</td>
+<td>The notes establish that the LTFT changes with the pedal at the idle boundary. They do not cover this STFT behaviour.</td>
+<td>Open</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community values and the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> agree number for number: 5.7, 15, 30 and three times 200 g/s. The ROM adds what the sources do not describe: the released-pedal condition of the idle range, the hysteresis, the second index by load, the fallback to a lower range, and the 150-pass count that restarts at every change of range. Two community ideas do not match the logic read in the notes and remain untested: switching the LTFT off by parking every breakpoint, and the 3 % window of the averaging.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method for fuel trims, load scaling and the meter curve is in <a href="tuning-fuel.html">Fuel tuning</a>. The points below follow directly from the mechanism.</p>
+<ul>
+<li><strong>Displacement.</strong> The theoretical flow keeps the stock displacement of 1998 cm³. On a larger engine this does not shift the thresholds, because the displacement cancels out when the load comes from the air-flow meter. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>A higher idle moves the idle into the next range.</strong> At 1000 rpm with an idle load of 0.28 the flow is about 5.6 g/s. With cams of longer duration the idle load is higher and the flow can exceed 5.7 g/s. The ECU then learns the idle in range 1, mixed with the low driving flow, and range 0 is no longer used.</li>
+<li><strong>Possible countermeasure, untested.</strong> Raise <code>MAF Breakpoint 0 - Idle</code> (<code>0x000D3DB4</code>) in proportion to the idle speed, for example from 5.7 to 8 or 9 g/s for an idle at 1000 rpm, and check in a log that the idle is in range 0. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Closed loop at full throttle.</strong> The community practice is to move breakpoints 3 to 5 below the largest flow of the engine, so that the high flows get their own cells <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> MAF Breakpoints for FTCL</a>. These cells learn only if the engine stays 150 passes in each of them.</li>
+<li><strong>After any change</strong>, reset the cells and let them learn again in every range.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Call period of the 150-pass counter, hence the real learning time. A log settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact role of the second quantity written at each learning, bounded between -12.5 % and 0 %, and of the check word of the cells. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Use of the seventh threshold (22 g/s, <code>0x000D3EB4</code>) and of ranges 4 to 6. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The <code>factor</code> of the learning divider (<code>Math_LinearStep_u8</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>How a cell above range 0 gets its first learning. The listed conditions ask for a cell that has already learned, or for the released pedal. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The 3 % window described on the forum for the averaging of the STFT is not found in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The link between the bang on a light press of the pedal and the step between cells 0 and 1 is a hypothesis. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>No cell value has been read on the car. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="load-scaling.html"><span>Previous</span>Load scaling and volumetric efficiency correction</a><a class="next" href="vct.html"><span>Next</span>Variable cam timing</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#how-a-hot-wire-air-flow-meter-works">How a hot-wire air-flow meter works</a></li><li><a href="#why-the-error-varies-with-the-flow">Why the error varies with the flow</a></li><li><a href="#two-corrections-two-speeds">Two corrections, two speeds</a></li><li><a href="#why-the-learned-correction-is-stored-per-zone">Why the learned correction is stored per zone</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#airflow">Theoretical air flow</a></li><li><a href="#breakpoints">Breakpoints and hysteresis</a></li><li><a href="#range">Choosing the flow range</a></li><li><a href="#why-six-breakpoints">Why six breakpoints</a></li><li><a href="#load-buckets">Load buckets</a></li><li><a href="#grid">The grid</a></li><li><a href="#read">What the injection reads</a></li><li><a href="#learning">How a cell learns</a></li><li><a href="#sharing">How the two trims share the correction</a></li><li><a href="#consequences">Practical consequences</a></li></ul></li><li><a href="#calibration">Calibration data</a></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibration tables and interpolation · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/tables.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture" open><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html" class="cur">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 3 · Architecture</div>
+<h1>Calibration tables and interpolation</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The calibration is the set of numbers in the flash that adapts one program to one engine: thresholds, curves and maps.</li>
+<li>A curve has one input. A map has two. Between two stored points the <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> interpolates: it computes an intermediate value on a straight line.</li>
+<li>In the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> each table has three parts: a small descriptor (sizes and pointers), the axis or axes, and the data. A curve descriptor is 12 bytes, a map descriptor 20 bytes.</li>
+<li>Two generic functions read almost all of them: <code>MapLookup_LinearInterpolate_1D</code> (<code>0x00002068</code>) for curves and <code>MapLookup_BilinearInterpolate</code> (<code>0x000020DC</code>) for maps.</li>
+<li>The table names come from two places: the community definition built by speeps, and descriptive names (<code>TABLE2D_</code>, <code>TABLE3D_</code>) given during the analysis of the code. A name with <code>XML_</code> is taken from the definition without independent proof.</li>
+<li>103 of the 105 generic map descriptors and 475 curve descriptors are named. Seven descriptors remain unresolved.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="program-and-calibration"><span class="secno">1.1</span>Program and calibration<a class="anchor" href="#program-and-calibration" aria-label="Link to this section">#</a></h3>
+<p>The firmware has two kinds of content. The program is the logic: read the sensors, compute, drive the outputs. The calibration is the data that the logic uses: at which temperature the fan starts, how much spark advance at 3000 rpm and half load, how long the injector opens during cranking.</p>
+<p>The same program can run a different engine with a different calibration. This is what a tuner changes: the numbers, not the logic. speeps describes the flash image of every NC generation as blocks of such data: sensor thresholds "usually in the format threshold/hysteresis", tables with one and two inputs, flags that enable the trouble codes, and individual parameters <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Inputs</th>
+<th>Example</th>
+<th>Called in the definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scalar</td>
+<td>none: one value</td>
+<td>the engine speed above which the knock sensor is no longer listened to</td>
+<td>1D</td>
+</tr>
+<tr>
+<td>Curve</td>
+<td>one</td>
+<td>cranking pulse width against coolant temperature</td>
+<td>2D</td>
+</tr>
+<tr>
+<td>Map</td>
+<td>two</td>
+<td>spark advance against engine speed and load</td>
+<td>3D</td>
+</tr>
+</tbody>
+</table></div>
+<p>The words of the last column count the dimensions of the drawing, not the inputs: a curve is drawn in a plane (2D), a map as a surface (3D). The prefixes <code>TABLE2D_</code> and <code>TABLE3D_</code> used in this site follow the same convention.</p>
+<h3 id="why-engine-control-uses-tables"><span class="secno">1.2</span>Why engine control uses tables<a class="anchor" href="#why-engine-control-uses-tables" aria-label="Link to this section">#</a></h3>
+<p>Many relations inside an engine have no simple formula. The best spark advance depends on the shape of the chamber, the fuel, the temperature, the speed and the cylinder filling. The engineers measure it on a test bench, point by point, and store the result. A table is a measured function, sampled at a few chosen points.</p>
+<p>A table is also cheap to use. Finding a value takes a few comparisons and a few multiplications, always the same time. This matters in a real-time system (see <a href="architecture.html">Firmware architecture</a>).</p>
+<p>The chosen input values are the <strong>breakpoints</strong>. Together they form the <strong>axis</strong> of the table. They do not have to be evenly spaced: the calibrator puts more points where the function bends.</p>
+<h3 id="linear"><span class="secno">1.3</span>One input: linear interpolation<a class="anchor" href="#linear" aria-label="Link to this section">#</a></h3>
+<p>An engine never sits exactly on a breakpoint. Between two breakpoints the ECU assumes a straight line.</p>
+<pre><code class="language-text">fraction = (input - lower breakpoint) / (upper breakpoint - lower breakpoint)
+result   = lower value + fraction x (upper value - lower value)
+</code></pre>
+<div class="callout c-example"><div class="c-label">Example</div><p>Invented numbers. A curve gives 20 degrees of advance at 2000 rpm and 24 degrees at 3000 rpm. At 2300 rpm the fraction is (2300 - 2000) / (3000 - 2000) = 0.3. The result is 20 + 0.3 x (24 - 20) = 21.2 degrees.</p>
+</div>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 337" width="700" height="337" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp42"><rect x="43.8" y="50" width="640.2" height="244"/></clipPath><line x1="43.8" y1="51" x2="43.8" y2="293" stroke="#e3e6ea"/><text x="43.8" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="171.8" y1="51" x2="171.8" y2="293" stroke="#e3e6ea"/><text x="171.8" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="299.9" y1="51" x2="299.9" y2="293" stroke="#e3e6ea"/><text x="299.9" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="427.9" y1="51" x2="427.9" y2="293" stroke="#e3e6ea"/><text x="427.9" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="556" y1="51" x2="556" y2="293" stroke="#e3e6ea"/><text x="556" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="684" y1="51" x2="684" y2="293" stroke="#e3e6ea"/><text x="684" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="43.8" y1="293" x2="684" y2="293" stroke="#e3e6ea"/><text x="36.8" y="296.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="252.7" x2="684" y2="252.7" stroke="#e3e6ea"/><text x="36.8" y="256.2" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="43.8" y1="212.3" x2="684" y2="212.3" stroke="#e3e6ea"/><text x="36.8" y="215.8" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="172" x2="684" y2="172" stroke="#e3e6ea"/><text x="36.8" y="175.5" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="43.8" y1="131.7" x2="684" y2="131.7" stroke="#e3e6ea"/><text x="36.8" y="135.2" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="91.3" x2="684" y2="91.3" stroke="#e3e6ea"/><text x="36.8" y="94.8" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="43.8" y1="51" x2="684" y2="51" stroke="#e3e6ea"/><text x="36.8" y="54.5" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><path d="M43.8 51 V293 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="329" font-size="11.5" text-anchor="middle" fill="#1f2328">Input: engine speed (rpm)</text><text transform="translate(13 172) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Output (degrees)</text><path d="M171.8 212.3 L299.9 131.7 L427.9 99.4 L556 83.3" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp42)"/><circle cx="171.8" cy="212.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="299.9" cy="131.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="427.9" cy="99.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="556" cy="83.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><path d="M43.8 212.3 L171.8 212.3" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp42)"/><path d="M556 83.3 L684 83.3" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp42)"/><circle cx="338.3" cy="122" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="338.3" y1="51" x2="338.3" y2="293" stroke="#7a828c" stroke-dasharray="4 3"/><text x="343.3" y="63" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2300 rpm</text><text x="348.5" y="149.4" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">30 % of the way from 20 to 24</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f2328" stroke-width="2.0"/><circle cx="55.8" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Stored breakpoints and the line between them</text><line x1="317" y1="13" x2="341" y2="13" stroke="#7a828c" stroke-width="2.0" stroke-dasharray="6 4"/><text x="347" y="16.5" font-size="10.5" fill="#1f2328">Held outside the axis</text><line x1="468.8" y1="13" x2="492.8" y2="13" stroke="#7a828c" stroke-width="2.0" stroke-dasharray="6 4"/><text x="498.8" y="16.5" font-size="10.5" fill="#1f2328">Held outside the axis, upper end</text><circle cx="55.8" cy="30" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="73.8" y="33.5" font-size="10.5" fill="#1f2328">Example: 2300 rpm gives 21.2</text></svg></div><figcaption><b>Figure 1.</b> Linear interpolation on an invented curve of four breakpoints. Between two breakpoints the value follows the straight line. Before the first and after the last breakpoint the end value is held (dashed).</figcaption></figure>
+<p>The result depends on two stored values only. Changing the value at 2000 rpm changes the output everywhere between 1000 and 3000 rpm, and nowhere else.</p>
+<h3 id="bilinear"><span class="secno">1.4</span>Two inputs: bilinear interpolation<a class="anchor" href="#bilinear" aria-label="Link to this section">#</a></h3>
+<p>A map has two axes. The operating point falls inside a cell whose four corners are stored values. The ECU interpolates twice along one axis, then once along the other.</p>
+<pre><code class="language-text">fx = fraction along the X axis          fy = fraction along the Y axis
+
+low row  = value(x0, y0) + fx x (value(x1, y0) - value(x0, y0))
+high row = value(x0, y1) + fx x (value(x1, y1) - value(x0, y1))
+result   = low row + fy x (high row - low row)
+</code></pre>
+<p>This is the same as a weighted mean of the four corners. The weights are (1 - fx)(1 - fy), fx (1 - fy), (1 - fx) fy and fx fy. They add up to 1. The nearer a corner, the larger its weight.</p>
+<figure class="fig fig-map" id="fig-2"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Engine speed (rpm)</span><span class="xl">Load</span></th><th>0.75</th><th>0.8125</th><th>0.875</th><th>0.9375</th></tr></thead><tbody><tr><th>2500</th><td style="background:rgba(31,78,121,0.435)">1.036</td><td style="background:rgba(31,78,121,0.335)">1.010</td><td style="background:rgba(31,78,121,0.123)">0.955</td><td style="background:rgba(31,78,121,0.000)">0.923</td></tr><tr><th>3000</th><td style="background:rgba(31,78,121,0.438)">1.037</td><td style="background:rgba(31,78,121,0.450)">1.040</td><td style="background:rgba(31,78,121,0.285)">0.997</td><td style="background:rgba(31,78,121,0.027)">0.930</td></tr><tr><th>3500</th><td style="background:rgba(31,78,121,0.331)">1.009</td><td style="background:rgba(31,78,121,0.304)">1.002</td><td style="background:rgba(31,78,121,0.154)">0.963</td><td style="background:rgba(31,78,121,0.054)">0.937</td></tr><tr><th>4000</th><td style="background:rgba(31,78,121,0.400)">1.027</td><td style="background:rgba(31,78,121,0.419)">1.032</td><td style="background:rgba(31,78,121,0.404)">1.028</td><td style="background:rgba(31,78,121,0.242)">0.986</td></tr></tbody></table><div class="map-unit">Values in load scaling factor (no unit)</div></div></div><figcaption><b>Figure 2.</b> Part of the stock Load Scaling map (definition name), read with bilinear interpolation by the load model. Worked example: 3200 rpm and a load of 0.90 fall in the cell whose corners are 0.997, 0.930, 0.963 and 0.937. Values rounded to three decimals.</figcaption></figure>
+<div class="callout c-example"><div class="c-label">Example</div><p>Engine speed 3200 rpm, load 0.90, on the map above. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>Along the load axis: fx = (0.90 - 0.875) / (0.9375 - 0.875) = 0.4.</li>
+<li>Along the speed axis: fy = (3200 - 3000) / (3500 - 3000) = 0.4.</li>
+<li>Row 3000 rpm: 0.997 + 0.4 x (0.930 - 0.997) = 0.970.</li>
+<li>Row 3500 rpm: 0.963 + 0.4 x (0.937 - 0.963) = 0.953.</li>
+<li>Result: 0.970 + 0.4 x (0.953 - 0.970) = 0.963.</li>
+</ul>
+<p>The four weights are 0.36, 0.24, 0.24 and 0.16. The corner at 3000 rpm and 0.875 counts most.</p>
+</div>
+<p>Two consequences matter for anyone who edits a map.</p>
+<ul>
+<li>One stored value acts on the four cells around it. A single raised value makes a pyramid, not a step.</li>
+<li>A log sample is never "in" one cell. It belongs to four corners at once, with four weights. The methods that correct a map from logs must share each sample between its four corners (see <a href="tuning-method.html">Tuning method</a>).</li>
+</ul>
+<h3 id="outside"><span class="secno">1.5</span>Outside the axis range<a class="anchor" href="#outside" aria-label="Link to this section">#</a></h3>
+<p>What happens when the input is below the first breakpoint or above the last one? The usual choice in engine controllers is to hold the end value. The curve becomes flat outside its axis, as drawn dashed in the figure of the <a href="#linear">linear interpolation</a>. The other possible choice, to continue the last slope (extrapolation), is dangerous: a small error at the edge grows without limit.</p>
+<p>For this ROM the holding of the end value is assumed, not traced in the code of the lookup functions. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> It has a practical effect on a larger engine run with the stock displacement value: the load exceeds the last breakpoint of the load axes (1.0), and every point above it reads the last column (see <a href="tuning-displacement.html">Displacement change</a>).</p>
+<p>The stock data sometimes build the plateau themselves. In the <code>Load Scaling</code> map the columns for the loads 0.0 and 0.0625 are strictly identical, and the rows 6500 and 7000 rpm are identical except at load 1.0 (0.988 against 0.990). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="tables-without-interpolation"><span class="secno">1.6</span>Tables without interpolation<a class="anchor" href="#tables-without-interpolation" aria-label="Link to this section">#</a></h3>
+<p>Not every table is interpolated. Some are read as steps: the value of the lower breakpoint is used until the next breakpoint is reached. The minimum knock retard counted by the accumulator is an example: 13 steps by engine speed, without interpolation (see <a href="knock.html">Knock detection</a>). The way a table is read belongs to the code that reads it, not to the table. Two tables with the same layout can be used differently.</p>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<h3 id="three-parts-per-table"><span class="secno">2.1</span>Three parts per table<a class="anchor" href="#three-parts-per-table" aria-label="Link to this section">#</a></h3>
+<p>A table is stored in three separate places.</p>
+<ol>
+<li>The <strong>descriptor</strong>: a short record that says how many breakpoints there are and where the rest is.</li>
+<li>The <strong>axis</strong> (one for a curve, two for a map): the list of breakpoints.</li>
+<li>The <strong>data</strong>: the stored values.</li>
+</ol>
+<p>The engine code never holds the address of the data. It holds the address of the descriptor and passes it to a generic lookup function, with the current input values. The lookup function follows the pointers. A table definition works the other way: it gives the address of the data and of the axes directly.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 852.5 276" width="852.5" height="276" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm43" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M206 35.5 L326.2 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi43)"/><path d="M526.2 35.5 L646.5 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi43)"/><path d="M746.5 65 L746.5 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi43)"/><path d="M746.5 158 L746.5 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi43)"/><path d="M206 215 L646.5 215" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi43)"/><rect x="6" y="6" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine function</text><text x="106" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">load model</text><rect x="326.2" y="6" width="200" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="426.2" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lookup function</text><text x="426.2" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">MapLookup_BilinearInterpolate</text><text x="426.2" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000020DC</text><rect x="646.5" y="6" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="646.5" y="6" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="748.5" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Descriptor</text><text x="748.5" y="46.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00093B00</text><rect x="646.5" y="99" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="646.5" y="99" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="748.5" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Axes</text><text x="748.5" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CA174 engine speed</text><text x="748.5" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CA1AC load</text><rect x="646.5" y="192" width="200" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="646.5" y="192" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="748.5" y="212.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Data</text><text x="748.5" y="226.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CA1F0</text><rect x="6" y="192" width="200" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="106" y="212.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Definition file</text><text x="106" y="226.2" font-size="11" text-anchor="middle" fill="#5f6770">&quot;Load Scaling&quot;</text><text x="266.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">inputs, descriptor</text><text x="752.5" y="85.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2 pointers</text><text x="426.2" y="210" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">address of the data</text><rect x="8" y="252" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="262" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="252" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="252" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="262" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="252" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="256.8" y="262" font-size="10" fill="#5f6770">other module</text><rect x="334.5" y="252" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="364.5" y="262" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> Two ways to reach the same table. The engine code goes through the descriptor. The definition file used by the editing tool points straight at the data and the axes. Example: the Load Scaling map.</figcaption></figure>
+<p>The descriptors are grouped in one region of the ROM. The ones quoted in this site lie between <code>0x00092E84</code> and <code>0x00094EF8</code>. The axes and the data are further up, with the rest of the calibration.</p>
+<h3 id="curve-descriptor"><span class="secno">2.2</span>The curve descriptor<a class="anchor" href="#curve-descriptor" aria-label="Link to this section">#</a></h3>
+<p>A curve descriptor is 12 bytes, big-endian. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-memmap" id="fig-4"><div class="fig-body"><svg class="dg dg-memmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 128" width="720" height="128" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><text x="58.9" y="22.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+0 to +1</text><rect x="66.9" y="4" width="163.3" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="148.6" y="23" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Number of breakpoints</text><text x="242.2" y="23" font-size="11" fill="#5f6770">16-bit count: 00 08, eight breakpoints</text><text x="58.9" y="52.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+2 to +3</text><rect x="66.9" y="34" width="163.3" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="148.6" y="53" font-size="12" text-anchor="middle" fill="#5f6770">Unused or type field</text><text x="242.2" y="53" font-size="11" fill="#5f6770">00 00 in the common case</text><text x="58.9" y="82.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+4 to +7</text><rect x="66.9" y="64" width="163.3" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="148.6" y="83" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Pointer to the axis</text><text x="242.2" y="83" font-size="11" fill="#5f6770">00 0B FB 60: the axis is at 0x000BFB60</text><text x="58.9" y="112.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+8 to +11</text><rect x="66.9" y="94" width="163.3" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="148.6" y="113" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Pointer to the data</text><text x="242.2" y="113" font-size="11" fill="#5f6770">00 0B FB 80: the data are at 0x000BFB80</text></svg></div><figcaption><b>Figure 4.</b> Layout of a curve descriptor (12 bytes), with the content of the descriptor at 0x00093304.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Size</th>
+<th>Field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>+0</td>
+<td>16 bits</td>
+<td>number of breakpoints</td>
+</tr>
+<tr>
+<td>+2</td>
+<td>16 bits</td>
+<td>unused (0), or a field specific to the type</td>
+</tr>
+<tr>
+<td>+4</td>
+<td>32 bits</td>
+<td>pointer to the axis</td>
+</tr>
+<tr>
+<td>+8</td>
+<td>32 bits</td>
+<td>pointer to the data</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two curve descriptors that follow each other are 12 bytes apart: <code>0x00093B40</code>, <code>0x00093B4C</code>, <code>0x00093B58</code>.</p>
+<h3 id="map-descriptor"><span class="secno">2.3</span>The map descriptor<a class="anchor" href="#map-descriptor" aria-label="Link to this section">#</a></h3>
+<p>A map descriptor holds two counts and three pointers. It occupies 20 bytes: 16 bytes of content, then 4 bytes at zero. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-memmap" id="fig-5"><div class="fig-body"><svg class="dg dg-memmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 188" width="720" height="188" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><text x="64.8" y="22.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+0 to +1</text><rect x="72.8" y="4" width="176.2" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="160.9" y="23" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Number of Y breakpoints</text><text x="261" y="23" font-size="11" fill="#5f6770">00 0E: 14 engine speeds</text><text x="64.8" y="52.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+2 to +3</text><rect x="72.8" y="34" width="176.2" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="160.9" y="53" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Number of X breakpoints</text><text x="261" y="53" font-size="11" fill="#5f6770">00 11: 17 loads</text><text x="64.8" y="82.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+4 to +7</text><rect x="72.8" y="64" width="176.2" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="160.9" y="83" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Pointer to the Y axis</text><text x="261" y="83" font-size="11" fill="#5f6770">00 0C A1 74: 0x000CA174</text><text x="64.8" y="112.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+8 to +11</text><rect x="72.8" y="94" width="176.2" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="160.9" y="113" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Pointer to the X axis</text><text x="261" y="113" font-size="11" fill="#5f6770">00 0C A1 AC: 0x000CA1AC</text><text x="64.8" y="142.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+12 to +15</text><rect x="72.8" y="124" width="176.2" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="160.9" y="143" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Pointer to the data</text><text x="261" y="143" font-size="11" fill="#5f6770">00 0C A1 F0: 0x000CA1F0</text><text x="64.8" y="172.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+16 to +19</text><rect x="72.8" y="154" width="176.2" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="160.9" y="173" font-size="12" text-anchor="middle" fill="#5f6770">Zero</text><text x="261" y="173" font-size="11" fill="#5f6770">00 00 00 00</text></svg></div><figcaption><b>Figure 5.</b> Layout of a map descriptor (20 bytes), with the content of the descriptor of the Load Scaling map at 0x00093B00.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Size</th>
+<th>Field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>+0</td>
+<td>16 bits</td>
+<td>number of Y breakpoints</td>
+</tr>
+<tr>
+<td>+2</td>
+<td>16 bits</td>
+<td>number of X breakpoints</td>
+</tr>
+<tr>
+<td>+4</td>
+<td>32 bits</td>
+<td>pointer to the Y axis</td>
+</tr>
+<tr>
+<td>+8</td>
+<td>32 bits</td>
+<td>pointer to the X axis</td>
+</tr>
+<tr>
+<td>+12</td>
+<td>32 bits</td>
+<td>pointer to the data</td>
+</tr>
+<tr>
+<td>+16</td>
+<td>32 bits</td>
+<td>zero</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two map descriptors that follow each other are 20 bytes apart: <code>0x00093B00</code> and <code>0x00093B14</code>, or the four knock window descriptors <code>0x00092FDC</code>, <code>0x00092FF0</code>, <code>0x00093004</code>, <code>0x00093018</code>.</p>
+<p>A second example is the descriptor at <code>0x0009408C</code>, one of the base spark maps (<code>Spark Target | High Fuel Demand, Low-Det</code> in the definition): 14 rows of engine speed, 15 columns of load, Y axis at <code>0x000CF360</code>, X axis at <code>0x000CF398</code>, data at <code>0x000CF3D4</code>, then zero. The lookup function always reads 14 x 15 = 210 values of 4 bytes there, that is 840 bytes. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="data-order"><span class="secno">2.4</span>Order of the data<a class="anchor" href="#data-order" aria-label="Link to this section">#</a></h3>
+<p>The data of a map are stored with the Y index running fastest:</p>
+<pre><code class="language-text">value(x_index, y_index) = data[x_index x y_count + y_index]
+</code></pre>
+<p>For the <code>Load Scaling</code> map this means: the 14 values of the first load (one per engine speed), then the 14 values of the second load, and so on for the 17 loads. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The stock data confirm it: read in this order, the first two groups of 14 values are identical (the two lowest loads), as stated <a href="#outside">above</a>.</p>
+<p>The lookup function takes its inputs in the same spirit: the first value passed is the Y input, the second is the X input. The load model calls <code>MapLookup_BilinearInterpolate(rpm, raw load, descriptor 0x00093B00)</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="number-formats"><span class="secno">2.5</span>Number formats<a class="anchor" href="#number-formats" aria-label="Link to this section">#</a></h3>
+<p>Most axes and data are 32-bit floating-point numbers, big-endian (the most significant byte first). Some data are integers.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Where</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>32-bit float</td>
+<td>the common case, for axes and data</td>
+<td><code>Load Scaling</code>, spark maps, cranking pulse width</td>
+</tr>
+<tr>
+<td>16-bit unsigned integer</td>
+<td>some data</td>
+<td>the map behind the descriptor <code>0x00093280</code> (data at <code>0x000BF760</code>, 6 x 7 values); the fan timer curve behind <code>0x00093304</code></td>
+</tr>
+<tr>
+<td>8-bit unsigned integer</td>
+<td>some data</td>
+<td>the map behind the descriptor <code>0x00094EF8</code> (data at <code>0x000DB890</code>, 13 x 8 values)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The examples read so far do not show the format in the descriptor. The format follows from the function that the code calls to read the table: the float curves go through <code>0x00002068</code>, the 16-bit fan timer curve through the reader at <code>0x000020C4</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> A search for tables that assumes floats everywhere, and a zero at offset +2 of every curve descriptor, misses the integer tables. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>In the definition file used for this site, 807 entries are stored as floats, 163 as 8-bit integers, 40 as 16-bit integers and 4 as 32-bit integers. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="lookup"><span class="secno">2.6</span>The lookup functions<a class="anchor" href="#lookup" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00002068</code></td>
+<td><code>MapLookup_LinearInterpolate_1D</code></td>
+<td>reads a curve: one input, linear interpolation</td>
+</tr>
+<tr>
+<td><code>0x000020DC</code></td>
+<td><code>MapLookup_BilinearInterpolate</code></td>
+<td>reads a map: two inputs, bilinear interpolation; used by the whole table machinery of the ECU</td>
+</tr>
+<tr>
+<td><code>0x00002624</code></td>
+<td><code>AxisSearch_FindBracketIndex</code></td>
+<td>finds, on one axis, the pair of breakpoints that surround the input</td>
+</tr>
+<tr>
+<td><code>0x00002658</code></td>
+<td><code>BilinearLookup_FindBrackets</code></td>
+<td>finds the surrounding breakpoints on both axes of a map, hence the four corners</td>
+</tr>
+<tr>
+<td><code>0x000020C4</code></td>
+<td>reader of the 16-bit fan timer curve</td>
+<td>reads a curve whose data are 16-bit integers</td>
+</tr>
+</tbody>
+</table></div>
+<p>The four names of the first rows describe behaviour as far as it is established. The split of the work between them, as drawn below, is read from these names. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 516" width="560" height="516" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm44" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M131 65 L131 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi44)"/><path d="M429 65 L429 116 Q429 122 423 122 L256 122" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi44)"/><path d="M131 145 L131 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi44)"/><path d="M304 208.5 L256 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi44)"/><path d="M131 238 L131 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi44)"/><path d="M304 295 L256 295" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi44)"/><path d="M131 318 L131 352" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi44)"/><path d="M131 398 L131 432" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi44)"/><rect x="6" y="6" width="250" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="131" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Inputs</text><text x="131" y="40" font-size="11" text-anchor="middle" fill="#5f6770">Y: engine speed 3200 rpm</text><text x="131" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">X: load 0.90</text><rect x="304" y="6" width="250" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="304" y="6" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="431" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Descriptor</text><text x="431" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00093B00</text><text x="431" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">14 and 17 breakpoints, three pointers</text><rect x="6" y="99" width="250" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="131" y="119.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">MapLookup_BilinearInterpolate</text><text x="131" y="133.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000020DC</text><rect x="6" y="179" width="250" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="131" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Find the surrounding breakpoints</text><text x="131" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">BilinearLookup_FindBrackets 0x00002658</text><text x="131" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">AxisSearch_FindBracketIndex 0x00002624</text><rect x="304" y="179" width="250" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="304" y="179" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="431" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Axes</text><text x="431" y="213" font-size="11" text-anchor="middle" fill="#5f6770">3000 and 3500 rpm</text><text x="431" y="226.5" font-size="11" text-anchor="middle" fill="#5f6770">0.875 and 0.9375</text><rect x="6" y="272" width="250" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="131" y="292.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Read the four corners</text><text x="131" y="306.2" font-size="11" text-anchor="middle" fill="#5f6770">data[x_index x 14 + y_index]</text><rect x="304" y="272" width="250" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="304" y="272" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="431" y="292.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Data</text><text x="431" y="306.2" font-size="11" text-anchor="middle" fill="#5f6770">0.997, 0.963, 0.930, 0.937</text><rect x="6" y="352" width="250" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="131" y="372.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Weight the four corners</text><text x="131" y="386.2" font-size="11" text-anchor="middle" fill="#5f6770">fractions 0.4 and 0.4</text><rect x="6" y="432" width="250" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="131" y="452.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Result</text><text x="131" y="466.2" font-size="11" text-anchor="middle" fill="#5f6770">0.963</text><rect x="8" y="492" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="502" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="492" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="492" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="502" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="492" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="256.8" y="502" font-size="10" fill="#5f6770">sensor / input</text><rect x="338.2" y="492" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="368.2" y="502" font-size="10" fill="#5f6770">actuator / output</text><rect x="462.8" y="492" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="492.8" y="502" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 6.</b> A map lookup, step by step, with the numbers of the worked example. The lookup function does not know what the table means: it only follows the descriptor.</figcaption></figure>
+<p><code>MapLookup_BilinearInterpolate</code> reads the data pointer from the descriptor at every call. It does not know whether this pointer leads to the flash or to the <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span>: both are in the same address space. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> This property is what makes a table editable while the engine runs, on a ROM modified for that purpose (see <a href="live-control.html">Live control</a>).</p>
+<h2 id="names"><span class="secno">3</span>Where the names come from<a class="anchor" href="#names" aria-label="Link to this section">#</a></h2>
+<p>The ROM contains no names. Every table name in this site comes from one of two sources, and the name itself tells which.</p>
+<h3 id="the-definition"><span class="secno">3.1</span>The definition<a class="anchor" href="#the-definition" aria-label="Link to this section">#</a></h3>
+<p>A definition is a file that tells an editing program which tables exist in a ROM, where their data are and how to show them. The guide puts it this way: the definition tells the editor "what maps are available, where the data is located in the ROM and how to interpret it" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Metadata (aka the ROM's definition)</a>. The editor is EcuFlash. The definitions for the NC are distributed with RomDrop, the community flashing tool, and are the work of speeps <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The NC ECU knowledge base</a>.</p>
+<p>For each table the definition gives:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Meaning</th>
+<th>Example: the <code>Load Scaling</code> map</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name and category</td>
+<td>the label shown in the editor</td>
+<td><code>Load Scaling</code>, in <code>Engine Load - Scaling</code></td>
+</tr>
+<tr>
+<td>address</td>
+<td>the address of the data, not of the descriptor</td>
+<td><code>0x000CA1F0</code></td>
+</tr>
+<tr>
+<td>type</td>
+<td>1D (scalar), 2D (curve) or 3D (map)</td>
+<td>3D</td>
+</tr>
+<tr>
+<td>number of elements</td>
+<td>size of the data</td>
+<td>238, that is 17 x 14</td>
+</tr>
+<tr>
+<td>axes</td>
+<td>address and size of each axis</td>
+<td>X: load, 17 values at <code>0x000CA1AC</code>; Y: engine speed, 14 values at <code>0x000CA174</code></td>
+</tr>
+<tr>
+<td>scaling</td>
+<td>storage format, unit and conversion for display</td>
+<td>32-bit float, big-endian</td>
+</tr>
+<tr>
+<td>level</td>
+<td>which user level sees the table</td>
+<td>the editor hides the advanced tables from a standard user <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> User level (affect which maps are displayed)</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The definition of LFH9EE used for this site holds 504 such entries in 81 categories: 271 scalars, 107 curves and 126 maps. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> These names are quoted exactly in this site, with the tag of the definition, for instance <code>IPW Cranking Target</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> IPW Cranking Target</a>.</p>
+<p>A definition is a list of addresses. Nothing in it is checked against the code. A name says what its author understood of the table, and this understanding is very good on the whole, but a name is not a proof. One example: the definition calls a load limit table <code>Load_Limit_CMP_Fault</code>. The code shows that this table is used in every case where the variable cam timing is inactive, a cold engine included, not only for a camshaft sensor fault (see <a href="load-scaling.html">Load scaling</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="the-descriptive-names-of-this-site"><span class="secno">3.2</span>The descriptive names of this site<a class="anchor" href="#the-descriptive-names-of-this-site" aria-label="Link to this section">#</a></h3>
+<p>The analysis of the code found many more tables than the definition lists, by following the descriptors. These tables received descriptive names, built on fixed rules.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Prefix or mark</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_</code></td>
+<td>a curve (one input), named after its descriptor</td>
+<td><code>TABLE2D_KR_Max_RPM</code> (<code>0x00092E84</code>)</td>
+</tr>
+<tr>
+<td><code>TABLE3D_</code></td>
+<td>a map (two inputs), named after its descriptor</td>
+<td><code>TABLE3D_KR_RestoreDelay_AfterDetect</code> (<code>0x00092EA8</code>)</td>
+</tr>
+<tr>
+<td><code>ROM_</code></td>
+<td>a constant or a structure in the flash</td>
+<td><code>ROM_RTOS_TaskTable</code> (<code>0x00004040</code>)</td>
+</tr>
+<tr>
+<td><code>CAL_</code></td>
+<td>a calibration scalar</td>
+<td><code>CAL_u8KR_IncrWindow</code> (<code>0x000BBCA4</code>)</td>
+</tr>
+<tr>
+<td><code>XML_</code> inside a name</td>
+<td>the role is taken from the definition; the code analysis did not prove it independently</td>
+<td><code>TABLE2D_XML_Spark_Final_Max_Advance_Rate_93FB0</code></td>
+</tr>
+<tr>
+<td>hexadecimal suffix</td>
+<td>the address of the descriptor, to keep the name unique</td>
+<td><code>..._93304</code> for the descriptor at <code>0x00093304</code></td>
+</tr>
+<tr>
+<td><code>RAM_</code></td>
+<td>a variable in RAM, by contrast</td>
+<td><code>RAM_g_fLoad_Normalized</code> (<code>0xFFFF6EC8</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A descriptive name states behaviour only as far as it is established: the input variables, the kind of output. It does not guess a physical meaning. An inherited name is not evidence, and a physical hardware channel is never deduced from a calibration name alone.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p><code>TABLE2D_XML_FanAfterCooling_MedSpeedTimer_Primary_BARO_93304</code> reads as follows. <code>TABLE2D</code>: a curve. <code>XML</code>: the fan role comes from the definition, where the table is <code>Med Speed Timer (Primary)</code> in the category <code>Engine Control - Fan (After Cooling)</code>. <code>BARO</code>: the input, as named by the definition. <code>93304</code>: the descriptor is at <code>0x00093304</code>.</p>
+</div>
+<h3 id="versions-of-the-definition"><span class="secno">3.3</span>Versions of the definition<a class="anchor" href="#versions-of-the-definition" aria-label="Link to this section">#</a></h3>
+<p>A definition belongs to one calibration and to one version of the patches that the flashing tool applies. The guide warns that a ROM prepared with one version must be opened and edited only with the definition of that version; otherwise the result can be an invalid ROM, and the editor gives no warning <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Versions</a>. A stock ROM can be opened with any version. The sign of a mismatch is a table full of "NaN" (not a number) or of absurd values.</p>
+<p>The reason is simple once the storage is understood. The definition is a list of addresses. If a patch moves a table or adds one, an older definition still points to the old place and shows whatever bytes are there, read as floats.</p>
+<p>Between calibrations the logic is the same and the addresses differ. speeps keeps one master definition and, per calibration, a list of offsets, from which the definitions are generated <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a>. This is why the names of this site apply to the other NC calibrations while its addresses do not.</p>
+<h3 id="axis-order-in-the-definition"><span class="secno">3.4</span>Axis order in the definition<a class="anchor" href="#axis-order-in-the-definition" aria-label="Link to this section">#</a></h3>
+<p>The editor shows a curve as two columns: the axis on the left, the values on the right. speeps notes that the RomDrop definitions "shift the normal x-axis to the y" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.61, speeps</a>. In the definition file almost every table carries the attribute <code>swapxy</code>, and the editor requires the <code>X Axis</code> element before the <code>Y Axis</code> element. Both are matters of display and of file syntax only. They do not transpose the data in the ROM: the pointers, the counts and the <a href="#data-order">order of the data</a> stay as described. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h2 id="status"><span class="secno">4</span>How many tables are identified<a class="anchor" href="#status" aria-label="Link to this section">#</a></h2>
+<p>The descriptors found in the ROM were sorted into curves and maps, then named one by one.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Scope</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Maps</td>
+<td>105 generic descriptors</td>
+<td>103 named; unresolved: <code>0x00094BD8</code>, <code>0x00094BEC</code></td>
+</tr>
+<tr>
+<td>Curves not listed in the definition</td>
+<td>408 descriptors</td>
+<td>analysed and named</td>
+</tr>
+<tr>
+<td>Curves known from the definition</td>
+<td>67 descriptors</td>
+<td>matched with their definition name</td>
+</tr>
+<tr>
+<td>Curves, total named</td>
+<td>475</td>
+<td>408 + 67</td>
+</tr>
+<tr>
+<td>Curves, unresolved</td>
+<td>5</td>
+<td><code>0x00093B40</code>, <code>0x00093B4C</code>, <code>0x00093B58</code>, <code>0x00094A78</code>, <code>0x00094A84</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The work on the generic map descriptors is complete. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The two unresolved map descriptors have data that are all zero and no useful reference from the code, or no established input at run time. This does not prove that they are unused. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>Two candidates were rejected as false positives during the search for curves: <code>0x00011100</code>, which is a pool of constants of a processor self-test, and <code>0x0002DE50</code>, which is a block of callbacks and configuration (it lies next to the scheduling tables described in <a href="architecture.html">Firmware architecture</a>).</p>
+<p>The definition file used for this site reflects these numbers: besides the 504 entries of the community definition, it holds 511 entries added by the analysis, 408 curves and 103 maps, in 84 categories of their own. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Findings on particular maps:</p>
+<ul>
+<li>the data behind the descriptor <code>0x00093280</code> are 16-bit integers, not floats; <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>the data behind the descriptor <code>0x00094EF8</code> are 8-bit integers; <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>many names inherited with the letters "SVT" (the Mazda name of the variable cam timing) in fact hide torque models scaled by the displacement and second-order filters; none is proven to be a cam timing duty cycle; <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><code>0x000935F8</code> to <code>0x000936D4</code> hold four triplets of a quadratic model of the torque response to spark: curvature, vertex, peak (see <a href="torque.html">Torque model</a>); <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><code>0x00094AC0</code> to <code>0x00094BC4</code> cover the estimation of the battery state of charge and the control of the generator voltage. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h2 id="calibration"><span class="secno">5</span>Calibration data: a worked example<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>The curve behind the descriptor <code>0x00093304</code> shows every element described above on a real table.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Descriptive name</td>
+<td><code>TABLE2D_XML_FanAfterCooling_MedSpeedTimer_Primary_BARO_93304</code></td>
+</tr>
+<tr>
+<td>Definition name</td>
+<td><code>Med Speed Timer (Primary)</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Med Speed Timer (Primary)</a></td>
+</tr>
+<tr>
+<td>Number of breakpoints</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Axis</td>
+<td><code>0x000BFB60</code>, floats from 53.93 to 109.34</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>0x000BFB80</code>, 16-bit unsigned integers</td>
+</tr>
+<tr>
+<td>Reader</td>
+<td><code>0x000020C4</code></td>
+</tr>
+<tr>
+<td>Input</td>
+<td><code>g_fIPW_CorrectionInput</code> at <code>0xFFFF6D6C</code>, a pressure in kPa, probably the barometric pressure <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Stock values</td>
+<td>all 900</td>
+</tr>
+<tr>
+<td>Variable loaded</td>
+<td>the after-cooling countdown <code>RAM_g_u16_FanTimer_Stage2_Countdown</code> (<code>0xFFFF3944</code>)</td>
+</tr>
+<tr>
+<td>Duration of one count</td>
+<td>not established <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The fan role is taken from the definition; it is not proven independently on the hardware side. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The eight values are equal, so the input has no effect in the stock calibration: the countdown always starts at 900, whatever the pressure. The use of this countdown is described in <a href="fan-control.html">Fan control</a>.</p>
+<p>One defect of the definition is known and left as found: the entry <code>Probable_table_CAMAngle_related</code>, with its data at <code>0x000C7400</code>, refers to three scalings that do not exist in the file (<code>1017805</code>, <code>1017806</code>, <code>1017807</code>). The editor cannot display this table correctly.</p>
+<h2 id="variables"><span class="secno">6</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>A lookup has no variable of its own. What can be observed is the input and the output of each table, listed in the chapter of the function that owns it. Two general rules help when reading a log against a table.</p>
+<ul>
+<li>Log the exact input variable of the table, not a similar one. Two loads exist, for instance, and the spark tables use the corrected one: "tables requiring load use corrected values" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a>.</li>
+<li>Expect interpolated outputs. A logged output equal to a stored value means that the operating point sat exactly on a breakpoint, which is rare. The base spark target at idle is such a case: 48.8 degrees, an exact grid point (see <a href="spark-timing.html">Spark timing</a>).</li>
+</ul>
+<h2 id="cross-check"><span class="secno">7</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What a definition is</td>
+<td>It tells the editor which maps exist, where the data are and how to interpret them; building it is a large part of reverse engineering an ECU, and speeps did this work <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Metadata (aka the ROM's definition)</a></td>
+<td>The definition gives the address of the data and of the axes; the code reaches the same data through a descriptor.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>The definition as the first critical aspect</td>
+<td>The biggest issue for end-user tuning is "not having a accurate ECU definition in the first place" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>Where the code was traced, the definition names fit the behaviour, with a few names that are too narrow (<code>Load_Limit_CMP_Fault</code>) or of unsure meaning.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Size of the definition</td>
+<td>The master definition, shown for calibration LFLPEB, has roughly "100+ categories that consist of 800+ tables and parameters" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>The LFH9EE definition used here has 504 entries in 81 categories. The analysis of the descriptors adds 511 curves and maps.</td>
+<td>Differs in size; another calibration and another version</td>
+</tr>
+<tr>
+<td>Blocks of data in the ROM</td>
+<td>Sensor thresholds, tables with one and two inputs, trouble code flags, individual parameters <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a>; the same blocks listed as flags, parameters, sensor values and tables <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, speeps</a></td>
+<td>The definition has 271 scalars, 107 curves and 126 maps; 125 of the scalars are trouble code activation flags.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Number format</td>
+<td>"Most of the tables are 32 bit floats, but must be read big endian" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a></td>
+<td>Floats in the common case; some data are 16-bit or 8-bit integers. In the definition file: 807 float entries out of 1015.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Integer tables</td>
+<td>The fan thresholds are stored as integers that need a conversion, not as floats <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, speeps</a></td>
+<td>The fan tables are among the integer tables: the fan timer curve at <code>0x000BFB80</code> holds 16-bit integers.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Table structures</td>
+<td>The "table structures" do not change when a calibration is edited <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a></td>
+<td>The descriptors are separate from the data. An editor changes the data and the axes, never the descriptors.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Same logic, other addresses</td>
+<td>The structures are very similar between calibrations, but the offsets differ, most of all between generations <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a></td>
+<td>Cannot be verified on one ROM. It is the basis of the validity statement of this site.</td>
+<td>Not verified here</td>
+</tr>
+<tr>
+<td>Lookup functions</td>
+<td>The code published by speeps for the air-flow computation calls <code>lookup2d(table, volts)</code> for a curve and <code>lookup3d(table, rpm, map)</code> for a map <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.77, speeps</a></td>
+<td>Two generic functions: <code>MapLookup_LinearInterpolate_1D</code> for curves, <code>MapLookup_BilinearInterpolate</code> for maps. The first input of the map lookup is the engine speed in both cases.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Interpolation by the ECU</td>
+<td>The guide speaks of interpolation only as an editing function that smooths a table <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Increment, Decrement, Multiply, Interpolate</a>. A forum question notes that logs are hard to read "because of the interpolation going on" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, NyxOne</a></td>
+<td>Linear interpolation for curves, bilinear for maps, in the generic lookup functions; a few tables are read as steps.</td>
+<td>Agrees; the principle is not described by the sources</td>
+</tr>
+<tr>
+<td>Axis display</td>
+<td>The RomDrop definitions put the usual X axis on the Y side <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.61, speeps</a></td>
+<td><code>swapxy</code> and the order of the axis elements are display matters; the data order in the ROM is Y-fastest.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Values that switch a feature off</td>
+<td>Factory values are often "set out of range to essentially disable that feature" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a></td>
+<td>Example: the direct knock retard limit for the high-detonation mode is 7777 degrees, a value that can never be reached (see <a href="knock.html">Knock detection</a>).</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Version of the definition</td>
+<td>A ROM must be edited with the definition of its own version; a mismatch shows "NaN" or absurd values <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Versions</a></td>
+<td>Consistent with the storage: a definition is a list of addresses, and a float read at a wrong address gives such values.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Raw values</td>
+<td>The knock window tables show raw values that must be divided by 16 to get crank degrees <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Window Start</a></td>
+<td>The scaling of a definition entry decides what is displayed; the ROM stores sixteenths of a degree (see <a href="knock.html">Knock detection</a>).</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Descriptors, data order, behaviour outside the axis</td>
+<td>Not covered by the sources</td>
+<td>Described in this chapter</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The guide and the forum describe the tables from the editor side: names, categories, values. The ROM adds the other side: the descriptors, the order of the data, the lookup functions. The two views agree wherever they meet. The comparison also shows what a definition cannot give: the way a table is read (interpolated or stepped, with which input), which only the code tells.</p>
+</div>
+<h2 id="tuning"><span class="secno">8</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Edit with interpolation in mind.</strong> A changed value acts on the neighbouring cells. Smooth changes are safer than isolated ones. The editor offers interpolation along a row, along a column and over a block of cells for this purpose <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Increment, Decrement, Multiply, Interpolate</a>.</li>
+<li><strong>Check the ends of the axes.</strong> When an engine works beyond the last breakpoint, the table no longer follows it. The remedy is to extend the axis, when the definition allows the axis to be edited, not to distort the last column.</li>
+<li><strong>Keep the definition and the ROM in step.</strong> Never edit a patched ROM with a definition of another version <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Versions</a>.</li>
+<li><strong>Do not trust a name alone.</strong> Before relying on a table that the code analysis has not confirmed, look for the <code>XML_</code> mark in the names of this site and for the evidence markers in the chapter of the function.</li>
+</ul>
+<p>The method and the order of work are in <a href="tuning-method.html">Tuning method</a>.</p>
+<h2 id="open-points"><span class="secno">9</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The two unresolved map descriptors (<code>0x00094BD8</code>, <code>0x00094BEC</code>) and the five unresolved curve descriptors (<code>0x00093B40</code>, <code>0x00093B4C</code>, <code>0x00093B58</code>, <code>0x00094A78</code>, <code>0x00094A84</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Behaviour of the lookup functions outside the axis range: assumed to hold the end value, not traced. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Meaning of the field at offset +2 of a curve descriptor when it is not zero, and the complete list of the readers of integer tables. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The search method inside <code>AxisSearch_FindBracketIndex</code> and the exact split of the work between the lookup functions. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The duration of one count of the fan timer of the worked example. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The missing scalings of <code>Probable_table_CAMAngle_related</code> in the definition. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="architecture.html"><span>Previous</span>Firmware architecture: scheduler and tasks</a><a class="next" href="startup.html"><span>Next</span>Engine start: ignition, starter, first revolution</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#program-and-calibration">Program and calibration</a></li><li><a href="#why-engine-control-uses-tables">Why engine control uses tables</a></li><li><a href="#linear">One input: linear interpolation</a></li><li><a href="#bilinear">Two inputs: bilinear interpolation</a></li><li><a href="#outside">Outside the axis range</a></li><li><a href="#tables-without-interpolation">Tables without interpolation</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#three-parts-per-table">Three parts per table</a></li><li><a href="#curve-descriptor">The curve descriptor</a></li><li><a href="#map-descriptor">The map descriptor</a></li><li><a href="#data-order">Order of the data</a></li><li><a href="#number-formats">Number formats</a></li><li><a href="#lookup">The lookup functions</a></li></ul></li><li><a href="#names">Where the names come from</a><ul><li><a href="#the-definition">The definition</a></li><li><a href="#the-descriptive-names-of-this-site">The descriptive names of this site</a></li><li><a href="#versions-of-the-definition">Versions of the definition</a></li><li><a href="#axis-order-in-the-definition">Axis order in the definition</a></li></ul></li><li><a href="#status">How many tables are identified</a></li><li><a href="#calibration">Calibration data: a worked example</a></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

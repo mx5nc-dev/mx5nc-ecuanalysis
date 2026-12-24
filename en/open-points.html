@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open points and remaining work · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/open-points.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix" open><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html" class="cur">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 7 · Appendix</div>
+<h1>Open points and remaining work</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>This chapter is an index of what is not yet established about the LFH9EE <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>. It follows the order of the site and names, for each entry, the chapter that owns the subject.</li>
+<li>Some subsystems are known only by the names of their functions, tables or fault codes: oxygen and air-fuel sensors, idle air adaptation, immobiliser, sensor conversions, alternator, exhaust gas recirculation, intake flaps, start enrichment, fuel pump.</li>
+<li>Inside the documented areas, the open points are mostly measurements on a vehicle: task periods, pin assignments, switch voltages, bus timing.</li>
+<li>3,320 of the 4,642 functions of the program, 72 %, have no descriptive name yet.</li>
+<li>A few existing names are known to be misleading and are listed with their correction.</li>
+</ul>
+</div>
+<h2 id="how-to-read"><span class="secno">1</span>How to read this list<a class="anchor" href="#how-to-read" aria-label="Link to this section">#</a></h2>
+<h3 id="what-open-means"><span class="secno">1.1</span>What "open" means<a class="anchor" href="#what-open-means" aria-label="Link to this section">#</a></h3>
+<p>Every statement of this knowledge base carries one of three evidence levels (see <a href="conventions.html">Conventions</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mark</th>
+<th>Level</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Proven</td>
+<td>Read in the code or the data of the ROM, in a manufacturer document, or recomputed on real files</td>
+</tr>
+<tr>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Inferred</td>
+<td>Consistent with the evidence, but not proven end to end</td>
+</tr>
+<tr>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>Open</td>
+<td>Not established, or stated by an outside source without confirmation in the ROM</td>
+</tr>
+</tbody>
+</table></div>
+<p>An entry of this chapter is open unless it is marked <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>, which here means "partly established". Nothing in the list is a known error of the other chapters: it is the edge of what has been read.</p>
+<h3 id="two-kinds-of-open-point"><span class="secno">1.2</span>Two kinds of open point<a class="anchor" href="#two-kinds-of-open-point" aria-label="Link to this section">#</a></h3>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>A question about a ROM is settled in one of two ways. Either the answer is in the image, and someone has to read the code that holds it. Or the answer is not in the image at all, a duration in seconds, the wire behind a pin, the voltage of a switch, and only a measurement on a vehicle gives it.</p>
+</div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Typical example</th>
+<th>How it is settled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not yet read</td>
+<td>A fault-code monitor known only by its catalogue entry</td>
+<td>Follow the code from a known entry point: the callers of a function, the readers of a variable</td>
+</tr>
+<tr>
+<td>Not in the ROM</td>
+<td>The period of a task counted in "calls"</td>
+<td>A timed log, an oscilloscope on a terminal, an output forced with the diagnostic service <code>0x2F</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The explanations stay in the chapters. This index adds only what a chapter lacks, and the tables of the code that no chapter owns yet.</p>
+<h3 id="map"><span class="secno">1.3</span>Map<a class="anchor" href="#map" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 976 820" width="976" height="820" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi262" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha262" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr262" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm262" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><text x="108.5" y="39.5" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">The ECU</text><rect x="259" y="6" width="205" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Microcontroller, connector</text><text x="361.5" y="40" font-size="11" text-anchor="middle" fill="#5f6770">memory map, flash layout, boot</text><text x="361.5" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">block</text><rect x="512" y="6" width="458" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="741" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Loads of four PWM outputs</text><text x="741" y="40" font-size="11" text-anchor="middle" fill="#5f6770">crank and cam capture channels</text><text x="741" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">two serial circuits, input AN31</text><text x="108.5" y="132.5" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Architecture</text><rect x="259" y="99" width="205" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Scheduler and tasks, tables</text><text x="361.5" y="139.8" font-size="11" text-anchor="middle" fill="#5f6770">start, CAN bus, diagnostics</text><rect x="512" y="99" width="458" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="741" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Immobiliser</text><text x="741" y="133" font-size="11" text-anchor="middle" fill="#5f6770">fatal error log</text><text x="741" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">kernel beyond the summary</text><text x="108.5" y="225.5" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Air and load</text><rect x="259" y="192" width="205" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="218.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load model, load scaling</text><text x="361.5" y="232.8" font-size="11" text-anchor="middle" fill="#5f6770">air-flow grid, cam phasing</text><rect x="512" y="192" width="458" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="741" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sensor conversions and fall-backs</text><text x="741" y="226" font-size="11" text-anchor="middle" fill="#5f6770">exhaust gas recirculation</text><text x="741" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">intake flaps</text><text x="108.5" y="318.5" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Fuel</text><rect x="259" y="285" width="205" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="311.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel modes, trims</text><text x="361.5" y="325.8" font-size="11" text-anchor="middle" fill="#5f6770">deceleration cut, transients</text><rect x="512" y="285" width="458" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="741" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Oxygen and air-fuel sensors, heaters</text><text x="741" y="319" font-size="11" text-anchor="middle" fill="#5f6770">cold-start and after-start enrichment</text><text x="741" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">fuel pump and main relay</text><text x="108.5" y="407" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Ignition</text><rect x="259" y="378" width="205" height="50" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="407" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark timing, knock, misfire</text><rect x="512" y="378" width="458" height="50" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="741" y="400.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">No missing subsystem</text><text x="741" y="414.2" font-size="11" text-anchor="middle" fill="#5f6770">open points inside the chapters</text><text x="108.5" y="495.5" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Torque and throttle</text><rect x="259" y="462" width="205" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="488.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque, drive-by-wire</text><text x="361.5" y="502.8" font-size="11" text-anchor="middle" fill="#5f6770">idle setpoint, cruise control</text><rect x="512" y="462" width="458" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="741" y="482" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle air adaptation</text><text x="741" y="496" font-size="11" text-anchor="middle" fill="#5f6770">speed error to air</text><text x="741" y="509.5" font-size="11" text-anchor="middle" fill="#5f6770">launch control</text><text x="108.5" y="584" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Auxiliaries</text><rect x="259" y="555" width="205" height="50" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="577.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fans, switch inputs</text><text x="361.5" y="591.2" font-size="11" text-anchor="middle" fill="#5f6770">evaporative system</text><rect x="512" y="555" width="458" height="50" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="741" y="577.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Alternator</text><text x="741" y="591.2" font-size="11" text-anchor="middle" fill="#5f6770">fuel level and odometer</text><text x="108.5" y="668" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Supervision</text><rect x="259" y="639" width="205" height="50" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="661.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fault manager, warning lamp</text><text x="361.5" y="675.2" font-size="11" text-anchor="middle" fill="#5f6770">self-tests, P0606</text><rect x="512" y="639" width="458" height="50" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="741" y="661.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Monitors of most fault codes</text><text x="741" y="675.2" font-size="11" text-anchor="middle" fill="#5f6770">six of the nine causes of P0606</text><text x="108.5" y="756.5" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Measurements</text><rect x="259" y="723" width="205" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.5" y="749.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Logging, identifiers</text><text x="361.5" y="763.8" font-size="11" text-anchor="middle" fill="#5f6770">polling, live control</text><rect x="512" y="723" width="458" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="741" y="743" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Bus measurements of the polling</text><text x="741" y="757" font-size="11" text-anchor="middle" fill="#5f6770">services 0x26 and 0x3B</text><text x="741" y="770.5" font-size="11" text-anchor="middle" fill="#5f6770">idle override never tried on a car</text><rect x="8" y="796" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="806" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="796" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="806" font-size="10" fill="#5f6770">state</text><rect x="176.6" y="796" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="206.6" y="806" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 1.</b> Map of the subsystems, one row per part or group of the site. Middle column: what the chapters describe. Right column: what is known only by function names, table names or fault codes, or is waiting for a measurement (red frame).</figcaption></figure>
+<h2 id="ecu"><span class="secno">2</span>The ECU<a class="anchor" href="#ecu" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What is open</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Link between connector terminals and microcontroller pins <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><abbr title="Pulse-Width Modulation — Driving an output with a fixed-frequency signal whose duty cycle carries the command.">PWM</abbr> <span class="acr">(Pulse-Width Modulation)</span> outputs on <code>PB0</code> and <code>PB4</code>–<code>PB6</code>: the loads are not identified among the purge valve (terminal 2C), the oil control valve (2E), the sensor heaters (2BE, 2BG), the alternator field (2AI) and the throttle motor (2A, 2B). Crankshaft and camshaft: which of the captures <code>ICR0A</code> and <code>ICR10A</code> receives which signal. Order of the injector, coil, fan and exhaust-gas-recirculation channels. External circuits behind the serial interfaces SCI3 and SCI4. Channel AN31. Refrigerant pressure switches (1J, 1AU) and evaporative terminals (1U, 1V).</td>
+<td><a href="pinout.html#open-points">Connector and pin assignment</a>, <a href="hardware.html#open-points">Hardware</a></td>
+</tr>
+<tr>
+<td>How to settle the line above</td>
+<td>Command each output with the diagnostic service <code>0x2F</code> and look at the terminals with an oscilloscope.</td>
+<td><a href="live-control.html">Live control</a></td>
+</tr>
+<tr>
+<td>Learned values after a reprogramming</td>
+<td>The real cause of a reset of the keep-alive memory after a reprogramming is not established.</td>
+<td><a href="boot-reflash.html#open-points">Boot block, reprogramming principle and learned values</a></td>
+</tr>
+<tr>
+<td>Flash checksums</td>
+<td>Effect on a vehicle of a wrong check value: fault code, degraded mode.</td>
+<td><a href="rom-layout.html#open-points">ROM layout</a>, <a href="self-test.html#open-points">ECU self-tests</a></td>
+</tr>
+<tr>
+<td>Unnamed code</td>
+<td>See <a href="#unnamed">Code not yet named</a>.</td>
+<td><a href="memory-map.html">Memory map</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="architecture"><span class="secno">3</span>Architecture<a class="anchor" href="#architecture" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What is known</th>
+<th>What is open</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Immobiliser</td>
+<td>20 <code>Immo_*</code> functions, among them <code>Immo_GenerateSeed</code> (<code>0x0008FF08</code>), <code>Immo_KeyCompare_StateMachine</code>, <code>Immo_EvalBypassAndAuth</code> (<code>0x0008F1FC</code>) and <code>Immo_SetAuthorized</code> (<code>0x00090014</code>); a symbol <code>Patch_Immobilizer_Bypass</code>; the outputs on <code>PE5</code> and <code>PE6</code> and the flag <code>g_bImmo_StartAllowed</code>.</td>
+<td>The seed and key algorithm; the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> exchange with the body control module (identifiers <code>0x046</code>, <code>0x040</code>, <code>0x4FF</code>); the states; the fault code P1260.</td>
+<td><a href="startup.html">Engine start</a>, <a href="can-bus.html#open-points">CAN bus</a></td>
+</tr>
+<tr>
+<td>Fatal error log</td>
+<td>The log <code>FatalEventLog</code> and its place in the keep-alive memory.</td>
+<td>Who writes which event, and how the log is read back.</td>
+<td><a href="memory-map.html">Memory map</a>, <a href="hardware.html">Hardware</a></td>
+</tr>
+<tr>
+<td>Real-time kernel</td>
+<td>A summary of the kernel and of its task table.</td>
+<td>The kernel protocol beyond that summary; the period of the tick and of each task.</td>
+<td><a href="architecture.html#open-points">Firmware architecture</a></td>
+</tr>
+<tr>
+<td>Function lists called through pointers</td>
+<td><code>ECU_Task_10ms_MainGroup</code> and <code>ECU_ActuatorOutputs_Update</code> are tables of pointers.</td>
+<td>Whether <code>ECU_Task_10ms_MainGroup</code> is periodic at all.</td>
+<td><a href="architecture.html#open-points">Firmware architecture</a></td>
+</tr>
+<tr>
+<td>Diagnostic services</td>
+<td>The services used for logging and for output control.</td>
+<td>Services <code>0x26</code> and <code>0x3B</code>.</td>
+<td><a href="diagnostics.html">Diagnostic protocol</a>, <a href="polling.html">Logging throughput</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="functions"><span class="secno">4</span>Functions<a class="anchor" href="#functions" aria-label="Link to this section">#</a></h2>
+<h3 id="air-load"><span class="secno">4.1</span>Air and load<a class="anchor" href="#air-load" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What is known</th>
+<th>What is open</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sensor conversions and fall-backs</td>
+<td><code>Sensor_ReadScaled</code>, <code>Sensor_FallbackClamp</code>, <code>ReadSensorFloat</code>; 8 <code>ECT_*</code> and 6 <code>IAT_*</code> functions.</td>
+<td>For coolant temperature, intake air temperature, manifold pressure, barometric pressure, air flow, throttle position and pedal position: the curve from voltage to value, the plausibility range, the fall-back value and the fault codes tied to them.</td>
+<td><a href="pinout.html">Connector and pin assignment</a>, <a href="load-model.html#open-points">Load model</a></td>
+</tr>
+<tr>
+<td>Exhaust gas recirculation</td>
+<td>8 <code>EGR_*</code> functions; a stepper motor on <code>PE12</code>–<code>PE15</code>; codes P0401 and P0403.</td>
+<td>The whole strategy.</td>
+<td><a href="pinout.html">Connector and pin assignment</a></td>
+</tr>
+<tr>
+<td>Intake flaps</td>
+<td>4 <code>IMRC_*</code> functions; output <code>PE1</code>; codes P0661 and P0662.</td>
+<td>The switching conditions as the code applies them.</td>
+<td><a href="pinout.html">Connector and pin assignment</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="fuel"><span class="secno">4.2</span>Fuel<a class="anchor" href="#fuel" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What is known</th>
+<th>What is open</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Front air-fuel sensor</td>
+<td>Channel AN12 gives the pump current of the sensor (<code>FUN_0000E478</code>). The timer outputs <code>TO8F</code>, <code>TO8G</code> and <code>TO8H</code> drive the sensor circuits.</td>
+<td>The chain from current to lambda: <code>AFS_ScaleCurrent_GainOffset</code>, <code>AFS_ComputeLambda_Instant</code>, the tables <code>TABLE2D_AFS_*</code> and <code>TABLE2D_LearnedReferenceResidualTransfer_*</code>.</td>
+<td><a href="fuel-trims.html">Fuel trims</a>, <a href="pinout.html">Connector and pin assignment</a></td>
+</tr>
+<tr>
+<td>Closed loop and rear sensor</td>
+<td>Channel AN7 gives the rear sensor.</td>
+<td>The closed loop itself (<code>g_bO2_ClosedLoop_Active</code>) and the trim from the rear sensor (<code>RAM_g_wO2S_Rear_FuelTrim</code>).</td>
+<td><a href="fuel-trims.html">Fuel trims</a>, <a href="fuel-modes.html#open-points">Fuel modes</a></td>
+</tr>
+<tr>
+<td>Sensor heaters</td>
+<td><code>g_bO2S2_Heater_Control</code> (<code>0xFFFFA11C</code>).</td>
+<td>Its PWM output and the heater strategy.</td>
+<td><a href="pinout.html#open-points">Connector and pin assignment</a></td>
+</tr>
+<tr>
+<td>Sensor monitors and catalyst</td>
+<td>The catalogue entries.</td>
+<td>The monitors, their fault codes and the catalyst state.</td>
+<td><a href="mil-dtc.html#open-points">Fault codes and the warning lamp</a></td>
+</tr>
+<tr>
+<td>Start enrichment</td>
+<td>Not described in the notes.</td>
+<td>Cold-start and after-start enrichment.</td>
+<td><a href="fuel-modes.html">Fuel modes</a>, <a href="startup.html">Engine start</a></td>
+</tr>
+<tr>
+<td>Fuel pump and main relay</td>
+<td>13 <code>Pwr_*</code> functions.</td>
+<td>The pump command and the relay sequence in full.</td>
+<td><a href="fuel-modes.html">Fuel modes</a>, <a href="startup.html">Engine start</a></td>
+</tr>
+<tr>
+<td>Transient enrichment</td>
+<td>The unnamed function at <code>0x000431E0</code> (2,424 bytes) reads <code>TABLE3D_FuelPulse_TransitionMultiplier_*</code>.</td>
+<td>Its exact role.</td>
+<td><a href="transients.html#open-points">Transient fuelling</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ignition"><span class="secno">4.3</span>Ignition<a class="anchor" href="#ignition" aria-label="Link to this section">#</a></h3>
+<p>No subsystem is missing. The open points are inside the chapters: <a href="spark-timing.html#open-points">Spark timing</a>, <a href="knock.html#open-points">Knock detection</a>, <a href="misfire.html#open-points">Misfire detection</a>. The live editing of the spark table is listed under <a href="#measurements">Measurements</a>.</p>
+<h3 id="torque-throttle"><span class="secno">4.4</span>Torque and throttle<a class="anchor" href="#torque-throttle" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What is known</th>
+<th>What is open</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle speed control</td>
+<td>13 <code>Idle_*</code> functions; the target <code>g_fIdle_Speed_Target</code>; the floor for air conditioning and power steering; the alternative idle tables; the setpoint chain and its override by service <code>0x2F</code>.</td>
+<td>The function that turns the engine-speed error into an air demand, hence a throttle opening. Its source is <code>0xFFFF8108</code>.</td>
+<td><a href="idle.html#open-points">Idle speed control</a>, <a href="live-control.html">Live control</a>, <a href="switches.html">Switch inputs</a></td>
+</tr>
+<tr>
+<td>Idle air adaptation</td>
+<td><code>FUN_00057AA8</code> (868 bytes) and a group of tables, <code>TABLE2D_948F8</code> and those that follow it; codes P0506, P0507, P050A and P050B.</td>
+<td>The adaptation law and what it stores.</td>
+<td><a href="idle.html#open-points">Idle speed control</a></td>
+</tr>
+<tr>
+<td>Cruise control <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>The chain is described.</td>
+<td>The stalk voltage bands 1 to 4 have never been measured: no button press is in the available logs. Record the stalk voltage <code>SCCS_V</code> while pressing each button. Call period of the chain and of <code>FUN_00027E0C</code>. Role of <code>FUN_00026D28</code>, <code>FUN_00026E9C</code>, <code>FUN_00026FBA</code>, <code>FUN_00028B7C</code>, <code>FUN_00028CBC</code>, <code>FUN_00029118</code> and <code>FUN_00027FB2</code>, and of the flags from <code>0xFFFF58DC</code> to <code>0xFFFF58E4</code>. Real function of channel AN15.</td>
+<td><a href="cruise.html#open-points">Cruise control</a></td>
+</tr>
+<tr>
+<td>"SpeedState" tables</td>
+<td><code>FUN_0002A938</code> (2,634 bytes) and <code>FUN_0002B5EE</code> (1.2 KB) handle tables related to speed and gears.</td>
+<td>No link with the cruise control is proven.</td>
+<td><a href="cruise.html#open-points">Cruise control</a></td>
+</tr>
+<tr>
+<td>Launch control</td>
+<td>Two functions carry this name in the program. The guide describes launch control as a function of the patched ROM <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Launch control</a>.</td>
+<td>What these two functions do in the stock ROM.</td>
+<td><a href="torque.html">Torque model</a>, <a href="tuning-driveability.html">Driveability</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="auxiliaries"><span class="secno">4.5</span>Auxiliaries<a class="anchor" href="#auxiliaries" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What is known</th>
+<th>What is open</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cooling fans</td>
+<td>Stage logic, after-cooling timers and thresholds are described.</td>
+<td>The period of the passes that the timers count; the physical role of the inputs at <code>0xFFFF70F4</code> and <code>0xFFFF721C</code>.</td>
+<td><a href="fan-control.html#open-points">Fan control</a></td>
+</tr>
+<tr>
+<td>Alternator</td>
+<td><code>RAM_g_wGenerator_FieldCoil_Duty</code>; the requested voltage <code>GEN_DSD_V</code>; terminal 2AI.</td>
+<td>The regulation strategy.</td>
+<td><a href="pinout.html">Connector and pin assignment</a></td>
+</tr>
+<tr>
+<td>Fuel level and odometer</td>
+<td>Carried on the CAN bus.</td>
+<td>The computation and the fault codes P0461 to P0463.</td>
+<td><a href="can-bus.html">CAN bus</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="supervision"><span class="secno">4.6</span>Supervision<a class="anchor" href="#supervision" aria-label="Link to this section">#</a></h3>
+<p><strong>The fault-code catalogue.</strong> The ROM holds 126 fault codes. In the earlier notes, 90 of them had no description: only the catalogue entry was known. For each of them the monitor function, the sensor or actuator, the thresholds, the confirmation time and the lamp behaviour remain to be read. The complete list, code by code, is in <a href="mil-dtc.html#calibration">Fault codes and the warning lamp</a>; it is not repeated here.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Codes without a described monitor</th>
+<th>Owner once read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Oxygen sensors, heaters, air-fuel sensor, catalyst</td>
+<td>23</td>
+<td><a href="fuel-trims.html">Fuel trims</a></td>
+</tr>
+<tr>
+<td>Exhaust gas recirculation, idle</td>
+<td>6</td>
+<td><a href="idle.html">Idle speed control</a></td>
+</tr>
+<tr>
+<td>Coolant, air flow, manifold pressure, intake air temperature</td>
+<td>15</td>
+<td><a href="load-model.html">Load model</a></td>
+</tr>
+<tr>
+<td>Throttle, pedal, drive-by-wire</td>
+<td>18</td>
+<td><a href="drive-by-wire.html">Drive-by-wire</a></td>
+</tr>
+<tr>
+<td>Knock sensor, crankshaft, camshaft, coils</td>
+<td>8</td>
+<td><a href="knock.html">Knock detection</a>, <a href="misfire.html">Misfire detection</a></td>
+</tr>
+<tr>
+<td>Fuel level, vehicle speed, switches</td>
+<td>8</td>
+<td><a href="switches.html">Switch inputs</a></td>
+</tr>
+<tr>
+<td>Power supply, miscellaneous</td>
+<td>5</td>
+<td>not placed yet</td>
+</tr>
+<tr>
+<td><abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> self-tests</td>
+<td>5: P0606 is now described and P0601 partly</td>
+<td><a href="self-test.html">ECU self-tests</a></td>
+</tr>
+<tr>
+<td>CAN</td>
+<td>2</td>
+<td><a href="can-bus.html">CAN bus</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The entry points are known. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROM_DTC_CodeTable_MainList</code>: 126 words, index to code</td>
+<td><code>0x000DD06C</code></td>
+</tr>
+<tr>
+<td><code>ROM_DTC_MIL_Enable_Table</code>: one byte per code</td>
+<td><code>0x000DD1AC</code></td>
+</tr>
+<tr>
+<td><code>ROM_DTC_MIL_OffGoodCycles_Table</code></td>
+<td><code>0x000DCF12</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_DTC_RecordTable</code>: 21 records of 16 bytes</td>
+<td><code>0xFFFF2A48</code></td>
+</tr>
+<tr>
+<td><code>DTC_EvalConditionAndSetState(index, state)</code>: 1 = failed, 2 = passed</td>
+<td><code>0x00084D94</code></td>
+</tr>
+<tr>
+<td><code>DTC_UpdateState</code></td>
+<td><code>0x00084E08</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Every monitor calls <code>DTC_EvalConditionAndSetState</code> with its index as a constant. The list of the callers is therefore the list of the monitors, and the index passed by each call names its code. Two links between an index and a code are verified: index <code>0x74</code> (116) is P0564 (see <a href="cruise.html">Cruise control</a>) and index <code>0x6B</code> (107) is P0606. The others rely on the same format, where the two upper bits of the word give the letter P, C, B or U, and are to be confirmed as the monitors are read. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>The self-tests.</strong> <code>FUN_00067DEC</code> (2,480 bytes) and <code>FUN_0006879C</code> (2,126 bytes) handle the flags <code>RAM_g_bKAM_ROMChecksumFail_Latched</code>, <code>RAM_g_bROMCheck_Passed</code>, <code>RAM_g_bDiag_RAMCheckPassed</code>, <code>RAM_g_bKAM_KAMRamTestFail_Latched</code>, <code>RAM_g_bKAM_Latched_20F6</code> and <code>RAM_g_bKAM_Latched_20FE</code>. <code>FUN_00092B24</code> (4,406 bytes) takes part in the clearing of the codes. What the checksum verifies and where the expected result is stored are now established. Still open: the complete consequence of a modified ROM (P0601 and its neighbours, warning lamp, limp-home mode) and six of the nine causes of P0606. Owner: <a href="self-test.html#open-points">ECU self-tests</a>.</p>
+<h2 id="measurements"><span class="secno">5</span>Measurements<a class="anchor" href="#measurements" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>State</th>
+<th>What is open</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Polling speed and passive listening</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Measurements on the bus of the polling speed and of the blocks read with service <code>0x23</code>; services <code>0x26</code> and <code>0x3B</code>.</td>
+<td><a href="polling.html">Logging throughput</a></td>
+</tr>
+<tr>
+<td>Live idle control</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>The idle override through service <code>0x2F</code> has not been tried on a vehicle.</td>
+<td><a href="live-control.html#open-points">Live control</a></td>
+</tr>
+<tr>
+<td>Live editing of the spark table</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>The scheme, a patch with a copy of the table in <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> written over the CAN bus, is a proposal. Nothing is assembled or written to an ECU, and the RAM area is not validated.</td>
+<td><a href="live-control.html#open-points">Live control</a>, <a href="spark-timing.html">Spark timing</a></td>
+</tr>
+<tr>
+<td>Task periods</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>Most durations of the function chapters are counted in calls of a task whose period is not measured. One timed log of a counter settles many of them at once.</td>
+<td><a href="architecture.html#open-points">Firmware architecture</a>, <a href="metrics.html">Derived metrics</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tuning"><span class="secno">6</span>Tuning<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The tuning chapters carry their own open points. Three come directly from the gaps listed above.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What is open</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A modified ROM and the self-tests</td>
+<td>Which self-test a given change can trip, and what the throttle then does.</td>
+<td><a href="self-test.html#tuning">ECU self-tests</a>, <a href="tuning-method.html">Tuning method</a></td>
+</tr>
+<tr>
+<td>Displacement value</td>
+<td>Whether changing it can raise P0606 by itself, as the forum reports, is neither confirmed nor excluded by the ROM notes.</td>
+<td><a href="tuning-displacement.html">Engine displacement</a>, <a href="self-test.html#cross-check">ECU self-tests</a></td>
+</tr>
+<tr>
+<td>Silencing a fault code</td>
+<td>What an activation flag at 0 really stops: the monitor, the storage or only the lamp.</td>
+<td><a href="mil-dtc.html#open-points">Fault codes and the warning lamp</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="unnamed"><span class="secno">7</span>Code not yet named<a class="anchor" href="#unnamed" aria-label="Link to this section">#</a></h2>
+<p>3,320 of the 4,642 functions of the program, 72 %, have no descriptive name (see <a href="memory-map.html">Memory map</a>). An unnamed function appears as <code>FUN_</code> followed by its address.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Share without a name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00060000</code>–<code>0x00067FFF</code></td>
+<td>94 %</td>
+</tr>
+<tr>
+<td><code>0x00098000</code>–<code>0x0009FFFF</code></td>
+<td>92 %</td>
+</tr>
+<tr>
+<td><code>0x000B0000</code>–<code>0x000B7FFF</code></td>
+<td>86 %; mostly calibration data</td>
+</tr>
+<tr>
+<td><code>0x00020000</code>–<code>0x00027FFF</code></td>
+<td>83 %</td>
+</tr>
+<tr>
+<td><code>0x00008000</code>–<code>0x0000FFFF</code>, <code>0x00068000</code>–<code>0x0006FFFF</code></td>
+<td>82 %</td>
+</tr>
+<tr>
+<td><code>0x00018000</code>–<code>0x0001FFFF</code>, <code>0x00028000</code>–<code>0x0002FFFF</code>, <code>0x00048000</code>–<code>0x00057FFF</code>, <code>0x00088000</code>–<code>0x0008FFFF</code></td>
+<td>78 to 79 %</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-memmap" id="fig-2"><div class="fig-body"><svg class="dg dg-memmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 308" width="720" height="308" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><text x="135.4" y="22.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00008000..0x0000FFFF</text><rect x="143.4" y="4" width="152.1" height="30" fill="#ffffff" stroke="#444c56"/><text x="219.4" y="23" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">82 % unnamed</text><text x="135.4" y="52.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00018000..0x0001FFFF</text><rect x="143.4" y="34" width="152.1" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="219.4" y="53" font-size="12" text-anchor="middle" fill="#5f6770">78 to 79 % unnamed</text><text x="135.4" y="82.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00020000..0x00027FFF</text><rect x="143.4" y="64" width="152.1" height="30" fill="#ffffff" stroke="#444c56"/><text x="219.4" y="83" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">83 % unnamed</text><text x="135.4" y="112.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00028000..0x0002FFFF</text><rect x="143.4" y="94" width="152.1" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="219.4" y="113" font-size="12" text-anchor="middle" fill="#5f6770">78 to 79 % unnamed</text><text x="135.4" y="142.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00048000..0x00057FFF</text><rect x="143.4" y="124" width="152.1" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="219.4" y="143" font-size="12" text-anchor="middle" fill="#5f6770">78 to 79 % unnamed</text><text x="135.4" y="172.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00060000..0x00067FFF</text><rect x="143.4" y="154" width="152.1" height="30" fill="#faf2f0" stroke="#8f3a2b"/><text x="219.4" y="173" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">94 % unnamed</text><text x="307.5" y="173" font-size="11" fill="#5f6770">self-tests</text><text x="135.4" y="202.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00068000..0x0006FFFF</text><rect x="143.4" y="184" width="152.1" height="30" fill="#ffffff" stroke="#444c56"/><text x="219.4" y="203" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">82 % unnamed</text><text x="135.4" y="232.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00088000..0x0008FFFF</text><rect x="143.4" y="214" width="152.1" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="219.4" y="233" font-size="12" text-anchor="middle" fill="#5f6770">78 to 79 % unnamed</text><text x="135.4" y="262.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00098000..0x0009FFFF</text><rect x="143.4" y="244" width="152.1" height="30" fill="#faf2f0" stroke="#8f3a2b"/><text x="219.4" y="263" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">92 % unnamed</text><text x="135.4" y="292.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000B0000..0x000B7FFF</text><rect x="143.4" y="274" width="152.1" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="219.4" y="293" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">86 % unnamed</text><text x="307.5" y="293" font-size="11" fill="#5f6770">mostly calibration data</text></svg></div><figcaption><b>Figure 2.</b> The areas of the flash with the largest share of unnamed functions. The areas that are not listed have a lower share. The self-test functions sit in the least explored one.</figcaption></figure>
+<p>The largest unnamed functions:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Size (bytes)</th>
+<th>Hint</th>
+<th>Owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x0008366E</code></td>
+<td>5,926</td>
+<td>No named symbol is referenced; role unknown <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>none yet</td>
+</tr>
+<tr>
+<td><code>0x00092B24</code></td>
+<td>4,406</td>
+<td>Reads <code>RAM_g_bDTC_ClearInProgress</code> and calls <code>DTC_EvalConditionAndSetState</code></td>
+<td><a href="mil-dtc.html">Fault codes and the warning lamp</a>, <a href="self-test.html">ECU self-tests</a></td>
+</tr>
+<tr>
+<td><code>0x00079058</code></td>
+<td>3,152</td>
+<td>No hint</td>
+<td>none yet</td>
+</tr>
+<tr>
+<td><code>0x00093C5A</code></td>
+<td>3,132</td>
+<td>No hint</td>
+<td>none yet</td>
+</tr>
+<tr>
+<td><code>0x000026F4</code></td>
+<td>2,884</td>
+<td>Start-up area; no hint</td>
+<td><a href="startup.html">Engine start</a></td>
+</tr>
+<tr>
+<td><code>0x0002A938</code></td>
+<td>2,634</td>
+<td>"SpeedState" table related to speed and gears</td>
+<td><a href="cruise.html">Cruise control</a></td>
+</tr>
+<tr>
+<td><code>0x0008AD60</code></td>
+<td>2,554</td>
+<td>No hint</td>
+<td>none yet</td>
+</tr>
+<tr>
+<td><code>0x00067DEC</code></td>
+<td>2,480</td>
+<td>Self-tests of the ROM, the RAM and the keep-alive memory</td>
+<td><a href="self-test.html">ECU self-tests</a></td>
+</tr>
+<tr>
+<td><code>0x000431E0</code></td>
+<td>2,424</td>
+<td><code>TABLE3D_FuelPulse_TransitionMultiplier_*</code>, transient enrichment</td>
+<td><a href="transients.html">Transient fuelling</a></td>
+</tr>
+<tr>
+<td><code>0x0001F0E2</code></td>
+<td>2,270</td>
+<td>Reads <code>RAM_g_bKAM_LatchClearFlag</code>; decodes the status bytes behind six causes of P0606</td>
+<td><a href="self-test.html">ECU self-tests</a></td>
+</tr>
+<tr>
+<td><code>0x00004EBE</code></td>
+<td>2,150</td>
+<td>No hint</td>
+<td>none yet</td>
+</tr>
+<tr>
+<td><code>0x0006879C</code></td>
+<td>2,126</td>
+<td>Self-tests; computes the switch of P0606</td>
+<td><a href="self-test.html">ECU self-tests</a></td>
+</tr>
+<tr>
+<td><code>0x00094A72</code></td>
+<td>2,124</td>
+<td>No hint</td>
+<td>none yet</td>
+</tr>
+<tr>
+<td><code>0x00057AA8</code></td>
+<td>868</td>
+<td>Idle air adaptation</td>
+<td><a href="idle.html">Idle speed control</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The way to attach such a function to a subject is always the same: list the named variables that it reads or writes and the named functions that it calls, then place it in the chapter that owns them.</p>
+<h2 id="names"><span class="secno">8</span>Names to be corrected<a class="anchor" href="#names" aria-label="Link to this section">#</a></h2>
+<p>A name given early can turn out to be wrong once the function is understood. The chapters quote the names as they are, so that a listing can be searched; the tables below say which ones mislead.</p>
+<h3 id="names-with-a-known-correction"><span class="secno">8.1</span>Names with a known correction<a class="anchor" href="#names-with-a-known-correction" aria-label="Link to this section">#</a></h3>
+<p>Owners: <a href="pinout.html">Connector and pin assignment</a>, <a href="can-bus.html">CAN bus</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Current name</th>
+<th>Corrected name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copy of the analogue-to-digital converter</td>
+<td><code>0xFFFF4C74</code></td>
+<td><code>HCAN_rx_mailbox_mirror</code></td>
+<td><code>RAM_g_wADC_Shadow</code></td>
+</tr>
+<tr>
+<td>Copy of channels AN0 to AN11</td>
+<td><code>0x000077A6</code></td>
+<td><code>CAN_HW_CopyMailboxToRAM</code></td>
+<td><code>ADC_Copy_Group0_AN0to11</code></td>
+</tr>
+<tr>
+<td>Distribution of the sensor values</td>
+<td><code>0x0003E1D8</code></td>
+<td><code>FUN_0003E1D8</code></td>
+<td><code>ADC_Distribute_SensorVariables</code></td>
+</tr>
+<tr>
+<td>Battery voltage</td>
+<td><code>0x00008144</code></td>
+<td>no function defined</td>
+<td><code>ADC_BatteryVoltage_Update</code></td>
+</tr>
+<tr>
+<td>Current of the air-fuel sensor</td>
+<td><code>0x0000E478</code></td>
+<td><code>FUN_0000E478</code></td>
+<td><code>AFS_Current_Raw_Update</code></td>
+</tr>
+<tr>
+<td>Injection channel table</td>
+<td><code>0x00010D3C</code></td>
+<td>none</td>
+<td><code>ROM_InjChannel_ATU_Table</code></td>
+</tr>
+<tr>
+<td>Ignition channel table</td>
+<td><code>0x00010CDC</code></td>
+<td>none</td>
+<td><code>ROM_IgnChannel_ATU_Table</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>These corrections come from the study of the inputs and outputs, made on another copy of the image. The copy of the converter and the functions around it have been checked again only for the cruise-control stalk. Each address is to be confirmed before a corrected name is relied on. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+</div>
+<h3 id="misleading-names-correction-pending"><span class="secno">8.2</span>Misleading names, correction pending<a class="anchor" href="#misleading-names-correction-pending" aria-label="Link to this section">#</a></h3>
+<p>They will be corrected once the real function is established.</p>
+<ul>
+<li><code>CC_ADC_AN15_*</code>, <code>g_wCC_Switch_AN15_*</code>, <code>g_fCC_Switch_*</code>, <code>CC_Switch_Debounce_*</code>: channel AN15 is not the cruise-control stalk; it is read by cam-phasing functions (see <a href="cruise.html">Cruise control</a>).</li>
+<li><code>CAN_RX_PreProcess</code> (<code>0x0003E2AA</code>): it distributes analogue values and has nothing to do with the CAN bus.</li>
+<li><code>CAN_RX_CheckBit0Status</code> and <code>CheckBit5Status</code>: plain reads of the port register <code>PFDR</code>.</li>
+<li><code>CAN_TX_Encode_SpeedFrame</code> (<code>0x0003A398</code>): the same function carries the name <code>AFS_UpdateLambdaReported</code> in another listing; to be verified.</li>
+<li>Several <code>CAN_TX_*</code> and <code>can_signal_*</code> symbols are in fact fuel or air-fuel variables.</li>
+</ul>
+<h2 id="reading-aids"><span class="secno">9</span>Reading aids<a class="anchor" href="#reading-aids" aria-label="Link to this section">#</a></h2>
+<p>Three facts about the code help when one of the points above is taken up.</p>
+<ul>
+<li><strong>Port writes.</strong> The outputs are not written directly. They go through <code>Reg_BitWrite_u16(port, mask, value)</code> (<code>0x00004B9C</code>) and, for the bytes sent to the serial output circuits, through <code>FUN_0000FB94</code> (bytes at <code>0xFFFF5171</code> + i).</li>
+<li><strong>Lists of functions called through pointers.</strong> <code>ECU_Task_10ms_MainGroup</code> and <code>ECU_ActuatorOutputs_Update</code> are tables of pointers. Their members have no direct caller: they are reached only through the table.</li>
+<li><strong>The microcontroller manual.</strong> It is the reference for the pins, the converter and the pin function controller. <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> pins, PDF pages 62 to 70; A/D converter, 666 and 667; pin function controller, 782 to 845</a></li>
+</ul>
+<h2 id="order"><span class="secno">10</span>Suggested order of work<a class="anchor" href="#order" aria-label="Link to this section">#</a></h2>
+<p>The order reflects the dependencies: the catalogue reveals the missing subsystems, and the self-tests condition any modified ROM.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 334" width="560" height="334" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi263" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha263" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr263" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm263" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M131 52 L131 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi263)"/><path d="M131 132 L131 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi263)"/><path d="M131 214 L131 248" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi263)"/><path d="M256 272 L274 272 Q280 272 280 266 L280 35 Q280 29 286 29 L304 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi263)"/><path d="M429 52 L429 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi263)"/><path d="M429 132 L429 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi263)"/><path d="M429 214 L429 248" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi263)"/><rect x="6" y="6" width="250" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="131" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">1. Fault-code monitors</text><text x="131" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">callers of DTC_EvalConditionAndSetState</text><rect x="6" y="86" width="250" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="131" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">2. Self-tests</text><text x="131" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">status latches of P0606, function of P0601</text><rect x="6" y="166" width="250" height="48" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="131" y="187.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">3. Oxygen and air-fuel sensors</text><text x="131" y="201.2" font-size="11" text-anchor="middle" fill="#5f6770">current to lambda, closed loop</text><rect x="6" y="248" width="250" height="48" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="131" y="269.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">4. Idle</text><text x="131" y="283.2" font-size="11" text-anchor="middle" fill="#5f6770">speed error to air, air adaptation</text><rect x="304" y="6" width="250" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="429" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">5. Immobiliser</text><rect x="304" y="86" width="250" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="429" y="113" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">6. Sensor conversions and fall-backs</text><rect x="304" y="166" width="250" height="48" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="429" y="186" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">7. Alternator, exhaust gas</text><text x="429" y="202" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">recirculation, intake flaps</text><rect x="304" y="248" width="250" height="48" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="429" y="268" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">8. Other subsystems, then the names</text><text x="429" y="284" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">to be corrected</text><rect x="8" y="310" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="320" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="310" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="135.4" y="320" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> Suggested order of work. Each step makes the next ones easier: the fault-code monitors lead into every missing subsystem.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Subject</th>
+<th>Owners</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Fault-code catalogue and monitors</td>
+<td><a href="mil-dtc.html">Fault codes and the warning lamp</a>, <a href="diagnostics.html">Diagnostic protocol</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Self-tests of the ROM, the RAM and the keep-alive memory</td>
+<td><a href="self-test.html">ECU self-tests</a>, <a href="rom-layout.html">ROM layout</a>, <a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Oxygen sensors and air-fuel sensor</td>
+<td><a href="fuel-trims.html">Fuel trims</a>, <a href="fuel-modes.html">Fuel modes</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Idle speed control and air adaptation</td>
+<td><a href="idle.html">Idle speed control</a>, <a href="live-control.html">Live control</a>, <a href="switches.html">Switch inputs</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Immobiliser</td>
+<td><a href="startup.html">Engine start</a>, <a href="can-bus.html">CAN bus</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Sensors: conversion and fall-back</td>
+<td><a href="pinout.html">Connector and pin assignment</a>, <a href="load-model.html">Load model</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Fans, alternator, exhaust gas recirculation, intake flaps</td>
+<td><a href="pinout.html">Connector and pin assignment</a>, <a href="fan-control.html">Fan control</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Other subsystems</td>
+<td><a href="startup.html">Engine start</a>, <a href="architecture.html">Firmware architecture</a></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Open points inside documented areas</td>
+<td>each chapter</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Unnamed code, names to be corrected</td>
+<td><a href="memory-map.html">Memory map</a>, <a href="pinout.html">Connector and pin assignment</a>, <a href="can-bus.html">CAN bus</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cross-check"><span class="secno">11</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>Several subsystems that the ROM notes have not yet read are handled by the community as calibration entries. The guide therefore says how to change them, without describing how the code uses them. This table shows where a future reading of the code already has an outside description to be compared with.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM notes hold</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exhaust gas recirculation</td>
+<td>Zeroing the table <code>EGR Target</code> disables it in software; two fault-code flags are set to zero after the valve is removed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling EGR</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling EGR DTC (after EGR delete)</a></td>
+<td>8 functions by name, the stepper outputs, codes P0401 and P0403.</td>
+<td>Not yet read in the ROM</td>
+</tr>
+<tr>
+<td>Rear oxygen sensor</td>
+<td>P0037, P0137 and P0140 are switched off in the activation flags when the sensor is removed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling secondary oxygen sensor DTC</a></td>
+<td>The catalogue entries and the heater flag.</td>
+<td>Not yet read in the ROM</td>
+</tr>
+<tr>
+<td>Closed-loop fuel</td>
+<td>The fuel target in closed loop includes trims from the rear sensor and terms added by the monitors of P0133, P0140 and P0421 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel closed loop</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> EQ ratio desired</a></td>
+<td>Variable names only.</td>
+<td>Not yet read in the ROM</td>
+</tr>
+<tr>
+<td>Immobiliser</td>
+<td>Two patches: a partial one that keeps the function but frees it from one ECU, and a full bypass <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling the immobilizer (ECU swap)</a></td>
+<td>20 functions by name and a bypass symbol.</td>
+<td>Not yet read in the ROM</td>
+</tr>
+<tr>
+<td>Intake flaps</td>
+<td>The valve selects long or short runners; three thresholds of throttle and engine speed set the switch <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a></td>
+<td>4 functions by name and one output.</td>
+<td>Not yet read in the ROM</td>
+</tr>
+<tr>
+<td>Cranking fuel</td>
+<td>A cranking pulse-width target sets the fuel injected while the starter turns <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Cranking - IPW Cranking Target</a></td>
+<td>No description of the start enrichment.</td>
+<td>Not yet read in the ROM</td>
+</tr>
+<tr>
+<td>Launch control</td>
+<td>A function of the patched ROM, set by an engine-speed threshold <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Launch control</a></td>
+<td>Two functions carry the name.</td>
+<td>Open: stock or added</td>
+</tr>
+<tr>
+<td>Limp mode</td>
+<td>The glossary entry is empty <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Glossary</a></td>
+<td>Described partly in <a href="self-test.html">ECU self-tests</a>.</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>For the missing subsystems the two sides are complementary: the community knows the tables and their effect on the car, the ROM notes know the function names and the pins. None of these descriptions has been compared with the code yet, so each stays at the level "stated by an outside source". They give a ready list of statements to verify when the subsystem is read.</p>
+</div>
+<nav class="pager"><a class="prev" href="tuning-displacement.html"><span>Previous</span>Larger displacement: the 2.5 L case</a><a class="next" href="symbols.html"><span>Next</span>Index of names and addresses</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#how-to-read">How to read this list</a><ul><li><a href="#what-open-means">What &quot;open&quot; means</a></li><li><a href="#two-kinds-of-open-point">Two kinds of open point</a></li><li><a href="#map">Map</a></li></ul></li><li><a href="#ecu">The ECU</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#functions">Functions</a><ul><li><a href="#air-load">Air and load</a></li><li><a href="#fuel">Fuel</a></li><li><a href="#ignition">Ignition</a></li><li><a href="#torque-throttle">Torque and throttle</a></li><li><a href="#auxiliaries">Auxiliaries</a></li><li><a href="#supervision">Supervision</a></li></ul></li><li><a href="#measurements">Measurements</a></li><li><a href="#tuning">Tuning</a></li><li><a href="#unnamed">Code not yet named</a></li><li><a href="#names">Names to be corrected</a><ul><li><a href="#names-with-a-known-correction">Names with a known correction</a></li><li><a href="#misleading-names-correction-pending">Misleading names, correction pending</a></li></ul></li><li><a href="#reading-aids">Reading aids</a></li><li><a href="#order">Suggested order of work</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

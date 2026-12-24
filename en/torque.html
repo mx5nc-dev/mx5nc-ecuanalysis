@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torque model and torque management · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/torque.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html" class="cur">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Torque and throttle</div>
+<h1>Torque model and torque management</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> reasons in torque. The pedal, the idle air, the stability control and the limiters all speak in newton-metres (N·m), and the lowest ceiling wins.</li>
+<li>Two torques are computed. The requested torque is read in a table with the requested opening. The estimated torque comes from a model fed with load, engine speed and spark advance.</li>
+<li>The final target is turned back into a throttle opening by reading the same table backwards. In the stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> the two tables are identical, so the detour through torque changes nothing as long as no limit acts.</li>
+<li>Air is the slow path: the throttle. Spark retard and injection cut are the fast path, used when the stability control asks for less torque.</li>
+<li>The estimated torque is sent to the stability control unit on <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frame <code>0x200</code>, 1 N·m per bit. The unit answers with a limit (frame <code>0x211</code>) and two requests (frame <code>0x21A</code>).</li>
+<li>Stock figures: 193 N·m at most, at 5000 rpm; a limiter at 300 km/h; a throttle cut at 6500 rpm when the clutch is pressed.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="why-an-ecu-reasons-in-torque"><span class="secno">1.1</span>Why an ECU reasons in torque<a class="anchor" href="#why-an-ecu-reasons-in-torque" aria-label="Link to this section">#</a></h3>
+<p>With a motorised throttle the pedal is only a sensor. The ECU must decide the throttle angle by itself. There are two ways to do it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>What the pedal commands</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>By opening, an "electronic cable"</td>
+<td>a throttle angle</td>
+<td>30 % of pedal gives 30 % of throttle. The torque obtained changes with engine speed, temperature, altitude, air conditioning and gear.</td>
+</tr>
+<tr>
+<td>By torque, the general principle of modern engine management <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>a requested torque, in N·m</td>
+<td>The ECU looks for the opening that gives this torque in the conditions of the moment.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second way has one decisive advantage. Many functions want to act on the engine at the same time: the driver, the idle control, the cruise control, the stability control, the speed limiter, the rev limiter. If each of them commanded a throttle angle, every pair of functions would need its own rule. If each of them states a torque, in the same unit, one comparison is enough.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>The driver asks for 150 N·m. The stability control detects wheel spin and allows 80 N·m at most. The speed limiter allows anything. The ECU keeps the smallest of the three numbers: 80 N·m. No function needs to know how the others work.</p>
+</div>
+<p>The torque is a common currency. This is the role of the torque structure below.</p>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 436" width="860" height="436" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi149" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha149" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr149" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm149" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M182 29 L200 29 Q206 29 206 35 L206 91.5 Q206 97.5 212 97.5 L230 97.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi149)"/><path d="M182 115.5 L200 115.5 Q206 115.5 206 121.5 L206 143.7 Q206 149.7 212 149.7 L230 149.7" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi149)"/><path d="M182 202 L230 202" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi149)"/><path d="M182 288.5 L200 288.5 Q206 288.5 206 282.5 L206 260.3 Q206 254.3 212 254.3 L230 254.3" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi149)"/><path d="M182 375 L200 375 Q206 375 206 369 L206 312.5 Q206 306.5 212 306.5 L230 306.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi149)"/><path d="M406 202 L454 202" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi149)"/><path d="M630 195.9 L760 195.9 Q766 195.9 766 189.9 L766 145" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi149)"/><path d="M630 208.1 L760 208.1 Q766 208.1 766 214.1 L766 259" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi149)"/><rect x="6" y="6" width="176" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="94" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Driver</text><text x="94" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">accelerator pedal</text><rect x="6" y="86" width="176" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="94" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle and accessories</text><text x="94" y="120" font-size="11" text-anchor="middle" fill="#5f6770">extra air to keep the engine</text><text x="94" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">turning</text><rect x="6" y="179" width="176" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="94" y="199.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cruise control</text><text x="94" y="213.2" font-size="11" text-anchor="middle" fill="#5f6770">virtual pedal</text><rect x="6" y="259" width="176" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="94" y="285.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stability control</text><text x="94" y="299.8" font-size="11" text-anchor="middle" fill="#5f6770">ceiling or floor, over CAN</text><rect x="6" y="352" width="176" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="94" y="372.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Limiters</text><text x="94" y="386.2" font-size="11" text-anchor="middle" fill="#5f6770">vehicle speed, engine speed</text><rect x="230" y="6" width="176" height="392" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="318" y="192.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Arbitration</text><text x="318" y="206.5" font-size="11" text-anchor="middle" fill="#5f6770">minimum of the ceilings</text><text x="318" y="220" font-size="11" text-anchor="middle" fill="#5f6770">maximum of the floors</text><rect x="454" y="179" width="176" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="542" y="199.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque target</text><text x="542" y="213.2" font-size="11" text-anchor="middle" fill="#5f6770">one number, in N·m</text><rect x="678" y="86" width="176" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="766" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Slow path: air</text><text x="766" y="120" font-size="11" text-anchor="middle" fill="#5f6770">throttle opening</text><text x="766" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">a few tenths of a second</text><rect x="678" y="259" width="176" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="766" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fast path</text><text x="766" y="293" font-size="11" text-anchor="middle" fill="#5f6770">spark retard, injection cut</text><text x="766" y="306.5" font-size="11" text-anchor="middle" fill="#5f6770">from the next combustion</text><rect x="8" y="412" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="38" y="422" font-size="10" fill="#5f6770">RAM variable</text><rect x="117.3" y="412" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="147.3" y="422" font-size="10" fill="#5f6770">sensor / input</text><rect x="228.7" y="412" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="258.7" y="422" font-size="10" fill="#5f6770">actuator / output</text><rect x="353.3" y="412" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="383.3" y="422" font-size="10" fill="#5f6770">other module</text><rect x="461" y="412" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="491" y="422" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> The torque structure. Every function states its wish in newton-metres. The arbitration keeps the lowest ceiling and the highest floor. Two paths then carry out the result: air, which is slow, and spark or injection, which are fast.</figcaption></figure>
+<p>LFH9EE does both things at once. The requested opening becomes a torque, then the torque becomes an opening again. At steady state and without any limit, the result is almost the same as a cable. But the passage through torque creates one single point where every function can act. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The method has a price. Everything rests on the quality of the tables and on chained conversions: opening, pressure, torque, pressure, opening. An inconsistency between two tables changes the pedal feel directly. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="air-and-spark"><span class="secno">1.2</span>What sets the torque: air and spark<a class="anchor" href="#air-and-spark" aria-label="Link to this section">#</a></h3>
+<p>The torque of a petrol engine depends on two things that the ECU controls.</p>
+<p><strong>The air.</strong> Each combustion burns the air trapped in the cylinder, with the matching fuel. More air means more torque. The throttle sets the air, but not at once: the intake manifold has to fill or to empty first. A change of throttle angle takes a few tenths of a second to show in the torque. This is the slow path.</p>
+<p><strong>The spark.</strong> For a given amount of air, there is one spark advance that gives the most torque. It is called <abbr title="Maximum Brake Torque — Spark timing that gives the most torque.">MBT</abbr> <span class="acr">(Maximum Brake Torque)</span>. Any spark later than that wastes part of the energy as heat in the exhaust. The loss grows with the square of the retard: small near the optimum, large far from it. A change of spark advance acts on the very next combustion. This is the fast path.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi150" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha150" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr150" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm150" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp150"><rect x="49.6" y="33" width="634.4" height="254"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="286" stroke="#e3e6ea"/><text x="49.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-10</text><line x1="155.4" y1="34" x2="155.4" y2="286" stroke="#e3e6ea"/><text x="155.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="261.1" y1="34" x2="261.1" y2="286" stroke="#e3e6ea"/><text x="261.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="366.8" y1="34" x2="366.8" y2="286" stroke="#e3e6ea"/><text x="366.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="472.5" y1="34" x2="472.5" y2="286" stroke="#e3e6ea"/><text x="472.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="578.3" y1="34" x2="578.3" y2="286" stroke="#e3e6ea"/><text x="578.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="49.6" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="42.6" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="244" x2="684" y2="244" stroke="#e3e6ea"/><text x="42.6" y="247.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="202" x2="684" y2="202" stroke="#e3e6ea"/><text x="42.6" y="205.5" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="160" x2="684" y2="160" stroke="#e3e6ea"/><text x="42.6" y="163.5" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><line x1="49.6" y1="118" x2="684" y2="118" stroke="#e3e6ea"/><text x="42.6" y="121.5" font-size="10.5" text-anchor="end" fill="#5f6770">160</text><line x1="49.6" y1="76" x2="684" y2="76" stroke="#e3e6ea"/><text x="42.6" y="79.5" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">240</text><path d="M49.6 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Spark advance (degrees before top dead centre)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (N·m)</text><path d="M49.6 155.1 L53.6 152.7 L57.6 150.3 L61.5 148 L65.5 145.7 L69.5 143.5 L73.4 141.2 L77.4 139 L81.4 136.8 L85.3 134.7 L89.3 132.5 L93.3 130.5 L97.2 128.4 L101.2 126.4 L105.1 124.4 L109.1 122.4 L113.1 120.4 L117 118.5 L121 116.6 L125 114.8 L128.9 113 L132.9 111.2 L136.9 109.4 L140.8 107.7 L144.8 106 L148.8 104.3 L152.7 102.6 L156.7 101 L160.7 99.4 L164.6 97.9 L168.6 96.3 L172.5 94.8 L176.5 93.4 L180.5 91.9 L184.4 90.5 L188.4 89.1 L192.4 87.8 L196.3 86.4 L200.3 85.1 L204.3 83.9 L208.2 82.6 L212.2 81.4 L216.2 80.3 L220.1 79.1 L224.1 78 L228.1 76.9 L232 75.8 L236 74.8 L239.9 73.8 L243.9 72.9 L247.9 71.9 L251.8 71 L255.8 70.1 L259.8 69.3 L263.7 68.4 L267.7 67.7 L271.7 66.9 L275.6 66.2 L279.6 65.5 L283.6 64.8 L287.5 64.1 L291.5 63.5 L295.5 62.9 L299.4 62.4 L303.4 61.9 L307.3 61.4 L311.3 60.9 L315.3 60.4 L319.2 60 L323.2 59.7 L327.2 59.3 L331.1 59 L335.1 58.7 L339.1 58.4 L343 58.2 L347 58 L351 57.8 L354.9 57.7 L358.9 57.6 L362.9 57.5 L366.8 57.4 L370.8 57.4 L374.7 57.4 L378.7 57.5 L382.7 57.5 L386.6 57.6 L390.6 57.7 L394.6 57.9 L398.5 58.1 L402.5 58.3 L406.5 58.5 L410.4 58.8 L414.4 59.1 L418.4 59.4 L422.3 59.8 L426.3 60.2 L430.3 60.6 L434.2 61 L438.2 61.5 L442.2 62 L446.1 62.6 L450.1 63.1 L454 63.7 L458 64.3 L462 65 L465.9 65.7 L469.9 66.4 L473.9 67.1 L477.8 67.9 L481.8 68.7 L485.8 69.5 L489.7 70.4 L493.7 71.3 L497.7 72.2 L501.6 73.2 L505.6 74.2 L509.6 75.2 L513.5 76.2 L517.5 77.3 L521.4 78.4 L525.4 79.5 L529.4 80.6 L533.3 81.8 L537.3 83 L541.3 84.3 L545.2 85.6 L549.2 86.9 L553.2 88.2 L557.1 89.6 L561.1 91 L565.1 92.4 L569 93.8 L573 95.3 L577 96.8 L580.9 98.4 L584.9 99.9 L588.8 101.5 L592.8 103.2 L596.8 104.8 L600.7 106.5 L604.7 108.2 L608.7 110 L612.6 111.8 L616.6 113.6 L620.6 115.4 L624.5 117.3 L628.5 119.2 L632.5 121.1 L636.4 123 L640.4 125 L644.4 127 L648.3 129.1 L652.3 131.2 L656.2 133.3 L660.2 135.4 L664.2 137.5 L668.1 139.7 L672.1 142 L676.1 144.2 L680 146.5 L684 148.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp150)"/><path d="M49.6 240.5 L53.6 238.3 L57.6 236 L61.5 233.8 L65.5 231.5 L69.5 229.4 L73.4 227.2 L77.4 225.1 L81.4 222.9 L85.3 220.8 L89.3 218.8 L93.3 216.7 L97.2 214.7 L101.2 212.7 L105.1 210.7 L109.1 208.8 L113.1 206.9 L117 205 L121 203.1 L125 201.2 L128.9 199.4 L132.9 197.6 L136.9 195.8 L140.8 194 L144.8 192.3 L148.8 190.6 L152.7 188.9 L156.7 187.2 L160.7 185.6 L164.6 184 L168.6 182.4 L172.5 180.8 L176.5 179.2 L180.5 177.7 L184.4 176.2 L188.4 174.7 L192.4 173.3 L196.3 171.9 L200.3 170.4 L204.3 169.1 L208.2 167.7 L212.2 166.4 L216.2 165.1 L220.1 163.8 L224.1 162.5 L228.1 161.3 L232 160 L236 158.8 L239.9 157.7 L243.9 156.5 L247.9 155.4 L251.8 154.3 L255.8 153.2 L259.8 152.2 L263.7 151.1 L267.7 150.1 L271.7 149.2 L275.6 148.2 L279.6 147.3 L283.6 146.4 L287.5 145.5 L291.5 144.6 L295.5 143.8 L299.4 142.9 L303.4 142.2 L307.3 141.4 L311.3 140.6 L315.3 139.9 L319.2 139.2 L323.2 138.5 L327.2 137.9 L331.1 137.3 L335.1 136.7 L339.1 136.1 L343 135.5 L347 135 L351 134.5 L354.9 134 L358.9 133.5 L362.9 133.1 L366.8 132.7 L370.8 132.3 L374.7 131.9 L378.7 131.6 L382.7 131.3 L386.6 131 L390.6 130.7 L394.6 130.4 L398.5 130.2 L402.5 130 L406.5 129.8 L410.4 129.7 L414.4 129.5 L418.4 129.4 L422.3 129.3 L426.3 129.3 L430.3 129.2 L434.2 129.2 L438.2 129.2 L442.2 129.3 L446.1 129.3 L450.1 129.4 L454 129.5 L458 129.7 L462 129.8 L465.9 130 L469.9 130.2 L473.9 130.4 L477.8 130.6 L481.8 130.9 L485.8 131.2 L489.7 131.5 L493.7 131.9 L497.7 132.2 L501.6 132.6 L505.6 133 L509.6 133.5 L513.5 133.9 L517.5 134.4 L521.4 134.9 L525.4 135.4 L529.4 136 L533.3 136.6 L537.3 137.2 L541.3 137.8 L545.2 138.5 L549.2 139.1 L553.2 139.8 L557.1 140.5 L561.1 141.3 L565.1 142 L569 142.8 L573 143.7 L577 144.5 L580.9 145.3 L584.9 146.2 L588.8 147.1 L592.8 148.1 L596.8 149 L600.7 150 L604.7 151 L608.7 152 L612.6 153.1 L616.6 154.2 L620.6 155.3 L624.5 156.4 L628.5 157.5 L632.5 158.7 L636.4 159.9 L640.4 161.1 L644.4 162.3 L648.3 163.6 L652.3 164.9 L656.2 166.2 L660.2 167.5 L664.2 168.9 L668.1 170.3 L672.1 171.7 L676.1 173.1 L680 174.5 L684 176" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp150)"/><path d="M49.6 276.1 L53.6 274.9 L57.6 273.7 L61.5 272.5 L65.5 271.3 L69.5 270.1 L73.4 269 L77.4 267.8 L81.4 266.7 L85.3 265.6 L89.3 264.5 L93.3 263.3 L97.2 262.2 L101.2 261.1 L105.1 260.1 L109.1 259 L113.1 257.9 L117 256.9 L121 255.8 L125 254.8 L128.9 253.7 L132.9 252.7 L136.9 251.7 L140.8 250.7 L144.8 249.7 L148.8 248.7 L152.7 247.7 L156.7 246.8 L160.7 245.8 L164.6 244.8 L168.6 243.9 L172.5 243 L176.5 242 L180.5 241.1 L184.4 240.2 L188.4 239.3 L192.4 238.4 L196.3 237.5 L200.3 236.7 L204.3 235.8 L208.2 234.9 L212.2 234.1 L216.2 233.3 L220.1 232.4 L224.1 231.6 L228.1 230.8 L232 230 L236 229.2 L239.9 228.4 L243.9 227.7 L247.9 226.9 L251.8 226.1 L255.8 225.4 L259.8 224.6 L263.7 223.9 L267.7 223.2 L271.7 222.5 L275.6 221.8 L279.6 221.1 L283.6 220.4 L287.5 219.7 L291.5 219 L295.5 218.4 L299.4 217.7 L303.4 217.1 L307.3 216.5 L311.3 215.8 L315.3 215.2 L319.2 214.6 L323.2 214 L327.2 213.4 L331.1 212.8 L335.1 212.3 L339.1 211.7 L343 211.2 L347 210.6 L351 210.1 L354.9 209.5 L358.9 209 L362.9 208.5 L366.8 208 L370.8 207.5 L374.7 207 L378.7 206.6 L382.7 206.1 L386.6 205.6 L390.6 205.2 L394.6 204.8 L398.5 204.3 L402.5 203.9 L406.5 203.5 L410.4 203.1 L414.4 202.7 L418.4 202.3 L422.3 201.9 L426.3 201.6 L430.3 201.2 L434.2 200.9 L438.2 200.5 L442.2 200.2 L446.1 199.9 L450.1 199.6 L454 199.2 L458 198.9 L462 198.7 L465.9 198.4 L469.9 198.1 L473.9 197.9 L477.8 197.6 L481.8 197.4 L485.8 197.1 L489.7 196.9 L493.7 196.7 L497.7 196.5 L501.6 196.3 L505.6 196.1 L509.6 195.9 L513.5 195.7 L517.5 195.6 L521.4 195.4 L525.4 195.3 L529.4 195.1 L533.3 195 L537.3 194.9 L541.3 194.8 L545.2 194.7 L549.2 194.6 L553.2 194.5 L557.1 194.4 L561.1 194.3 L565.1 194.3 L569 194.2 L573 194.2 L577 194.2 L580.9 194.1 L584.9 194.1 L588.8 194.1 L592.8 194.1 L596.8 194.1 L600.7 194.2 L604.7 194.2 L608.7 194.2 L612.6 194.3 L616.6 194.3 L620.6 194.4 L624.5 194.5 L628.5 194.6 L632.5 194.7 L636.4 194.8 L640.4 194.9 L644.4 195 L648.3 195.1 L652.3 195.3 L656.2 195.4 L660.2 195.6 L664.2 195.7 L668.1 195.9 L672.1 196.1 L676.1 196.3 L680 196.5 L684 196.7" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp150)"/><line x1="372.1" y1="34" x2="372.1" y2="286" stroke="#7a828c" stroke-dasharray="4 3"/><text x="377.1" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">optimum at full load</text><line x1="372.1" y1="57.4" x2="160.7" y2="99.4" stroke="#444c56" stroke-width="1.2" marker-end="url(#ahi150)"/><text x="376.1" y="52.4" font-size="10.5" fill="#444c56" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">20° of retard: -40 N·m</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Load 1.0: peak 217.7 N·m at 20.5°</text><line x1="264.5" y1="13" x2="288.5" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="294.5" y="16.5" font-size="10.5" fill="#1f2328">Load 0.75: peak 149.3 N·m at 26.4°</text><line x1="485.2" y1="13" x2="509.2" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="515.2" y="16.5" font-size="10.5" fill="#1f2328">Load 0.5: peak 87.5 N·m at 41.0°</text></svg></div><figcaption><b>Figure 2.</b> Torque against spark advance at 3000 rpm, for three loads. The curves are drawn from the stock tables of the torque model (peak, vertex, curvature). The top of each parabola is the optimum advance. At full load, 10° of retard cost about 10 N·m, 20° cost about 40 N·m.</figcaption></figure>
+<p>A third fast means exists: not injecting in one or several cylinders. A cylinder without fuel produces no torque at all. With four cylinders the steps are coarse: three quarters, one half, one quarter, nothing.</p>
+<p>The two paths complement each other. The fast path reacts immediately but wastes fuel and heats the exhaust, so it cannot last. The slow path is efficient but late. A torque reduction asked by the stability control therefore uses both: spark and injection at once, the throttle behind them.</p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi151" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha151" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr151" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm151" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp151"><rect x="49.6" y="33" width="634.4" height="224"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="256" stroke="#e3e6ea"/><text x="49.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="176.5" y1="34" x2="176.5" y2="256" stroke="#e3e6ea"/><text x="176.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.2</text><line x1="303.4" y1="34" x2="303.4" y2="256" stroke="#e3e6ea"/><text x="303.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.4</text><line x1="430.3" y1="34" x2="430.3" y2="256" stroke="#e3e6ea"/><text x="430.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.6</text><line x1="557.1" y1="34" x2="557.1" y2="256" stroke="#e3e6ea"/><text x="557.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.8</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="49.6" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="42.6" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="219" x2="684" y2="219" stroke="#e3e6ea"/><text x="42.6" y="222.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="182" x2="684" y2="182" stroke="#e3e6ea"/><text x="42.6" y="185.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="145" x2="684" y2="145" stroke="#e3e6ea"/><text x="42.6" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="108" x2="684" y2="108" stroke="#e3e6ea"/><text x="42.6" y="111.5" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="71" x2="684" y2="71" stroke="#e3e6ea"/><text x="42.6" y="74.5" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><path d="M49.6 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (s)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (% of the initial value)</text><path d="M49.6 71 L176.5 71 L182.9 163.5 L684 163.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp151)"/><path d="M49.6 71 L53.6 71 L57.6 71 L61.5 71 L65.5 71 L69.5 71 L73.4 71 L77.4 71 L81.4 71 L85.3 71 L89.3 71 L93.3 71 L97.2 71 L101.2 71 L105.1 71 L109.1 71 L113.1 71 L117 71 L121 71 L125 71 L128.9 71 L132.9 71 L136.9 71 L140.8 71 L144.8 71 L148.8 71 L152.7 71 L156.7 71 L160.7 71 L164.6 71 L168.6 71 L172.5 71 L176.5 71 L180.5 74.8 L184.4 78.4 L188.4 81.9 L192.4 85.2 L196.3 88.4 L200.3 91.5 L204.3 94.4 L208.2 97.2 L212.2 99.9 L216.2 102.5 L220.1 105 L224.1 107.4 L228.1 109.7 L232 111.9 L236 114 L239.9 116 L243.9 117.9 L247.9 119.8 L251.8 121.6 L255.8 123.3 L259.8 124.9 L263.7 126.5 L267.7 128 L271.7 129.5 L275.6 130.9 L279.6 132.2 L283.6 133.5 L287.5 134.7 L291.5 135.9 L295.5 137 L299.4 138.1 L303.4 139.1 L307.3 140.1 L311.3 141.1 L315.3 142 L319.2 142.9 L323.2 143.7 L327.2 144.5 L331.1 145.3 L335.1 146 L339.1 146.7 L343 147.4 L347 148.1 L351 148.7 L354.9 149.3 L358.9 149.9 L362.9 150.4 L366.8 151 L370.8 151.5 L374.7 152 L378.7 152.5 L382.7 152.9 L386.6 153.3 L390.6 153.8 L394.6 154.1 L398.5 154.5 L402.5 154.9 L406.5 155.2 L410.4 155.6 L414.4 155.9 L418.4 156.2 L422.3 156.5 L426.3 156.8 L430.3 157.1 L434.2 157.3 L438.2 157.6 L442.2 157.8 L446.1 158.1 L450.1 158.3 L454 158.5 L458 158.7 L462 158.9 L465.9 159.1 L469.9 159.3 L473.9 159.4 L477.8 159.6 L481.8 159.8 L485.8 159.9 L489.7 160.1 L493.7 160.2 L497.7 160.3 L501.6 160.5 L505.6 160.6 L509.6 160.7 L513.5 160.8 L517.5 160.9 L521.4 161 L525.4 161.1 L529.4 161.2 L533.3 161.3 L537.3 161.4 L541.3 161.5 L545.2 161.6 L549.2 161.7 L553.2 161.7 L557.1 161.8 L561.1 161.9 L565.1 161.9 L569 162 L573 162.1 L577 162.1 L580.9 162.2 L584.9 162.2 L588.8 162.3 L592.8 162.3 L596.8 162.4 L600.7 162.4 L604.7 162.5 L608.7 162.5 L612.6 162.6 L616.6 162.6 L620.6 162.6 L624.5 162.7 L628.5 162.7 L632.5 162.7 L636.4 162.8 L640.4 162.8 L644.4 162.8 L648.3 162.9 L652.3 162.9 L656.2 162.9 L660.2 162.9 L664.2 162.9 L668.1 163 L672.1 163 L676.1 163 L680 163 L684 163.1" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp151)"/><line x1="176.5" y1="34" x2="176.5" y2="256" stroke="#7a828c" stroke-dasharray="4 3"/><text x="181.5" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">request</text><text x="335.1" y="130.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">delay of the manifold</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Fast path: spark, injection</text><line x1="225.8" y1="13" x2="249.8" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="255.8" y="16.5" font-size="10.5" fill="#1f2328">Slow path: air only</text></svg></div><figcaption><b>Figure 3.</b> A torque reduction from 100 % to 50 %, asked at 0.2 s. Illustrative curves, not measured. The spark and injection path answers at the next combustion. The air path needs the manifold to empty. The ECU uses the first to bridge the delay of the second.</figcaption></figure>
+<h3 id="bmep"><span class="secno">1.3</span>Torque as a pressure<a class="anchor" href="#bmep" aria-label="Link to this section">#</a></h3>
+<p>The ECU stores its torque tables as a pressure: the brake mean effective pressure, <abbr title="Brake Mean Effective Pressure — Average cylinder pressure equivalent of the engine&#x27;s torque output.">BMEP</abbr>. It is the constant pressure that, pushing on the pistons during the power stroke, would give the same torque at the crankshaft. The interest is that a pressure does not depend on the size of the engine: two engines of different displacement, equally well filled, have about the same BMEP.</p>
+<p>For a four-stroke engine the link is:</p>
+<pre><code class="language-text">torque (N·m) = BMEP (kPa) x displacement (cm3) / (4 x pi x 1000)
+</code></pre>
+<p>With 1998 cm3: 1 kPa is 0.159 N·m, and 1 N·m is 6.289 kPa. A full-load BMEP of 1214 kPa is 193 N·m.</p>
+<h3 id="arbitration-principle"><span class="secno">1.4</span>Arbitration<a class="anchor" href="#arbitration-principle" aria-label="Link to this section">#</a></h3>
+<p>Arbitration means choosing between several requests. In a torque structure it needs only two operations.</p>
+<ul>
+<li>A <strong>ceiling</strong> is a "no more than". Several ceilings are combined with a minimum: the lowest one wins.</li>
+<li>A <strong>floor</strong> is a "no less than". Several floors are combined with a maximum: the highest one wins. The stability control uses a floor when the engine brakes too hard on a slippery road and the driven wheels start to drag.</li>
+</ul>
+<p>A request that does not want to act sends a neutral value: a very high number for a ceiling, a very low number for a floor. In this ROM these values are 65536 and -10000.</p>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The ECU handles two different torques.</p>
+<ol>
+<li>A <strong>requested torque</strong>: what is asked at the pedal side. It is capped by the stability control, the speed limiter and the clutch-pressed cut, then converted into a throttle angle.</li>
+<li>An <strong>estimated torque</strong>: what the engine produces, computed from load, engine speed and spark advance. It is compared with the ceilings and published to the stability control unit.</li>
+</ol>
+<p>Mazda calls the stability control <abbr title="Dynamic Stability Control — Mazda&#x27;s stability control; it also requests engine torque reductions over CAN.">DSC</abbr> <span class="acr">(Dynamic Stability Control)</span>; the same unit also does the traction control (TCS, traction control system).</p>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1013.2 977.5" width="1013.2" height="977.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi152" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha152" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr152" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm152" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="6" width="467.1" height="933.5" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">REQUESTED TORQUE AND THROTTLE</text><rect x="540.2" y="6" width="467.1" height="300" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="549.2" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">ESTIMATED TORQUE</text><path d="M106 85 L106 96 Q106 102 112 102 L174.5 102 Q180.5 102 180.5 108 L180.5 119" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M373.1 85 L373.1 96 Q373.1 102 367.1 102 L304.6 102 Q298.6 102 298.6 108 L298.6 119" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M239.5 191.5 L239.5 225.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M239.5 298 L239.5 340" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M552.2 376.2 L512.6 376.2 Q506.6 376.2 506.6 382.2 L506.6 411.6 Q506.6 417.6 500.6 417.6 L461.1 417.6" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M552.2 476 L510 476 Q506.6 476 506.6 472.6 L506.6 472.6 Q506.6 469.2 503.2 469.2 L461.1 469.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M552.2 569 L512.6 569 Q506.6 569 506.6 563 L506.6 527 Q506.6 521 500.6 521 L461.1 521" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M239.5 598.5 L239.5 632.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M239.5 678.5 L239.5 712.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M239.5 771.5 L239.5 805.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M239.5 851.5 L239.5 885.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M640.2 85 L640.2 119" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M819.2 155.2 L728.2 155.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M640.2 191.5 L640.2 225.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M640.2 298 L640.2 340" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M728.2 261.8 L819.2 261.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M907.2 298 L907.2 446.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M819.2 476 L728.2 476" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><path d="M907.2 505.5 L907.2 539.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi152)"/><rect x="18" y="26" width="176" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="46" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Requested opening</text><text x="106" y="60" font-size="11" text-anchor="middle" fill="#5f6770">pedal side, in %</text><text x="106" y="73.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fAPP_Pct 0xFFFF6CA4</text><rect x="285.1" y="26" width="176" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="373.1" y="46" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Additive opening</text><text x="373.1" y="60" font-size="11" text-anchor="middle" fill="#5f6770">idle air, in %</text><text x="373.1" y="73.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDBW_AdditiveTP_Pct</text><rect x="18" y="119" width="443.1" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="119" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="241.5" y="145.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Request table</text><text x="241.5" y="159.8" font-size="11" text-anchor="middle" fill="#5f6770">BMEP in kPa, by engine speed and opening</text><text x="241.5" y="173.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TABLE3D_TorqueModel_BMEP_RPM_Request</text><rect x="18" y="225.5" width="443.1" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="239.5" y="252.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Driver torque request</text><text x="239.5" y="266.2" font-size="11" text-anchor="middle" fill="#5f6770">x 0.159, then minimum with a dynamic ceiling</text><text x="239.5" y="279.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDBW_DriverTorqueReq_Nm 0xFFFF3858</text><rect x="18" y="340" width="443.1" height="258.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="239.5" y="459.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Arbitration</text><text x="239.5" y="473.8" font-size="11" text-anchor="middle" fill="#5f6770">minimum of the ceilings, maximum of the floors</text><text x="239.5" y="487.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_TorqueTarget_Arbitrate 0x000972EE</text><rect x="18" y="632.5" width="443.1" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="239.5" y="652.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final torque target</text><text x="239.5" y="666.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDBW_FinalTorqueTarget 0xFFFF38F4</text><rect x="18" y="712.5" width="443.1" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="712.5" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="241.5" y="732.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Inversion table</text><text x="241.5" y="746.5" font-size="11" text-anchor="middle" fill="#5f6770">x 6.289 to kPa, then search of the opening</text><text x="241.5" y="760" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TABLE3D_TorqueModel_BMEP_InverseReference</text><rect x="18" y="805.5" width="443.1" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="239.5" y="825.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle command</text><text x="239.5" y="839.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDBW_TPCommand 0xFFFF385C</text><rect x="18" y="885.5" width="443.1" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="239.5" y="905.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle angle</text><text x="239.5" y="919.8" font-size="11" text-anchor="middle" fill="#5f6770">(additive opening + command) x 0.85, at most 85°</text><rect x="552.2" y="26" width="176" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="640.2" y="51.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed, load,</text><text x="640.2" y="67.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">spark advance</text><rect x="552.2" y="119" width="176" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="640.2" y="139" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark-response model</text><text x="640.2" y="153" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TorqueModel_SparkResponse_</text><text x="640.2" y="166.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Compute</text><text x="640.2" y="180" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003C6D4</text><rect x="819.2" y="119" width="176" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="907.2" y="145.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Losses</text><text x="907.2" y="159.8" font-size="11" text-anchor="middle" fill="#5f6770">friction, low opening</text><text x="907.2" y="173.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TorqueModel_Losses_Compute</text><rect x="552.2" y="225.5" width="176" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="640.2" y="245.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Estimated torque</text><text x="640.2" y="259.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fTorqueModel_Est_</text><text x="640.2" y="273" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Base_Nm</text><text x="640.2" y="286.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6FF4</text><rect x="819.2" y="225.5" width="176" height="72.5" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="907.2" y="259" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN frame 0x200</text><text x="907.2" y="273" font-size="11" text-anchor="middle" fill="#5f6770">1 N·m per bit, offset 10000</text><rect x="552.2" y="340" width="176" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="640.2" y="360" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normalised estimate</text><text x="640.2" y="374" font-size="11" text-anchor="middle" fill="#5f6770">101.3 kPa, 293 K</text><text x="640.2" y="387.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDBW_EstTorque_Arb_</text><text x="640.2" y="401" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Nm</text><rect x="552.2" y="446.5" width="176" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="640.2" y="466.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">DSC ceiling and floor</text><text x="640.2" y="480.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDBW_DSCTorqueCap</text><text x="640.2" y="494" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF38E0</text><rect x="819.2" y="446.5" width="176" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="907.2" y="473.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stability control unit</text><text x="907.2" y="487.2" font-size="11" text-anchor="middle" fill="#5f6770">DSC</text><rect x="552.2" y="539.5" width="176" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="640.2" y="559.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Other ceilings</text><text x="640.2" y="573.5" font-size="11" text-anchor="middle" fill="#5f6770">300 km/h</text><text x="640.2" y="587" font-size="11" text-anchor="middle" fill="#5f6770">6500 rpm, clutch pressed</text><rect x="819.2" y="539.5" width="176" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="907.2" y="559.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fast path</text><text x="907.2" y="573.5" font-size="11" text-anchor="middle" fill="#5f6770">spark retard</text><text x="907.2" y="587" font-size="11" text-anchor="middle" fill="#5f6770">cut of 1 to 4 injections</text><text x="773.7" y="471" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0x211, 0x21A</text><rect x="8" y="953.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="963.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="953.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="953.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="963.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="953.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="963.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="953.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="963.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="953.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="963.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="953.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="602.1" y="963.5" font-size="10" fill="#5f6770">other module</text><rect x="679.8" y="953.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="709.8" y="963.5" font-size="10" fill="#5f6770">key step</text><rect x="767.2" y="953.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="797.2" y="963.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 4.</b> The torque chain of LFH9EE. Left: from the requested opening to the throttle angle, through the requested torque. Right: the estimated torque, its publication on CAN and the answer of the stability control unit.</figcaption></figure>
+<h3 id="units"><span class="secno">2.1</span>Units and conversions<a class="anchor" href="#units" aria-label="Link to this section">#</a></h3>
+<p>Torque is in newton-metres, not a dimensionless number. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The throttle itself is driven by a BMEP in kPa: the ECU converts the torque into a pressure before it looks for the throttle angle. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>The displacement constant is <code>FLOAT_1998_cm3_ENGINE_DISPLACEMENT</code> (<code>0x000C93D8</code>), 1998 cm3.</li>
+<li>From pressure to torque, in <code>DBW_DriverTorqueRequest_Compute</code> (<code>0x00095AA8</code>): torque = BMEP x 1998 / (2000 x pi x 2).</li>
+<li>From torque to pressure, in <code>DBW_TorqueTarget_ToThrottle</code> (<code>0x0009596E</code>): BMEP = torque x 12566.37 / 1998. The constant 12566.37 is 4 x pi x 1000.</li>
+<li>In practice: N·m = kPa x 0.15900 and kPa = N·m x 6.2893. Examples: 100 N·m is 629 kPa; 150 N·m is 943 kPa; 190 N·m is 1195 kPa.</li>
+</ul>
+<p>Three numbers agree with each other and with the engine. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>At full load <code>TABLE3D_TorqueModel_BMEP_RPM_Request</code> reaches 1214 kPa, which is 193 N·m.</li>
+<li><code>TABLE3D_SparkResponseModel_Peak_Base</code> gives 187 to 217 N·m at full load.</li>
+<li>The <abbr title="Mazda engine family — Mazda&#x27;s gasoline engine family name; the 2.0 L LF engine and the 2.5 L L5 belong to it.">MZR</abbr> <span class="acr">(Mazda engine family)</span> 2.0 engine is rated at about 188 N·m.</li>
+</ul>
+<p>On CAN, each torque is sent with a step of 1 N·m per bit and an offset of -10000: <code>CAN_TX_0x200_Encode_Bytes45</code> (<code>0x000349BE</code>) calls <code>Math_Scale_Float_To_u16(value, 1.0, -10000)</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A raw value of 10150 means 150 N·m.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>The table symbols such as <code>0x0009383C</code> or <code>0x000938C8</code> are descriptors in the code area. A descriptor holds the size of a table and points to its axes and to its values, which lie in the calibration area (<code>0x000C5E1C</code>, <code>0x000C6BC8</code>). Both addresses are given in <a href="#calibration">Calibration data</a>. The link between a descriptor and its data follows the layout of the other descriptors. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+</div>
+<h3 id="estimated"><span class="secno">2.2</span>Estimated torque: the spark-response model<a class="anchor" href="#estimated" aria-label="Link to this section">#</a></h3>
+<p><code>TorqueModel_SparkResponse_Compute</code> (<code>0x0003C6D4</code>) is called by <code>ECU_PeriodicTask_Main</code> (<code>0x00013A08</code>). It has three inputs.</p>
+<ul>
+<li>The engine speed <code>g_fRPM_Filtered</code> (<code>0xFFFF6D5C</code>).</li>
+<li>The normalised load <code>RAM_g_fLoad_Normalized</code> (<code>0xFFFF6EC8</code>), from 0 to 1. It is the filling of the cylinders, described in <a href="load-model.html">Load model</a>.</li>
+<li>The spark advance <code>RAM_g_fTorqueModel_SparkInput_deg</code> (<code>0xFFFF7AB0</code>), in degrees before top dead centre.</li>
+</ul>
+<p>For each set of tables the torque follows a parabola of the spark advance. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">indicated torque = Peak(rpm, load) - Curvature(rpm, load) x (Vertex(rpm, load) - advance)^2
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Stock values, base set</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Peak</code></td>
+<td>Largest torque, obtained at the optimum advance (MBT), in N·m</td>
+<td>209 to 217 N·m at load 1.0 up to 4000 rpm, 187 N·m at 7000 rpm; -30 to -44 N·m at load 0, where the engine only pumps air</td>
+</tr>
+<tr>
+<td><code>Vertex</code></td>
+<td>Advance that gives the largest torque, in degrees</td>
+<td>10° to 24° at full load, 35° to 57° at low load</td>
+</tr>
+<tr>
+<td><code>Curvature</code></td>
+<td>Torque lost per degree squared, in N·m per square degree</td>
+<td>0.09 to 0.15 at full load: 10° of retard cost about 10 to 15 N·m</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three sets of tables are computed at each call.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Set</th>
+<th>Tables: curvature, vertex, peak</th>
+<th>Indicated torque</th>
+<th>Estimated torque, losses added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td><code>TABLE3D_SparkResponseModel_Curvature_Base</code> (<code>0x000935F8</code>), <code>TABLE3D_SparkResponseModel_VertexSpark_Base</code> (<code>0x0009360C</code>), <code>TABLE3D_SparkResponseModel_Peak_Base</code> (<code>0x00093620</code>)</td>
+<td><code>RAM_g_fTorqueModel_Ind_Base_Nm</code> (<code>0xFFFF706C</code>)</td>
+<td><code>RAM_g_fTorqueModel_Est_Base_Nm</code> (<code>0xFFFF6FF4</code>)</td>
+</tr>
+<tr>
+<td>Alternate</td>
+<td>the three <code>_ModeAlternate</code> tables: <code>0x0009365C</code>, <code>0x00093698</code>, <code>0x000936D4</code></td>
+<td><code>RAM_g_fTorqueModel_Ind_Alt_Nm</code> (<code>0xFFFF7074</code>)</td>
+<td><code>RAM_g_fTorqueModel_Est_Alt_Nm</code> (<code>0xFFFF6FFC</code>)</td>
+</tr>
+<tr>
+<td>Configuration</td>
+<td>the <code>_Enabled_Config1</code> or the <code>_Enabled_ConfigOther</code> tables, chosen by <code>RAM_g_bTorqueModel_ConfigSel</code> (<code>0xFFFF5255</code>)</td>
+<td><code>RAM_g_fTorqueModel_Ind_Cfg_Nm</code> (<code>0xFFFF7078</code>)</td>
+<td><code>RAM_g_fTorqueModel_Est_Cfg_Nm</code> (<code>0xFFFF7000</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The intermediate terms are kept in <code>RAM_g_fTorqueModel_Curv_*</code>, <code>RAM_g_fTorqueModel_Vertex_*_deg</code> and <code>RAM_g_fTorqueModel_Peak_*_Nm</code>, between <code>0xFFFF6FD0</code> and <code>0xFFFF6FF0</code>.</p>
+<p>The configuration set also serves the partial injection cut. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Address</th>
+<th>Content</th>
+<th>Cylinders that fire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_fTorqueModel_Est_Cfg_3of4_Nm</code></td>
+<td><code>0xFFFF7004</code></td>
+<td>three quarters of the torque</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>RAM_g_fTorqueModel_Est_Cfg_2of4_Nm</code></td>
+<td><code>0xFFFF7008</code></td>
+<td>one half</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>RAM_g_fTorqueModel_Est_Cfg_1of4_Nm</code></td>
+<td><code>0xFFFF700C</code></td>
+<td>one quarter</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>DSC_TorqueCtl_InhibitUpdate</code> (<code>0x0003CEF0</code>) reads them.</p>
+<h3 id="losses"><span class="secno">2.3</span>Losses<a class="anchor" href="#losses" aria-label="Link to this section">#</a></h3>
+<p>Not all the torque of the combustion reaches the flywheel. <code>TorqueModel_Losses_Compute</code> (<code>0x0003DB2C</code>) computes what is lost on the way.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Address</th>
+<th>Computation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_fTorqueModel_Friction_ECT_Nm</code></td>
+<td><code>0xFFFF70A4</code></td>
+<td><code>TABLE3D_SparkResponseModel_TemperatureOffset_RPM_ECT</code> (<code>0x000936E8</code>) read with engine speed and coolant temperature</td>
+</tr>
+<tr>
+<td><code>RAM_g_fTorqueModel_Friction_80C_Nm</code></td>
+<td><code>0xFFFF70A8</code></td>
+<td>the same table read at 80 °C, the hot-engine reference</td>
+</tr>
+<tr>
+<td><code>RAM_g_fTorqueModel_ExcessLoss_Nm</code></td>
+<td><code>0xFFFF70B0</code></td>
+<td>max(<code>TABLE2D_SparkResponseModel_OffsetCeiling_RPM</code> - friction at 80 °C, 0) x <code>TABLE2D_SparkResponseModel_ExcessOffset_RequestGain</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The friction table goes from 11.7 N·m (1000 rpm, hot engine) to 72 N·m (7000 rpm, -40 °C). A cold engine with thick oil is harder to turn, and friction grows with speed. These are friction losses. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The gain of the last line depends on the throttle demand <code>RAM_g_fCAN_ThrottleDemandPct</code> (<code>0xFFFF6C80</code>): 1.0 at 0 %, 0 at 100 %. The extra loss therefore exists only at low opening. It is probably pumping work or accessory load. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>The estimated torque adds the two terms to the indicated torque. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fTorqueModel_Est_*_Nm = indicated torque + RAM_g_fTorqueModel_Friction_80C_Nm + RAM_g_fTorqueModel_ExcessLoss_Nm
+</code></pre>
+<p>Both losses are subtracted again later, in the arbitration and in the published torque. The <code>Peak</code> table would then be a net torque at 80 °C, and the sum a gross value. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="request"><span class="secno">2.4</span>Torque requested at the pedal side<a class="anchor" href="#request" aria-label="Link to this section">#</a></h3>
+<p><strong>Inputs.</strong> <code>DBW_ReadInputs</code> (<code>0x000970B8</code>) fills the structure <code>RAM_g_stDBW_Inputs</code> (<code>0xFFFF37DC</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[0]</code></td>
+<td>engine speed</td>
+</tr>
+<tr>
+<td><code>[4]</code></td>
+<td>external contribution <code>g_fSVT_CamPos_CAN</code> (<code>0xFFFF7244</code>). Despite its name it is not a cam position: it is a request filtered by <code>CAN_SignalProcess_G</code> (<code>0x000408AE</code>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>[8]</code></td>
+<td><code>RAM_g_fDBW_AdditiveTP_Pct</code> (<code>0xFFFF6CA8</code>), an opening added to the request, probably the idle air. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Computation.</strong> <code>DBW_DriverTorqueRequest_Compute</code> (<code>0x00095AA8</code>) works in four steps.</p>
+<ol>
+<li>Requested BMEP = <code>TABLE3D_TorqueModel_BMEP_RPM_Request</code> read with the engine speed and with the sum of the requested opening <code>g_fAPP_Pct</code> (<code>0xFFFF6CA4</code>) and of the additive opening.</li>
+<li>Conversion into N·m with the displacement.</li>
+<li>A ceiling, <code>fVar18</code> in the pseudo-code: the same computation with the external contribution, multiplied by <code>TABLE3D_TorqueModel_RequestSpeedMultiplier</code> (<code>0x00093828</code>, a function of the external contribution and of the vehicle speed) and reduced by a transient correction.</li>
+<li><code>RAM_g_fDBW_DriverTorqueReq_Nm</code> (<code>0xFFFF3858</code>) = minimum of the torque of step 2 and of the ceiling of step 3. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> This variable was formerly labelled <code>g_fTP_Actual</code>, a misleading name: it is a torque, not a throttle position.</li>
+</ol>
+<p>The request table is identical to <code>TABLE3D_TorqueModel_BMEP_InverseReference</code> (descriptor <code>0x000938C8</code>, data <code>0x000C6BC8</code>), the table used later to turn the torque back into an opening. The identity is exact, byte for byte, in the stock ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>At steady state and without limit, the commanded opening is therefore the requested opening, as with a cable. The passage through torque only makes room for ceilings and filters. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<div class="callout c-note"><div class="c-label">Note</div><p>The notes read <code>g_fAPP_Pct</code> as the pedal position. The community sources place one more step before the request table: the pedal map of the engaged gear, described in <a href="drive-by-wire.html">Electronic throttle</a>. The ROM notes do not show where these maps join the chain. The point is discussed in the <a href="#cross-check">cross-check</a>. In this chapter the input is called the requested opening.</p>
+</div>
+<p>The opening axis runs from 0 to 200: steps of 1.56 up to 25 %, then 3.1 up to 50 %, then 12.5, then 100 and 200. The point 200 is used when the requested opening plus the additive opening exceeds 100. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="request-table"><span class="secno">2.5</span>Reading the request table<a class="anchor" href="#request-table" aria-label="Link to this section">#</a></h3>
+<p>The table, converted into N·m. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-map" id="fig-5"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Opening (%)</span><span class="xl">Engine speed (rpm)</span></th><th>750</th><th>1250</th><th>1750</th><th>2250</th><th>3000</th><th>4000</th><th>5000</th><th>6000</th><th>6500</th></tr></thead><tbody><tr><th>0</th><td style="background:rgba(143,58,43,0.046)">-21</td><td style="background:rgba(143,58,43,0.048)">-22</td><td style="background:rgba(143,58,43,0.050)">-23</td><td style="background:rgba(143,58,43,0.052)">-24</td><td style="background:rgba(143,58,43,0.059)">-27</td><td style="background:rgba(143,58,43,0.067)">-31</td><td style="background:rgba(143,58,43,0.076)">-35</td><td style="background:rgba(143,58,43,0.089)">-41</td><td style="background:rgba(143,58,43,0.096)">-44</td></tr><tr><th>3.1</th><td style="background:rgba(31,78,121,0.048)">22</td><td style="background:rgba(143,58,43,0.007)">-3</td><td style="background:rgba(143,58,43,0.024)">-11</td><td style="background:rgba(143,58,43,0.037)">-17</td><td style="background:rgba(143,58,43,0.048)">-22</td><td style="background:rgba(143,58,43,0.061)">-28</td><td style="background:rgba(143,58,43,0.070)">-32</td><td style="background:rgba(143,58,43,0.085)">-39</td><td style="background:rgba(143,58,43,0.091)">-42</td></tr><tr><th>6.3</th><td style="background:rgba(31,78,121,0.163)">75</td><td style="background:rgba(31,78,121,0.085)">39</td><td style="background:rgba(31,78,121,0.044)">20</td><td style="background:rgba(31,78,121,0.013)">6</td><td style="background:rgba(143,58,43,0.017)">-8</td><td style="background:rgba(143,58,43,0.041)">-19</td><td style="background:rgba(143,58,43,0.057)">-26</td><td style="background:rgba(143,58,43,0.074)">-34</td><td style="background:rgba(143,58,43,0.083)">-38</td></tr><tr><th>9.4</th><td style="background:rgba(31,78,121,0.211)">97</td><td style="background:rgba(31,78,121,0.172)">79</td><td style="background:rgba(31,78,121,0.120)">55</td><td style="background:rgba(31,78,121,0.076)">35</td><td style="background:rgba(31,78,121,0.039)">18</td><td style="background:rgba(143,58,43,0.007)">-3</td><td style="background:rgba(143,58,43,0.028)">-13</td><td style="background:rgba(143,58,43,0.054)">-25</td><td style="background:rgba(143,58,43,0.063)">-29</td></tr><tr><th>12.5</th><td style="background:rgba(31,78,121,0.222)">102</td><td style="background:rgba(31,78,121,0.224)">103</td><td style="background:rgba(31,78,121,0.187)">86</td><td style="background:rgba(31,78,121,0.146)">67</td><td style="background:rgba(31,78,121,0.096)">44</td><td style="background:rgba(31,78,121,0.050)">23</td><td style="background:rgba(31,78,121,0.015)">7</td><td style="background:rgba(143,58,43,0.020)">-9</td><td style="background:rgba(143,58,43,0.033)">-15</td></tr><tr><th>18.8</th><td style="background:rgba(31,78,121,0.226)">104</td><td style="background:rgba(31,78,121,0.263)">121</td><td style="background:rgba(31,78,121,0.265)">122</td><td style="background:rgba(31,78,121,0.252)">116</td><td style="background:rgba(31,78,121,0.205)">94</td><td style="background:rgba(31,78,121,0.150)">69</td><td style="background:rgba(31,78,121,0.102)">47</td><td style="background:rgba(31,78,121,0.063)">29</td><td style="background:rgba(31,78,121,0.044)">20</td></tr><tr><th>25</th><td style="background:rgba(31,78,121,0.233)">107</td><td style="background:rgba(31,78,121,0.279)">128</td><td style="background:rgba(31,78,121,0.307)">141</td><td style="background:rgba(31,78,121,0.309)">142</td><td style="background:rgba(31,78,121,0.287)">132</td><td style="background:rgba(31,78,121,0.257)">118</td><td style="background:rgba(31,78,121,0.205)">94</td><td style="background:rgba(31,78,121,0.152)">70</td><td style="background:rgba(31,78,121,0.131)">60</td></tr><tr><th>31.3</th><td style="background:rgba(31,78,121,0.235)">108</td><td style="background:rgba(31,78,121,0.285)">131</td><td style="background:rgba(31,78,121,0.320)">147</td><td style="background:rgba(31,78,121,0.329)">151</td><td style="background:rgba(31,78,121,0.324)">149</td><td style="background:rgba(31,78,121,0.322)">148</td><td style="background:rgba(31,78,121,0.289)">133</td><td style="background:rgba(31,78,121,0.242)">111</td><td style="background:rgba(31,78,121,0.218)">100</td></tr><tr><th>37.5</th><td style="background:rgba(31,78,121,0.235)">108</td><td style="background:rgba(31,78,121,0.287)">132</td><td style="background:rgba(31,78,121,0.326)">150</td><td style="background:rgba(31,78,121,0.342)">157</td><td style="background:rgba(31,78,121,0.346)">159</td><td style="background:rgba(31,78,121,0.357)">164</td><td style="background:rgba(31,78,121,0.342)">157</td><td style="background:rgba(31,78,121,0.302)">139</td><td style="background:rgba(31,78,121,0.276)">127</td></tr><tr><th>50</th><td style="background:rgba(31,78,121,0.237)">109</td><td style="background:rgba(31,78,121,0.292)">134</td><td style="background:rgba(31,78,121,0.333)">153</td><td style="background:rgba(31,78,121,0.355)">163</td><td style="background:rgba(31,78,121,0.363)">167</td><td style="background:rgba(31,78,121,0.390)">179</td><td style="background:rgba(31,78,121,0.385)">177</td><td style="background:rgba(31,78,121,0.359)">165</td><td style="background:rgba(31,78,121,0.342)">157</td></tr><tr><th>75</th><td style="background:rgba(31,78,121,0.237)">109</td><td style="background:rgba(31,78,121,0.296)">136</td><td style="background:rgba(31,78,121,0.335)">154</td><td style="background:rgba(31,78,121,0.366)">168</td><td style="background:rgba(31,78,121,0.372)">171</td><td style="background:rgba(31,78,121,0.403)">185</td><td style="background:rgba(31,78,121,0.409)">188</td><td style="background:rgba(31,78,121,0.390)">179</td><td style="background:rgba(31,78,121,0.374)">172</td></tr><tr><th>100</th><td style="background:rgba(31,78,121,0.237)">109</td><td style="background:rgba(31,78,121,0.300)">138</td><td style="background:rgba(31,78,121,0.346)">159</td><td style="background:rgba(31,78,121,0.368)">169</td><td style="background:rgba(31,78,121,0.383)">176</td><td style="background:rgba(31,78,121,0.411)">189</td><td style="background:rgba(31,78,121,0.420)">193</td><td style="background:rgba(31,78,121,0.400)">184</td><td style="background:rgba(31,78,121,0.385)">177</td></tr></tbody></table><div class="map-unit">Values in N·m (table value in kPa x 0.159)</div></div></div><figcaption><b>Figure 5.</b> Stock request table, in N·m, for selected rows and columns. Negative values are engine braking. Each column is a torque curve of the engine at one speed; the last row is the full-load curve.</figcaption></figure>
+<p>The same rows with one decimal, as quoted in the analysis notes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Opening (%)</th>
+<th>750 rpm</th>
+<th>1250</th>
+<th>1750</th>
+<th>2250</th>
+<th>3000</th>
+<th>4000</th>
+<th>5000</th>
+<th>6000</th>
+<th>6500</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>-20.7</td>
+<td>-21.8</td>
+<td>-23.0</td>
+<td>-24.3</td>
+<td>-26.5</td>
+<td>-30.5</td>
+<td>-35.4</td>
+<td>-41.1</td>
+<td>-44.2</td>
+</tr>
+<tr>
+<td>7.8</td>
+<td>88.9</td>
+<td>61.1</td>
+<td>37.8</td>
+<td>19.9</td>
+<td>4.2</td>
+<td>-12.2</td>
+<td>-20.0</td>
+<td>-30.0</td>
+<td>-34.3</td>
+</tr>
+<tr>
+<td>12.5</td>
+<td>101.7</td>
+<td>102.5</td>
+<td>86.5</td>
+<td>67.4</td>
+<td>44.1</td>
+<td>22.7</td>
+<td>7.3</td>
+<td>-9.0</td>
+<td>-15.4</td>
+</tr>
+<tr>
+<td>25.0</td>
+<td>106.7</td>
+<td>128.4</td>
+<td>140.6</td>
+<td>142.2</td>
+<td>131.8</td>
+<td>118.2</td>
+<td>94.3</td>
+<td>70.1</td>
+<td>59.7</td>
+</tr>
+<tr>
+<td>50.0</td>
+<td>108.6</td>
+<td>133.7</td>
+<td>152.8</td>
+<td>162.8</td>
+<td>167.4</td>
+<td>179.1</td>
+<td>177.3</td>
+<td>164.9</td>
+<td>156.7</td>
+</tr>
+<tr>
+<td>100</td>
+<td>109.2</td>
+<td>138.1</td>
+<td>159.1</td>
+<td>168.7</td>
+<td>175.9</td>
+<td>189.2</td>
+<td>193.1</td>
+<td>183.9</td>
+<td>177.2</td>
+</tr>
+</tbody>
+</table></div>
+<p>And a few raw values, in kPa:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Opening (%)</th>
+<th>1000 rpm</th>
+<th>2250 rpm</th>
+<th>4000 rpm</th>
+<th>5000 rpm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>-133</td>
+<td>-153</td>
+<td>-192</td>
+<td>-223</td>
+</tr>
+<tr>
+<td>9.4</td>
+<td>586</td>
+<td>220</td>
+<td>-16</td>
+<td>-80</td>
+</tr>
+<tr>
+<td>31.3</td>
+<td>737</td>
+<td>949</td>
+<td>934</td>
+<td>835</td>
+</tr>
+<tr>
+<td>87.5</td>
+<td>747</td>
+<td>1059</td>
+<td>1171</td>
+<td>1191</td>
+</tr>
+<tr>
+<td>100</td>
+<td>750</td>
+<td>1061</td>
+<td>1190</td>
+<td>1214</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the table shows:</p>
+<ul>
+<li><strong>It describes the engine itself.</strong> With the opening at 0 the torque is negative: engine braking, from -20 to -44 N·m, growing with speed like friction. The last row is a full-load torque curve: about 109 N·m at 750 rpm, about 193 N·m at 5000 rpm.</li>
+<li><strong>It saturates early.</strong> At 3000 rpm, 50 % of opening already gives 167 N·m out of 176 N·m. At low speed it saturates earlier still. The last third of the travel gains only a few N·m. This is how a naturally aspirated engine behaves: beyond a certain angle the throttle is no longer the restriction.</li>
+<li><strong>A torque close to the maximum needs little opening.</strong> When a ceiling lowers the target only slightly, the inversion can therefore answer with an opening well under 100 % at low speed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<h3 id="arbitration"><span class="secno">2.6</span>Arbitration<a class="anchor" href="#arbitration" aria-label="Link to this section">#</a></h3>
+<p><code>DBW_TorqueTarget_Arbitrate</code> (<code>0x000972EE</code>) does three things.</p>
+<p><strong>1. It brings the estimated torque back to reference conditions.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Thin air (altitude, heat) makes less torque. The estimate <code>RAM_g_fTorqueModel_Est_Base_Nm</code> is normalised to 101.3 kPa and 293 K:</p>
+<pre><code class="language-text">standard torque = Est_Base x (101.3 / 293) / P x (IAT + 273) - ExcessLoss - Friction_80C
+</code></pre>
+<ul>
+<li>P is <code>g_fIPW_CorrectionInput</code> (<code>0xFFFF6D6C</code>), a pressure in kPa, probably the barometric pressure. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><abbr title="Intake Air Temperature — Temperature of the air entering the engine.">IAT</abbr> <span class="acr">(Intake Air Temperature)</span> is <code>g_fIAT_degC</code> (<code>0xFFFF6CE8</code>).</li>
+</ul>
+<p>The result is filtered: a lag set by <code>TABLE2D_TorqueModel_LagRetention_RPM</code> (<code>0x000937EC</code>, 1.00 to 0.91), then a blend at 0.97. It gives <code>RAM_g_fDBW_EstTorque_Arb_Nm</code> (<code>0xFFFF384C</code>).</p>
+<p><strong>2. It applies the ceiling and the floor of the stability control.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fDBW_DSCTorqueCap = min( max(RAM_g_fDSC_TorqueLimit, CAL_fDBW_DSCTorqueCap_Floor, RAM_g_fDSC_TorqueRequestA) / ratio,
+                               RAM_g_fDBW_TorqueCap_Max ) + offset
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Address</th>
+<th>Origin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_fDBW_DSCTorqueCap</code></td>
+<td><code>0xFFFF38E0</code></td>
+<td>the ceiling</td>
+</tr>
+<tr>
+<td><code>RAM_g_fDSC_TorqueLimit</code></td>
+<td><code>0xFFFF7024</code></td>
+<td>frame <code>0x211</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_fDSC_TorqueRequestA</code></td>
+<td><code>0xFFFF6A3C</code></td>
+<td>frame <code>0x21A</code></td>
+</tr>
+<tr>
+<td><code>CAL_fDBW_DSCTorqueCap_Floor</code></td>
+<td><code>0x000C5388</code></td>
+<td>-10000</td>
+</tr>
+<tr>
+<td>ratio: <code>RAM_g_fTorque_ScaleRatio</code></td>
+<td><code>0xFFFF702C</code></td>
+<td>role not determined</td>
+</tr>
+<tr>
+<td><code>RAM_g_fDBW_TorqueCap_Max</code></td>
+<td><code>0xFFFF69D4</code></td>
+<td>65536 in the stock configuration: inactive</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The ceiling is normalised for density like the estimate: <code>RAM_g_fDBW_DSCTorqueCap_Std_Nm</code> (<code>0xFFFF38C4</code>).</li>
+<li><code>RAM_g_fDBW_EstTorque_DSCCapped_Nm</code> (<code>0xFFFF38CC</code>) = minimum of the estimated torque and of the ceiling.</li>
+<li><code>RAM_g_fDSC_TorqueRequestB</code> (<code>0xFFFF6A40</code>) is used as a floor: max(request B / ratio, -10000).</li>
+<li><code>RAM_g_bDBW_TorqueLimitedFlag</code> (<code>0xFFFF3824</code>) is 1 when the torque exceeds <code>TABLE2D_TorqueModel_LowDemandThreshold_RPM</code> (<code>0x000937F8</code>, 10 to 16 N·m) or when the limitation counter is reached.</li>
+<li>A torque "at the additive opening alone", <code>RAM_g_fDBW_TorqueAtAddTP_Nm</code>, serves as a floor in the arbitration: the target never falls below what the idle air asks.</li>
+</ul>
+<p><strong>3. It applies the other ceilings</strong>, each with a minimum. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ceiling</th>
+<th>Calibration</th>
+<th>Stock value</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Speed limiter</td>
+<td><code>CAL_fDBW_SpeedLimiter_kmh</code> (<code>0x000C5398</code>), hysteresis <code>CAL_fDBW_SpeedLimiter_Hyst</code></td>
+<td>300 km/h, 5 km/h</td>
+<td>only above 1000 rpm</td>
+</tr>
+<tr>
+<td>Engine-speed cut, drivetrain open</td>
+<td><code>RPM_Throttle_Cut_CPP_set</code> (<code>0x000C53BC</code>)</td>
+<td>6500 rpm</td>
+<td><code>RAM_g_bDrivetrain_Decoupled</code> (<code>0xFFFF6FCC</code>) = 1: clutch pressed or neutral</td>
+</tr>
+<tr>
+<td>Engine-speed cut, drivetrain closed</td>
+<td><code>RPM_Throttle_Cut_CPP_clear</code> (<code>0x000C53C0</code>)</td>
+<td>10000 rpm: never reached</td>
+<td><code>RAM_g_bDrivetrain_Decoupled</code> = 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Beyond the threshold the torque is reduced progressively. <code>RAM_g_bDrivetrain_Decoupled</code> was formerly labelled <code>RAM_g_bSwitch_CPP</code>; it is described in <a href="switches.html">Switch inputs</a>.</p>
+<p>The result is <code>RAM_g_fDBW_FinalTorqueTarget</code> (<code>0xFFFF38F4</code>), in N·m. The previous value is kept in <code>RAM_g_fDBW_FinalTorqueTarget_Prev</code> (<code>0xFFFF37EC</code>).</p>
+<p>How much the estimated torque weighs in this arbitration when the stability control is silent is not fully traced. In that case the gap between estimated and requested torque seems to act on the published torque, on the limitation flag and on the ceilings, not on the opening. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="to-throttle"><span class="secno">2.7</span>From torque to throttle<a class="anchor" href="#to-throttle" aria-label="Link to this section">#</a></h3>
+<p><code>DBW_TorqueTarget_ToThrottle</code> (<code>0x0009596E</code>) converts the target in five steps.</p>
+<ol>
+<li><code>RAM_g_fDBW_FinalBMEP_kPa</code> (<code>0xFFFF3850</code>) = target x 4 x pi x 1000 / 1998: a BMEP in kPa. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Inversion of <code>TABLE3D_TorqueModel_BMEP_InverseReference</code>: the function looks, at the current engine speed, for the opening whose BMEP equals the target. The result is <code>RAM_g_fDBW_TPTarget_FromTorque</code> (<code>0xFFFF38F8</code>), in %. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The pseudo-code of this loop is degraded, with a 64 KB local stack: only its inputs and outputs are verified. The code also blends an alternative model, so the real opening may differ from the static inversion by a few points. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><code>RAM_g_fDBW_TPCommand</code> (<code>0xFFFF385C</code>) = the target limited between <code>RAM_g_fDBW_TPCommand_Min</code> (<code>0xFFFF3844</code>) and <code>RAM_g_fDBW_TPCommand_Max</code> (<code>0xFFFF3848</code>). The maximum comes from <code>TP_Commanded_Limit_Max_table_2D</code> (<code>0x00093810</code>): 16.5 % at least, then equal to its input. The minimum comes from <code>TABLE2D_TP_Commanded_Limit_Min</code> (<code>0x0009381C</code>), which is 0 everywhere.</li>
+<li>A copy goes to <code>RAM_g_fDBW_TPCommand_Copy</code> (<code>0xFFFF7274</code>). <code>DBW_TPCommand_SelectSource</code> (<code>0x00040998</code>) then writes <code>RAM_g_fDBW_TPCommand_Selected</code> (<code>0xFFFF7248</code>): the copy if <code>CAL_bDBW_UseTorqueTPCommand</code> (<code>0x000C7BA8</code>) is 1, which is the stock value, and if the CAN throttle demand is valid; otherwise the external contribution.</li>
+<li><code>DBW_ComputeThrottleAngleTarget</code> (<code>0x0001E2A4</code>) turns the selected command and the additive opening into the angle setpoint <code>g_wETC_DSD_Angle_Deg</code> (<code>0xFFFF54C0</code>): the sum is multiplied by <code>Throttle_Angle_Conversion_Multiplier</code> (<code>0x000BB0D4</code>, 0.85) and limited to <code>Throttle_Angle_Max</code> (<code>0x000BB2CC</code>, 85°). An opening of 100 % is therefore an angle of 85°. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The rest of the path, down to the motor, is in <a href="drive-by-wire.html#implementation">Electronic throttle</a>.</li>
+</ol>
+<h3 id="published"><span class="secno">2.8</span>Torque published to the stability control unit<a class="anchor" href="#published" aria-label="Link to this section">#</a></h3>
+<p>The stability control unit cannot measure the engine torque. The ECU tells it, on frame <code>0x200</code>. The layout of the frame is in <a href="can-bus.html">CAN bus</a>. The values are computed by <code>CAN_TX_0x200_Signal_Bytes2345_Source</code> (<code>0x0003CA54</code>) and <code>CAN_TX_0x200_Signal_Byte01_Source</code> (<code>0x0003CC1C</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The starting point is a torque brought back to the real conditions of air and engine temperature:</p>
+<pre><code class="language-text">RAM_g_fTorque_Reported_Base_Nm = (RAM_g_fTorque_SnapshotA + ExcessLoss + Friction_80C) x P / 101.3 x 293 / (IAT + 273)
+                                 - ExcessLoss - Friction_ECT
+</code></pre>
+<ul>
+<li><code>RAM_g_fTorque_Reported_Base_Nm</code> is at <code>0xFFFF7010</code>.</li>
+<li><code>RAM_g_fTorque_SnapshotA</code> (<code>0xFFFF7280</code>) is the copy of <code>RAM_g_fDBW_EstTorque_Arb_Nm</code> made by <code>DBW_SnapshotForCAN</code> (<code>0x000409F8</code>).</li>
+<li>The friction removed at the end is the one at the real coolant temperature, <code>RAM_g_fTorqueModel_Friction_ECT_Nm</code>, not the one at 80 °C.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4 and 5</td>
+<td><code>RAM_g_CAN_0x200_signal_bytes45_f32</code></td>
+<td><code>0xFFFF7018</code></td>
+<td>ratio x (base - <code>RAM_g_fTorque_LossOffsetB_Nm</code> (<code>0xFFFF70B8</code>)). This is the torque that is compared with the limit of the stability control.</td>
+</tr>
+<tr>
+<td>2 and 3</td>
+<td><code>RAM_g_CAN_0x200_signal_bytes23_f32</code></td>
+<td><code>0xFFFF7020</code></td>
+<td>ratio x ((base + ExcessLoss + Friction_80C) x <code>RAM_g_fCAN200_ModelGain</code> (<code>0xFFFF701C</code>) - <code>RAM_g_fTorque_LossOffsetA_Nm</code> (<code>0xFFFF709C</code>) + <code>RAM_g_fTorque_DSCCompare_Offset</code>)</td>
+</tr>
+<tr>
+<td>0 and 1</td>
+<td><code>RAM_g_CAN_0x200_signal_bytes01_f32</code></td>
+<td><code>0xFFFF7014</code></td>
+<td>ratio x <code>RAM_g_fTorque_Byte01Src_Nm</code> (<code>0xFFFF7090</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The gain of bytes 2 and 3 comes from one of the six tables <code>TABLE2D_CAN200_ModelGain_RPM_*</code> (<code>0x0009358C</code> to <code>0x000935C8</code>), chosen by <code>RAM_g_bVSS_StatusBits</code> (<code>0xFFFF6C4E</code>) and <code>RAM_g_bCAN200_GainMode</code> (<code>0xFFFF5246</code>).</li>
+<li><code>TorqueModel_Byte01Src_Average</code> (<code>0x0003DD52</code>) averages the source of bytes 0 and 1 over 8 samples, into <code>RAM_g_fTorque_Byte01Src_Avg_Nm</code> (<code>0xFFFF70C0</code>). No write to <code>RAM_g_fTorque_Byte01Src_Nm</code> was found. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The three words probably stand for three engine torques: actual, indicated, maximum. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="dsc-reduction"><span class="secno">2.9</span>Reduction requested by the stability control unit<a class="anchor" href="#dsc-reduction" aria-label="Link to this section">#</a></h3>
+<p>The unit does not say "close the throttle by so much". It says "no more than so many newton-metres". The ECU then chooses the means that suit its own engine.</p>
+<p><strong>Reception.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>Frame <code>0x211</code>, bytes 0 and 1, goes to <code>RAM_g_wDSC_TorqueLimitRaw</code> (<code>0xFFFF6B6C</code>). The value is <code>0xFFFF</code> on a timeout.</li>
+<li><code>TorqueLimit_ApplyDSCRequest_0x211</code> (<code>0x0003D2A4</code>) computes <code>RAM_g_fDSC_TorqueLimit</code> (<code>0xFFFF7024</code>): normally raw - 10000. The value is 65536, meaning no limit, when <code>RAM_g_bDSC_TorqueCtl_Inhibit</code> (<code>0xFFFF7069</code>) or <code>RAM_g_bCAN_TorqueSignalInvalid</code> (<code>0xFFFF7068</code>) is 1.</li>
+<li>Frame <code>0x21A</code> carries two requests, decoded by <code>CAN_RX_0x21A_ComputeTorqueRequests</code> (<code>0x00033CFE</code>). Request A is max(raw - 10000, <code>ROM_fDSC_TorqueRequestA_Min</code> = -1000). Request B is min(raw - 10000, <code>ROM_fDSC_TorqueRequestB_Max</code> = 10000). Request B is kept only when frame <code>0x211</code> signals an active intervention, without timeout, and when its raw value is not <code>0xFFFE</code>. Otherwise both are -10000: no request.</li>
+</ol>
+<p>The calibration <code>CAL_bDSC_TorqueLimit_Disable</code> (<code>0x000C1341</code>) would replace the limit by <code>CAL_fDSC_TorqueLimit_Disabled</code> (<code>0x000C1354</code>, 65537). It is 0 in the stock ROM: the limit is active. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Slow path.</strong> The limit enters the ceiling of the <a href="#arbitration">arbitration</a>, whatever the state of the flag below. The final target falls, the inversion gives a smaller opening, the throttle closes. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Fast path.</strong> <code>DSC_TorqueReduction_StateUpdate</code> (<code>0x0003D140</code>) sets the flag <code>RAM_g_bDSC_TorqueReductionActive</code> (<code>0xFFFF7064</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>It is set when the limit is lower than the published torque of bytes 4 and 5, less <code>RAM_g_fTorque_DSCCompare_Offset</code> (<code>0xFFFF72A4</code>) x <code>RAM_g_fTorque_ScaleRatio</code>, and when <code>g_bSwitch_IVS_Inv</code>, <code>RAM_g_bDSC_TorqueCtl_Inhibit</code>, <code>RAM_g_bCAN_TorqueSignalInvalid</code> and <code>RAM_g_bCAN_0x200_ForceNeutralTorque</code> (<code>0xFFFF7067</code>) are all 0.</li>
+<li>It is cleared only when <code>RAM_g_bDSC_TorqueRed_HoldA</code> (<code>0xFFFF8543</code>) and <code>RAM_g_bDSC_TorqueRed_HoldB</code> (<code>0xFFFF8544</code>) are both 0, or when <code>g_bFuelCut_EngageCondition</code> (<code>0xFFFF8542</code>) is 1. Otherwise it keeps its value.</li>
+</ul>
+<p>This flag was formerly labelled <code>g_bVCT_Mode</code>. It has no link with the cam timing.</p>
+<p>While the flag is 1: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>TorqueCut_InjectorCutCount_Update</code> (<code>0x0003D9D8</code>) computes <code>RAM_g_u8TorqueCut_InjectorCutCount</code> (<code>0xFFFF70C8</code>), the number of injections to skip, from <code>RAM_g_u8TorqueCut_RequestLevel</code> (<code>0xFFFF747D</code>): 1 to 4 injections;</li>
+<li>the spark is retarded, with a floor of -14.04° instead of -13.5° (see <a href="spark-timing.html">Spark timing</a>);</li>
+<li>closed-loop fuelling is blocked, the exhaust gas recirculation is closed, the cam targets change (see <a href="fuel-modes.html">Fuel modes</a>).</li>
+</ul>
+<p><strong>Return.</strong> When <code>RAM_g_bDSC_TorqueLimit_RampOut</code> (<code>0xFFFF7066</code>) is 1, the limit rises by <code>CAL_fDSC_TorqueLimit_RampStep</code> (<code>0x000C1350</code>, 16 N·m) at each call, then returns to 65536 as soon as it exceeds the engine torque. The torque therefore comes back as a ramp, not as a step. No direct write to this flag, nor to the two hold flags, was found: their role is deduced from the code that reads them. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 310" width="700" height="310" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi153" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha153" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr153" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm153" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp153"><rect x="49.6" y="33" width="634.4" height="234"/></clipPath><rect x="208.2" y="34" width="237.9" height="232" fill="#f3f4f6"/><text x="327.2" y="259" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">intervention</text><rect x="446.1" y="34" width="95.2" height="232" fill="#f3f4f6"/><text x="493.7" y="259" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ramp</text><line x1="49.6" y1="34" x2="49.6" y2="266" stroke="#e3e6ea"/><text x="49.6" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="128.9" y1="34" x2="128.9" y2="266" stroke="#e3e6ea"/><text x="128.9" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="208.2" y1="34" x2="208.2" y2="266" stroke="#e3e6ea"/><text x="208.2" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="287.5" y1="34" x2="287.5" y2="266" stroke="#e3e6ea"/><text x="287.5" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="366.8" y1="34" x2="366.8" y2="266" stroke="#e3e6ea"/><text x="366.8" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="446.1" y1="34" x2="446.1" y2="266" stroke="#e3e6ea"/><text x="446.1" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">25</text><line x1="525.4" y1="34" x2="525.4" y2="266" stroke="#e3e6ea"/><text x="525.4" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="604.7" y1="34" x2="604.7" y2="266" stroke="#e3e6ea"/><text x="604.7" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">35</text><line x1="684" y1="34" x2="684" y2="266" stroke="#e3e6ea"/><text x="684" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="49.6" y1="266" x2="684" y2="266" stroke="#e3e6ea"/><text x="42.6" y="269.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="219.6" x2="684" y2="219.6" stroke="#e3e6ea"/><text x="42.6" y="223.1" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="173.2" x2="684" y2="173.2" stroke="#e3e6ea"/><text x="42.6" y="176.7" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="126.8" x2="684" y2="126.8" stroke="#e3e6ea"/><text x="42.6" y="130.3" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><line x1="49.6" y1="80.4" x2="684" y2="80.4" stroke="#e3e6ea"/><text x="42.6" y="83.9" font-size="10.5" text-anchor="end" fill="#5f6770">160</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><path d="M49.6 34 V266 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="302" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of the limit computation</text><text transform="translate(13 150) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (N·m)</text><path d="M208.2 184.8 L446.1 184.8 L462 166.2 L477.8 147.7 L493.7 129.1 L509.6 110.6 L525.4 92 L541.3 73.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp153)"/><path d="M49.6 92 L208.2 92 L224.1 184.8 L446.1 184.8 L462 166.2 L477.8 147.7 L493.7 129.1 L509.6 110.6 L525.4 92 L684 92" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp153)"/><text x="65.5" y="66.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no limit: 65536</text><text x="557.1" y="66.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no limit</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Limit of the stability control</text><line x1="235.5" y1="13" x2="259.5" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="265.5" y="16.5" font-size="10.5" fill="#1f2328">Torque published on frame 0x200</text></svg></div><figcaption><b>Figure 6.</b> A stability control intervention seen in torque. Illustrative values; the horizontal axis is in calls, whose period is not measured. The limit falls under the published torque: the fast path cuts at once and the throttle follows. At the end the limit climbs by 16 N·m per call, then disappears.</figcaption></figure>
+<h3 id="dynamics"><span class="secno">2.10</span>Dynamics<a class="anchor" href="#dynamics" aria-label="Link to this section">#</a></h3>
+<p>A pedal step is not passed raw to the throttle. Two mechanisms shape it.</p>
+<ul>
+<li>A <strong>lag</strong> that depends on the engine speed: <code>TABLE2D_TorqueModel_LagRetention_RPM</code>, seen in the <a href="#arbitration">arbitration</a>.</li>
+<li>A <strong>second-order filter</strong> and a stage of transient gains applied to the request. A second-order filter, or biquad, is a small recursive formula with five coefficients; it smooths a step and can shape its overshoot. The ROM holds <code>TABLE3D_TorqueModel_Biquad_B0</code>, <code>TABLE3D_TorqueModel_Biquad_B1</code>, <code>TABLE3D_TorqueModel_Biquad_B2</code>, <code>TABLE3D_TorqueModel_Biquad_A1</code>, <code>TABLE3D_TorqueModel_Biquad_A2</code>, <code>TABLE2D_TorqueModel_TransientGain_RPM</code>, <code>TABLE2D_TorqueModel_TransientGain_SpeedRatio</code>, <code>TABLE3D_TorqueModel_TransientGain_Gear_State</code> and <code>TABLE2D_TorqueModel_DirectRequestRemap</code>. Their presence is proven; their use is not traced. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>The transient gains depend on the engaged gear, the air conditioning and the HiDet mode, among others. The aim is to smooth jerks without touching the pedal signal itself. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The fuel and spark sides of a pedal step are in <a href="transients.html">Transients</a>.</p>
+<h3 id="summary"><span class="secno">2.11</span>What changes the torque<a class="anchor" href="#summary" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Effect</th>
+<th>Variable or calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spark advance</td>
+<td>lowers the estimated torque along the parabola</td>
+<td><code>RAM_g_fTorqueModel_SparkInput_deg</code> (<code>0xFFFF7AB0</code>)</td>
+</tr>
+<tr>
+<td>Engine temperature</td>
+<td>more friction when cold</td>
+<td><code>TABLE3D_SparkResponseModel_TemperatureOffset_RPM_ECT</code></td>
+</tr>
+<tr>
+<td>Air density</td>
+<td>normalisation to 101.3 kPa and 293 K</td>
+<td><code>g_fIPW_CorrectionInput</code>, <code>g_fIAT_degC</code></td>
+</tr>
+<tr>
+<td>Stability control, limit of frame <code>0x211</code></td>
+<td>torque ceiling, throttle closed</td>
+<td><code>RAM_g_fDSC_TorqueLimit</code> (<code>0xFFFF7024</code>)</td>
+</tr>
+<tr>
+<td>Stability control, request A of frame <code>0x21A</code></td>
+<td>raises the ceiling</td>
+<td><code>RAM_g_fDSC_TorqueRequestA</code> (<code>0xFFFF6A3C</code>)</td>
+</tr>
+<tr>
+<td>Stability control, request B of frame <code>0x21A</code></td>
+<td>floor</td>
+<td><code>RAM_g_fDSC_TorqueRequestB</code> (<code>0xFFFF6A40</code>)</td>
+</tr>
+<tr>
+<td>Reduction active</td>
+<td>cut of 1 to 4 injections, spark retard</td>
+<td><code>RAM_g_bDSC_TorqueReductionActive</code> (<code>0xFFFF7064</code>), <code>RAM_g_u8TorqueCut_InjectorCutCount</code> (<code>0xFFFF70C8</code>)</td>
+</tr>
+<tr>
+<td>External ceiling, other CAN variant</td>
+<td>torque ceiling, inactive in stock form</td>
+<td><code>RAM_g_fDBW_TorqueCap_Max</code> (<code>0xFFFF69D4</code>)</td>
+</tr>
+<tr>
+<td>Speed limiter</td>
+<td>ceiling at 300 km/h</td>
+<td><code>CAL_fDBW_SpeedLimiter_kmh</code></td>
+</tr>
+<tr>
+<td>Clutch pressed or neutral</td>
+<td>cut at 6500 rpm</td>
+<td><code>RPM_Throttle_Cut_CPP_set</code></td>
+</tr>
+<tr>
+<td>Limits of the command</td>
+<td>16.5 % at least for the upper limit, 85° at most</td>
+<td><code>TP_Commanded_Limit_Max_table_2D</code>, <code>Throttle_Angle_Max</code></td>
+</tr>
+<tr>
+<td>Dynamics</td>
+<td>lag by engine speed, second-order filters</td>
+<td><code>TABLE2D_TorqueModel_LagRetention_RPM</code>, <code>TABLE3D_TorqueModel_Biquad_*</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values. Tables are 4-byte floats, big-endian. The data addresses and the axes are those of the table definition.</p>
+<h3 id="request-and-inversion"><span class="secno">3.1</span>Request and inversion<a class="anchor" href="#request-and-inversion" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Axes</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE3D_TorqueModel_BMEP_RPM_Request</code></td>
+<td><code>0x0009383C</code></td>
+<td><code>0x000C5E1C</code></td>
+<td>engine speed 750 to 6500 rpm, 16 points; opening 0 to 200 %, 30 points</td>
+<td>BMEP in kPa; 1214 kPa at most (5000 rpm, 100 %)</td>
+</tr>
+<tr>
+<td><code>TABLE3D_TorqueModel_BMEP_InverseReference</code></td>
+<td><code>0x000938C8</code></td>
+<td><code>0x000C6BC8</code></td>
+<td>same</td>
+<td>identical to the request table, byte for byte <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>TABLE3D_TorqueModel_RequestSpeedMultiplier</code></td>
+<td><code>0x00093828</code></td>
+<td><code>0x000C5710</code></td>
+<td>request 0 to 100, 15 points; vehicle speed 0 to 150, 27 points</td>
+<td>1.0 in every cell: no effect in stock form <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>TP_Commanded_Limit_Max_table_2D</code></td>
+<td><code>0x00093810</code></td>
+<td><code>0x000C55FC</code></td>
+<td>input 0 to 100 %, 9 points</td>
+<td>16.5, 16.5, 25, 37.5, 50, 62.5, 75, 87.5, 100 <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TP Commanded Limit - Max</a></td>
+</tr>
+<tr>
+<td><code>TABLE2D_TP_Commanded_Limit_Min</code></td>
+<td><code>0x0009381C</code></td>
+<td><code>0x000C5644</code></td>
+<td>same</td>
+<td>0 everywhere <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TP Commanded Limit - Min</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>A third copy of the request grid exists at <code>0x000F9250</code>, with its own displacement constant at <code>0x000F7644</code> (1998) and its own 0.85 factor at <code>0x000F7638</code>. It belongs to a second, independent torque computation, described with the throttle monitors in <a href="drive-by-wire.html#integrity">Electronic throttle</a>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="spark-response-model"><span class="secno">3.2</span>Spark-response model<a class="anchor" href="#spark-response-model" aria-label="Link to this section">#</a></h3>
+<p>Axes of every table: load 0 to 1.0 in 17 steps, engine speed 1000 to 7000 rpm in 13 steps.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE3D_SparkResponseModel_Curvature_Base</code></td>
+<td><code>0x000935F8</code></td>
+<td><code>0x000C16D8</code></td>
+<td>0 to 0.15</td>
+</tr>
+<tr>
+<td><code>TABLE3D_SparkResponseModel_VertexSpark_Base</code></td>
+<td><code>0x0009360C</code></td>
+<td><code>0x000C1AC4</code></td>
+<td>10.4° to 56.8°</td>
+</tr>
+<tr>
+<td><code>TABLE3D_SparkResponseModel_Peak_Base</code></td>
+<td><code>0x00093620</code></td>
+<td><code>0x000C1EB0</code></td>
+<td>-43.8 to 217.7 N·m</td>
+</tr>
+<tr>
+<td>Curvature, vertex, peak, <code>_ModeAlternate</code></td>
+<td><code>0x0009365C</code>, <code>0x00093698</code>, <code>0x000936D4</code></td>
+<td><code>0x000C2A74</code>, <code>0x000C3638</code>, <code>0x000C41FC</code></td>
+<td>peak up to 211.9 N·m</td>
+</tr>
+<tr>
+<td>Curvature, vertex, peak, <code>_Enabled_Config1</code></td>
+<td>not listed</td>
+<td><code>0x000C229C</code>, <code>0x000C2E60</code>, <code>0x000C3A24</code></td>
+<td>peak up to 195.3 N·m</td>
+</tr>
+<tr>
+<td>Curvature, vertex, peak, <code>_Enabled_ConfigOther</code></td>
+<td>not listed</td>
+<td><code>0x000C2688</code>, <code>0x000C324C</code>, <code>0x000C3E10</code></td>
+<td>peak up to 121.8 N·m</td>
+</tr>
+</tbody>
+</table></div>
+<p>Full-load row of the base set (load 1.0):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine speed (rpm)</th>
+<th>1000</th>
+<th>2000</th>
+<th>3000</th>
+<th>4000</th>
+<th>5000</th>
+<th>6000</th>
+<th>7000</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Peak</code> (N·m)</td>
+<td>209.1</td>
+<td>217.1</td>
+<td>217.7</td>
+<td>211.4</td>
+<td>200.3</td>
+<td>191.4</td>
+<td>186.8</td>
+</tr>
+<tr>
+<td><code>Vertex</code> (degrees)</td>
+<td>10.4</td>
+<td>16.9</td>
+<td>20.5</td>
+<td>20.0</td>
+<td>23.1</td>
+<td>24.1</td>
+<td>23.9</td>
+</tr>
+<tr>
+<td><code>Curvature</code></td>
+<td>0.11</td>
+<td>0.13</td>
+<td>0.10</td>
+<td>0.12</td>
+<td>0.09</td>
+<td>0.09</td>
+<td>0.09</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="losses-and-published-torque"><span class="secno">3.3</span>Losses and published torque<a class="anchor" href="#losses-and-published-torque" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE3D_SparkResponseModel_TemperatureOffset_RPM_ECT</code></td>
+<td><code>0x000936E8</code></td>
+<td><code>0x000C45C4</code></td>
+<td>11.7 N·m (1000 rpm, 80 °C and above) to 72.3 N·m (7000 rpm, -40 °C); coolant axis -40 to 100 °C, 8 points</td>
+</tr>
+<tr>
+<td><code>TABLE2D_SparkResponseModel_OffsetCeiling_RPM</code></td>
+<td>not listed</td>
+<td><code>0x000C15B8</code></td>
+<td>19.5 N·m at 1000 rpm to 46.9 N·m at 7000 rpm</td>
+</tr>
+<tr>
+<td><code>TABLE2D_SparkResponseModel_ExcessOffset_RequestGain</code></td>
+<td>not listed</td>
+<td><code>0x000C1610</code></td>
+<td>1.0 at 0 % of throttle demand, 0.5 at 62.5 %, 0 at 100 %</td>
+</tr>
+<tr>
+<td><code>TABLE2D_CAN200_ModelGain_RPM_*</code>, six tables</td>
+<td><code>0x0009358C</code> to <code>0x000935C8</code></td>
+<td><code>0x000C13F0</code> to <code>0x000C1558</code></td>
+<td>0 to 1, by engine speed from 500 to 2500 rpm</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="dynamics-and-thresholds"><span class="secno">3.4</span>Dynamics and thresholds<a class="anchor" href="#dynamics-and-thresholds" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_TorqueModel_LagRetention_RPM</code></td>
+<td><code>0x000937EC</code></td>
+<td><code>0x000C54F4</code></td>
+<td>0.9955 at 500 rpm down to 0.908 at 6500 rpm</td>
+</tr>
+<tr>
+<td><code>TABLE2D_TorqueModel_LowDemandThreshold_RPM</code></td>
+<td><code>0x000937F8</code></td>
+<td><code>0x000C555C</code></td>
+<td>10.3 to 16.4 N·m</td>
+</tr>
+<tr>
+<td><code>TABLE3D_TorqueModel_Biquad_B0</code>, <code>_B1</code>, <code>_B2</code>, <code>_A1</code>, <code>_A2</code></td>
+<td>not listed</td>
+<td><code>0x000C65D4</code>, <code>0x000C66CC</code>, <code>0x000C67C4</code>, <code>0x000C68BC</code>, <code>0x000C69B4</code></td>
+<td>6 x 8 cells each; use not traced</td>
+</tr>
+<tr>
+<td><code>TABLE2D_TorqueModel_TransientGain_RPM</code></td>
+<td>not listed</td>
+<td><code>0x000C548C</code></td>
+<td>1.5 up to 2000 rpm, 1.0 above</td>
+</tr>
+<tr>
+<td><code>TABLE2D_TorqueModel_TransientGain_SpeedRatio</code></td>
+<td>not listed</td>
+<td><code>0x000C541C</code></td>
+<td>1.0 everywhere</td>
+</tr>
+<tr>
+<td><code>TABLE3D_TorqueModel_TransientGain_Gear_State</code></td>
+<td>not listed</td>
+<td><code>0x000C6AA0</code></td>
+<td>0 to 0.60; the largest values are in the column of gear index 1</td>
+</tr>
+<tr>
+<td><code>TABLE2D_TorqueModel_DirectRequestRemap</code></td>
+<td>not listed</td>
+<td><code>0x000C55B4</code></td>
+<td>output equal to input, 0 to 100</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="constants"><span class="secno">3.5</span>Constants<a class="anchor" href="#constants" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FLOAT_1998_cm3_ENGINE_DISPLACEMENT</code></td>
+<td><code>0x000C93D8</code></td>
+<td>1998 cm3</td>
+</tr>
+<tr>
+<td>Conversion constant, 4 x pi x 1000</td>
+<td>in the code</td>
+<td>12566.37</td>
+</tr>
+<tr>
+<td><code>CAL_fDBW_DSCTorqueCap_Floor</code></td>
+<td><code>0x000C5388</code></td>
+<td>-10000</td>
+</tr>
+<tr>
+<td><code>CAL_fDBW_SpeedLimiter_kmh</code></td>
+<td><code>0x000C5398</code></td>
+<td>300 km/h</td>
+</tr>
+<tr>
+<td><code>CAL_fDBW_SpeedLimiter_Hyst</code></td>
+<td>not listed</td>
+<td>5 km/h</td>
+</tr>
+<tr>
+<td><code>RPM_Throttle_Cut_CPP_set</code></td>
+<td><code>0x000C53BC</code></td>
+<td>6500 rpm</td>
+</tr>
+<tr>
+<td><code>RPM_Throttle_Cut_CPP_clear</code></td>
+<td><code>0x000C53C0</code></td>
+<td>10000 rpm</td>
+</tr>
+<tr>
+<td><code>CAL_bDBW_UseTorqueTPCommand</code></td>
+<td><code>0x000C7BA8</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>Throttle_Angle_Conversion_Multiplier</code></td>
+<td><code>0x000BB0D4</code></td>
+<td>0.85</td>
+</tr>
+<tr>
+<td><code>Throttle_Angle_Max</code></td>
+<td><code>0x000BB2CC</code></td>
+<td>85°</td>
+</tr>
+<tr>
+<td><code>CAL_fDSC_TorqueLimit_RampStep</code></td>
+<td><code>0x000C1350</code></td>
+<td>16 N·m per call</td>
+</tr>
+<tr>
+<td><code>CAL_bDSC_TorqueLimit_Disable</code></td>
+<td><code>0x000C1341</code></td>
+<td>0: limit active</td>
+</tr>
+<tr>
+<td><code>CAL_fDSC_TorqueLimit_Disabled</code></td>
+<td><code>0x000C1354</code></td>
+<td>65537</td>
+</tr>
+<tr>
+<td><code>ROM_fDSC_TorqueRequestA_Min</code>, <code>ROM_fDSC_TorqueRequestB_Max</code></td>
+<td>see <a href="can-bus.html">CAN bus</a></td>
+<td>-1000, 10000</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them are 4-byte big-endian floats unless noted, read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). The full list, with ranges, is in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Estimated torque, losses included</td>
+<td><code>RAM_g_fTorqueModel_Est_Base_Nm</code></td>
+<td><code>0xFFFF6FF4</code></td>
+<td>N·m</td>
+</tr>
+<tr>
+<td>Indicated torque</td>
+<td><code>RAM_g_fTorqueModel_Ind_Base_Nm</code></td>
+<td><code>0xFFFF706C</code></td>
+<td>N·m</td>
+</tr>
+<tr>
+<td>Spark advance seen by the model</td>
+<td><code>RAM_g_fTorqueModel_SparkInput_deg</code></td>
+<td><code>0xFFFF7AB0</code></td>
+<td>degrees</td>
+</tr>
+<tr>
+<td>Driver torque request</td>
+<td><code>RAM_g_fDBW_DriverTorqueReq_Nm</code></td>
+<td><code>0xFFFF3858</code></td>
+<td>N·m</td>
+</tr>
+<tr>
+<td>Estimated torque, normalised, used by the arbitration</td>
+<td><code>RAM_g_fDBW_EstTorque_Arb_Nm</code></td>
+<td><code>0xFFFF384C</code></td>
+<td>N·m</td>
+</tr>
+<tr>
+<td>Final torque target</td>
+<td><code>RAM_g_fDBW_FinalTorqueTarget</code></td>
+<td><code>0xFFFF38F4</code></td>
+<td>N·m</td>
+</tr>
+<tr>
+<td>Target BMEP</td>
+<td><code>RAM_g_fDBW_FinalBMEP_kPa</code></td>
+<td><code>0xFFFF3850</code></td>
+<td>kPa</td>
+</tr>
+<tr>
+<td>Opening found by the inversion</td>
+<td><code>RAM_g_fDBW_TPTarget_FromTorque</code></td>
+<td><code>0xFFFF38F8</code></td>
+<td>%</td>
+</tr>
+<tr>
+<td>Throttle command</td>
+<td><code>RAM_g_fDBW_TPCommand</code></td>
+<td><code>0xFFFF385C</code></td>
+<td>%</td>
+</tr>
+<tr>
+<td>Throttle demand sent on CAN</td>
+<td><code>RAM_g_fCAN_ThrottleDemandPct</code></td>
+<td><code>0xFFFF6C80</code></td>
+<td>%</td>
+</tr>
+<tr>
+<td>Limit of the stability control</td>
+<td><code>RAM_g_fDSC_TorqueLimit</code></td>
+<td><code>0xFFFF7024</code></td>
+<td>N·m; about 65536 means no limit</td>
+</tr>
+<tr>
+<td>Request A of the stability control</td>
+<td><code>RAM_g_fDSC_TorqueRequestA</code></td>
+<td><code>0xFFFF6A3C</code></td>
+<td>N·m; -10000 means no request</td>
+</tr>
+<tr>
+<td>Reduction active</td>
+<td><code>RAM_g_bDSC_TorqueReductionActive</code></td>
+<td><code>0xFFFF7064</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Torque published to the stability control</td>
+<td><code>RAM_g_CAN_0x200_signal_bytes45_f32</code></td>
+<td><code>0xFFFF7018</code></td>
+<td>N·m</td>
+</tr>
+<tr>
+<td>Drivetrain open</td>
+<td><code>RAM_g_bDrivetrain_Decoupled</code></td>
+<td><code>0xFFFF6FCC</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+</tbody>
+</table></div>
+<p>A useful first log: requested opening, <code>RAM_g_fDBW_DriverTorqueReq_Nm</code>, <code>RAM_g_fDBW_FinalTorqueTarget</code>, <code>RAM_g_fDBW_TPCommand</code> and <code>RAM_g_fDSC_TorqueLimit</code>. When the target is lower than the request, a ceiling is acting; the limit of the stability control tells whether it is that one.</p>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide does not describe the torque model: it treats the throttle through the pedal maps, the rev limiter and the gear ratios. The model itself appears in the forum, in posts by speeps scattered over several years. The table compares each statement with the LFH9EE notes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit of the request tables</td>
+<td>The tables used by the throttle hold a BMEP in kPa; the ECU converts it into torque with the stored displacement <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+<td>Same: kPa in the table, multiplied by 1998 / (4 x pi x 1000) in <code>DBW_DriverTorqueRequest_Compute</code></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Order of the chain</td>
+<td>Pedal to throttle value, plus compensations, then torque request; "The Torque request is then mapped back to throttle duty and fired off to the throttle body" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a>. The category list of the first definition gives the same order <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>Opening plus additive opening, request table, arbitration, inversion table, limits, angle. Request and inversion tables are identical.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Input of the request table</td>
+<td>The output of the pedal map of the engaged gear, plus the compensations <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a></td>
+<td>The notes take the pedal percentage <code>g_fAPP_Pct</code> (<code>0xFFFF6CA4</code>) plus the additive opening, and do not place the gear maps. In the CAN notes the same address is fed from <code>g_wTP2_Scaled</code> (<code>0xFFFF56C8</code>).</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Additive opening</td>
+<td>Idle speed, power steering, air conditioning and purge are estimated as a volume flow, turned into an opening by an aggregate table; this is what keeps the engine from stalling at idle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a></td>
+<td><code>RAM_g_fDBW_AdditiveTP_Pct</code> is added to the request and to the final angle; read as "probably idle air"</td>
+<td>Agrees, the sources are more precise</td>
+</tr>
+<tr>
+<td>Meaning of the torque</td>
+<td>The torque request "has absolutely nothing to do with real world engine torque"; it is a model of the stock engine and need not match reality <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a></td>
+<td>True for the request path: the two identical tables cancel out. A second, separate model (load, speed, spark) estimates the torque that is sent to the stability control.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Non-linear pedal</td>
+<td>The pedal is non-linear whatever the throttle table, because it goes through the torque request table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a></td>
+<td>The request table saturates early: 95 % of the torque at 50 % of opening at 3000 rpm. With identical tables this shape cancels at steady state; it matters as soon as a ceiling or a filter acts in torque.</td>
+<td>Agrees in part</td>
+</tr>
+<tr>
+<td>Peak value</td>
+<td>Wheel torque computed from the tables: about 142 lb-ft, on another 2.0 L calibration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, shifty35</a>. Rated torque 189 N·m at 5000 rpm <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Engines</a></td>
+<td>1214 kPa, 193.1 N·m (142.4 lb-ft), at 5000 rpm</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Changing the displacement</td>
+<td>The request is computed with the displacement, but some fault tables are already in N·m and do not follow; a 2.5 L value triggers a fault <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, speeps</a></td>
+<td>A second displacement constant (<code>0x000F7644</code>) feeds a duplicate torque computation; a mismatch with <code>0x000C93D8</code> gives two torques 24.5 % apart. The fault tables in N·m are not identified in the notes.</td>
+<td>Agrees on the mechanism; details open</td>
+</tr>
+<tr>
+<td>Frames to the stability control</td>
+<td>The ECU broadcasts throttle position and torque estimates; frame <code>0x200</code> carries "estimated torque related data"; frame <code>0x215</code> carries three unnamed words, throttle position in byte 6, a status in byte 7 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.101, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.95, speeps</a></td>
+<td>Frame <code>0x200</code>: three torques with an offset of 10000 and the throttle demand in byte 7. Frame <code>0x215</code>: three torques with an offset of 512, throttle demand in byte 6, status bits in byte 7.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Answer of the stability control</td>
+<td>The unit sends back a torque correction and status flags, processed "for both throttle and spark"; frame <code>0x211</code> is received, bytes 0 and 1 and bytes 4 and 5 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.95, speeps</a></td>
+<td>Frame <code>0x211</code>: limit in bytes 0 and 1, status bits in bytes 4 and 5. Frame <code>0x21A</code>: requests A and B. Effects: throttle ceiling, spark retard, cut of 1 to 4 injections.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Stability control switched off</td>
+<td>With the system off, the unit returns <code>0xFFFE</code>, "which means it is inactive"; no cut is seen <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a></td>
+<td>Request B is ignored when its raw value is <code>0xFFFE</code>; the limit is then 65536</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Effects seen by a driver</td>
+<td>Cam timing cancelled, spark retard, throttle closing, a fuel effect, on activation <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.137, AlexE</a></td>
+<td>Flag at 1: injection cut, spark floor, cam targets changed, closed loop blocked; and the throttle ceiling</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Throttle cut by engine speed</td>
+<td>Two limiters: throttle cut, then fuel cut; 7200 and 7500 rpm on a later model; "Set" and "Clear" read as the two edges of a flag <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Rev limiter</a>. Another reading: "<abbr title="Clutch Pedal Position (switch) — Clutch pedal switch input.">CPP</abbr> <span class="acr">(Clutch Pedal Position (switch))</span> set" is the limit with the clutch pedal pressed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.53, albuquerquefx</a></td>
+<td>6500 rpm when the drivetrain is open, 10000 rpm (never) when it is closed. The fuel cut is a separate function at 7000 rpm <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> RPM Fuel Cut</a>.</td>
+<td>Agrees with the forum; differs from the guide on the meaning of "set" and "clear"</td>
+</tr>
+<tr>
+<td>Throttle cut in use</td>
+<td>The clutch-pressed limit works "kinda sorta", and is choppy, when lowered to act as a launch limiter <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.54, speeps</a></td>
+<td>A ceiling applied progressively in torque, then the inversion and the filters</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Lug detection</td>
+<td>The throttle code also feeds a detection of lugging that watches the change of the torque request and can retard the spark for a moment <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a></td>
+<td>Not described in the torque notes</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Launch control, flat-foot shifting</td>
+<td>Two functions of the patched ROM, set by a launch engine speed and a pedal threshold <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Launch control</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Flat foot shifting</a></td>
+<td>Not part of the stock ROM: the two entries of the definition lie in an area that is blank in the stock image</td>
+<td>Not found in the ROM</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The forum and the ROM notes describe the same machine: a table in pressure, a conversion with the displacement, and the same table read backwards. The notes add what the forum only guesses: the second model that estimates the torque from load and spark, the exact arithmetic of the ceiling and of the floor, and the three means of reduction. The forum adds one thing that the notes miss: the pedal map of the engaged gear sits before the request table. Until the variable that carries it is identified, "the throttle follows the pedal" must be read as "the throttle follows the requested opening".</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method is in <a href="tuning-driveability.html">Driveability tuning</a>; the case of a larger engine is in <a href="tuning-displacement.html">Displacement change</a>. The points below follow from the mechanism. None of them has been tried on a vehicle. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>The ECU accepts no torque setpoint from outside.</strong> The request is defined by the request table. Shaping the request in N·m means writing the wanted torque, converted into kPa (N·m x 6.2893), in that table.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Effect on the pedal</th>
+<th>Remark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE3D_TorqueModel_BMEP_RPM_Request</code> only (<code>0x000C5E1C</code>)</td>
+<td>the feel changes: the wanted torque changes, the model of the engine stays</td>
+<td>the way to shape the request in torque</td>
+</tr>
+<tr>
+<td><code>TABLE3D_TorqueModel_BMEP_InverseReference</code> only (<code>0x000C6BC8</code>)</td>
+<td>the opening obtained for a given torque changes</td>
+<td>corrects the model of the engine, for instance after an intake or exhaust change</td>
+</tr>
+<tr>
+<td>Both, identically</td>
+<td>no change of feel; only the N·m seen by the ceilings and the logs change</td>
+<td>rescales, does not change the sensation</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>A request linear in torque needs a very non-linear throttle.</strong> Example computed from the stock tables at 3000 rpm, for a torque that would grow in a straight line from the value at 0 % to the maximum:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pedal (%)</th>
+<th>Stock: opening and torque</th>
+<th>Wanted torque (N·m)</th>
+<th>Opening needed (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>10 %, 23 N·m</td>
+<td>-6</td>
+<td>6.4</td>
+</tr>
+<tr>
+<td>20</td>
+<td>20 %, 103 N·m</td>
+<td>14</td>
+<td>8.9</td>
+</tr>
+<tr>
+<td>30</td>
+<td>30 %, 146 N·m</td>
+<td>34</td>
+<td>11.3</td>
+</tr>
+<tr>
+<td>50</td>
+<td>50 %, 167 N·m</td>
+<td>75</td>
+<td>16.1</td>
+</tr>
+<tr>
+<td>70</td>
+<td>70 %, 170 N·m</td>
+<td>115</td>
+<td>22.1</td>
+</tr>
+<tr>
+<td>90</td>
+<td>90 %, 174 N·m</td>
+<td>156</td>
+<td>35.2</td>
+</tr>
+<tr>
+<td>100</td>
+<td>100 %, 176 N·m</td>
+<td>176</td>
+<td>100</td>
+</tr>
+</tbody>
+</table></div>
+<p>Half of the travel would open the throttle by only 16 %, and the last tenth would have to cover from 35 % to 100 %, because the real curve of the engine is flat at the top. A purely linear request is therefore sensitive and abrupt at the end; the end of the travel would have to be softened. The example assumes that the conversion is only the static inversion.</p>
+<p><strong>Constraints that the code imposes.</strong></p>
+<ul>
+<li>A request above the maximum of the inversion column saturates: the throttle goes wide open without more torque. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Near 0 to 10 % the request is computed with the additive opening, and <code>RAM_g_fDBW_TorqueAtAddTP_Nm</code> is a floor. A change of the request table alone in this zone changes the idle opening; the idle control then has to compensate. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>A value that decreases when the opening increases makes the throttle go backwards. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The dynamic ceiling and the filter act after the table. The effect of a modified table also depends on <code>TABLE3D_TorqueModel_RequestSpeedMultiplier</code> and on the transient stage. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The ceilings in N·m (stability control, 300 km/h, 6500 rpm) stay on the same scale. Rescaling the tables changes what these limits mean. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The final command stays limited by <code>TP_Commanded_Limit_Max_table_2D</code> and by 85°. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p><strong>A larger engine makes the model wrong, not the pedal.</strong> The model is calibrated for 1998 cm3 and about 190 N·m. On a 2.5 L (2488 cm3, about 225 N·m) the opening still follows the request, because the two tables stay identical. What becomes wrong is the torque published to the stability control, the ceilings in N·m and any later work in torque.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Depends on the displacement</th>
+<th>Consequence on a 2.5 L</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request to throttle chain</td>
+<td>no: the two conversions cancel</td>
+<td>nothing moves <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Fuel: load, <code>IPW_Base</code></td>
+<td>yes, treated in <a href="load-scaling.html">Load scaling</a></td>
+<td>see that chapter</td>
+</tr>
+<tr>
+<td>Conversion between BMEP and N·m (<code>DBW_DriverTorqueRequest_Compute</code>, <code>SVT_CamAngleControl</code>)</td>
+<td>yes</td>
+<td>the scale of the N·m seen by the ECU</td>
+</tr>
+<tr>
+<td>Estimated torque: <code>Peak</code> and <code>Curvature</code>, absolute tables indexed by load</td>
+<td>yes, indirectly</td>
+<td>depends on how the load is scaled</td>
+</tr>
+<tr>
+<td>Friction <code>TemperatureOffset_RPM_ECT</code> (11.7 to 72 N·m), <code>OffsetCeiling</code>, <code>ExcessOffset</code></td>
+<td>yes: friction grows with the displacement <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>about 20 % too low</td>
+</tr>
+<tr>
+<td>Thresholds in N·m: <code>LowDemandThreshold</code>, 10 to 16 N·m</td>
+<td>yes</td>
+<td>too low</td>
+</tr>
+<tr>
+<td>Limits of the stability control, frames <code>0x211</code> and <code>0x21A</code></td>
+<td>no: the unit reasons in real N·m</td>
+<td>a ceiling of 100 N·m is applied on a scale wrong by about 20 %</td>
+</tr>
+<tr>
+<td>Torques published on frame <code>0x200</code></td>
+<td>yes</td>
+<td>the unit sees a wrong torque</td>
+</tr>
+<tr>
+<td>Displacement byte on CAN, <code>CAN_TX_Encode_Displacement_byte0</code> (<code>0x00035C68</code>; the constant is read at <code>0x00035C70</code>)</td>
+<td>yes: 1998 gives 20, 2488 gives 25, in steps of 0.1 L</td>
+<td>follows the constant</td>
+</tr>
+<tr>
+<td>Speed limiter, clutch-pressed cut</td>
+<td>no</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two modified calibrations were compared with the stock ROM. Both leave the request, inversion, <code>Peak</code>, <code>Curvature</code>, <code>VertexSpark</code> and friction tables at their 2.0 L values. One keeps the displacement constant at 1998 (option A); the other sets it to 2488 (option B) and raises <code>Load_Limit_No_Fault</code> in its upper columns, from 0.76 to 0.98 in stock form to about 1.01 to 1.08. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>At full load, real target about 225 N·m</th>
+<th>Option A: 1998</th>
+<th>Option B: 2488</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Largest requested torque</td>
+<td>1214 kPa x 0.159 = 193 N·m, 14 % low</td>
+<td>193 x 1.245 = 240 N·m, 7 % high</td>
+</tr>
+<tr>
+<td>Load read at full load, about 0.9 on the 2.0 L <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>about 1.1; the <code>Peak</code> table stops at 1.0, so the estimate is capped near 217 N·m</td>
+<td>about 0.9; <code>Peak</code> gives about 190 N·m, 16 % low</td>
+</tr>
+<tr>
+<td>Gap between requested and estimated</td>
+<td>193 against 217: about 12 %</td>
+<td>240 against 190: about 26 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>In both cases the two torques contradict each other. The orders of magnitude of the corrections are: <code>Peak</code> and <code>Curvature</code> of the four sets (<code>Base</code>, <code>ModeAlternate</code>, <code>Enabled_Config1</code>, <code>Enabled_ConfigOther</code>) x 1.165 in option B, 1.245 being only the geometric maximum 2488 / 1998; friction and <code>LowDemandThreshold</code> x 1.245; request and inversion together x 0.94 in option B or x 1.17 in option A. The request and the inversion tables must never be changed one without the other for this purpose. These factors are physical estimates, to be refined on a dynamometer. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> No full-load log was available for this case: the load of about 0.9 is deduced from <code>Peak</code> and from the rated torque. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>A check after any such change: at full load, estimated, requested and measured torque agree within a few per cent; <code>RAM_g_fDBW_TPCommand</code> still follows the requested opening; the idle has not moved.</p>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Where the pedal map of the engaged gear joins the chain, and what <code>g_fAPP_Pct</code> (<code>0xFFFF6CA4</code>) really carries: the pedal, or the output of that map. The same address has a second name in the CAN notes. A log of this variable against the pedal voltage, in second gear at full pedal below 4000 rpm, settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact role of <code>RAM_g_fTorque_ScaleRatio</code> (<code>0xFFFF702C</code>), <code>RAM_g_fTorque_DSCCompare_Offset</code> (<code>0xFFFF72A4</code>), <code>RAM_g_fTorque_LossOffsetA_Nm</code> and <code>RAM_g_fTorque_LossOffsetB_Nm</code>. They could be a transmission ratio or efficiency, and loss torques. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Origin of <code>RAM_g_fTorqueModel_SparkInput_deg</code> (<code>0xFFFF7AB0</code>) and of <code>RAM_g_fTorque_Byte01Src_Nm</code> (<code>0xFFFF7090</code>): no direct write was found. A search of indirect writes, or a watch on a running ECU, would settle it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Use of the second-order filters <code>TABLE3D_TorqueModel_Biquad_*</code> and of the transient gains <code>TABLE2D_TorqueModel_TransientGain_*</code> and <code>TABLE3D_TorqueModel_TransientGain_Gear_State</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The inversion algorithm of <code>DBW_TorqueTarget_ToThrottle</code>: only its inputs and outputs are verified. Reading the machine code of the loop would settle it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Weight of the estimated torque in the arbitration when the stability control is silent. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Writers of <code>RAM_g_bDSC_TorqueLimit_RampOut</code>, <code>RAM_g_bDSC_TorqueRed_HoldA</code> and <code>RAM_g_bDSC_TorqueRed_HoldB</code>; physical names of the status bits of frame <code>0x211</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The fault tables "in N·m" that the forum holds responsible for the fault after a displacement change are not identified in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Real call period of the limit computation, hence the duration in seconds of the 16 N·m ramp. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="misfire.html"><span>Previous</span>Misfire detection</a><a class="next" href="drive-by-wire.html"><span>Next</span>Electronic throttle</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#why-an-ecu-reasons-in-torque">Why an ECU reasons in torque</a></li><li><a href="#air-and-spark">What sets the torque: air and spark</a></li><li><a href="#bmep">Torque as a pressure</a></li><li><a href="#arbitration-principle">Arbitration</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#units">Units and conversions</a></li><li><a href="#estimated">Estimated torque: the spark-response model</a></li><li><a href="#losses">Losses</a></li><li><a href="#request">Torque requested at the pedal side</a></li><li><a href="#request-table">Reading the request table</a></li><li><a href="#arbitration">Arbitration</a></li><li><a href="#to-throttle">From torque to throttle</a></li><li><a href="#published">Torque published to the stability control unit</a></li><li><a href="#dsc-reduction">Reduction requested by the stability control unit</a></li><li><a href="#dynamics">Dynamics</a></li><li><a href="#summary">What changes the torque</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#request-and-inversion">Request and inversion</a></li><li><a href="#spark-response-model">Spark-response model</a></li><li><a href="#losses-and-published-torque">Losses and published torque</a></li><li><a href="#dynamics-and-thresholds">Dynamics and thresholds</a></li><li><a href="#constants">Constants</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Détection des ratés de combustion · Calculateur moteur Mazda MX-5 NC</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Ouvrir le menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Calculateur moteur Mazda MX-5 NC<small>Base de connaissance · calibration LFH9EE</small></a>
+  <div class="lang"><a href="../en/misfire.html" hreflang="en" lang="en" title="English version">EN</a><span class="on" aria-current="true">FR</span></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Rechercher : mot, nom, adresse…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Périmètre, validité et méthode</a></li>
+<li><a href="sources.html">Sources et personnes</a></li>
+<li><a href="conventions.html">Conventions de lecture</a></li>
+<li><a href="primer.html">Le contrôle moteur en dix idées</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>Le calculateur</summary><ul>
+<li><a href="hardware.html">Le microcontrôleur et ses périphériques</a></li>
+<li><a href="pinout.html">Connecteurs, capteurs et actionneurs</a></li>
+<li><a href="memory-map.html">Carte mémoire et symboles principaux</a></li>
+<li><a href="rom-layout.html">Organisation de la ROM, identifiants et sommes de contrôle</a></li>
+<li><a href="boot-reflash.html">Bloc de démarrage (boot block), principe de reprogrammation et valeurs apprises</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Architecture du firmware : planificateur et tâches</a></li>
+<li><a href="tables.html">Tables de calibration et interpolation</a></li>
+<li><a href="startup.html">Démarrage du moteur : contact, démarreur, première rotation</a></li>
+<li><a href="can-bus.html">Bus CAN : trames, identifiants et signaux</a></li>
+<li><a href="diagnostics.html">Protocole de diagnostic : services sur CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Fonctions</summary><ul>
+<li><a href="functions-overview.html">Vue d&#x27;ensemble des fonctions</a></li>
+<li class="grp">Air et charge</li>
+<li><a href="load-model.html">Modèle de charge du moteur</a></li>
+<li><a href="load-scaling.html">Mise à l&#x27;échelle de la charge et correction du rendement volumétrique</a></li>
+<li><a href="maf-ltft-grid.html">Points de rupture du débit d&#x27;air et grille de correction long terme</a></li>
+<li><a href="vct.html">Calage variable de l&#x27;arbre à cames</a></li>
+<li class="grp">Carburant</li>
+<li><a href="fuel-modes.html">Modes carburant : boucle ouverte et boucle fermée</a></li>
+<li><a href="fuel-trims.html">Corrections de carburant et durée d&#x27;impulsion</a></li>
+<li><a href="dfco.html">Coupure de carburant en décélération</a></li>
+<li><a href="transients.html">Coup d&#x27;accélérateur et transitoires</a></li>
+<li class="grp">Allumage</li>
+<li><a href="spark-timing.html">Calage de l&#x27;allumage</a></li>
+<li><a href="knock.html">Détection du cliquetis et mode HiDet</a></li>
+<li><a href="misfire.html" class="cur">Détection des ratés de combustion</a></li>
+<li class="grp">Couple et papillon</li>
+<li><a href="torque.html">Modèle de couple et gestion du couple</a></li>
+<li><a href="drive-by-wire.html">Papillon électronique</a></li>
+<li><a href="idle.html">Régulation du régime de ralenti</a></li>
+<li><a href="cruise.html">Régulateur de vitesse (cruise control)</a></li>
+<li class="grp">Auxiliaires</li>
+<li><a href="fan-control.html">Contrôle des ventilateurs de refroidissement</a></li>
+<li><a href="switches.html">Entrées des contacteurs et demande de climatisation</a></li>
+<li><a href="evap.html">Purge des vapeurs de carburant et détection de fuite</a></li>
+<li class="grp">Surveillance</li>
+<li><a href="mil-dtc.html">Codes défaut et témoin de défaut</a></li>
+<li><a href="self-test.html">Auto-tests de l&#x27;ECU et défaut processeur P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Mesures et indicateurs</summary><ul>
+<li><a href="logging.html">Ce qui peut être mesuré, et comment</a></li>
+<li><a href="pid-did.html">PID, DID et adresses RAM</a></li>
+<li><a href="polling.html">Débit d&#x27;enregistrement</a></li>
+<li><a href="live-control.html">Tests d&#x27;actionneurs et calibration en direct</a></li>
+<li><a href="metrics.html">Métriques et formules : lire un journal</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Stratégie de réglage</summary><ul>
+<li><a href="tuning-method.html">Méthode et ordre de travail</a></li>
+<li><a href="tuning-fuel.html">Carburant : injecteurs, débitmètre d&#x27;air, mise à l&#x27;échelle de la charge et cibles de mélange</a></li>
+<li><a href="tuning-spark.html">Allumage et cliquetis</a></li>
+<li><a href="tuning-vct.html">Calage des cames, volets d&#x27;admission et mélange manuel</a></li>
+<li><a href="tuning-driveability.html">Maniabilité, limiteurs et protections</a></li>
+<li><a href="tuning-displacement.html">Cylindrée plus grande : le cas du 2.5 L</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Annexes</summary><ul>
+<li><a href="open-points.html">Points ouverts et travail restant</a></li>
+<li><a href="symbols.html">Index des noms et adresses</a></li>
+<li><a href="glossary.html">Glossaire</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Partie 4 · Fonctions › Allumage</div>
+<h1>Détection des ratés de combustion</h1>
+<div class="callout c-in-short"><div class="c-label">En bref</div>
+<ul>
+<li>Une combustion qui échoue ne pousse pas son piston, donc le vilebrequin ralentit un instant. L'<abbr title="Calculateur moteur — Le calculateur électronique qui pilote le moteur. Dans ce projet : le calculateur moteur de la Mazda MX-5 NC, construit autour d&#x27;un SH7058.">ECU</abbr> <span class="acr">(Calculateur moteur)</span> mesure la rotation du vilebrequin et cherche ces segments lents.</li>
+<li>Dans la <abbr title="Mémoire morte — Ici : l&#x27;image de la mémoire flash de 1 MiB qui contient le code du firmware et les tables de calibration. Adresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Mémoire morte)</span> d'origine, la chaîne part de deux registres de capture de l'unité de temporisation, passe par quatre pré-compteurs par canal, puis rejoint deux fenêtres de comptage : A, rechargée à 400 appels éligibles, et B, à 2000.</li>
+<li>Quand une fenêtre expire, les événements des quatre canaux sont additionnés et comparés à une limite. Un canal est mis en cause quand sa part du total dépasse 90.0.</li>
+<li>Les deux fenêtres signalent au gestionnaire de défauts les indices de <abbr title="Code défaut de diagnostic — Un code défaut mémorisé, par exemple P0300.">DTC</abbr> <span class="acr">(Code défaut de diagnostic)</span> 0 et 1, que la définition de table nomme <code>P0300 - Random misfire detected A</code> et <code>B</code>. Aucun lien avec P0301 à P0304 n'est établi.</li>
+<li>Non établi : le capteur relié à chaque capture, le lien entre les quatre canaux et les cylindres, les conditions numériques d'activation, et la fenêtre qui représente les dégâts au catalyseur ou celle qui concerne les émissions.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>Principe<a class="anchor" href="#principle" aria-label="Lien vers cette section">#</a></h2>
+<div class="callout c-validity"><div class="c-label">Validité</div><p>Cette section explique la méthode générale d'un contrôleur de raté de combustion, telle que la plupart des calculateurs moteur l'appliquent. C'est une pratique générale, pas une preuve de ce que fait cette ROM. Ce qui est lu dans le code LFH9EE commence à <a href="#implementation">Ce que fait l'ECU</a>. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></p>
+</div>
+<h3 id="ce-quest-un-raté-et-pourquoi-il-y-a-deux-niveaux-dalarme"><span class="secno">1.1</span>Ce qu'est un raté, et pourquoi il y a deux niveaux d'alarme<a class="anchor" href="#ce-quest-un-raté-et-pourquoi-il-y-a-deux-niveaux-dalarme" aria-label="Lien vers cette section">#</a></h3>
+<p>Un raté est une combustion faible ou absente. La cause peut être une étincelle manquante, un mélange absent ou incorrect (injecteur, fuite d'air) ou une perte de compression. Dans tous les cas, le cylindre a admis de l'air, et généralement de l'essence, et les a envoyés imbrûlés à l'échappement.</p>
+<p>Deux dommages différents en découlent, et les règles de diagnostic embarqué les traitent séparément.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Niveau</th>
+<th>Ce qui se passe</th>
+<th>Durée d'observation habituelle</th>
+<th>Réaction habituelle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raté endommageant le catalyseur</td>
+<td>Le mélange imbrûlé brûle dans le convertisseur catalytique, qui peut surchauffer en quelques secondes et fondre. Le taux qui produit cet effet est élevé et dépend du régime et de la charge.</td>
+<td>200 tours de vilebrequin</td>
+<td>Le témoin clignote immédiatement : « ease off now »</td>
+</tr>
+<tr>
+<td>Raté concernant les émissions</td>
+<td>Un taux plus faible ne met pas le catalyseur en danger mais fait dépasser aux émissions d'échappement la limite légale.</td>
+<td>1000 tours de vilebrequin</td>
+<td>Un code est mémorisé ; le témoin s'allume fixe quand le défaut est confirmé lors d'un second cycle de conduite</td>
+</tr>
+</tbody>
+</table></div>
+<p>La logique du témoin elle-même (en attente, confirmé, fixe, clignotant) est décrite dans <a href="mil-dtc.html">Témoin de défaut et codes défaut</a>.</p>
+<h3 id="une-poussée-manquante-ralentit-le-vilebrequin"><span class="secno">1.2</span>Une poussée manquante ralentit le vilebrequin<a class="anchor" href="#une-poussée-manquante-ralentit-le-vilebrequin" aria-label="Lien vers cette section">#</a></h3>
+<p>Un moteur à quatre temps a besoin de 720° de rotation du vilebrequin pour un cycle. Avec quatre cylindres, une combustion a lieu tous les 180°. Chaque combustion pousse son piston et accélère un peu le vilebrequin. Entre deux poussées, la compression du cylindre suivant et les frottements le ralentissent de nouveau.</p>
+<p>La grandeur utile est le temps de segment : le temps que met le vilebrequin pour tourner les 180° qui appartiennent à une combustion. À 3000 rpm, un tour dure 20 ms, donc un segment dure 10 ms. Quand une combustion échoue, sa poussée manque et son segment dure plus longtemps.</p>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi142" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha142" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr142" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm142" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp142"><rect x="52.5" y="33" width="631.5" height="224"/></clipPath><line x1="52.5" y1="34" x2="52.5" y2="256" stroke="#e3e6ea"/><text x="52.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="122.6" y1="34" x2="122.6" y2="256" stroke="#e3e6ea"/><text x="122.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="192.8" y1="34" x2="192.8" y2="256" stroke="#e3e6ea"/><text x="192.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="263" y1="34" x2="263" y2="256" stroke="#e3e6ea"/><text x="263" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="333.2" y1="34" x2="333.2" y2="256" stroke="#e3e6ea"/><text x="333.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="403.3" y1="34" x2="403.3" y2="256" stroke="#e3e6ea"/><text x="403.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="473.5" y1="34" x2="473.5" y2="256" stroke="#e3e6ea"/><text x="473.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="543.7" y1="34" x2="543.7" y2="256" stroke="#e3e6ea"/><text x="543.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="613.8" y1="34" x2="613.8" y2="256" stroke="#e3e6ea"/><text x="613.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">18</text><line x1="52.5" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="45.5" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">9.9</text><line x1="52.5" y1="211.6" x2="684" y2="211.6" stroke="#e3e6ea"/><text x="45.5" y="215.1" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="52.5" y1="167.2" x2="684" y2="167.2" stroke="#e3e6ea"/><text x="45.5" y="170.7" font-size="10.5" text-anchor="end" fill="#5f6770">10.1</text><line x1="52.5" y1="122.8" x2="684" y2="122.8" stroke="#e3e6ea"/><text x="45.5" y="126.3" font-size="10.5" text-anchor="end" fill="#5f6770">10.2</text><line x1="52.5" y1="78.4" x2="684" y2="78.4" stroke="#e3e6ea"/><text x="45.5" y="81.9" font-size="10.5" text-anchor="end" fill="#5f6770">10.3</text><line x1="52.5" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="45.5" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">10.4</text><path d="M52.5 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="368.2" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Numéro de combustion</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Temps de segment (ms)</text><path d="M87.6 211.6 L122.6 202.7 L157.7 216 L192.8 207.2 L227.9 211.6 L263 202.7 L298.1 216 L333.2 91.7 L368.2 127.2 L403.3 176.1 L438.4 202.7 L473.5 211.6 L508.6 207.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp142)"/><circle cx="87.6" cy="211.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="122.6" cy="202.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="157.7" cy="216" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="192.8" cy="207.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="227.9" cy="211.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="263" cy="202.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="298.1" cy="216" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="333.2" cy="91.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="368.2" cy="127.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="403.3" cy="176.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="438.4" cy="202.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="473.5" cy="211.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="508.6" cy="207.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="52.5" y1="211.6" x2="684" y2="211.6" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="206.6" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">10 ms : régime stable 3000 rpm</text><text x="343.7" y="74" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">raté</text><line x1="52.5" y1="13" x2="76.5" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="64.5" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="82.5" y="16.5" font-size="10.5" fill="#1f2328">Temps de segment</text></svg></div><figcaption><b>Figure 1.</b> Temps mis par le vilebrequin pour tourner les 180° de chaque combustion, à environ 3000 rpm. Valeurs illustratives, non mesurées : la combustion 8 échoue, son segment dure 2.7 % de plus, et les combustions suivantes ramènent la vitesse à la normale.</figcaption></figure>
+<p>Le capteur habituel de cette mesure est le capteur de position du vilebrequin (<abbr title="Position du vilebrequin — Capteur de position du vilebrequin : régime moteur et référence d&#x27;angle.">CKP</abbr>) : une roue dentée tourne avec le vilebrequin et l'ECU horodate chaque dent. La différence entre deux horodatages est un temps pour un angle connu.</p>
+<p>Ce n'est pas le régime moteur affiché par un outil de diagnostic. Cette valeur est rafraîchie lentement et filtrée, ce qui masque les variations rapides entre deux combustions. La sonde à oxygène et les corrections de carburant ne remplacent pas non plus la mesure : elles décrivent le mélange de tout le moteur et ne peuvent pas désigner un cylindre. Pendant un raté, la sonde à oxygène peut même voir de l'oxygène non consommé et signaler « pauvre » alors que le mélange était correct.</p>
+<h3 id="dun-temps-de-segment-à-une-décision"><span class="secno">1.3</span>D'un temps de segment à une décision<a class="anchor" href="#dun-temps-de-segment-à-une-décision" aria-label="Lien vers cette section">#</a></h3>
+<p>Un segment long ne prouve rien à lui seul. Un contrôleur applique une chaîne d'idées simples.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Étape</th>
+<th>En clair</th>
+<th>Pourquoi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Différence</td>
+<td>Comparer chaque segment aux précédents</td>
+<td>Une accélération ou une décélération lente de la voiture modifie tous les segments de la même façon ; seul un changement brusque compte</td>
+</tr>
+<tr>
+<td>Normalisation</td>
+<td>Diviser par le régime moteur, ou par une puissance de celui-ci</td>
+<td>La même perte de poussée change beaucoup plus un segment de 10 ms à 3000 rpm qu'un segment de 5 ms à 6000 rpm</td>
+</tr>
+<tr>
+<td>Seuil par régime et charge</td>
+<td>Comparer le changement à un seuil calibré</td>
+<td>Une combustion à forte charge pousse fort, donc une combustion manquante se voit facilement ; à faible charge la poussée est faible</td>
+</tr>
+<tr>
+<td>Comptage</td>
+<td>Compter les événements de chaque cylindre sur une fenêtre</td>
+<td>Un creux isolé peut être du bruit ; un taux est significatif</td>
+</tr>
+<tr>
+<td>Limite</td>
+<td>Comparer le compte à une limite en fin de fenêtre</td>
+<td>La limite est le taux de ratés que les règles tolèrent</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi143" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha143" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr143" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm143" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp143"><rect x="47.4" y="33" width="636.6" height="244"/></clipPath><rect x="426.9" y="34" width="195.9" height="242" fill="#f3f4f6"/><text x="524.9" y="269" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">route déformée</text><line x1="47.4" y1="34" x2="47.4" y2="276" stroke="#e3e6ea"/><text x="47.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="96.4" y1="34" x2="96.4" y2="276" stroke="#e3e6ea"/><text x="96.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="145.4" y1="34" x2="145.4" y2="276" stroke="#e3e6ea"/><text x="145.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="194.3" y1="34" x2="194.3" y2="276" stroke="#e3e6ea"/><text x="194.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="243.3" y1="34" x2="243.3" y2="276" stroke="#e3e6ea"/><text x="243.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="292.3" y1="34" x2="292.3" y2="276" stroke="#e3e6ea"/><text x="292.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="341.2" y1="34" x2="341.2" y2="276" stroke="#e3e6ea"/><text x="341.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="390.2" y1="34" x2="390.2" y2="276" stroke="#e3e6ea"/><text x="390.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="439.2" y1="34" x2="439.2" y2="276" stroke="#e3e6ea"/><text x="439.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="488.1" y1="34" x2="488.1" y2="276" stroke="#e3e6ea"/><text x="488.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">18</text><line x1="537.1" y1="34" x2="537.1" y2="276" stroke="#e3e6ea"/><text x="537.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="586.1" y1="34" x2="586.1" y2="276" stroke="#e3e6ea"/><text x="586.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">22</text><line x1="635" y1="34" x2="635" y2="276" stroke="#e3e6ea"/><text x="635" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">24</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">26</text><line x1="47.4" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="40.4" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">-40</text><line x1="47.4" y1="245.8" x2="684" y2="245.8" stroke="#e3e6ea"/><text x="40.4" y="249.2" font-size="10.5" text-anchor="end" fill="#5f6770">-30</text><line x1="47.4" y1="215.5" x2="684" y2="215.5" stroke="#e3e6ea"/><text x="40.4" y="219" font-size="10.5" text-anchor="end" fill="#5f6770">-20</text><line x1="47.4" y1="185.2" x2="684" y2="185.2" stroke="#e3e6ea"/><text x="40.4" y="188.8" font-size="10.5" text-anchor="end" fill="#5f6770">-10</text><line x1="47.4" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="40.4" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="47.4" y1="124.8" x2="684" y2="124.8" stroke="#e3e6ea"/><text x="40.4" y="128.2" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="47.4" y1="94.5" x2="684" y2="94.5" stroke="#e3e6ea"/><text x="40.4" y="98" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="47.4" y1="64.2" x2="684" y2="64.2" stroke="#e3e6ea"/><text x="40.4" y="67.8" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="47.4" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="40.4" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><path d="M47.4 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.7" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Numéro de combustion</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Variation du temps de segment (unité arbitraire)</text><path d="M71.9 152 L96.4 148.9 L120.9 164.1 L145.4 148.9 L169.9 158 L194.3 148.9 L218.8 164.1 L243.3 70.3 L267.8 179.2 L292.3 188.3 L316.8 173.2 L341.2 161.1 L365.7 152 L390.2 161.1 L414.7 148.9 L439.2 100.6 L463.7 227.6 L488.1 88.4 L512.6 233.7 L537.1 109.6 L561.6 212.5 L586.1 127.8 L610.6 173.2 L635 148.9 L659.5 158" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp143)"/><circle cx="71.9" cy="152" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="96.4" cy="148.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="120.9" cy="164.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="145.4" cy="148.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="169.9" cy="158" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="194.3" cy="148.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="218.8" cy="164.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="243.3" cy="70.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="267.8" cy="179.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="292.3" cy="188.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="316.8" cy="173.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="341.2" cy="161.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="365.7" cy="152" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="390.2" cy="161.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="414.7" cy="148.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="439.2" cy="100.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="463.7" cy="227.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="488.1" cy="88.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="512.6" cy="233.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="537.1" cy="109.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="561.6" cy="212.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="586.1" cy="127.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="610.6" cy="173.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="635" cy="148.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="659.5" cy="158" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="47.4" y1="112.7" x2="684" y2="112.7" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="107.7" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">seuil positif</text><line x1="47.4" y1="206.4" x2="684" y2="206.4" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="201.4" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">seuil négatif</text><text x="253.1" y="76.3" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">raté</text><line x1="47.4" y1="13" x2="71.4" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="59.4" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="77.4" y="16.5" font-size="10.5" fill="#1f2328">Variation d&#x27;un segment au suivant</text></svg></div><figcaption><b>Figure 2.</b> Le même type de signal après différenciation, en unité arbitraire. Illustratif. Un raté donne un fort ralentissement suivi d'une reprise douce. Une route déformée secoue le vilebrequin dans les deux sens : elle produit aussi des accélérations qu'aucune combustion n'explique, ce qui permet de les distinguer.</figcaption></figure>
+<h3 id="exclusions"><span class="secno">1.4</span>Ce qu'il faut exclure<a class="anchor" href="#exclusions" aria-label="Lien vers cette section">#</a></h3>
+<p>Le vilebrequin peut ralentir pour des raisons sans rapport avec une combustion ratée. Un contrôleur qui les ignorerait produirait de fausses alarmes ; il cesse donc de compter, ou élargit ses seuils, dans ces cas.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cas</th>
+<th>Pourquoi il perturbe la mesure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route déformée</td>
+<td>Les bosses et les trous atteignent le vilebrequin par les roues et la transmission. Ils le ralentissent et l'accélèrent au hasard.</td>
+</tr>
+<tr>
+<td>Coupure de carburant en décélération</td>
+<td>L'ECU coupe le carburant volontairement. Aucun cylindre ne brûle, et cela ne doit pas être lu comme quatre cylindres en raté. Voir <a href="dfco.html">Coupure de carburant en décélération</a>.</td>
+</tr>
+<tr>
+<td>Faible charge, couple négatif</td>
+<td>Quand le moteur est entraîné par la voiture, ou très peu chargé, une combustion pousse très peu. Une combustion manquante ne change presque rien : le signal se noie dans le bruit.</td>
+</tr>
+<tr>
+<td>Variations rapides de couple, changements de rapport</td>
+<td>Un mouvement brusque du papillon ou une action d'embrayage accélère ou ralentit le vilebrequin bien plus qu'une combustion.</td>
+</tr>
+<tr>
+<td>Démarrage et chauffe</td>
+<td>Les premières combustions d'un moteur froid sont naturellement irrégulières.</td>
+</tr>
+<tr>
+<td>Perte de synchronisation, défaut de capteur</td>
+<td>Sans un angle fiable et une phase fiable, ni la détection ni l'attribution à un cylindre ne sont possibles.</td>
+</tr>
+<tr>
+<td>État des autres diagnostics</td>
+<td>Un défaut de capteur ou un contrôle désactivé peut inhiber ou dégrader le diagnostic.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Le ralenti mérite une remarque. Un arbre à cames de grande levée et une combustion naturellement irrégulière augmentent le bruit de mesure à ce régime. Un régime qui pompe, une avance à l'allumage qui varie ou une correction de carburant de +5 à +10 % ne sont pas la preuve qu'un cylindre est en raté. Inversement, l'absence de code mémorisé ne signifie pas l'absence de raté : les conditions d'activation, le temps d'observation ou le seuil ne sont peut-être simplement pas atteints.</p>
+<h3 id="pourquoi-les-erreurs-de-la-roue-dentée-doivent-être-apprises"><span class="secno">1.5</span>Pourquoi les erreurs de la roue dentée doivent être apprises<a class="anchor" href="#pourquoi-les-erreurs-de-la-roue-dentée-doivent-être-apprises" aria-label="Lien vers cette section">#</a></h3>
+<p>Les dents d'une roue réelle ne sont pas placées parfaitement, et la roue n'est jamais exactement centrée. Un segment qui devrait couvrir 180° peut en couvrir 180.1°. Il paraîtra alors toujours 0.06 % trop lent, même avec des combustions parfaites.</p>
+<p>C'est important parce que le signal est petit. À 6000 rpm, un segment dure 5 ms, et 0.06 % de cette durée représente environ 3 microsecondes. À haut régime et faible charge, un raté réel ne modifie parfois le segment que de quelques dixièmes de pour cent. L'erreur de la roue et le signal sont alors du même ordre de grandeur.</p>
+<p>Le remède habituel est d'apprendre une correction pour chaque segment de la roue pendant que plus aucune combustion ne perturbe la rotation, typiquement pendant une coupure de carburant en décélération, puis de l'appliquer ensuite. Additionner plusieurs intervalles de dents en un seul segment moyenne aussi l'erreur d'une dent isolée.</p>
+<p>Dans les notes LFH9EE, une étape de normalisation produit des « ratios » à partir du temps de segment (voir <a href="#signal">le signal</a>). Savoir si ces ratios incluent une correction apprise de la roue n'est pas établi. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></p>
+<h3 id="quel-cylindre"><span class="secno">1.6</span>Quel cylindre<a class="anchor" href="#quel-cylindre" aria-label="Lien vers cette section">#</a></h3>
+<p>Un segment lent désigne une position du vilebrequin, pas encore un cylindre. Trois autres éléments sont nécessaires :</p>
+<ol>
+<li>une référence angulaire sur le vilebrequin et une synchronisation de la phase de 720°, généralement à partir du capteur de position d'arbre à cames (<abbr title="Position de l&#x27;arbre à cames — Capteur de position de l&#x27;arbre à cames : identification du cylindre et de la phase.">CMP</abbr>), puisque le vilebrequin passe deux fois par la même position dans un cycle ;</li>
+<li>l'ordre d'allumage, vérifié pour le moteur, sans supposer qu'une position de roue équivaut à un numéro de cylindre ;</li>
+<li>un lien calibré entre une fenêtre de régime et la combustion qui vient d'avoir lieu, qui tient compte de l'inertie et des oscillations de torsion du vilebrequin.</li>
+</ol>
+<p>Quand un calculateur les gère, les codes P0301 à P0304 désignent les cylindres 1 à 4. P0300 signifie des ratés multiples ou aléatoires, ou un raté qui ne peut pas être attribué. L'absence de code de cylindre ne prouve pas que les quatre cylindres sont en raté : un défaut du capteur d'arbre à cames, une perte de synchronisation, un signal de vilebrequin bruité, un seuil non atteint ou une stratégie qui ne publie que P0300 peuvent tous empêcher l'attribution.</p>
+<h2 id="implementation"><span class="secno">2</span>Ce que fait l'ECU<a class="anchor" href="#implementation" aria-label="Lien vers cette section">#</a></h2>
+<p>Le contrôleur LFH9EE comporte deux moitiés. La première transforme les captures du temporisateur en bits d'« événement », canal par canal. La seconde compte ces événements dans deux fenêtres et signale au gestionnaire de défauts. Les deux sont tracées dans le code. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Ce que le code ne dit pas, c'est quel capteur physique alimente chaque capture, à quel angle vilebrequin, et quel cylindre correspond à chaque canal.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 852 590.5" width="852" height="590.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi144" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha144" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr144" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm144" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="6" width="840" height="207" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">CAPTURES DE L&#x27;UNITÉ DE TEMPORISATION</text><rect x="6" y="239" width="840" height="313.5" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="253" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">SIGNAL DE RATÉ</text><path d="M258 62.2 L306 62.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M546 62.2 L594 62.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M714 98.5 L714 109.5 Q714 115.5 708 115.5 L144 115.5 Q138 115.5 138 121.5 L138 132.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M258 168.8 L306 168.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M546 168.8 L594 168.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M714 205 L714 236 Q714 242 708 242 L144 242 Q138 242 138 248 L138 259" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M258 295.2 L306 295.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M546 295.2 L594 295.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M714 331.5 L714 342.5 Q714 348.5 708 348.5 L144 348.5 Q138 348.5 138 354.5 L138 365.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M258 401.8 L306 401.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M546 401.8 L594 401.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M258 508.2 L306 508.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M426 472 L426 438" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><path d="M714 472 L714 438" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi144)"/><rect x="18" y="26" width="240" height="72.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="59.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Capteur de position</text><text x="138" y="73.5" font-size="11" text-anchor="middle" fill="#5f6770">fronts d&#x27;une roue dentée</text><rect x="306" y="26" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="426" y="52.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Registres de capture</text><text x="426" y="66.8" font-size="11" text-anchor="middle" fill="#5f6770">ICR0A 0xFFFFF434</text><text x="426" y="80.2" font-size="11" text-anchor="middle" fill="#5f6770">ICR10A 0xFFFFF6D0</text><rect x="594" y="26" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="714" y="46" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Intervalle entre captures</text><text x="714" y="60" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureSamples_</text><text x="714" y="73.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">UpdateAndMeasureInterval</text><text x="714" y="87" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000093D4</text><rect x="18" y="132.5" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="152.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Somme de six intervalles</text><text x="138" y="166.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureInterval_SixSampleSum_</text><text x="138" y="180" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="138" y="193.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00009BF4</text><rect x="306" y="132.5" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="426" y="166" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Temps de segment</text><text x="426" y="180" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4CE8</text><rect x="594" y="132.5" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="714" y="159.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Demi-somme, échantillonnée</text><text x="714" y="173.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureSixIntervalHalfSum_Sample</text><text x="714" y="186.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005BB74</text><rect x="18" y="259" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="285.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrou</text><text x="138" y="299.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_CaptureHalfSum_Latch</text><text x="138" y="313.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005BB96</text><rect x="306" y="259" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="426" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Variation normalisée</text><text x="426" y="293" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_CaptureHalfSum_</text><text x="426" y="306.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">NormalizeAndDifferentiate</text><text x="426" y="320" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005BE72</text><rect x="594" y="259" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="714" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Historique</text><text x="714" y="293" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_IndexedHistories_</text><text x="714" y="306.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ShiftAndSample</text><text x="714" y="320" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005BF54</text><rect x="18" y="365.5" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="392.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Extrêmes et écart</text><text x="138" y="406.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_CaptureChange_DeviationUpdate</text><text x="138" y="419.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005C180</text><rect x="306" y="365.5" width="240" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="426" y="385.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Test de seuil</text><text x="426" y="399.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_PreCountShiftB_</text><text x="426" y="413" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ThresholdQualify</text><text x="426" y="426.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005C256</text><rect x="594" y="365.5" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="714" y="392.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pré-compteur de canal</text><text x="714" y="406.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_ChannelPreCounter_Update</text><text x="714" y="419.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005D036</text><rect x="18" y="472" width="240" height="72.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="504.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Régime moteur, charge,</text><text x="138" y="520.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">température</text><rect x="306" y="472" width="240" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="306" y="472" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="428" y="492" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Seuils d&#x27;événement</text><text x="428" y="506" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_EventThresholds_RPMLoad_</text><text x="428" y="519.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Compute</text><text x="428" y="533" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005BBA0</text><rect x="594" y="472" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="714" y="498.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Indice de canal 0 à 3</text><text x="714" y="512.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_FourChannelEventIndex_Update</text><text x="714" y="526.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005BA34</text><rect x="8" y="566.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="576.5" font-size="10" fill="#5f6770">traitement</text><rect x="103" y="566.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="103" y="566.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="133" y="576.5" font-size="10" fill="#5f6770">table de calibration</text><rect x="238.7" y="566.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="268.7" y="576.5" font-size="10" fill="#5f6770">variable RAM</text><rect x="348" y="566.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="378" y="576.5" font-size="10" fill="#5f6770">capteur / entrée</text><rect x="469.1" y="566.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="499.1" y="576.5" font-size="10" fill="#5f6770">étape clé</text></svg></div><figcaption><b>Figure 3.</b> De l'unité de temporisation aux pré-compteurs par canal. Lire chaque ligne de gauche à droite, puis descendre. Les deux lignes supérieures suivent le chemin d'interruption de l'unité de temporisation ; les lignes inférieures construisent le signal de raté et le comparent aux seuils.</figcaption></figure>
+<h3 id="capture"><span class="secno">2.1</span>Chemin de capture depuis l'unité de temporisation<a class="anchor" href="#capture" aria-label="Lien vers cette section">#</a></h3>
+<p>Le SH7058 possède une unité de temporisation avancée, l'<abbr title="Unité de temporisation avancée — Périphérique de temporisation du SH7058 (ATU-II) utilisé pour la capture d&#x27;entrée, le calage de l&#x27;injection et de l&#x27;allumage, et les sorties PWM.">ATU-II</abbr>. Un registre de capture d'entrée (ICR) recopie un compteur libre au moment exact où un front arrive sur une broche : c'est un horodatage produit par le matériel (voir <a href="hardware.html">Matériel</a>).</p>
+<p>Le chemin des captures de temps jusqu'à la qualification d'un raté est confirmé par le code et par les tables de registres du manuel du SH7058. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Manuel matériel Renesas SH7058 REJ09B0046"><b>Manuel SH7058</b> register tables, pp. 251 and 259</a> Sa calibration en angle vilebrequin, sa phase absolue et le capteur relié à chaque entrée de capture ne le sont pas. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></p>
+<ol>
+<li><strong>Lecture des captures.</strong> <code>ATU_CaptureSamples_UpdateAndMeasureInterval</code> (<code>0x000093D4</code>), appelée depuis <code>0x00009164</code> sur le chemin d'interruption <code>0x000055A2</code>, lit deux registres 32 bits : <code>0xFFFFF434</code>, soit ICR0AH/ICR0AL (capture canal 0A), et <code>0xFFFFF6D0</code>, soit ICR10AH/ICR10AL (capture canal 10A). Les valeurs sont recopiées dans <code>0xFFFF4D1C</code> et <code>0xFFFF4D14</code>. Sous une condition d'état et de table, la différence entre la capture 0A courante et la précédente est placée dans <code>0xFFFF4D0C</code> : c'est le temps entre deux événements moteur.</li>
+<li><strong>Somme de six intervalles.</strong> <code>ATU_CaptureInterval_24Phase_Dispatch</code> (<code>0x0000988C</code>) suit un indice d'événement de 0 à 23 et appelle <code>ATU_CaptureInterval_SixSampleSum_Update</code> (<code>0x00009BF4</code>). Cette fonction range les différences de capture dans six emplacements circulaires, <code>0xFFFF4D34..4D4B</code>. Dans ce chapitre, une telle notation désigne une plage : ici, de <code>0xFFFF4D34</code> jusqu'à l'adresse qui se termine par 4D4B. Une fois la série amorcée, leur somme est écrite dans <code>0xFFFF4CE8</code>, et un ratio <code>constante / somme</code> dans <code>0xFFFF4CE0</code>. La variable <code>0xFFFF4CE8</code> a aussi d'autres écrivains : toutes ses lectures ne proviennent pas nécessairement de ces six captures.</li>
+<li><strong>Échantillonnage pour le contrôle.</strong> <code>ATU_CaptureSixIntervalHalfSum_Sample</code> (<code>0x0005BB74</code>), qui appartient à la tâche moteur rapide <code>TASK_Engine_Fast_ATU</code>, recopie sous une condition d'indice <code>0xFFFF4CE8 &gt;&gt; 1</code>, c'est-à-dire la moitié de la somme, dans <code>0xFFFF8484</code>. <code>Misfire_CaptureHalfSum_Latch</code> (<code>0x0005BB96</code>) la recopie dans <code>0xFFFF8378</code>.</li>
+</ol>
+<div class="callout c-note"><div class="c-label">Note</div><p>Si les 24 événements couvrent un cycle moteur de 720°, un événement vaut 30° et six intervalles font 180° : exactement le segment d'une combustion sur un moteur à quatre cylindres. Les nombres concordent, mais l'angle d'un événement n'est pas établi dans les notes. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></p>
+</div>
+<h3 id="signal"><span class="secno">2.2</span>Du temps de segment à un bit d'événement<a class="anchor" href="#signal" aria-label="Lien vers cette section">#</a></h3>
+<ol start="4">
+<li><strong>Variation normalisée.</strong> <code>Misfire_CaptureHalfSum_NormalizeAndDifferentiate</code> (<code>0x0005BE72</code>) dérive des ratios de la valeur verrouillée et une variation normalisée, rangée dans <code>0xFFFF8310</code>. Par son contenu, c'est la « différence » et la « normalisation » de <a href="#principle">le principe</a>. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li><strong>Historique.</strong> <code>Misfire_IndexedHistories_ShiftAndSample</code> (<code>0x0005BF54</code>) injecte cette variation dans l'historique <code>0xFFFF8434</code>. Elle range aussi des seuils choisis par régime et charge, notamment dans <code>0xFFFF8414</code>. L'indice de cet historique est <code>0xFFFF8396</code>, borné à 15. Ce n'est pas l'indice à quatre canaux <code>0xFFFF8390</code> : les deux marqueurs ne doivent pas être confondus.</li>
+<li><strong>Écart.</strong> <code>Misfire_CaptureChangeHistory_ExtremaUpdate</code> (<code>0x0005C002</code>) et <code>Misfire_CaptureChange_DeviationUpdate</code> (<code>0x0005C180</code>) construisent des écarts à partir de cet historique.</li>
+<li><strong>Test de seuil.</strong> <code>Misfire_PreCountShiftB_ThresholdQualify</code> (<code>0x0005C256</code>) compare l'écart <code>0xFFFF82E8</code> à un seuil indexé dans <code>0xFFFF8414</code> et peut alimenter le registre à décalage <code>0xFFFF8388</code>.</li>
+<li><strong>Pré-compteur.</strong> <code>Misfire_ChannelPreCounter_Update</code> (<code>0x0005D036</code>) teste le bit 0 de ce registre à décalage et le bit 0 d'un second, <code>0xFFFF8380</code>. Si les deux sont à 1, il incrémente le pré-compteur du canal courant, <code>0xFFFF8478[index]</code>. Sinon il remet ce pré-compteur à zéro. Un pré-compteur compte donc des événements qualifiés consécutifs. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+</ol>
+<p>La chaîne <code>0x0005D0C4</code> puis <code>0x0005D112</code> relie ensuite ces pré-compteurs aux deux fenêtres (voir <a href="#windows">comptage</a>).</p>
+<h3 id="thresholds"><span class="secno">2.3</span>Seuils d'événement<a class="anchor" href="#thresholds" aria-label="Lien vers cette section">#</a></h3>
+<p><code>Misfire_EventThresholds_RPMLoad_Compute</code> (<code>0x0005BBA0</code>) sélectionne un seuil positif et un seuil négatif dans des tables selon le régime et la charge, puis les module selon la température, la vitesse du véhicule et le mode. La qualification d'un événement dépend donc de l'état du moteur. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> L'étape d'historique range les seuils à côté des variations, et les tests les relisent à cet endroit.</p>
+<p>La définition de table décrit les tables lues par cette fonction. <a class="src src-def" href="sources.html#src-def" title="Nom de table dans la définition RomDrop / EcuFlash pour LFH9EE"><b>Définition</b> TABLE3D_EventPositiveThreshold_RPM_Load_Mode0</a> En clair :</p>
+<pre><code class="language-text">positive threshold = scale x base(engine speed, load)
+negative threshold = - scale x base(engine speed, load) x ratio(engine speed, load)
+scale              = table par charge et par écart de commande, multipliée par une courbe de température du liquide de refroidissement
+</code></pre>
+<ul>
+<li>La base et le ratio existent en deux exemplaires, « Mode0 » et « Mode1 », sélectionnés par un octet de mode dont la signification n'est pas établie. Les deux exemplaires contiennent les mêmes valeurs d'origine.</li>
+<li>La table d'échelle existe aussi en deux exemplaires. La copie est sélectionnée par le bit <code>0x20</code> de l'octet de mode d'étincelle <code>RAM_g_u8SparkMode</code> (<code>0xFFFF7A94</code>), le bit du mode d'étincelle au ralenti (voir <a href="idle.html">Régulation du ralenti</a>). L'identité physique de l'axe « command difference » n'est pas résolue.</li>
+<li>Les deux seuils sont retardés dans de petits tableaux avant usage. Le but probable est de comparer un seuil calculé pour une combustion avec la mesure de cette même combustion. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li>Une seconde mesure, que la définition appelle le résiduel, est comparée au seuil négatif. Quand elle est plus basse, l'octet <code>0xFFFF8399</code> est rechargé ; sinon cet octet décompte. Tant qu'il est actif, une branche de la fonction de fenêtre saute le traitement normal des compteurs. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Cela ressemble à l'exclusion de perturbations qu'aucun raté n'explique, comme une route déformée, mais la convention de signe du résiduel n'est pas établie. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li>Savoir lequel de ces seuils est celui rangé dans <code>0xFFFF8414</code> et utilisé par l'étape 7 n'est pas indiqué dans les notes. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+</ul>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi145" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha145" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr145" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm145" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp145"><rect x="61.4" y="33" width="622.6" height="244"/></clipPath><line x1="61.4" y1="34" x2="61.4" y2="276" stroke="#e3e6ea"/><text x="61.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="217.1" y1="34" x2="217.1" y2="276" stroke="#e3e6ea"/><text x="217.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0.25</text><line x1="372.7" y1="34" x2="372.7" y2="276" stroke="#e3e6ea"/><text x="372.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="528.4" y1="34" x2="528.4" y2="276" stroke="#e3e6ea"/><text x="528.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0.75</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="61.4" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="54.4" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="61.4" y1="235.7" x2="684" y2="235.7" stroke="#e3e6ea"/><text x="54.4" y="239.2" font-size="10.5" text-anchor="end" fill="#5f6770">6000</text><line x1="61.4" y1="195.3" x2="684" y2="195.3" stroke="#e3e6ea"/><text x="54.4" y="198.8" font-size="10.5" text-anchor="end" fill="#5f6770">12000</text><line x1="61.4" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="54.4" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">18000</text><line x1="61.4" y1="114.7" x2="684" y2="114.7" stroke="#e3e6ea"/><text x="54.4" y="118.2" font-size="10.5" text-anchor="end" fill="#5f6770">24000</text><line x1="61.4" y1="74.3" x2="684" y2="74.3" stroke="#e3e6ea"/><text x="54.4" y="77.8" font-size="10.5" text-anchor="end" fill="#5f6770">30000</text><line x1="61.4" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="54.4" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">36000</text><path d="M61.4 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="372.7" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Charge</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Base du seuil positif</text><path d="M139.2 250.8 L217.1 238.4 L294.9 222.2 L372.7 208.8 L450.5 183.6 L528.4 173.5 L606.2 163.4 L684 157" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp145)"/><circle cx="139.2" cy="250.8" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="217.1" cy="238.4" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="294.9" cy="222.2" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="372.7" cy="208.8" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="450.5" cy="183.6" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="528.4" cy="173.5" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="606.2" cy="163.4" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="684" cy="157" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><path d="M139.2 244.1 L217.1 230.3 L294.9 198.7 L372.7 164.4 L450.5 137.5 L528.4 110 L606.2 90.5 L684 84.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp145)"/><circle cx="139.2" cy="244.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="217.1" cy="230.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="294.9" cy="198.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="372.7" cy="164.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="450.5" cy="137.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="528.4" cy="110" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="606.2" cy="90.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="84.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M139.2 228.3 L217.1 218.2 L294.9 200.7 L372.7 173.8 L450.5 146.3 L528.4 119.4 L606.2 87.1 L684 57.5" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp145)"/><circle cx="139.2" cy="228.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="217.1" cy="218.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="294.9" cy="200.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="372.7" cy="173.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="450.5" cy="146.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="528.4" cy="119.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="606.2" cy="87.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="684" cy="57.5" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><line x1="61.4" y1="13" x2="85.4" y2="13" stroke="#7a828c" stroke-width="2.0"/><circle cx="73.4" cy="13" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><text x="91.4" y="16.5" font-size="10.5" fill="#1f2328">1000 rpm</text><line x1="157.1" y1="13" x2="181.1" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="169.1" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="187.1" y="16.5" font-size="10.5" fill="#1f2328">3000 rpm</text><line x1="252.8" y1="13" x2="276.8" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><circle cx="264.8" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="282.8" y="16.5" font-size="10.5" fill="#1f2328">5000 rpm</text></svg></div><figcaption><b>Figure 4.</b> Base du seuil d'événement positif en fonction de la charge, valeurs d'origine de TABLE3D_EventPositiveThreshold_RPM_Load_Mode0, pour trois régimes. Le seuil augmente avec la charge, comme la poussée d'une combustion. L'unité de l'écart n'est pas établie.</figcaption></figure>
+<h3 id="channel"><span class="secno">2.4</span>Indice de canal<a class="anchor" href="#channel" aria-label="Lien vers cette section">#</a></h3>
+<p>Le contrôleur répartit les événements en quatre canaux. <code>Misfire_FourChannelEventIndex_Update</code> (<code>0x0005BA34</code>) calcule un indice de 0 à 3, publié dans <code>RAM_g_bMisfire_EventChannelIndex</code> (<code>0xFFFF8390</code>). Il part de l'état de phase <code>0xFFFF6D82</code>, range un indice intermédiaire dans <code>0xFFFF8391</code>, puis ajoute l'octet de ROM <code>0x000DB649</code>, valant 3 dans la ROM d'origine : <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<pre><code class="language-text">index = ((((status + 3) &amp; 7) &gt;&gt; 1) + 3) &amp; 3
+</code></pre>
+<p>L'état de phase <code>0xFFFF6D82</code> est l'octet que la logique de cliquetis lit sous le nom <code>RAM_g_u8Ign_EventIndex</code> (voir <a href="knock.html">Détection du cliquetis</a>). Il est produit par <code>EnginePhase_StatusMod8_FromEventIndex</code> (<code>0x00039236</code>) à partir d'un argument d'événement, sous la condition <code>0xFFFF6D8E != 0</code> : <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<pre><code class="language-text">status = ((argument + 12) / 3) &amp; 7        otherwise 0
+</code></pre>
+<p>Le site d'appel <code>0x0001781C</code> passe cet argument puis appelle <code>Misfire_FourChannelPhaseGate_Update</code> (<code>0x0005D2E4</code>). Cette porte utilise les états 2, 0, 4 et 6 pour activer les quatre canaux sous conditions.</p>
+<p>Pour les quatre états pairs 0, 2, 4 et 6, la formule avec la valeur d'origine 3 donne les indices internes 0, 1, 2 et 3.</p>
+<figure class="fig fig-timing" id="fig-5"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 120" width="720" height="120" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi146" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha146" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr146" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm146" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="92" y1="10" x2="92" y2="78" stroke="#e3e6ea"/><text x="92" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="168.8" y1="10" x2="168.8" y2="78" stroke="#e3e6ea"/><text x="168.8" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="245.5" y1="10" x2="245.5" y2="78" stroke="#e3e6ea"/><text x="245.5" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="322.3" y1="10" x2="322.3" y2="78" stroke="#e3e6ea"/><text x="322.3" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="399" y1="10" x2="399" y2="78" stroke="#e3e6ea"/><text x="399" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="475.8" y1="10" x2="475.8" y2="78" stroke="#e3e6ea"/><text x="475.8" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="552.5" y1="10" x2="552.5" y2="78" stroke="#e3e6ea"/><text x="552.5" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">18</text><line x1="629.3" y1="10" x2="629.3" y2="78" stroke="#e3e6ea"/><text x="629.3" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">21</text><line x1="706" y1="10" x2="706" y2="78" stroke="#e3e6ea"/><text x="706" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">24</text><line x1="92" y1="78" x2="706" y2="78" stroke="#444c56" stroke-width="1.2"/><text x="399" y="112" font-size="11.5" text-anchor="middle" fill="#1f2328">Argument d&#x27;événement</text><text x="83" y="31" font-size="11" text-anchor="end" fill="#1f2328">État de phase</text><rect x="92" y="14" width="76.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="130.4" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">4</text><rect x="168.8" y="14" width="76.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="207.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><rect x="245.5" y="14" width="76.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="283.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">6</text><rect x="322.3" y="14" width="76.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="360.6" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><rect x="399" y="14" width="76.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="437.4" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0</text><rect x="475.8" y="14" width="76.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="514.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><rect x="552.5" y="14" width="76.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="590.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">2</text><rect x="629.3" y="14" width="76.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="667.6" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><text x="83" y="65" font-size="11" text-anchor="end" fill="#1f2328">Indice de canal</text><rect x="92" y="48" width="76.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="130.4" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">2</text><rect x="168.8" y="48" width="153.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="245.5" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">3</text><rect x="322.3" y="48" width="153.5" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="399" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0</text><rect x="475.8" y="48" width="153.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="552.5" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="629.3" y="48" width="76.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="667.6" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">2</text></svg></div><figcaption><b>Figure 5.</b> Les deux formules appliquées à un argument de 0 à 23. Chaque état de phase dure trois événements ; chaque indice de canal dure six événements. Les états pairs sont ceux de la porte de raté, les impairs ceux du chemin de cliquetis. L'origine de l'argument et son angle vilebrequin ne sont pas établis.</figcaption></figure>
+<div class="callout c-caution"><div class="c-label">Attention</div><p>Les indices 0, 1, 2, 3 sont des canaux internes. Ils ne désignent pas les cylindres 1, 2, 3, 4. Pour aller plus loin, il faut remonter la source de l'argument de <code>0x00039236</code>, puis voir comment une référence de synchronisation d'arbre à cames choisit le début des 24 événements, puis comment cette phase correspond aux commandes physiques d'injection et d'allumage. L'ordre d'allumage 1-3-4-2 n'est qu'une hypothèse d'affichage de <a href="spark-timing.html">Calage de l'allumage</a> et ne doit pas servir de preuve ici. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></p>
+</div>
+<h3 id="windows"><span class="secno">2.5</span>Comptage : les deux fenêtres<a class="anchor" href="#windows" aria-label="Lien vers cette section">#</a></h3>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 828 661.5" width="828" height="661.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi147" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha147" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr147" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm147" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M246 35.5 L294 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M534 35.5 L582 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M702 65 L702 76 Q702 82 696 82 L420 82 Q414 82 414 88 L414 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M305.2 158 L305.2 169 Q305.2 175 299.2 175 L132 175 Q126 175 126 181 L126 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M522.8 158 L522.8 169 Q522.8 175 528.8 175 L696 175 Q702 175 702 181 L702 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M126 251 L126 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M702 251 L702 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M294 321.2 L246 321.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M534 321.2 L582 321.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M126 357.5 L126 391.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M702 357.5 L702 391.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M126 450.5 L126 484.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M702 450.5 L702 484.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M126 543.5 L126 554.5 Q126 560.5 132 560.5 L299.2 560.5 Q305.2 560.5 305.2 566.5 L305.2 577.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><path d="M702 543.5 L702 554.5 Q702 560.5 696 560.5 L528.8 560.5 Q522.8 560.5 522.8 566.5 L522.8 577.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi147)"/><rect x="6" y="6" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="126" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pré-compteurs, 4 canaux</text><text x="126" y="46.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8478..847B</text><rect x="294" y="6" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="414" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Porte d&#x27;événement</text><text x="414" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_ChannelEventGate_Update</text><text x="414" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005D0C4</text><rect x="582" y="6" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="702" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Drapeau d&#x27;événement</text><text x="702" y="46.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF83C0</text><rect x="6" y="99" width="816" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="414" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fonction de fenêtre, appelée depuis ECU_RunMainTasks_PerCycle</text><text x="414" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_FourChannelWindow_UpdateAndReport</text><text x="414" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005D112</text><rect x="6" y="192" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="126" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Compteurs A, 4 canaux</text><text x="126" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8470..8473</text><text x="126" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">appels restants : 0xFFFF838C</text><rect x="582" y="192" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="702" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Compteurs B, 4 canaux</text><text x="702" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8474..8477</text><text x="702" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">appels restants : 0xFFFF838E</text><rect x="6" y="285" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="126" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fenêtre A, rechargée à 400</text><text x="126" y="319" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_WindowA_FourChannelRatio_</text><text x="126" y="332.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Evaluate</text><text x="126" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005DAF8</text><rect x="294" y="285" width="240" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="294" y="285" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="416" y="311.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Limites</text><text x="416" y="325.8" font-size="11" text-anchor="middle" fill="#5f6770">A : table par régime et charge</text><text x="416" y="339.2" font-size="11" text-anchor="middle" fill="#5f6770">B : octet 0xFFFF83A8</text><rect x="582" y="285" width="240" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="702" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fenêtre B, rechargée à 2000</text><text x="702" y="319" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_WindowB_FourChannelRatio_</text><text x="702" y="332.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Evaluate</text><text x="702" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005DC7E</text><rect x="6" y="391.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="126" y="411.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Masque de canaux A</text><text x="126" y="425.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMisfireWindowA_ChannelMask</text><text x="126" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF83A9</text><rect x="582" y="391.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="702" y="418.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Masque de canaux B</text><text x="702" y="432.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF83AA</text><rect x="6" y="484.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="126" y="504.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Signalement, indice de DTC 0</text><text x="126" y="518.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_P0300A_DTC_Update</text><text x="126" y="532" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005DECE</text><rect x="582" y="484.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="702" y="504.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Signalement, indice de DTC 1</text><text x="702" y="518.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Misfire_P0300B_DTC_Update</text><text x="702" y="532" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005DF46</text><rect x="6" y="577.5" width="816" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="414" y="597.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Gestionnaire de défauts</text><text x="414" y="611.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_UpdateState_DefaultContextWrapper</text><rect x="8" y="637.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="647.5" font-size="10" fill="#5f6770">traitement</text><rect x="103" y="637.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="103" y="637.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="133" y="647.5" font-size="10" fill="#5f6770">table de calibration</text><rect x="238.7" y="637.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="268.7" y="647.5" font-size="10" fill="#5f6770">variable RAM</text><rect x="348" y="637.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="378" y="647.5" font-size="10" fill="#5f6770">étape clé</text><rect x="438.1" y="637.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="468.1" y="647.5" font-size="10" fill="#5f6770">défaut / protection</text></svg></div><figcaption><b>Figure 6.</b> Des pré-compteurs au gestionnaire de défauts. Le même événement incrémente un compteur dans chaque groupe ; chaque groupe est jugé quand sa propre fenêtre expire.</figcaption></figure>
+<p>L'arbre d'appels, tel qu'il se lit dans le code : <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<pre><code class="language-text">ECU_RunMainTasks_PerCycle @ 0x0001787A
+  -&gt; Misfire_FourChannelWindow_UpdateAndReport @ 0x0005D112
+       + événement autorisé : incréments par canal dans deux groupes de 4 octets
+         A : RAM 0xFFFF8470..8473 ; B : RAM 0xFFFF8474..8477
+       + compteurs d'appels éligibles en 0xFFFF838C et 0xFFFF838E
+       + A expire -&gt; Misfire_WindowA_FourChannelRatio_Evaluate @ 0x0005DAF8
+                      -&gt; Misfire_P0300A_DTC_Update @ 0x0005DECE
+                         -&gt; DTC_UpdateState_DefaultContextWrapper(index 0, ...)
+       + B expire -&gt; Misfire_WindowB_FourChannelRatio_Evaluate @ 0x0005DC7E
+                      -&gt; Misfire_P0300B_DTC_Update @ 0x0005DF46
+                         -&gt; DTC_UpdateState_DefaultContextWrapper(index 1, ...)
+</code></pre>
+<p><strong>Porte d'événement.</strong> <code>Misfire_ChannelEventGate_Update</code> (<code>0x0005D0C4</code>) compare le pré-compteur du canal sélectionné, dans le groupe <code>0xFFFF8478..847B</code>, à la valeur de ROM en <code>0x000DB639</code>, et teste d'autres états. Si l'une de ses branches est vraie, elle met à 1 le drapeau <code>0xFFFF83C0</code>. La fonction de fenêtre <code>0x0005D112</code> lit ce drapeau, puis le remet à zéro. <code>0x0005D0C4</code> est appelée par la même grande tâche, en <code>0x000181AC</code>. Le chemin par pré-compteurs est une façon de lever le drapeau ; la fonction a d'autres chemins d'activation. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<p><strong>Fenêtre A.</strong> Le compteur d'appels éligibles est rechargé avec <code>ROM_Misfire_WindowA_ReloadCount</code> (<code>0x000DB656</code>), soit 400. À l'expiration, les quatre compteurs du groupe A sont additionnés. La somme est comparée à une limite d'événements qui dépend du régime et de la charge, lue dans <code>TABLE3D_FourChannelEventCountLimit_RPM_Load</code>. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<ul>
+<li>Si le total dépasse la limite, la part de chaque canal dans le total est calculée, multipliée par 100 et comparée à 90.0 (constante dans le code en <code>0x0005DCD8</code>). Les quatre tests donnent les bits 0 à 3 de <code>RAM_g_bMisfireWindowA_ChannelMask</code> (<code>0xFFFF83A9</code>).</li>
+<li>Sinon, un indicateur alternatif est mis à 1 en <code>0xFFFF83C5</code>.</li>
+<li>Dans les deux cas, les quatre compteurs sont remis à zéro.</li>
+</ul>
+<p><strong>Fenêtre B.</strong> Le compteur est rechargé avec <code>ROM_Misfire_WindowB_ReloadCount</code> (<code>0x000DB658</code>), soit 2000. À l'expiration, le total des quatre compteurs du groupe B est comparé à une limite d'octet conservée en <code>0xFFFF83A8</code>. Le même test de part, face à 90.0 (constante en <code>0x0005DE34</code>), donne le masque <code>0xFFFF83AA</code> ; sinon l'indicateur <code>0xFFFF83C6</code> est mis à 1. Les quatre compteurs sont remis à zéro. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<figure class="fig fig-plot" id="fig-7"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi148" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha148" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr148" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm148" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp148"><rect x="43.8" y="33" width="640.2" height="244"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="276" stroke="#e3e6ea"/><text x="43.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="123.8" y1="34" x2="123.8" y2="276" stroke="#e3e6ea"/><text x="123.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="203.8" y1="34" x2="203.8" y2="276" stroke="#e3e6ea"/><text x="203.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="283.9" y1="34" x2="283.9" y2="276" stroke="#e3e6ea"/><text x="283.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="363.9" y1="34" x2="363.9" y2="276" stroke="#e3e6ea"/><text x="363.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">400</text><line x1="443.9" y1="34" x2="443.9" y2="276" stroke="#e3e6ea"/><text x="443.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="523.9" y1="34" x2="523.9" y2="276" stroke="#e3e6ea"/><text x="523.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">600</text><line x1="604" y1="34" x2="604" y2="276" stroke="#e3e6ea"/><text x="604" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">700</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">800</text><line x1="43.8" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="36.8" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="245.8" x2="684" y2="245.8" stroke="#e3e6ea"/><text x="36.8" y="249.2" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="215.5" x2="684" y2="215.5" stroke="#e3e6ea"/><text x="36.8" y="219" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="185.2" x2="684" y2="185.2" stroke="#e3e6ea"/><text x="36.8" y="188.8" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="36.8" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="43.8" y1="124.8" x2="684" y2="124.8" stroke="#e3e6ea"/><text x="36.8" y="128.2" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="43.8" y1="94.5" x2="684" y2="94.5" stroke="#e3e6ea"/><text x="36.8" y="98" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="43.8" y1="64.2" x2="684" y2="64.2" stroke="#e3e6ea"/><text x="36.8" y="67.8" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><path d="M43.8 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Appels éligibles</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Événements comptés</text><path d="M43.8 276 L91.8 269.9 L163.8 260.9 L251.8 248.8 L363.9 239.7 L363.9 276 L395.9 227.6 L427.9 179.2 L459.9 136.8 L491.9 112.7 L556 100.6 L620 94.5 L684 88.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp148)"/><path d="M363.9 276 L395.9 230.6 L427.9 185.2 L459.9 145.9 L491.9 124.8 L556 112.7 L620 106.6 L684 100.6" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp148)"/><line x1="43.8" y1="139.9" x2="684" y2="139.9" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="134.9" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">limite 45</text><line x1="363.9" y1="34" x2="363.9" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="368.9" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">fenêtre A expire</text><text x="556" y="64.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">part 58 / 62 = 94 %</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Total des quatre canaux</text><line x1="210.6" y1="13" x2="234.6" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="240.6" y="16.5" font-size="10.5" fill="#1f2328">Un seul canal</text></svg></div><figcaption><b>Figure 7.</b> Deux passages successifs de la fenêtre A, illustratifs. Dans le premier, 12 événements sont comptés sur 400 appels éligibles : le total reste sous la limite. Dans le second, le total dépasse la limite et un canal regroupe 58 des 62 événements, soit 94 % du total : son bit est mis dans le masque. La limite de 45 est la valeur d'origine à 3000 rpm et charge 0.5.</figcaption></figure>
+<div class="callout c-caution"><div class="c-label">Attention</div><p>400 et 2000 sont les rechargements de deux compteurs de passages admis par <code>0x0005D112</code>. Ce ne sont ni 400 ni 2000 ms, ni un nombre de tours démontré. 90.0 est le seuil comparé aux parts calculées. Ce n'est ni un pourcentage de ratés, ni une limite d'émission documentée.</p>
+</div>
+<p><strong>Ce que signifie le test de part.</strong> Avec un cylindre défaillant, presque tous les événements tombent dans un seul canal : sa part dépasse 90 et son bit est mis. Avec des ratés répartis sur plusieurs cylindres, aucune part n'atteint 90 et le masque reste vide, bien que le total dépasse la limite. Le masque sépare donc « un canal » de « aléatoire ». <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></p>
+<h3 id="hot-mode"><span class="secno">2.6</span>Mode de seuil à chaud<a class="anchor" href="#hot-mode" aria-label="Lien vers cette section">#</a></h3>
+<p><code>Misfire_HotConditionThresholdMode_Update</code> (<code>0x0005B9F0</code>) met à 1 <code>RAM_g_bMisfire_HotThresholdMode</code> (<code>0xFFFF83AC</code>) quand le compteur <code>0xFFFF82D0</code> dépasse 3 et que deux températures captées, <code>0xFFFF6CD8</code> et <code>0xFFFF6CF0</code>, atteignent respectivement les valeurs calibrées 100.0 et 60.0. Sinon le drapeau est remis à zéro. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<p>Le drapeau module les seuils d'événement et les limites des fenêtres A et B. Ce n'est pas un interrupteur général : il ne prouve pas que le contrôle est désactivé en dessous de ces températures.</p>
+<h3 id="diagnostics"><span class="secno">2.7</span>Diagnostic<a class="anchor" href="#diagnostics" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Signalement.</strong> Les rapporteurs <code>Misfire_P0300A_DTC_Update</code> (<code>0x0005DECE</code>) et <code>Misfire_P0300B_DTC_Update</code> (<code>0x0005DF46</code>) gèrent les indices de DTC 0 et 1. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Chemin</th>
+<th>État transmis</th>
+<th>Contexte transmis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Un masque A a été produit</td>
+<td>1</td>
+<td>Dérivé des quatre bits du masque, avec les bits 0 et 1 échangés</td>
+</tr>
+<tr>
+<td>Sinon</td>
+<td>2 ou 4, choisi avec l'aide de la fonction commune <code>0x0008AC78</code></td>
+<td>aucun décrit</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dans le gestionnaire de défauts, l'état 1 signifie que le test a échoué et l'état 2 qu'il a réussi (voir <a href="mil-dtc.html">Témoin de défaut et codes défaut</a>). Chaque indice dispose d'un octet d'activation, atteint par la table de ROM <code>0x000DCB84</code> : <code>0x000DD2EC</code> pour l'indice 0 et <code>0x000DD2ED</code> pour l'indice 1.</p>
+<p><strong>La famille P0300.</strong> Les noms « P0300 A » et « P0300 B » viennent de la définition de table. <a class="src src-def" href="sources.html#src-def" title="Nom de table dans la définition RomDrop / EcuFlash pour LFH9EE"><b>Définition</b> P0300 - Random misfire detected A</a> Le code confirme deux fenêtres distinctes qui transmettent les indices 0 et 1. La correspondance exacte entre ces indices et les codes réellement envoyés à un outil de diagnostic reste à vérifier dans la table de conversion et dans les réponses de diagnostic. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span> Aucun lien n'est établi avec P0301 à P0304 : les bits de contexte ne doivent pas être assimilés à ces codes tant que leur export n'est pas tracé. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></p>
+<p><strong>Endommageant le catalyseur ou concernant les émissions.</strong> La ROM comporte deux fenêtres, et les règles deux durées d'observation. Un moteur à quatre cylindres allume deux fois par tour. Si un appel éligible correspond à une combustion, 400 appels font 200 tours et 2000 appels font 1000 tours : les deux durées habituelles. La fenêtre A a aussi une limite qui varie avec le régime et la charge, comme une limite catalyseur, tandis que la fenêtre B utilise un seul octet. Avec cette lecture, les limites d'origine de la fenêtre A, de 20 à 157 événements sur 400, correspondraient à des taux de ratés de 5 à 39 %. La fenêtre A serait alors le test endommageant le catalyseur et la fenêtre B le test concernant les émissions. Cette lecture est cohérente, mais non prouvée : le taux d'appels de <code>0x0005D112</code> n'est pas mesuré et les deux indices ne sont pas reliés à leur comportement de témoin. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></p>
+<p><strong>Témoin clignotant.</strong> La ROM d'origine comporte une seule demande de clignotement, <code>RAM_g_bMIL_FlashReq</code> (<code>0xFFFF82C5</code>), décrite dans <a href="mil-dtc.html">Témoin de défaut et codes défaut</a>. La logique du témoin semble clignoter pendant le cycle de conduite où un nouvel enregistrement est créé, et le code ne montre pas de test qui limite cela aux indices de raté. Savoir si un signalement de la fenêtre A, de la fenêtre B ou des deux fait clignoter le témoin reste donc ouvert. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></p>
+<p><strong>Conditions de fonctionnement du contrôle.</strong> Les conditions exactes dépendent de la calibration et ne sont pas établies. Le code montre plusieurs verrous : <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<ul>
+<li><code>0xFFFF83BE</code> et le bit 0 de <code>0xFFFF8380</code> sont testés dans <code>0x0005D112</code> ;</li>
+<li>le drapeau <code>0xFFFF83C0</code> conditionne l'incrémentation des compteurs par canal ;</li>
+<li><code>0xFFFF8399</code> empêche le traitement normal des compteurs dans une branche ;</li>
+<li>le pré-compteur du canal sélectionné doit atteindre la valeur en <code>0x000DB639</code> dans l'une des branches de <code>0x0005D0C4</code> ;</li>
+<li>la limite de la fenêtre A varie avec le régime et la charge.</li>
+</ul>
+<p>Ces observations ne donnent pas les bornes numériques de température, de régime ou de charge qui activent l'ensemble du contrôle. Les familles de conditions à garder en tête avant de conclure à l'absence de codes sont celles de <a href="#exclusions">le principe</a>.</p>
+<h3 id="interactions"><span class="secno">2.8</span>Interactions avec d'autres fonctions<a class="anchor" href="#interactions" aria-label="Lien vers cette section">#</a></h3>
+<ul>
+<li><strong>Calage de l'allumage.</strong> Les corrections d'étincelle par cylindre sont établies ; l'ordre d'allumage et le lien entre canaux et cylindres ne le sont pas. Voir <a href="spark-timing.html">Calage de l'allumage</a>.</li>
+<li><strong>Détection du cliquetis.</strong> Les deux fonctions lisent le même état de phase <code>0xFFFF6D82</code> : la porte de raté sur les états pairs, le chemin de cliquetis sur les impairs. Voir <a href="knock.html">Détection du cliquetis</a>.</li>
+<li><strong>Gestionnaire de défauts et témoin.</strong> Les fenêtres signalent via <code>DTC_UpdateState_DefaultContextWrapper</code> avec les indices 0 et 1. Voir <a href="mil-dtc.html">Témoin de défaut et codes défaut</a> et <a href="diagnostics.html">Diagnostic</a>.</li>
+<li><strong>Coupure de carburant.</strong> Une coupure volontaire de carburant ne doit pas être comptée comme un raté. Voir <a href="dfco.html">Coupure de carburant en décélération</a>. La manière dont le contrôle est verrouillé pendant la coupure n'est pas tracée.</li>
+<li><strong>Corrections de carburant.</strong> Un raté réel perturbe la lecture de la sonde à oxygène et donc les corrections. Voir <a href="fuel-trims.html">Corrections de carburant</a>.</li>
+<li><strong>Régime moteur.</strong> La somme de six intervalles en <code>0xFFFF4CE8</code> est aussi la source du régime moteur. Voir <a href="hardware.html">Matériel</a>.</li>
+<li><strong>Ordre des tâches.</strong> La fonction de fenêtre s'exécute dans le groupe par cycle. Voir <a href="architecture.html">Architecture</a>.</li>
+</ul>
+<h2 id="calibration"><span class="secno">3</span>Données de calibration<a class="anchor" href="#calibration" aria-label="Lien vers cette section">#</a></h2>
+<p>Valeurs d'origine.</p>
+<h3 id="scalaires-et-drapeaux"><span class="secno">3.1</span>Scalaires et drapeaux<a class="anchor" href="#scalaires-et-drapeaux" aria-label="Lien vers cette section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Adresse</th>
+<th>Valeur d'origine ou rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P0300 - Random misfire detected A</code>, drapeau d'activation</td>
+<td><code>0x000DD2EC</code></td>
+<td>octet d'activation de l'indice DTC 0</td>
+</tr>
+<tr>
+<td><code>P0300 - Random misfire detected B</code>, drapeau d'activation</td>
+<td><code>0x000DD2ED</code></td>
+<td>octet d'activation de l'indice DTC 1</td>
+</tr>
+<tr>
+<td>Table d'indice DTC vers drapeau d'activation</td>
+<td><code>0x000DCB84</code></td>
+<td>indexation des octets d'activation</td>
+</tr>
+<tr>
+<td><code>ROM_Misfire_WindowA_ReloadCount</code></td>
+<td><code>0x000DB656</code></td>
+<td>400</td>
+</tr>
+<tr>
+<td><code>ROM_Misfire_WindowB_ReloadCount</code></td>
+<td><code>0x000DB658</code></td>
+<td>2000</td>
+</tr>
+<tr>
+<td>Décalage de l'indice de canal</td>
+<td><code>0x000DB649</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td>Seuil de pré-compteur de la porte d'événement</td>
+<td><code>0x000DB639</code></td>
+<td>1 selon les notes ; voir la mise en garde ci-dessous <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></td>
+</tr>
+<tr>
+<td>Seuil de part, fenêtre A</td>
+<td>constante de code en <code>0x0005DCD8</code></td>
+<td>90.0</td>
+</tr>
+<tr>
+<td>Seuil de part, fenêtre B</td>
+<td>constante de code en <code>0x0005DE34</code></td>
+<td>90.0</td>
+</tr>
+<tr>
+<td>Températures du mode à chaud</td>
+<td>comparées à <code>0xFFFF6CD8</code> et <code>0xFFFF6CF0</code></td>
+<td>100.0 et 60.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Les octets de ROM <code>0x000DB656</code> à <code>0x000DB659</code> ont été vérifiés directement : ils contiennent 400 et 2000 sous forme de deux valeurs 16 bits. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<div class="callout c-caution"><div class="c-label">Attention</div><p>Les notes donnent la valeur 1 pour le seuil de pré-compteur en <code>0x000DB639</code>. Une lecture directe de l'image d'origine donne 10 à cette adresse, et 1 dans l'octet suivant. Soit l'adresse, soit la valeur citée dans les notes est décalée d'une position. Le point n'est pas tranché ; ne vous fiez à aucun des deux nombres. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></p>
+</div>
+<h3 id="limite-dévénements-de-la-fenêtre-a"><span class="secno">3.2</span>Limite d'événements de la fenêtre A<a class="anchor" href="#limite-dévénements-de-la-fenêtre-a" aria-label="Lien vers cette section">#</a></h3>
+<p><code>TABLE3D_FourChannelEventCountLimit_RPM_Load</code> : descripteur <code>0x00094EF8</code>, axe de régime moteur en <code>0x000DB83C</code> (13 points, de 500 à 6500 rpm), axe de charge en <code>0x000DB870</code> (8 points, de 0.125 à 1), données en <code>0x000DB890</code>, 104 cellules d'un octet. Les cellules d'origine vont de 20 à 157. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> <a class="src src-def" href="sources.html#src-def" title="Nom de table dans la définition RomDrop / EcuFlash pour LFH9EE"><b>Définition</b> TABLE3D_FourChannelEventCountLimit_RPM_Load</a> En mode de seuil à chaud, un octet de calibration peut s'ajouter à la valeur lue ; le résultat comme la somme des quatre compteurs saturent à 255.</p>
+<figure class="fig fig-map" id="fig-8"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Régime moteur (rpm)</span><span class="xl">Charge</span></th><th>0.125</th><th>0.25</th><th>0.375</th><th>0.5</th><th>0.625</th><th>0.75</th><th>0.875</th><th>1.0</th></tr></thead><tbody><tr><th>500</th><td style="background:rgba(31,78,121,0.450)">157</td><td style="background:rgba(31,78,121,0.371)">133</td><td style="background:rgba(31,78,121,0.296)">110</td><td style="background:rgba(31,78,121,0.302)">112</td><td style="background:rgba(31,78,121,0.223)">88</td><td style="background:rgba(31,78,121,0.223)">88</td><td style="background:rgba(31,78,121,0.223)">88</td><td style="background:rgba(31,78,121,0.220)">87</td></tr><tr><th>1000</th><td style="background:rgba(31,78,121,0.450)">157</td><td style="background:rgba(31,78,121,0.371)">133</td><td style="background:rgba(31,78,121,0.296)">110</td><td style="background:rgba(31,78,121,0.302)">112</td><td style="background:rgba(31,78,121,0.223)">88</td><td style="background:rgba(31,78,121,0.223)">88</td><td style="background:rgba(31,78,121,0.223)">88</td><td style="background:rgba(31,78,121,0.220)">87</td></tr><tr><th>1500</th><td style="background:rgba(31,78,121,0.368)">132</td><td style="background:rgba(31,78,121,0.312)">115</td><td style="background:rgba(31,78,121,0.256)">98</td><td style="background:rgba(31,78,121,0.230)">90</td><td style="background:rgba(31,78,121,0.184)">76</td><td style="background:rgba(31,78,121,0.118)">56</td><td style="background:rgba(31,78,121,0.158)">68</td><td style="background:rgba(31,78,121,0.200)">81</td></tr><tr><th>2000</th><td style="background:rgba(31,78,121,0.286)">107</td><td style="background:rgba(31,78,121,0.263)">100</td><td style="background:rgba(31,78,121,0.240)">93</td><td style="background:rgba(31,78,121,0.164)">70</td><td style="background:rgba(31,78,121,0.112)">54</td><td style="background:rgba(31,78,121,0.066)">40</td><td style="background:rgba(31,78,121,0.105)">52</td><td style="background:rgba(31,78,121,0.148)">65</td></tr><tr><th>2500</th><td style="background:rgba(31,78,121,0.266)">101</td><td style="background:rgba(31,78,121,0.217)">86</td><td style="background:rgba(31,78,121,0.168)">71</td><td style="background:rgba(31,78,121,0.105)">52</td><td style="background:rgba(31,78,121,0.066)">40</td><td style="background:rgba(31,78,121,0.020)">26</td><td style="background:rgba(31,78,121,0.059)">38</td><td style="background:rgba(31,78,121,0.099)">50</td></tr><tr><th>3000</th><td style="background:rgba(31,78,121,0.269)">102</td><td style="background:rgba(31,78,121,0.204)">82</td><td style="background:rgba(31,78,121,0.141)">63</td><td style="background:rgba(31,78,121,0.082)">45</td><td style="background:rgba(31,78,121,0.043)">33</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.020)">26</td><td style="background:rgba(31,78,121,0.046)">34</td></tr><tr><th>3500</th><td style="background:rgba(31,78,121,0.223)">88</td><td style="background:rgba(31,78,121,0.154)">67</td><td style="background:rgba(31,78,121,0.082)">45</td><td style="background:rgba(31,78,121,0.020)">26</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.013)">24</td></tr><tr><th>4000</th><td style="background:rgba(31,78,121,0.227)">89</td><td style="background:rgba(31,78,121,0.125)">58</td><td style="background:rgba(31,78,121,0.026)">28</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td></tr><tr><th>4500</th><td style="background:rgba(31,78,121,0.158)">68</td><td style="background:rgba(31,78,121,0.072)">42</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td></tr><tr><th>5000</th><td style="background:rgba(31,78,121,0.095)">49</td><td style="background:rgba(31,78,121,0.046)">34</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td></tr><tr><th>5500</th><td style="background:rgba(31,78,121,0.036)">31</td><td style="background:rgba(31,78,121,0.010)">23</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td></tr><tr><th>6000</th><td style="background:rgba(31,78,121,0.023)">27</td><td style="background:rgba(31,78,121,0.003)">21</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td></tr><tr><th>6500</th><td style="background:rgba(31,78,121,0.007)">22</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td><td style="background:rgba(31,78,121,0.000)">20</td></tr></tbody></table><div class="map-unit">Valeurs en événements par fenêtre</div></div></div><figcaption><b>Figure 8.</b> Limite d'événements de la fenêtre A, valeurs d'origine : nombre d'événements tolérés dans une fenêtre de 400 appels éligibles. La limite est haute à bas régime et faible charge, où la mesure est bruitée, et tombe à 20 à haut régime et forte charge.</figcaption></figure>
+<p>La limite de la fenêtre B est un octet en <abbr title="Mémoire vive — Mémoire de travail du SH7058, projetée à partir de 0xFFFF0000. La plupart des noms en RAM portent le préfixe RAM_.">RAM</abbr> <span class="acr">(Mémoire vive)</span>, <code>0xFFFF83A8</code>. Sa table source n'est pas identifiée dans les notes.</p>
+<h3 id="tables-de-seuil-dévénement"><span class="secno">3.3</span>Tables de seuil d'événement<a class="anchor" href="#tables-de-seuil-dévénement" aria-label="Lien vers cette section">#</a></h3>
+<p>Ces tables sont lues par <code>Misfire_EventThresholds_RPMLoad_Compute</code>. Les noms sont ceux de la définition de table, qui consigne leur rôle prouvé dans le calcul et laisse ouverte leur unité physique. <a class="src src-def" href="sources.html#src-def" title="Nom de table dans la définition RomDrop / EcuFlash pour LFH9EE"><b>Définition</b> TABLE3D_EventPositiveThreshold_RPM_Load_Mode0</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Données</th>
+<th>Axes</th>
+<th>Valeurs d'origine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE3D_EventPositiveThreshold_RPM_Load_Mode0</code></td>
+<td><code>0x000DBA5C</code></td>
+<td>régime moteur en <code>0x000DBA08</code> (13 points, de 500 à 6500 rpm) x charge en <code>0x000DBA3C</code> (8 points, de 0.125 à 1)</td>
+<td>3200 à 35500</td>
+</tr>
+<tr>
+<td><code>TABLE3D_EventPositiveThreshold_RPM_Load_Mode1</code></td>
+<td><code>0x000DBC50</code></td>
+<td>mêmes dimensions</td>
+<td>3200 à 35500, identique à Mode0</td>
+</tr>
+<tr>
+<td><code>TABLE3D_EventNegativeThresholdRatio_RPM_Load_Mode0</code></td>
+<td><code>0x000DC050</code></td>
+<td>régime moteur x charge, 13 x 8</td>
+<td>environ 0.76 à 6.08</td>
+</tr>
+<tr>
+<td><code>TABLE3D_EventNegativeThresholdRatio_RPM_Load_Mode1</code></td>
+<td><code>0x000DBE5C</code></td>
+<td>régime moteur x charge, 13 x 8</td>
+<td>environ 0.76 à 6.08, identique à Mode0</td>
+</tr>
+<tr>
+<td><code>TABLE3D_EventThresholdScale_PositiveDelta_Load_Mode20</code></td>
+<td><code>0x000DB920</code></td>
+<td>différence de commande (0 à 25, 6 points) x charge (0.125 à 0.5, 4 points)</td>
+<td>1 à 2.5</td>
+</tr>
+<tr>
+<td><code>TABLE3D_EventThresholdScale_PositiveDelta_Load_Mode00</code></td>
+<td><code>0x000DB9A8</code></td>
+<td>identique</td>
+<td>1.0 partout</td>
+</tr>
+<tr>
+<td><code>TABLE2D_EventThresholdMultiplier_ECT</code></td>
+<td><code>0x000DB744</code>, axe <code>0x000DB724</code></td>
+<td>température du liquide de refroidissement, 8 points, de -10 à 60 °C</td>
+<td>1.0 partout</td>
+</tr>
+</tbody>
+</table></div>
+<p>Avec les valeurs d'origine, la courbe de liquide de refroidissement et l'échelle « Mode00 » sont neutres. Le ratio est le plus grand à bas régime moteur : là, le seuil négatif vaut jusqu'à six fois le seuil positif.</p>
+<h2 id="variables"><span class="secno">4</span>Variables à observer<a class="anchor" href="#variables" aria-label="Lien vers cette section">#</a></h2>
+<p>Aucun <abbr title="Identifiant de paramètre — Numéro qui sélectionne une valeur dans le mode OBD 01 (par exemple PID 0x0C = régime moteur).">PID</abbr> <span class="acr">(Identifiant de paramètre)</span> ni <abbr title="Identifiant de donnée — Numéro qui sélectionne une donnée dans le service 0x22 (lecture) ou 0x2E (écriture).">DID</abbr> <span class="acr">(Identifiant de donnée)</span> n'est identifié pour ces valeurs dans les notes. Toutes peuvent être lues par adresse avec le service de lecture mémoire (voir <a href="polling.html">Débit de journalisation</a> et <a href="pid-did.html">PID, DID et adresses RAM</a>). Les formats marqués « non établi » ne sont pas donnés par les notes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Grandeur</th>
+<th>Variable</th>
+<th>Adresse</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Canal de l'événement courant</td>
+<td><code>RAM_g_bMisfire_EventChannelIndex</code></td>
+<td><code>0xFFFF8390</code></td>
+<td>octet, 0 à 3</td>
+</tr>
+<tr>
+<td>Indice de canal intermédiaire</td>
+<td>aucune</td>
+<td><code>0xFFFF8391</code></td>
+<td>octet</td>
+</tr>
+<tr>
+<td>État de phase</td>
+<td><code>RAM_g_u8Ign_EventIndex</code></td>
+<td><code>0xFFFF6D82</code></td>
+<td>octet, 0 à 7</td>
+</tr>
+<tr>
+<td>Pré-compteurs, 4 canaux</td>
+<td>aucune</td>
+<td><code>0xFFFF8478..847B</code></td>
+<td>4 octets</td>
+</tr>
+<tr>
+<td>Drapeau d'événement</td>
+<td>aucune</td>
+<td><code>0xFFFF83C0</code></td>
+<td>octet</td>
+</tr>
+<tr>
+<td>Compteurs de la fenêtre A, 4 canaux</td>
+<td>aucune</td>
+<td><code>0xFFFF8470..8473</code></td>
+<td>4 octets</td>
+</tr>
+<tr>
+<td>Compteurs de la fenêtre B, 4 canaux</td>
+<td>aucune</td>
+<td><code>0xFFFF8474..8477</code></td>
+<td>4 octets</td>
+</tr>
+<tr>
+<td>Appels éligibles restants, fenêtre A</td>
+<td>aucune</td>
+<td><code>0xFFFF838C</code></td>
+<td>non établi ; le rechargement est une valeur 16 bits</td>
+</tr>
+<tr>
+<td>Appels éligibles restants, fenêtre B</td>
+<td>aucune</td>
+<td><code>0xFFFF838E</code></td>
+<td>non établi ; le rechargement est une valeur 16 bits</td>
+</tr>
+<tr>
+<td>Limite de la fenêtre B</td>
+<td>aucune</td>
+<td><code>0xFFFF83A8</code></td>
+<td>octet</td>
+</tr>
+<tr>
+<td>Masque de canaux, fenêtre A</td>
+<td><code>RAM_g_bMisfireWindowA_ChannelMask</code></td>
+<td><code>0xFFFF83A9</code></td>
+<td>octet, bits 0 à 3</td>
+</tr>
+<tr>
+<td>Masque de canaux, fenêtre B</td>
+<td>aucune</td>
+<td><code>0xFFFF83AA</code></td>
+<td>octet, bits 0 à 3</td>
+</tr>
+<tr>
+<td>Indicateurs « limite non dépassée », fenêtres A et B</td>
+<td>aucune</td>
+<td><code>0xFFFF83C5</code>, <code>0xFFFF83C6</code></td>
+<td>octet chacun</td>
+</tr>
+<tr>
+<td>Mode de seuil à chaud</td>
+<td><code>RAM_g_bMisfire_HotThresholdMode</code></td>
+<td><code>0xFFFF83AC</code></td>
+<td>octet</td>
+</tr>
+<tr>
+<td>Verrous de la fonction de fenêtre</td>
+<td>aucune</td>
+<td><code>0xFFFF83BE</code>, <code>0xFFFF8399</code>, <code>0xFFFF8380</code> (bit 0)</td>
+<td>non établi</td>
+</tr>
+<tr>
+<td>Registre à décalage des événements qualifiés</td>
+<td>aucune</td>
+<td><code>0xFFFF8388</code></td>
+<td>non établi</td>
+</tr>
+<tr>
+<td>Variation normalisée</td>
+<td>aucune</td>
+<td><code>0xFFFF8310</code></td>
+<td>non établi</td>
+</tr>
+<tr>
+<td>Écart comparé au seuil</td>
+<td>aucune</td>
+<td><code>0xFFFF82E8</code></td>
+<td>non établi</td>
+</tr>
+<tr>
+<td>Historique des variations et son indice</td>
+<td>aucune</td>
+<td><code>0xFFFF8434</code>, <code>0xFFFF8396</code></td>
+<td>indice borné à 15</td>
+</tr>
+<tr>
+<td>Seuils rangés par régime et charge</td>
+<td>aucune</td>
+<td><code>0xFFFF8414</code></td>
+<td>non établi</td>
+</tr>
+<tr>
+<td>Demi-somme de six intervalles, échantillonnée puis verrouillée</td>
+<td>aucune</td>
+<td><code>0xFFFF8484</code>, <code>0xFFFF8378</code></td>
+<td>non établi</td>
+</tr>
+<tr>
+<td>Somme de six intervalles et <code>constante / somme</code></td>
+<td>aucune</td>
+<td><code>0xFFFF4CE8</code>, <code>0xFFFF4CE0</code></td>
+<td>non établi</td>
+</tr>
+<tr>
+<td>Captures 0A et 10A, dernier intervalle 0A</td>
+<td>aucune</td>
+<td><code>0xFFFF4D1C</code>, <code>0xFFFF4D14</code>, <code>0xFFFF4D0C</code></td>
+<td>valeurs de temporisateur 32 bits</td>
+</tr>
+<tr>
+<td>Six emplacements d'intervalle</td>
+<td>aucune</td>
+<td><code>0xFFFF4D34..4D4B</code></td>
+<td>6 valeurs de 4 octets</td>
+</tr>
+<tr>
+<td>Compteur du mode à chaud</td>
+<td>aucune</td>
+<td><code>0xFFFF82D0</code></td>
+<td>non établi</td>
+</tr>
+<tr>
+<td>Demande de clignotement du témoin</td>
+<td><code>RAM_g_bMIL_FlashReq</code></td>
+<td><code>0xFFFF82C5</code></td>
+<td>octet</td>
+</tr>
+</tbody>
+</table></div>
+<p>Deux lectures pratiques :</p>
+<ul>
+<li>12 octets à <code>0xFFFF8470</code> renvoient ensemble les quatre compteurs de la fenêtre A, les quatre compteurs de la fenêtre B et les quatre pré-compteurs ;</li>
+<li>5 octets à <code>0xFFFF83A8</code> incluent la limite de la fenêtre B, les deux masques et le drapeau du mode à chaud.</li>
+</ul>
+<p>Les compteurs et les masques montrent quel canal interne domine. Ce n'est pas encore un numéro de cylindre (voir <a href="#channel">l'indice de canal</a>).</p>
+<div class="callout c-caution"><div class="c-label">Attention</div><p>Les compteurs sont remis à zéro à chaque expiration de fenêtre, et les fenêtres avancent avec le moteur. Un enregistrement à 20 à 50 échantillons par seconde voit un compteur monter, puis retomber à zéro. Lisez les masques, qui conservent le verdict de la dernière fenêtre, plutôt que d'essayer de saisir les compteurs à leur pic.</p>
+</div>
+<h2 id="cross-check"><span class="secno">5</span>Recoupement avec les sources communautaires<a class="anchor" href="#cross-check" aria-label="Lien vers cette section">#</a></h2>
+<p>Les sources communautaires disent peu de choses sur la détection des ratés. Le guide de réglage de NyxOne mentionne les ratés une seule fois, en passant. Ses parties sur la coupure de carburant en décélération et sur les crépitements d'échappement ne parlent pas du contrôle. Dans le fil du forum, speeps ne décrit pas le contrôle ; quelques propriétaires signalent des codes et des témoins clignotants. Le tableau compare ces témoignages aux notes de la ROM.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sujet</th>
+<th>Ce que disent les sources</th>
+<th>Ce que montre la ROM</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Témoin clignotant</td>
+<td>Un témoin moteur clignotant signale généralement un raté ; l'alerte de liquide de refroidissement d'une ROM modifiée clignote avec un autre motif. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – édition RomDrop (NyxOne)"><b>Guide</b> Enabling High ECT warning</a></td>
+<td>Deux fenêtres signalent le raté au gestionnaire de défauts. La ROM d'origine a une seule demande de clignotement, et le code ne la limite pas au raté.</td>
+<td>Concorde avec la pratique générale ; le lien avec les indices de raté reste ouvert</td>
+</tr>
+<tr>
+<td>Carburant imbrûlé et catalyseur</td>
+<td>Maintenir l'alimentation en carburant en décélération pour obtenir le crépitement détruit un catalyseur. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – édition RomDrop (NyxOne)"><b>Guide</b> Tuning - Pops and bangs / Crackle and burble</a></td>
+<td>La même physique explique le niveau endommageant pour le catalyseur. Le guide ne le relie pas au contrôle.</td>
+<td>Concorde sur la physique ; le contrôle n'est pas couvert par les sources</td>
+</tr>
+<tr>
+<td>Limiteur de régime</td>
+<td>Sur une ROM modifiée, le témoin a clignoté quelques fois après des passages au limiteur dans les trois premiers rapports. <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, NyxOne</a> Un autre propriétaire a eu la même chose et s'attendait à un P0300, l'ECU étant « confused by the hard rev limiter action ». <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, shifty35</a></td>
+<td>Une coupure de carburant supprime des combustions, ce qui est la signature que le contrôle recherche. La façon dont le contrôle est verrouillé pendant une coupure n'est pas tracée.</td>
+<td>Ouvert ; aucun code n'a été lu, et le premier témoignage a été rattaché plus tard à un motif de patch (ligne suivante)</td>
+</tr>
+<tr>
+<td>Clignotement à haut régime, ROM modifiée</td>
+<td>Sur un échange vers 2.5 L, le témoin a clignoté selon un motif à haut régime moteur, sans température de liquide élevée ni HiDet dans le journal. <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, vteckiller2000</a> NyxOne a eu la même chose au-delà d'environ 5000 rpm ou sur des bosses, et l'a arrêté en réglant le motif de haute détonation à 0. <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, NyxOne</a> speeps soupçonnait que le patch surveillait une mauvaise adresse RAM sur certaines calibrations, et a ensuite supprimé cet avertissement. <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a></td>
+<td>Ce n'est pas un signalement de raté : les motifs appartiennent à un patch et n'existent pas dans l'image d'origine (voir <a href="mil-dtc.html">Témoin de défaut et codes défaut</a>).</td>
+<td>Non couvert par les notes de la ROM ; un témoin clignotant sur une ROM modifiée n'est pas toujours un raté</td>
+</tr>
+<tr>
+<td>Codes relevés sur une ECU d'origine</td>
+<td>Un moteur d'origine au ralenti irrégulier a mémorisé P0300 deux fois en six semaines. Avec un connecteur d'injecteur débranché, il a mémorisé P0302. La calibration n'est pas précisée. <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, yiannisc</a></td>
+<td>Seuls les indices 0 et 1 sont tracés, tous deux nommés P0300. La définition ne liste aucun drapeau d'activation pour P0301 à P0304, et l'export du contexte de canal n'est pas tracé.</td>
+<td>Ouvert : une ECU d'origine de la famille peut désigner un cylindre ; ce chemin n'est pas trouvé dans les notes LFH9EE</td>
+</tr>
+<tr>
+<td>Cause habituelle sur les premières voitures</td>
+<td>Le câblage des bobines est un peu court sur les premières voitures et provoque des ratés intermittents ; le remède est d'ajouter des pigtails. <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, wooo</a> Un échange vers 2.5 L a perdu son raté après le recâblage des connecteurs de bobine. <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, JahjahSQC</a></td>
+<td>Hors de la ROM.</td>
+<td>Non couvert par les notes de la ROM</td>
+</tr>
+<tr>
+<td>Mauvaise constante de cylindrée</td>
+<td>Après une modification des valeurs de cylindrée sans le reste, le moteur démarrait mais sonnait comme s'il ratait en permanence. <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, Robert C</a></td>
+<td>Une impression sonore, pas un signalement du contrôle.</td>
+<td>Non couvert par les notes de la ROM</td>
+</tr>
+<tr>
+<td>Seuils, fenêtres, apprentissage de la roue</td>
+<td>Rien. Aucune table du contrôle n'est nommée dans le guide ni par speeps.</td>
+<td>Deux fenêtres, une table de limites, des seuils positifs et négatifs par régime et charge.</td>
+<td>Non couvert par les sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Recoupement</div><p>Les sources ne confirment ni ne contredisent le mécanisme : elles ne le décrivent jamais. Elles ajoutent trois faits pratiques. Une ECU d'origine de cette famille peut mémoriser un code de cylindre, que les notes LFH9EE n'expliquent pas encore. Une coupure franche de carburant au limiteur est soupçonnée de faire apparaître P0300, ce qui correspond au principe mais n'a pas été vérifié par la lecture d'un code et n'est pas tracé dans la ROM. Sur une ROM modifiée, un témoin clignotant peut venir d'un motif de patch ; il faut donc lire les codes mémorisés avant de supposer un raté.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Notes de réglage<a class="anchor" href="#tuning" aria-label="Lien vers cette section">#</a></h2>
+<p>Rien dans le mécanisme n'impose un changement de calibration : le contrôle protège le convertisseur catalytique et signale les défauts. Les deux drapeaux d'activation peuvent faire taire les codes, mais un raté ignoré détruit tout de même le catalyseur (voir <a href="mil-dtc.html">Témoin de défaut et codes défaut</a>). Ce qui suit concerne le diagnostic d'une plainte de raté ; c'est une pratique générale. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span> La procédure après un changement de calibration se trouve dans <a href="tuning-driveability.html">Réglage de la conduite</a>.</p>
+<ol>
+<li><strong>Codes et état.</strong> Lire les codes actifs, en attente et mémorisés, la trame figée et l'état du contrôle de raté. Si l'outil les affiche, lire les compteurs de raté par cylindre avec le régime, la charge et la température du moment. Les données de test du mode <abbr title="Diagnostic embarqué — Services de diagnostic liés aux émissions que chaque ECU doit fournir (modes 01, 03, 07, ...).">OBD</abbr> <span class="acr">(Diagnostic embarqué)</span> <code>$06</code> peuvent aider, mais leurs identifiants, unités et disponibilité dépendent de l'ECU et de l'outil.</li>
+<li><strong>Journaliser ensemble.</strong> Régime moteur, charge ou pression collecteur, débit d'air, les deux corrections de carburant, avance à l'allumage commandée, angle d'arbre à cames commandé et mesuré, températures du liquide de refroidissement et d'admission, tension de batterie, état de boucle fermée, coupure de carburant, et pression de carburant si disponible. Comparer un ralenti stable, un régime légèrement relevé et une charge faible. Le régime moteur de la liaison de diagnostic situe le symptôme ; il ne convient pas au calcul des ratés dent par dent.</li>
+<li><strong>Si un cylindre revient toujours.</strong> Comparer sa bougie, sa bobine, son injecteur, son faisceau et sa compression aux autres. Échanger une pièce avec un autre cylindre, avec les précautions habituelles de sécurité, montre si le défaut suit la pièce ou reste sur le cylindre.</li>
+<li><strong>Si P0300 apparaît sans cylindre stable.</strong> Regarder l'alimentation et la pression de carburant, les fuites d'air d'admission, le débitmètre et la calibration des injecteurs, la synchronisation vilebrequin et arbre à cames, le calage de la distribution, les masses et l'alimentation électrique. Ne pas corriger une cartographie à partir d'une seule correction tant que les causes mécaniques et électriques ne sont pas écartées.</li>
+<li><strong>Lecture des variables de la ROM.</strong> Les compteurs, masques et pré-compteurs de <a href="#variables">Variables à observer</a> montrent quel canal interne domine, pas quel cylindre.</li>
+</ol>
+<p>Deux conséquences pour une calibration modifiée :</p>
+<ul>
+<li><strong>Limiteur de régime et coupures de carburant.</strong> Un limiteur relevé ou utilisé volontairement produit des coupures délibérées à haut régime. Si un code de raté n'apparaît que dans ce cas, la coupure est le premier suspect. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li><strong>Grands arbres à cames.</strong> Un ralenti irrégulier augmente le bruit là où les limites d'origine ont été réglées pour un moteur d'origine. La table de limites de la fenêtre A est la plus haute précisément à bas régime et faible charge.</li>
+</ul>
+<div class="callout c-caution"><div class="c-label">Attention</div><p>En cas de raté franc, évitez les essais longs et la forte charge : le carburant imbrûlé peut détruire le convertisseur catalytique. Si le témoin moteur clignote, arrêtez-vous en sécurité et traitez le défaut avant de poursuivre.</p>
+</div>
+<h2 id="open-points"><span class="secno">7</span>Points ouverts<a class="anchor" href="#open-points" aria-label="Lien vers cette section">#</a></h2>
+<ul>
+<li>Quel capteur, vilebrequin ou arbre à cames, pilote les entrées de capture 0A et 10A ; le rôle des portes de synchronisation et des autres écrivains de <code>0xFFFF4CE8</code>. La trace depuis les producteurs de <code>0xFFFF83C0</code> et des pré-compteurs <code>0xFFFF8478..847B</code> jusqu'à la capture matérielle reste à compléter. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Phase de l'arbre à cames et permutation des quatre canaux internes vers les numéros de cylindre : origine de l'argument de <code>0x00039236</code>, référence angulaire absolue, correspondance avec les commandes physiques d'injection et d'allumage. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Conversion des indices de DTC 0 et 1 vers le code réellement envoyé et vers les données de diagnostic disponibles ; savoir si et comment un code de cylindre P0301 à P0304 est produit à partir du contexte de canal. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Signification physique des rechargements 400 et 2000 et du seuil interne 90.0. Ils sont établis comme valeurs, non comme grandeurs. La lecture « 200 et 1000 tours, catalyseur et émissions » nécessite le taux d'appels de <code>0x0005D112</code>. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li>Quel signalement fait clignoter le témoin. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Bornes numériques d'activation du contrôle (température, régime, charge) ; rôle du second registre à décalage <code>0xFFFF8380</code> ; comportement pendant une coupure de carburant en décélération et au limiteur de régime. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Savoir si les ratios de l'étape de normalisation incluent une correction apprise de la roue dentée. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Valeur du seuil de pré-compteur en <code>0x000DB639</code> : 1 dans les notes, 10 par lecture directe. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Signification de l'octet de mode qui sélectionne les tables de seuil « Mode0 » ou « Mode1 », unité de l'écart, identité de l'axe « command difference », source de la limite de la fenêtre B. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="knock.html"><span>Précédent</span>Détection du cliquetis et mode HiDet</a><a class="next" href="torque.html"><span>Suivant</span>Modèle de couple et gestion du couple</a></nav>
+      <footer class="foot">Adresses, noms et valeurs sont ceux de la calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). La logique devrait s'appliquer aux autres calibrations NC, à d'autres adresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">Sur cette page</div><ul><li><a href="#principle">Principe</a><ul><li><a href="#ce-quest-un-raté-et-pourquoi-il-y-a-deux-niveaux-dalarme">Ce qu&#x27;est un raté, et pourquoi il y a deux niveaux d&#x27;alarme</a></li><li><a href="#une-poussée-manquante-ralentit-le-vilebrequin">Une poussée manquante ralentit le vilebrequin</a></li><li><a href="#dun-temps-de-segment-à-une-décision">D&#x27;un temps de segment à une décision</a></li><li><a href="#exclusions">Ce qu&#x27;il faut exclure</a></li><li><a href="#pourquoi-les-erreurs-de-la-roue-dentée-doivent-être-apprises">Pourquoi les erreurs de la roue dentée doivent être apprises</a></li><li><a href="#quel-cylindre">Quel cylindre</a></li></ul></li><li><a href="#implementation">Ce que fait l&#x27;ECU</a><ul><li><a href="#capture">Chemin de capture depuis l&#x27;unité de temporisation</a></li><li><a href="#signal">Du temps de segment à un bit d&#x27;événement</a></li><li><a href="#thresholds">Seuils d&#x27;événement</a></li><li><a href="#channel">Indice de canal</a></li><li><a href="#windows">Comptage : les deux fenêtres</a></li><li><a href="#hot-mode">Mode de seuil à chaud</a></li><li><a href="#diagnostics">Diagnostic</a></li><li><a href="#interactions">Interactions avec d&#x27;autres fonctions</a></li></ul></li><li><a href="#calibration">Données de calibration</a><ul><li><a href="#scalaires-et-drapeaux">Scalaires et drapeaux</a></li><li><a href="#limite-dévénements-de-la-fenêtre-a">Limite d&#x27;événements de la fenêtre A</a></li><li><a href="#tables-de-seuil-dévénement">Tables de seuil d&#x27;événement</a></li></ul></li><li><a href="#variables">Variables à observer</a></li><li><a href="#cross-check">Recoupement avec les sources communautaires</a></li><li><a href="#tuning">Notes de réglage</a></li><li><a href="#open-points">Points ouverts</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">cliquer ou appuyer sur Échap pour fermer</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

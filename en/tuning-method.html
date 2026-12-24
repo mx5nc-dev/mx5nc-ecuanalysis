@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method and order of work · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/tuning-method.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning" open><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html" class="cur">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 6 · Tuning strategy</div>
+<h1>Method and order of work</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>A calibration is changed in a fixed order: first the tables that describe the hardware (injectors, air-flow meter, engine filling), then the tables that decide (mixture, cam timing, spark), then driveability and protections.</li>
+<li>The reason is in the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>: the descriptions produce the load, and almost every other table is read with that load. An error upstream moves everything downstream.</li>
+<li>The fuel trims are the measuring instrument of the first half of the work. They must be within about 5 % before the mixture target or the spark is touched.</li>
+<li>The work is a loop: log, analyse, correct, flash, verify. One change per turn, and a way back at every turn.</li>
+<li>Nothing starts before three things exist: a healthy car and battery, a saved copy of the stock ROM, and a baseline log.</li>
+<li>Each piece of advice carries its origin and its level: confirmed by the code, validated on vehicles, or experimental.</li>
+</ul>
+</div>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>The addresses and stock values of this chapter are those of calibration LFH9EE (MX-5 NC1, 2.0 L). The community definition describes the other calibrations with the same table names, each at its own addresses <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Metadata (aka the ROM's definition)</a> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>: on another calibration, a table is found by its definition name, never by an address copied from here. The advice of the guide and of the forum often comes from other calibrations, from 2.5 L swaps or from boosted engines; it is experience, not proof.</p>
+</div>
+<p>This chapter opens the part on tuning. It gives the general strategy; the following chapters apply it subject by subject: <a href="tuning-fuel.html">Fuel tuning</a>, <a href="tuning-spark.html">Spark and knock</a>, <a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a>, <a href="tuning-driveability.html">Driveability, limiters and protections</a> and <a href="tuning-displacement.html">Displacement change</a>.</p>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="a-set-of-rules-not-a-black-box"><span class="secno">1.1</span>A set of rules, not a black box<a class="anchor" href="#a-set-of-rules-not-a-black-box" aria-label="Link to this section">#</a></h3>
+<p>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> does not adapt to the wishes of its owner. It reads sensors, looks values up in tables, applies fixed formulas in a fixed order, and drives the actuators. speeps opens the forum thread with this idea: "the ECU does not think, it does not feel, it does not care who your tuner is" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a>. He adds that not knowing the order in which the ECU uses its tables is what makes its behaviour look mysterious <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a>, and that the first step is to know which tables are active and under which conditions <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.8, speeps</a>.</p>
+<p>A method of tuning follows from this. If the order of the computation is known, the order of the work can be chosen so that each change rests on something already settled.</p>
+<h3 id="tables-that-describe-tables-that-decide"><span class="secno">1.2</span>Tables that describe, tables that decide<a class="anchor" href="#tables-that-describe-tables-that-decide" aria-label="Link to this section">#</a></h3>
+<p>The calibration tables fall into two families.</p>
+<ul>
+<li><strong>Tables that describe the hardware.</strong> They tell the ECU what the parts do: how much fuel an injector delivers per millisecond and how long it takes to open, how many grams of air per second a sensor voltage means, how well the cylinders fill at each speed and load. Setting them is called characterising the part. A description is right or wrong; it is not a matter of taste.</li>
+<li><strong>Tables that decide.</strong> They hold what is wanted from the engine: the mixture, the spark advance, the cam angle, the pedal response, the limits. A decision is a choice, within what the engine tolerates.</li>
+</ul>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1069.5 439.5" width="1069.5" height="439.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi226" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha226" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr226" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm226" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="6" width="220" height="382.5" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">DESCRIPTIONS OF THE HARDWARE</text><path d="M214 49 L297.2 49" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi226)"/><path d="M395.2 72 L395.2 106" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi226)"/><path d="M214 135.5 L297.2 135.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi226)"/><path d="M395.2 165 L395.2 199" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi226)"/><path d="M493.2 243.2 L576.3 243.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi226)"/><path d="M395.2 287.5 L395.2 321.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi226)"/><path d="M214 351 L297.2 351" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi226)"/><path d="M493.2 351 L576.3 351" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi226)"/><path d="M772.3 351 L855.5 351" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi226)"/><path d="M953.5 380.5 L953.5 391.5 Q953.5 397.5 947.5 397.5 L401.2 397.5 Q395.2 397.5 395.2 391.5 L395.2 380.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi226)"/><rect x="18" y="26" width="196" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="26" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="118" y="46.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air-flow meter curve</text><text x="118" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">MAF Scaling</text><rect x="297.2" y="26" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="395.2" y="46.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Raw load</text><text x="395.2" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">air per filling, uncorrected</text><rect x="18" y="106" width="196" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="106" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="118" y="126" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine filling</text><text x="118" y="140" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Load_Scaling</text><text x="118" y="153.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CA1F0</text><rect x="297.2" y="106" width="196" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="395.2" y="126" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normalised load</text><text x="395.2" y="140" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Normalized</text><text x="395.2" y="153.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6EC8</text><rect x="297.2" y="199" width="196" height="88.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="297.2" y="199" width="5" height="88.5" rx="1.5" fill="#9aa2ab"/><text x="397.2" y="219" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Decision tables, read with</text><text x="397.2" y="235" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">this load</text><text x="397.2" y="249" font-size="11" text-anchor="middle" fill="#5f6770">mixture target, spark, knock</text><text x="397.2" y="262.5" font-size="11" text-anchor="middle" fill="#5f6770">thresholds</text><text x="397.2" y="276" font-size="11" text-anchor="middle" fill="#5f6770">cam target, fuel cut-off</text><rect x="576.3" y="199" width="196" height="88.5" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="674.3" y="247.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark advance, cam angle</text><rect x="18" y="321.5" width="196" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="321.5" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="118" y="341.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injector description</text><text x="118" y="355.5" font-size="11" text-anchor="middle" fill="#5f6770">IPW Base, Injector Scaling</text><text x="118" y="369" font-size="11" text-anchor="middle" fill="#5f6770">Injector Battery Offset</text><rect x="297.2" y="321.5" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="395.2" y="348.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injection time</text><text x="395.2" y="362.2" font-size="11" text-anchor="middle" fill="#5f6770">load x base time x target x trims</text><rect x="576.3" y="321.5" width="196" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="674.3" y="355" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injectors</text><rect x="855.5" y="321.5" width="196" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="953.5" y="348.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Oxygen sensor</text><text x="953.5" y="362.2" font-size="11" text-anchor="middle" fill="#5f6770">measured lambda</text><text x="401.2" y="308" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">load and target</text><text x="813.9" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">exhaust gas</text><text x="674.3" y="392.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">trims, closed loop only</text><rect x="8" y="415.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="425.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="415.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="415.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="425.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="415.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="256.8" y="425.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="338.2" y="415.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="368.2" y="425.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="462.8" y="415.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="492.8" y="425.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> What each family of tables feeds in the ECU. The descriptions on the left produce the load and the injection time. The decision tables are read with that load. An error in a description therefore moves every decision at once.</figcaption></figure>
+<p>What the ROM notes establish about this chain: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>The air-flow meter curve (<code>MAF Scaling | Default</code>) turns the sensor voltage into grams per second. Engine speed, displacement and air density turn this flow into a raw load (<a href="load-model.html">Engine load model</a>).</li>
+<li><code>Load_Scaling</code> (<code>0x000CA1F0</code>) multiplies the raw load by a factor between 0.8315 and 1.2441. The result becomes the normalised load <code>RAM_g_fLoad_Normalized</code> (<code>0xFFFF6EC8</code>) (<a href="load-scaling.html">Load scaling</a>).</li>
+<li>The normalised load has more than 40 readers in the firmware: fuel, spark, knock, fuel cut-off, cam target among them.</li>
+<li>The injection time starts from the normalised load multiplied by the base time <code>IPW_Base</code> (<code>0x000CB62C</code>) and by <code>Injector_Scaling_Global_Multiplier</code> (<code>0x000CAAD4</code>). The trims and the dead time of the injector come on top (<a href="fuel-trims.html">Fuel trims</a>).</li>
+<li>The final load is also converted back into a flow, <code>RAM_g_fAirflow_Theoretical_gps</code> (<code>0xFFFF6E7C</code>), by <code>MAF_ComputeTheoreticalAirflow</code> (<code>0x0003A5DA</code>). This recomputed flow, not the sensor flow, selects the cell of the long-term fuel trim (<a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a>).</li>
+</ul>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>Describe first, decide second. A decision table is read at the row and column given by the load. If the load is wrong, the right value is written in a cell that the ECU does not read.</p>
+</div>
+<h3 id="the-three-pillars"><span class="secno">1.3</span>The three pillars<a class="anchor" href="#the-three-pillars" aria-label="Link to this section">#</a></h3>
+<p>The forum has a name for the three descriptions. albuquerquefx calls them "the three foundational pillars of a good engine tune for the NC": injector characterisation, air-flow meter characterisation, engine characterisation <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, albuquerquefx</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, albuquerquefx</a>. His points, in his order:</p>
+<ol>
+<li><strong>Injectors.</strong> Their behaviour is described by a base injection time and by two corrections, one for the battery voltage and one for the manifold vacuum. Once set, these tables are not touched again, and never used to add or remove fuel.</li>
+<li><strong>Air-flow meter.</strong> The curve is set once, when the intake changes. It describes the sensor, not the fuelling.</li>
+<li><strong>Engine.</strong> If the first two are right, the ECU knows how much air came in. What remains wrong is the description of the engine itself: the load scaling.</li>
+</ol>
+<p>shifty35 gives the same three checks, in the same order, to an owner whose mixture misses its target: injectors, air-flow meter, "and finally" the load table once the first two are settled <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.59, shifty35</a>. The summary of the thread prepared by Kwheels has a section titled "Foundational Pillars of Good Tuning" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.29, Kwheels</a>. The level of this rule is: reported by the community; the ROM confirms the dependency behind it, not the procedure.</p>
+<p>The second half of the rule comes from IND: "calibrate, hit your targets and then tune for power, economy, whatever goal you have - it's just faster, safer" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, IND</a>. albuquerquefx agrees, shifty35 finds it simpler than his own idea, and speeps writes that IND has it right <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, albuquerquefx</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, shifty35</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, speeps</a>.</p>
+<h3 id="the-fuel-trims-are-the-measuring-instrument"><span class="secno">1.4</span>The fuel trims are the measuring instrument<a class="anchor" href="#the-fuel-trims-are-the-measuring-instrument" aria-label="Link to this section">#</a></h3>
+<p>In closed loop, the oxygen sensor measures the result of the combustion and the ECU corrects the injection time until the mixture is on target. The correction is the fuel trim, in per cent (<a href="fuel-modes.html">Fuel modes</a>, <a href="fuel-trims.html">Fuel trims</a>). A trim is therefore a measurement: it is the error of the descriptions at that point.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>Suppose a log shows a combined trim of +8 % at 3000 rpm and mid load (assumed values). The ECU adds 8 % of fuel there to hold the target. Either the air is under-estimated by 8 %, or the injectors deliver 8 % less than described, or both share the error. The trim gives the size of the error, not its origin. This is why the three descriptions are settled one after the other, each with the previous ones held fixed.</p>
+</div>
+<p>At full throttle the ECU leaves closed loop. With the stock values this happens above 75 % of pedal, or above a load threshold that falls with engine speed <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. In open loop nothing measures the result: the error of the descriptions goes straight into the mixture. Two facts of the ROM make this worse than it looks. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>A long-term trim is learned only after the short-term trim has worked for 150 passes in the same air-flow range. The stock calibration has four ranges, and the last one covers every flow above 30 g/s.</li>
+<li>In the high-load fuel mode, <code>LTFT_BucketUpdate</code> (<code>0x00047220</code>) keeps a positive long-term trim and replaces a negative one by 0. The ECU does not remove fuel on the strength of a learned value.</li>
+</ul>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi227" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha227" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr227" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm227" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp227"><rect x="47.4" y="33" width="636.6" height="244"/></clipPath><rect x="259.6" y="34" width="212.2" height="242" fill="#f3f4f6"/><text x="365.7" y="269" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">trims within 5 %</text><line x1="47.4" y1="34" x2="47.4" y2="276" stroke="#e3e6ea"/><text x="47.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-15</text><line x1="153.5" y1="34" x2="153.5" y2="276" stroke="#e3e6ea"/><text x="153.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-10</text><line x1="259.6" y1="34" x2="259.6" y2="276" stroke="#e3e6ea"/><text x="259.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-5</text><line x1="365.7" y1="34" x2="365.7" y2="276" stroke="#e3e6ea"/><text x="365.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="471.8" y1="34" x2="471.8" y2="276" stroke="#e3e6ea"/><text x="471.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="577.9" y1="34" x2="577.9" y2="276" stroke="#e3e6ea"/><text x="577.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="47.4" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="40.4" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">-15</text><line x1="47.4" y1="235.7" x2="684" y2="235.7" stroke="#e3e6ea"/><text x="40.4" y="239.2" font-size="10.5" text-anchor="end" fill="#5f6770">-10</text><line x1="47.4" y1="195.3" x2="684" y2="195.3" stroke="#e3e6ea"/><text x="40.4" y="198.8" font-size="10.5" text-anchor="end" fill="#5f6770">-5</text><line x1="47.4" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="40.4" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="47.4" y1="114.7" x2="684" y2="114.7" stroke="#e3e6ea"/><text x="40.4" y="118.2" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="47.4" y1="74.3" x2="684" y2="74.3" stroke="#e3e6ea"/><text x="40.4" y="77.8" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="47.4" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="40.4" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><path d="M47.4 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.7" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Error of the descriptions (% of fuel missing)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Mixture error in open loop (%, positive = lean)</text><path d="M47.4 276 L684 34" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp227)"/><path d="M47.4 276 L365.7 155 L684 155" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp227)"/><text x="567.3" y="58.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">lean</text><text x="79.3" y="227.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">rich</text><line x1="47.4" y1="13" x2="71.4" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="77.4" y="16.5" font-size="10.5" fill="#1f2328">No long-term trim learned</text><line x1="220.9" y1="13" x2="244.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="250.9" y="16.5" font-size="10.5" fill="#1f2328">Long-term trim learned</text></svg></div><figcaption><b>Figure 2.</b> Mixture error at full load, in open loop, against the error of the descriptions. Illustrative, drawn from the rule read in the ROM, not measured. A lean error is corrected only if a long-term trim was learned for that air-flow range; a rich error is never corrected.</figcaption></figure>
+<p>The figure explains the rule of the guide: no change of the mixture target while the trims exceed 5 % in either direction, or the engine may end up too lean <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - AFR</a>. speeps says the same to an owner worried about his full-throttle runs: look at the closed-loop data first, because "when <abbr title="Closed Loop — Fuel control using oxygen-sensor feedback.">CL</abbr> <span class="acr">(Closed Loop)</span> trims are unstable, there's a pretty good chance that everything else will be unstable" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a>.</p>
+<h2 id="prerequisites"><span class="secno">2</span>Before starting<a class="anchor" href="#prerequisites" aria-label="Link to this section">#</a></h2>
+<p>The guide is blunt about what a tuning project costs and risks: an ECU can be lost, an engine can be destroyed, and the work takes time. It advises against it for a car used every day or for someone who only wants a small gain after a bolt-on part <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Do you really want to do this ?</a>. For those who go on, three things come before the first change.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Prerequisite</th>
+<th>Why</th>
+<th>Origin</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An engine in good running order: no misfire, no smoke, no electrical fault, sound spark plugs, catalytic converter and oil</td>
+<td>A fault looks like a calibration error in the logs, and the trims learn it</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Is it running well ?</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>A healthy battery</td>
+<td>A voltage drop during a reprogramming leaves the ECU without a program. The author of the guide lost an ECU this way</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Is it running well ?</a>; mechanism in <a href="boot-reflash.html">Boot block and reprogramming</a></td>
+<td>Community; the mechanism is in the ROM notes</td>
+</tr>
+<tr>
+<td>A copy of the stock ROM, read from the car and stored in two places</td>
+<td>It is the only way back to a known state</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Your first tune</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Don't know where to start ?</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>A baseline log of the unmodified car: cold start and idle, warm start and idle, town, motorway, a few full-throttle runs</td>
+<td>It answers later the question "was it already like this?"</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Don't know where to start ?</a>; see <a href="logging.html">What can be measured, and how</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>A place where full-throttle runs are legal and safe</td>
+<td>Runs to the rev limit mean high speeds</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Before you start</a></td>
+<td>Community</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The car should be returned to its stock hardware before the baseline is logged, when that is possible <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The golden rules</a>. A baseline taken on a modified car on a stock calibration is a baseline of the mismatch.</p>
+</div>
+<p>The tools are a diagnostic interface, the community flashing tool RomDrop, a table editor with the definition of the calibration, and a log viewer <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tools of the trade</a>. The reprogramming itself, its two forms (complete and partial) and the recovery after an interruption are described in <a href="boot-reflash.html">Boot block and reprogramming</a>. What can be logged, and how fast, is in <a href="logging.html">What can be measured, and how</a> and <a href="polling.html">Logging throughput</a>.</p>
+<h2 id="golden-rules"><span class="secno">3</span>The golden rules<a class="anchor" href="#golden-rules" aria-label="Link to this section">#</a></h2>
+<p>The guide gives six rules under this name <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The golden rules</a>. They are habits, not mechanisms: the ROM can neither confirm nor contradict them. The last column says what the ROM adds when it adds something.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule of the guide</th>
+<th>In plain words</th>
+<th>What the ROM adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is it in good running condition?</td>
+<td>Repeated on purpose: a car that stutters or bucks cannot be tuned</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>Know the car</td>
+<td>Know its normal noises and behaviour before changing parts, so that an abnormal one is recognised</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>Log the life of the car</td>
+<td>Every condition: town, motorway, idle, hot and cold weather, full throttle, different fuel stations; keep the files</td>
+<td>Many functions are gated by temperature: the cam control starts at 63 °C of coolant, the knock control at 70 °C. A log of a warm engine says nothing about a cold one <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Change one thing at a time</td>
+<td>Parts and software alike. Several changes at once cannot be told apart in the result</td>
+<td>One table can have many readers: <code>Load_Scaling</code> alone moves the fuel, the spark cell, the knock thresholds and the cam target <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Tune with purpose</td>
+<td>Before a change, know what it should do and how to drive the car to see it</td>
+<td>Each function chapter lists the variables that show the effect, in its section "Variables to observe"</td>
+</tr>
+<tr>
+<td>Be thorough</td>
+<td>Number the revisions, note what changed, why, and what is expected; keep the logs with the revision they belong to</td>
+<td>Nothing</td>
+</tr>
+</tbody>
+</table></div>
+<p>The forum repeats the fourth rule in stronger words. albuquerquefx: change "one basic system / function at a time" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a>. kohai, to an owner who wanted to flash many changes at once: it is "better to flash 20 times to get your tune right than one bad one" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, kohai</a>. speeps, about spark at high speed: "go small, go slow, that's my motto" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a>.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>The guide allows one exception: parts that are fitted together, such as cams and an exhaust during an engine swap. It is feasible, only harder <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The golden rules</a>.</p>
+</div>
+<h2 id="loop"><span class="secno">4</span>The loop: log, analyse, correct, flash, verify<a class="anchor" href="#loop" aria-label="Link to this section">#</a></h2>
+<p>Every change, large or small, goes through the same five actions.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 648" width="816" height="648" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi228" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha228" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr228" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm228" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M408 65 L408 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M408 158 L408 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M408 251 L408 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M408 344 L408 378" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M408 437 L408 471" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M408 530 L408 564" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M290 587 L242 587" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M124 564 L124 41.5 Q124 35.5 130 35.5 L290 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M526 587 L574 587" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><path d="M692 564 L692 227.5 Q692 221.5 686 221.5 L526 221.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi228)"/><polygon points="304,6 512,6 526,35.5 512,65 304,65 290,35.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="408" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">One question</text><text x="408" y="40" font-size="11" text-anchor="middle" fill="#5f6770">what should change, and how it will</text><text x="408" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">show</text><rect x="290" y="99" width="236" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="408" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Log</text><text x="408" y="133" font-size="11" text-anchor="middle" fill="#5f6770">few variables, read fast, same drive each</text><text x="408" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">time</text><rect x="290" y="192" width="236" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="408" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Analyse</text><text x="408" y="226" font-size="11" text-anchor="middle" fill="#5f6770">compare with the baseline and the last</text><text x="408" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">revision</text><rect x="290" y="285" width="236" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="408" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Correct</text><text x="408" y="319" font-size="11" text-anchor="middle" fill="#5f6770">one table, a small step, a new revision</text><text x="408" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">with a note</text><rect x="290" y="378" width="236" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="408" y="398" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flash</text><text x="408" y="412" font-size="11" text-anchor="middle" fill="#5f6770">healthy battery, nothing else running on</text><text x="408" y="425.5" font-size="11" text-anchor="middle" fill="#5f6770">the computer</text><rect x="290" y="471" width="236" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="408" y="491" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verify</text><text x="408" y="505" font-size="11" text-anchor="middle" fill="#5f6770">warm engine, some driving, then the same</text><text x="408" y="518.5" font-size="11" text-anchor="middle" fill="#5f6770">log</text><polygon points="304,564 512,564 526,587 512,610 304,610 290,587" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="408" y="591" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Is the result the expected one?</text><rect x="6" y="564" width="236" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="124" y="591" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Keep the revision</text><rect x="574" y="564" width="236" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="692" y="591" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Put the previous file back</text><text x="266" y="582" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="130" y="303.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">next question</text><text x="550" y="582" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="698" y="396.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">understand first</text><rect x="8" y="624" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="634" font-size="10" fill="#5f6770">processing</text><polygon points="108.4,624 126.4,624 129.4,630 126.4,636 108.4,636 105.4,630" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="634" font-size="10" fill="#5f6770">condition</text><rect x="194.7" y="624" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="224.7" y="634" font-size="10" fill="#5f6770">state</text><rect x="265.9" y="624" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="295.9" y="634" font-size="10" fill="#5f6770">key step</text><rect x="353.3" y="624" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="383.3" y="634" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 3.</b> The work loop. One question and one change per turn. A turn ends with a log made the same way as the one that started it; if the result is not the expected one, the previous file goes back into the ECU before anything else.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>What it means</th>
+<th>Origin</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Log</td>
+<td>A log built for one question: the base set (time, engine speed, load, pedal) plus the few variables of the question. The same road, gear and temperatures each time</td>
+<td><a href="logging.html">What can be measured, and how</a>; <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging quality data</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>Analyse</td>
+<td>Compare with the baseline and with the previous revision. For the trims, a histogram by engine speed and load gives a correction factor per cell; for a full-throttle run, a power estimate (<a href="metrics.html">Engine metrics from logs</a>)</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Methodology / How to do it.</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>Correct</td>
+<td>One table or one group of neighbouring cells, by a small amount, in a new numbered revision with a written note of what is expected</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The golden rules</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>Flash</td>
+<td>A complete reprogramming the first time, a partial one afterwards</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Flashing your tune</a>; <a href="boot-reflash.html">Boot block and reprogramming</a></td>
+<td>Community; the mechanism is in the ROM notes</td>
+</tr>
+<tr>
+<td>Verify</td>
+<td>Repeat the log of the first action. Judge fuel and idle only after the learned values have come back</td>
+<td>see below</td>
+<td>ROM for the mechanism, community for the delay</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why "verify" needs patience.</strong> The learned values (closed throttle position, long-term fuel trims, cam zero) live in memory kept alive by the battery. When they are lost, the ECU restarts from defaults and learns again <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. The forum observes an unsettled idle after every flash; the ROM explains what a full reset does, not why a flash causes it (<a href="boot-reflash.html">Boot block and reprogramming</a>) <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>. A long-term trim cell then needs 150 passes of closed loop in its air-flow range to learn <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. A log taken minutes after a flash therefore shows an ECU that is still learning. albuquerquefx advises to let the fuelling settle for a few days, then to review all the logs of those days together <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a>.</p>
+<p><strong>When the loop stops.</strong> For the trims, the guide repeats the loop until they are within 5 % in both directions, and warns against chasing a perfect value: the trims change with the fuel tank and the temperature, and absorbing those changes is their job <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Methodology / How to do it.</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fuels trims and load scaling</a>.</p>
+<p><strong>The way back.</strong> A fault code, a throttle that stops answering or an engine that runs worse are reasons to put the previous file back first and to investigate afterwards <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>. After an interrupted reprogramming, the operation is repeated in full (<a href="boot-reflash.html">Boot block and reprogramming</a>).</p>
+<h2 id="order"><span class="secno">5</span>The order of work<a class="anchor" href="#order" aria-label="Link to this section">#</a></h2>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 684 630" width="684" height="630" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi229" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha229" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr229" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm229" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="86" width="324" height="240" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="100" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">DESCRIBE</text><rect x="6" y="352" width="324" height="158" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="366" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">DECIDE</text><path d="M168 52 L168 106" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi229)"/><path d="M168 154 L168 188" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi229)"/><path d="M168 236 L168 270" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi229)"/><path d="M168 318 L168 372" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi229)"/><path d="M168 420 L168 454" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi229)"/><path d="M168 502 L168 544" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi229)"/><rect x="18" y="6" width="300" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="168" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Preparation</text><text x="168" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">healthy car, stock file saved, baseline log</text><rect x="18" y="106" width="300" height="48" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="106" width="5" height="48" rx="1.5" fill="#9aa2ab"/><text x="170" y="127.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">1. Injectors</text><text x="170" y="141.2" font-size="11" text-anchor="middle" fill="#5f6770">only if the injectors or the fuel pressure changed</text><rect x="18" y="188" width="300" height="48" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="188" width="5" height="48" rx="1.5" fill="#9aa2ab"/><text x="170" y="209.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">2. Air-flow meter</text><text x="170" y="223.2" font-size="11" text-anchor="middle" fill="#5f6770">only if the intake or the sensor changed</text><rect x="18" y="270" width="300" height="48" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="168" y="291.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">3. Engine: load scaling</text><text x="168" y="305.2" font-size="11" text-anchor="middle" fill="#5f6770">with a cautious spark table</text><rect x="18" y="372" width="300" height="48" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="372" width="5" height="48" rx="1.5" fill="#9aa2ab"/><text x="170" y="393.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">4. Mixture targets</text><text x="170" y="407.2" font-size="11" text-anchor="middle" fill="#5f6770">open-loop tables</text><rect x="18" y="454" width="300" height="48" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="454" width="5" height="48" rx="1.5" fill="#9aa2ab"/><text x="170" y="475.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">5. Cam timing, then spark</text><text x="170" y="489.2" font-size="11" text-anchor="middle" fill="#5f6770">one zone at a time</text><rect x="18" y="544" width="300" height="48" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="544" width="5" height="48" rx="1.5" fill="#9aa2ab"/><text x="170" y="565.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">6. Driveability and protections</text><text x="170" y="579.2" font-size="11" text-anchor="middle" fill="#5f6770">pedal, limiters, fuel cut-off, fans, idle</text><text x="516" y="33" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Leave when: no fault, five situations logged</text><text x="516" y="126" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Leave when: trims flat against the injection</text><text x="516" y="142" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">time</text><text x="516" y="208" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Leave when: trims equal at idle, cruise and</text><text x="516" y="224" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">high flow</text><text x="516" y="290" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Leave when: trims within 5 % over speed</text><text x="516" y="306" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">and load</text><text x="516" y="392" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Leave when: measured lambda follows the</text><text x="516" y="408" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">target</text><text x="516" y="474" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Leave when: no repeatable knock retard,</text><text x="516" y="490" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">torque no longer rises</text><text x="516" y="564" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Leave when: each change checked on the</text><text x="516" y="580" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">road</text><rect x="8" y="606" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="8" y="606" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="38" y="616" font-size="10" fill="#5f6770">calibration table</text><rect x="129.4" y="606" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="159.4" y="616" font-size="10" fill="#5f6770">state</text><rect x="200.6" y="606" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="230.6" y="616" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> The order of work. The three steps in the first frame describe the hardware (the three pillars) and are judged with the fuel trims. The two steps in the second frame decide and are judged with the measured mixture, the knock retard and the torque. The right column gives the condition for leaving each step.</figcaption></figure>
+<p>On a car with stock injectors and a stock intake, steps 1 and 2 are skipped: the factory description stays as it is <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, albuquerquefx</a>. The first tuning session of the guide goes straight to the load scaling <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Don't know where to start ?</a>.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>A change of displacement comes before step 1. The displacement constant enters the load formula and, through the base injection time, the fuel: both sides change together or not at all <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. The guide lists the items of a swap in the same sequence: displacement, injectors, spark tables, cam timing <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> 2.5 Swap</a>. See <a href="tuning-displacement.html">Displacement change</a>.</p>
+</div>
+<h3 id="step-1-injectors"><span class="secno">5.1</span>Step 1: injectors<a class="anchor" href="#step-1-injectors" aria-label="Link to this section">#</a></h3>
+<p><strong>What.</strong> The base injection time (<code>IPW Base</code>), the dead time by battery voltage and manifold vacuum (<code>Injector Battery Offset</code>), and the scaling by manifold vacuum (<code>Injector Scaling</code>) <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> IPW Base</a> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Injector Battery Offset</a> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Injector Scaling</a>. speeps sums up the first two: one is the time needed to energise the injector, the other the pulse needed to hold lambda 1 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, speeps</a>. The third reflects how the manifold pressure changes the flow of any injector: on a naturally aspirated engine the guide leaves it stock, even with other injectors <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Scaling &gt; Injector Scaling</a>.</p>
+<p><strong>Why first.</strong> The injector is the last link of the fuel chain, and the trims see only the product of air and fuel. With a wrong injector description, every later correction of the air side would be a compensation of the fuel side. A wrong dead time also bends the trims at short pulses, that is at idle, where no multiplier can straighten them <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>.</p>
+<p><strong>Done when.</strong> The combined trims, plotted against the injection time, gather around a flat line. The guide asks for this plot before the injectors are changed, to know what a good result looks like <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Before you start, know what to look for</a>. Level: community. Method in <a href="tuning-fuel.html">Fuel tuning</a>; mechanism in <a href="fuel-trims.html">Fuel trims</a>.</p>
+<h3 id="step-2-air-flow-meter"><span class="secno">5.2</span>Step 2: air-flow meter<a class="anchor" href="#step-2-air-flow-meter" aria-label="Link to this section">#</a></h3>
+<p><strong>What.</strong> The curve <code>MAF Scaling | Default</code>, 129 points from 0 to 213.6 g/s in the stock image <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. It changes only when the tube around the sensor or the sensor itself changes; the first estimate is the ratio of the tube areas <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - MAF scaling - Intake</a>.</p>
+<p><strong>Why second.</strong> The curve gives the raw load, which is the axis of <code>Load_Scaling</code>. If the curve moves after the load scaling is done, each point of the engine is read in another cell of that map <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. The guide adds a condition in the other direction: the area ratio only works if the fuel tracking was good before the intake was changed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - MAF scaling - Intake</a>.</p>
+<p><strong>Done when.</strong> The trims are the same at idle, at cruise and at high flow. albuquerquefx sets the curve once, on two or three points (hot idle, mid range, top end), and then leaves it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, albuquerquefx</a>. Level: community. Method in <a href="tuning-fuel.html">Fuel tuning</a>; mechanism in <a href="load-model.html">Engine load model</a>.</p>
+<h3 id="step-3-the-engine-by-the-load-scaling"><span class="secno">5.3</span>Step 3: the engine, by the load scaling<a class="anchor" href="#step-3-the-engine-by-the-load-scaling" aria-label="Link to this section">#</a></h3>
+<p><strong>What.</strong> The map <code>Load_Scaling</code> (<code>0x000CA1F0</code>), 14 engine speeds by 17 loads, and its companion for the cam control, <code>Load_Scaling_VCT_Comp_Add_VCT_5</code> (<code>0x000CA61C</code>) <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. speeps describes its role: it corrects for the intake and the cam timing, because the meter measures the air at the sensor, not in the cylinder <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, speeps</a>. It is the table to adjust after any part that changes the filling: exhaust, cams, intake manifold <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Headers / exhaust</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - CAMs</a>.</p>
+<p><strong>Why third.</strong> With the injectors and the meter settled, what the trims still show is the engine. kagiantas puts it this way: if the meter and the injectors are correct, the trims are added to the load scaling table and the mixture starts to hit its targets <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.48, kagiantas</a>.</p>
+<p><strong>What it needs.</strong> A cautious spark table. The spark tables are read with the load that this step is moving: the stock target at 3000 rpm goes from 59.9° at load 0.12 to 14.6° at full load <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>, so a load read too low asks for more advance than the engine should get. albuquerquefx asks for a "very tepid spark map" during this work and warns that the effective advance changes when the meter or the load is rescaled <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, albuquerquefx</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a>.</p>
+<p><strong>Done when.</strong> The trims are within 5 % over the speeds and loads that the car can reach in closed loop <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Methodology / How to do it.</a>. Level: community for the criterion, ROM for the mechanism. Method in <a href="tuning-fuel.html">Fuel tuning</a>; mechanism in <a href="load-scaling.html">Load scaling</a>.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>Some owners prefer to leave the load scaling alone and to correct everything in the meter curve. speeps notes that this settles for a single lookup by voltage, where the load scaling can be adjusted by engine speed, load and cam timing <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, speeps</a>. Whichever table is chosen, it must not be a different one at each turn of the loop.</p>
+</div>
+<h3 id="step-4-mixture-targets"><span class="secno">5.4</span>Step 4: mixture targets<a class="anchor" href="#step-4-mixture-targets" aria-label="Link to this section">#</a></h3>
+<p><strong>What.</strong> The open-loop target tables <code>Fuel Target OL</code>, by pedal position above and below the full-throttle threshold, in Low-Det and High-Det versions, and the table <code>Power Enleanment - Base (Lambda) | OL</code>, which leans the open-loop target under certain conditions <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Fuel Target OL</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling power enleanment</a>.</p>
+<p><strong>Why fourth.</strong> A target is only worth what the tracking is worth. The guide gives two warnings before any change of target: trims within 5 %, or the engine may run too lean; and the power enleanment table set to zero first, or the mixture may become very lean at high engine speed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - AFR</a>. The method of IND for this step is to set the open-loop targets to one value everywhere, switch the enleanment off, and check that the measured lambda sits on that value before shaping the table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, IND</a>. albuquerquefx uses 0.85 for that value and switches the other compensations back on once the target is hit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, albuquerquefx</a>.</p>
+<p><strong>Why before the spark.</strong> The ECU chooses its spark table from the commanded lambda: richer than the threshold <code>Spark Target - High Fuel Demand Lambda Threshold</code> (<code>0x000CE390</code>, 0.94 in the stock image), it reads the "High Fuel Demand" tables <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>. Knock also depends on the mixture. A spark table tuned on a mixture that later changes is tuned for another engine.</p>
+<p><strong>Done when.</strong> The measured lambda follows the target over the full-throttle run. Level: community. Method in <a href="tuning-fuel.html">Fuel tuning</a>; mechanisms in <a href="fuel-modes.html">Fuel modes</a> and <a href="transients.html">Tip-in and transients</a>.</p>
+<h3 id="step-5-cam-timing-then-spark"><span class="secno">5.5</span>Step 5: cam timing, then spark<a class="anchor" href="#step-5-cam-timing-then-spark" aria-label="Link to this section">#</a></h3>
+<p><strong>What.</strong> The cam target <code>VCT Target</code> (<code>0x000BADC4</code>), then the <code>Spark Target</code> and <code>Spark Limit</code> tables, then the knock sensor tables if false knock is shown.</p>
+<p><strong>Why cam before spark.</strong> The cam angle changes the filling, hence the load and the cell read in the spark tables. It also raises the spark cap through <code>Spark Limit - VCT Add</code>, and it enters the load through the cam compensation of step 3 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. The order "air model, cam target, spark tables and limits, transient retards" follows from these dependencies; it has not been tried on a car <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>. shifty35 searches the cam angle that gives the highest load at each speed, with a cautious spark and closed-loop fuelling, so that fuel and spark play no part in the result <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>. After a large change of the cam target, the trims of step 3 are checked again <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>.</p>
+<p><strong>Why last of the engine steps.</strong> The spark is the setting with the smallest margin and the fastest damage. albuquerquefx writes it in capitals, "GET YOUR FUEL RIGHT FIRST", and only then goes to the spark <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a>. The guide gives the same order for an exhaust change: load scaling first, then mixture, spark and cam timing <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Headers / exhaust</a>. On a boosted engine, vteckiller2000 starts from a low advance and adds one degree at a time with the knock retard logged <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.77, vteckiller2000</a>.</p>
+<p><strong>Done when.</strong> No knock retard repeats at the same place, and the torque no longer rises with more advance. Level: community. Methods in <a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a> and <a href="tuning-spark.html">Spark and knock</a>; mechanisms in <a href="vct.html">Variable cam timing</a>, <a href="spark-timing.html">Spark timing</a> and <a href="knock.html">Knock detection and HiDet mode</a>.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>For steps 4 and 5 the guide prefers manual blending, a feature of a patched ROM. Each table has a twin; a coefficient changed from the driver's seat mixes the two, so that several values of mixture, cam angle or advance are compared without a new flash <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Manual blending (AFR, VCT, Spark timing)</a>. It shortens the loop; it does not change the order. See <a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a>.</p>
+</div>
+<h3 id="step-6-driveability-and-protections"><span class="secno">5.6</span>Step 6: driveability and protections<a class="anchor" href="#step-6-driveability-and-protections" aria-label="Link to this section">#</a></h3>
+<p><strong>What.</strong> The pedal maps, the limiters, the deceleration fuel cut-off, the idle targets, the fan thresholds, the warning lamp and the fault-code flags.</p>
+<p><strong>Why last.</strong> These settings shape how the car behaves around the torque; they are judged by feel and by short logs, and they need an engine whose torque no longer changes <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>. Idle targets, for instance, are raised for cams with a long duration <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - CAMs</a>, but the idle mixture belongs to steps 1 to 3.</p>
+<p><strong>Two exceptions.</strong> The guide places two items of this family in the first session, because they protect the work that follows. The first is the high coolant temperature warning: its threshold <code>CEL Flash Pattern - High ECT Activation Threshold</code> (<code>0x000C52B0</code>) holds 999 in the stock image, a value never reached <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>, and the author of the guide lost an engine to a coolant leak before he set it <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling High ECT warning</a>. The second is the power enleanment table of step 4, set to zero before any fuel work <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Don't know where to start ?</a>. Methods in <a href="tuning-driveability.html">Driveability, limiters and protections</a>; mechanisms in <a href="drive-by-wire.html">Drive-by-wire throttle</a>, <a href="torque.html">Torque model</a>, <a href="dfco.html">Deceleration fuel cut-off</a>, <a href="idle.html">Idle speed control</a>, <a href="fan-control.html">Cooling fan control</a> and <a href="mil-dtc.html">Fault codes and the warning lamp</a>.</p>
+<h3 id="handover"><span class="secno">5.7</span>What each step hands to the next<a class="anchor" href="#handover" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Judged with</th>
+<th>Hands over</th>
+<th>If skipped</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preparation</td>
+<td>fault codes, baseline log</td>
+<td>a reference for every later comparison</td>
+<td>no way to tell a new fault from an old one</td>
+</tr>
+<tr>
+<td>1. Injectors</td>
+<td>trims against injection time</td>
+<td>a fuel side that can be trusted</td>
+<td>air corrections that hide a fuel error; bent trims at idle</td>
+</tr>
+<tr>
+<td>2. Air-flow meter</td>
+<td>trims at idle, cruise, high flow</td>
+<td>a raw load that no longer moves</td>
+<td>the cells of <code>Load_Scaling</code> shift after they were tuned</td>
+</tr>
+<tr>
+<td>3. Load scaling</td>
+<td>trims by speed and load</td>
+<td>a normalised load that is right: the axis of every later table</td>
+<td>spark, knock thresholds and cam target read in the wrong cell</td>
+</tr>
+<tr>
+<td>4. Mixture targets</td>
+<td>measured against commanded lambda</td>
+<td>a known mixture at full load</td>
+<td>spark tuned on a mixture that will change; risk of a lean run</td>
+</tr>
+<tr>
+<td>5. Cam timing, spark</td>
+<td>load, knock retard, torque</td>
+<td>the final torque curve</td>
+<td>pedal, idle and limiters tuned for another torque</td>
+</tr>
+<tr>
+<td>6. Driveability</td>
+<td>feel, short logs</td>
+<td>the finished calibration</td>
+<td>none for the engine; comfort only</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="chapters"><span class="secno">5.8</span>Where each step is detailed<a class="anchor" href="#chapters" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Method</th>
+<th>Mechanism</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preparation, loop</td>
+<td><a href="logging.html">What can be measured, and how</a>, <a href="metrics.html">Engine metrics from logs</a>, <a href="boot-reflash.html">Boot block and reprogramming</a></td>
+<td><a href="polling.html">Logging throughput</a>, <a href="pid-did.html">PIDs, DIDs and RAM addresses</a></td>
+</tr>
+<tr>
+<td>Displacement, when it changes</td>
+<td><a href="tuning-displacement.html">Displacement change</a></td>
+<td><a href="load-model.html">Engine load model</a>, <a href="torque.html">Torque model</a></td>
+</tr>
+<tr>
+<td>1. Injectors</td>
+<td><a href="tuning-fuel.html">Fuel tuning</a></td>
+<td><a href="fuel-trims.html">Fuel trims</a></td>
+</tr>
+<tr>
+<td>2. Air-flow meter</td>
+<td><a href="tuning-fuel.html">Fuel tuning</a></td>
+<td><a href="load-model.html">Engine load model</a>, <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></td>
+</tr>
+<tr>
+<td>3. Load scaling</td>
+<td><a href="tuning-fuel.html">Fuel tuning</a></td>
+<td><a href="load-scaling.html">Load scaling</a>, <a href="fuel-trims.html">Fuel trims</a></td>
+</tr>
+<tr>
+<td>4. Mixture targets</td>
+<td><a href="tuning-fuel.html">Fuel tuning</a></td>
+<td><a href="fuel-modes.html">Fuel modes</a>, <a href="transients.html">Tip-in and transients</a></td>
+</tr>
+<tr>
+<td>5. Cam timing, spark</td>
+<td><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a>, <a href="tuning-spark.html">Spark and knock</a></td>
+<td><a href="vct.html">Variable cam timing</a>, <a href="spark-timing.html">Spark timing</a>, <a href="knock.html">Knock detection and HiDet mode</a></td>
+</tr>
+<tr>
+<td>6. Driveability, protections</td>
+<td><a href="tuning-driveability.html">Driveability, limiters and protections</a></td>
+<td><a href="drive-by-wire.html">Drive-by-wire throttle</a>, <a href="dfco.html">Deceleration fuel cut-off</a>, <a href="idle.html">Idle speed control</a>, <a href="fan-control.html">Cooling fan control</a>, <a href="mil-dtc.html">Fault codes and the warning lamp</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="first-session"><span class="secno">5.9</span>A first session<a class="anchor" href="#first-session" aria-label="Link to this section">#</a></h3>
+<p>The guide proposes a first session for a stock or lightly modified car: read and save the stock ROM, log the baseline, flash the patched file without any change, then switch the power enleanment off, tune the load scaling until the trims are under control, enable the temperature warning, and only then try something for pleasure, such as the mixture target or the second-gear limiter <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Don't know where to start ?</a>. The plan below spreads these items over successive files. The split into revisions and the number of passes are an example. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-timing" id="fig-5"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 204" width="720" height="204" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi230" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha230" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr230" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm230" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="93.1" y1="26" x2="93.1" y2="162" stroke="#e3e6ea"/><text x="93.1" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="195.3" y1="26" x2="195.3" y2="162" stroke="#e3e6ea"/><text x="195.3" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="297.4" y1="26" x2="297.4" y2="162" stroke="#e3e6ea"/><text x="297.4" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="399.6" y1="26" x2="399.6" y2="162" stroke="#e3e6ea"/><text x="399.6" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="501.7" y1="26" x2="501.7" y2="162" stroke="#e3e6ea"/><text x="501.7" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="603.9" y1="26" x2="603.9" y2="162" stroke="#e3e6ea"/><text x="603.9" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="706" y1="26" x2="706" y2="162" stroke="#e3e6ea"/><text x="706" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="93.1" y1="162" x2="706" y2="162" stroke="#444c56" stroke-width="1.2"/><text x="399.6" y="196" font-size="11.5" text-anchor="middle" fill="#1f2328">Reprogrammings done</text><text x="84.1" y="47" font-size="11" text-anchor="end" fill="#1f2328">File in the ECU</text><rect x="93.1" y="30" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="144.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">stock</text><rect x="195.3" y="30" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="246.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">patched</text><rect x="297.4" y="30" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="348.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">rev 1.0</text><rect x="399.6" y="30" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="450.6" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">rev 1.1</text><rect x="501.7" y="30" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="552.8" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">rev 1.2</text><rect x="603.9" y="30" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="654.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">rev 2.0</text><text x="84.1" y="81" font-size="11" text-anchor="end" fill="#1f2328">Change</text><rect x="93.1" y="64" width="102.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="144.2" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">none</text><rect x="195.3" y="64" width="102.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="246.3" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">none</text><rect x="297.4" y="64" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="348.5" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">enleanment off</text><rect x="399.6" y="64" width="204.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="501.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">load scaling, two passes</text><rect x="603.9" y="64" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="654.9" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">target</text><text x="84.1" y="115" font-size="11" text-anchor="end" fill="#1f2328">Log</text><rect x="93.1" y="98" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="144.2" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">baseline</text><rect x="195.3" y="98" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="246.3" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">same drive</text><rect x="297.4" y="98" width="306.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="450.6" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">trims by speed and load</text><rect x="603.9" y="98" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="654.9" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">pulls</text><text x="84.1" y="149" font-size="11" text-anchor="end" fill="#1f2328">Leave when</text><rect x="93.1" y="132" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="144.2" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">file saved</text><rect x="195.3" y="132" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="246.3" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">no difference</text><rect x="297.4" y="132" width="306.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="450.6" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">trims within 5 %</text><rect x="603.9" y="132" width="102.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="654.9" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">on target</text><line x1="195.3" y1="24" x2="195.3" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="195.3" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">first flash</text><line x1="297.4" y1="24" x2="297.4" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="297.4" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">first change</text></svg></div><figcaption><b>Figure 5.</b> Plan of a first tuning session, after the guide. Each interval is one file in the ECU. Nothing changes before the baseline is logged, and each later file carries one kind of change. The number of load-scaling passes is an example.</figcaption></figure>
+<p>Logging the same drive again after the first flash, before any change, is not asked for by the guide. It follows from the loop: it shows that the patched file behaves like the stock one, and it is the first log that can read the internal variables by address, a service that the guide reserves to a patched ROM <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The temperature warning is not drawn: it only drives the warning lamp, so it can join the first revision without blurring the result of the fuel change. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h2 id="margins"><span class="secno">6</span>Safety margins<a class="anchor" href="#margins" aria-label="Link to this section">#</a></h2>
+<p>A margin is the distance kept between the tuned value and the value where damage starts. Three dangers need one.</p>
+<h3 id="knock"><span class="secno">6.1</span>Knock<a class="anchor" href="#knock" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Margin</th>
+<th>Origin</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stop 2° below the advance where knock first appears</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Timing limits (Knock and MBT)</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>Use a cautious spark table during any work on the meter or on the load</td>
+<td><a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, albuquerquefx</a></td>
+<td>Community; the dependency is in the ROM</td>
+</tr>
+<tr>
+<td>Never read "no knock retard" as "no knock" outside the listening range. Stock: 1000 to 5250 rpm, load above 0.40, coolant above 70 °C</td>
+<td><a href="knock.html">Knock detection and HiDet mode</a></td>
+<td>ROM <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Treat the knock retard as a net, not as a strategy: one value for four cylinders, 1.70° per step up to 8°</td>
+<td><a href="knock.html">Knock detection and HiDet mode</a></td>
+<td>ROM <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Log the HiDet flag <code>RAM_g_bHiDet_Mode</code> (<code>0xFFFF7C40</code>) with every run. After 11.25° of accumulated retard the ECU reads safer tables until the next restart, and the run is not comparable with the others</td>
+<td><a href="tuning-spark.html">Spark and knock</a></td>
+<td>ROM <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Before making the sensor less sensitive, measure the noise of the engine with a cautious advance and confirm knock by ear</td>
+<td><a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.82, shifty35</a></td>
+<td>Community</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="lean-mixture"><span class="secno">6.2</span>Lean mixture<a class="anchor" href="#lean-mixture" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Margin</th>
+<th>Origin</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trims within 5 % before any change of the mixture target</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - AFR</a></td>
+<td>Community; the reason is in the ROM</td>
+</tr>
+<tr>
+<td>Power enleanment table at zero before the target is changed</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - AFR</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling power enleanment</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>Lambda 0.85 as the full-throttle target of a naturally aspirated engine on pump petrol</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - AFR</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>Smooth transitions between neighbouring cells of a target table</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - AFR</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>A measured lambda in every full-throttle log: in open loop nothing else shows a lean run</td>
+<td><a href="fuel-modes.html">Fuel modes</a></td>
+<td>ROM <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> for the absence of correction</td>
+</tr>
+<tr>
+<td>Do not count on the long-term trim at full load: one cell serves every flow above 30 g/s in the stock calibration</td>
+<td><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></td>
+<td>ROM <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="temperature"><span class="secno">6.3</span>Temperature<a class="anchor" href="#temperature" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Margin</th>
+<th>Origin</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A temperature warning before the first hard runs</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling High ECT warning</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>Tune and compare on a warm engine only. Below 70 °C of coolant the knock control is off; below 63 °C the cam stays at rest</td>
+<td><a href="knock.html">Knock detection and HiDet mode</a>, <a href="vct.html">Variable cam timing</a></td>
+<td>ROM <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Compare runs at similar coolant and intake temperatures; heat soak can fake a gain or a loss</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging quality data</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning WOT</a></td>
+<td>Community</td>
+</tr>
+<tr>
+<td>Fuel cut-off and exhaust pops: unburnt fuel in the exhaust overheats the valves and the catalytic converter</td>
+<td><a href="tuning-driveability.html">Driveability, limiters and protections</a></td>
+<td>ROM for the mechanism</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>A protection is never moved to make a symptom disappear. A threshold raised until the fault code or the retard goes away is a protection that no longer protects.</p>
+</div>
+<h2 id="classification"><span class="secno">7</span>Classifying a change<a class="anchor" href="#classification" aria-label="Link to this section">#</a></h2>
+<p>Before a change goes into a file, it is given one of three classes. The class says how much is known about it, and therefore how carefully it must be introduced.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Meaning</th>
+<th>How it appears on this site</th>
+<th>How to introduce it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirmed by the code</td>
+<td>The ROM notes show what the table does: who reads it, in which formula, with which limits</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> on the mechanism</td>
+<td>The effect on the ECU is predictable. The effect on the engine still has to be measured</td>
+</tr>
+<tr>
+<td>Validated on vehicles</td>
+<td>The guide or forum members report the change on cars, with a result</td>
+<td>A source tag; <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> when the ROM says nothing</td>
+<td>Check that the report concerns the same engine, the same hardware and a comparable calibration. A value from a 2.5 L or a boosted car is not a value for a stock 2.0 L</td>
+</tr>
+<tr>
+<td>Experimental</td>
+<td>Deduced from the mechanism, or proposed by someone, and not tried on a car</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> or <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>, and the word "hypothesis"</td>
+<td>Alone in its revision, in the smallest step, with the log that can prove it wrong, and the previous file at hand</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two first classes are independent, and the best case is both at once. Three examples from this site:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Confirmed by the code</th>
+<th>Validated on vehicles</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Correcting <code>Load_Scaling</code> by the trim histogram</td>
+<td>Yes: the map multiplies the raw load, which feeds the fuel <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Yes: the standard method of the guide <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Methodology / How to do it.</a></td>
+<td>Both</td>
+</tr>
+<tr>
+<td>Raising the limit of the knock threshold to 400 on a noisy engine</td>
+<td>The code shows a side effect: the magnitude cannot exceed 319, so the detection is off wherever the threshold is above it <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Reported on one boosted 2.5 L <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 14, NyxOne</a></td>
+<td>Validated on one car; the code adds a warning</td>
+</tr>
+<tr>
+<td>Shortening the knock window where the cam angle is high, with long cams</td>
+<td>The window tables do what their names say <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; the link with valve noise is not shown</td>
+<td>No report</td>
+<td>Experimental <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-note"><div class="c-label">Note</div><p>"Confirmed by the code" means confirmed on the stock LFH9EE image. A ROM patched with the community tool has features that the stock image does not have (memory read by address, manual blending, launch control, temperature warning). They are described on this site at the level of the guide only, and a change that relies on them cannot be in the first class.</p>
+</div>
+<h2 id="limits"><span class="secno">8</span>Limits and risks<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>The ECU can be lost.</strong> A reprogramming interrupted by a weak battery or a busy computer leaves no valid program. The boot block usually allows a second attempt (<a href="boot-reflash.html">Boot block and reprogramming</a>).</li>
+<li><strong>The engine can be destroyed.</strong> Knock and lean mixture at full load do it quickly; a coolant leak does it slowly. The margins above reduce the risk; they do not remove it.</li>
+<li><strong>The order is a method, not a proof.</strong> The ROM shows the dependencies that justify the order. It does not show that the order gives the best calibration, and the ROM notes contain no test on a car. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>The descriptions are not independent.</strong> The trims see one product: air times fuel. An error of the injectors can be hidden in the load scaling and the reverse. Only the shape of the error (against injection time, against flow, against speed and load) tells them apart, and only partly. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Logs are slow.</strong> A log takes 10 to 30 samples per second while the engine fires up to 200 times per second. A knock event or a lean spike can be missed (<a href="logging.html">What can be measured, and how</a>).</li>
+<li><strong>Learning hides errors.</strong> After some driving the long-term trims absorb part of an error. A file that looks right after a week may hide a description that is wrong by the size of the trims.</li>
+<li><strong>Community values travel badly.</strong> Most reports concern other calibrations and other engines. A table copied from another car is an experimental change, whatever its origin.</li>
+<li><strong>The road.</strong> Full-throttle runs to the rev limit are not compatible with public roads <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Before you start</a>.</li>
+<li><strong>Emissions and law.</strong> Several common changes (catalytic converter codes, exhaust gas recirculation, fuel cut-off) alter the emissions of the car. The guide itself warns that tuning can break laws <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Do you really want to do this ?</a>.</li>
+</ul>
+<h2 id="cross-check"><span class="secno">9</span>Cross-check<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The sources are the guide by NyxOne and the forum thread led by speeps. The right column compares each statement with the stock LFH9EE ROM. A method cannot be read in a ROM: for several rows, the ROM can only show whether the dependency behind the advice exists.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nature of the ECU</td>
+<td>A set of rules applied in a fixed sequence; misreading the sequence makes the behaviour look mysterious <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>Fixed chains of functions and tables, for instance the spark computation: target, cap, retards, rate limit, cylinder trims</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>The three pillars</td>
+<td>Injector, air-flow meter and engine characterisation, in this order <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, albuquerquefx</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.59, shifty35</a></td>
+<td>The three exist as separate factors of one product: flow from the meter curve, <code>Load_Scaling</code>, <code>IPW_Base</code>. The ROM cannot say which factor is wrong when the product is</td>
+<td>Agrees on the dependency; the order is a method</td>
+</tr>
+<tr>
+<td>Description tables are not fuel maps</td>
+<td>Injector and meter tables describe the parts and are never used to add or remove fuel; a wrong description makes the trims erratic <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, albuquerquefx</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, albuquerquefx</a></td>
+<td><code>Load_Scaling</code> has more than 40 readers through the normalised load. The meter curve moves the raw load, hence the cell read in <code>Load_Scaling</code></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Wrong load and the trims</td>
+<td>The ECU converts the load back to a corrected flow, used by the short-term trim coefficients, the catalyst functions and fault thresholds; a wrong load upsets the trims (an e-mail of speeps relayed in <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, albuquerquefx</a>)</td>
+<td><code>MAF_ComputeTheoreticalAirflow</code> gives the recomputed flow that selects the long-term trim cell and the delay before closed loop. Its use in short-term coefficients is not described in the notes</td>
+<td>Agrees on the principle; one use not found</td>
+</tr>
+<tr>
+<td>Meter curve or load scaling</td>
+<td>The load scaling corrects for the intake and the cam timing; some owners prefer to correct the meter only <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, speeps</a></td>
+<td>Both multiply the same product. The map is indexed by engine speed and raw load and has a cam compensation; the curve is indexed by voltage only</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Fuel before spark</td>
+<td>"GET YOUR FUEL RIGHT FIRST", with a cautious spark table meanwhile <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a>; good fuel tracking always first <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Headers / exhaust</a></td>
+<td>The spark tables are read with the normalised load; the choice of table depends on the commanded lambda</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Trims before targets</td>
+<td>Trims within 5 % before the target is changed, or the engine may run lean <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - AFR</a></td>
+<td>Open loop has no correction; a negative long-term trim is dropped in the high-load mode, a positive one is kept; one cell serves every flow above 30 g/s</td>
+<td>Agrees; the ROM gives the reason</td>
+</tr>
+<tr>
+<td>Closed loop first</td>
+<td>Unstable closed-loop trims make everything else unstable <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a></td>
+<td>The trims are learned in closed loop only, after 150 passes in one range</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Calibrate, then tune</td>
+<td>Hit the targets first, then tune for power or economy <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, IND</a>; speeps agrees <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, speeps</a></td>
+<td>Nothing to compare: a method</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Power enleanment during calibration</td>
+<td>Set the table to zero before fuel work <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling power enleanment</a>; switch it back on once the fuelling is right, since a slightly leaner mixture gives power when the engine is not hot <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, albuquerquefx</a></td>
+<td>The notes identify the ramp <code>OL_PE_Lambda_Ramp</code> (<code>0x00048CCC</code>), not its conditions</td>
+<td>The sources differ on what to do afterwards; not covered by the notes</td>
+</tr>
+<tr>
+<td>Order of mixture, spark and cam</td>
+<td>The guide lists mixture, spark, cam timing, intake flaps, without saying that this order matters <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Headers / exhaust</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning for power (Mo Powa Babeh)</a>. shifty35 tunes the cam on the load, with a cautious spark <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>. NyxOne asks whether the tables tied to the cam angle bias such a test <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, NyxOne</a></td>
+<td>The cam control adds to the load factor and to the spark cap. These dependencies point to cam before spark</td>
+<td>Differs on spark and cam; neither order is tested</td>
+</tr>
+<tr>
+<td>One change at a time</td>
+<td>A golden rule <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The golden rules</a>; one system at a time <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a>; small moves, one table at a time <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, kohai</a></td>
+<td>Nothing to compare. One table often has many readers, which supports the rule</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Stock car</td>
+<td>With stock injectors and intake, the description tables are left alone <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, albuquerquefx</a>; the first session starts at the load scaling <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Don't know where to start ?</a></td>
+<td>Nothing to compare</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Battery and reprogramming</td>
+<td>A dying battery cost the author of the guide an ECU <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Is it running well ?</a>; a failed flash is otherwise described as recoverable <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> RomDrop - Setup and usage</a></td>
+<td>A reprogramming over the diagnostic connector never rewrites the boot block, so an interrupted operation can be repeated <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Agrees on the recovery; the lost ECU is not explained</td>
+</tr>
+<tr>
+<td>Settling after a flash</td>
+<td>Let the fuelling settle for a few days before judging <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a></td>
+<td>Learned values return to defaults after a full reset; a cell learns after 150 passes. Why a flash causes the reset is not established</td>
+<td>Agrees on the effect; cause open</td>
+</tr>
+<tr>
+<td>Temperature warning</td>
+<td>To be enabled in the first session <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling High ECT warning</a></td>
+<td>The threshold holds 999 in the stock image</td>
+<td>Agrees; off in stock form</td>
+</tr>
+<tr>
+<td>Closed loop at full throttle as a tool</td>
+<td>Keeping closed loop at full throttle helps to calibrate after a change of parts; it is not meant to stay, since nothing covers a failing sensor <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling - Full time closed loop (FTCL)</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Words of caution</a>. It maps the filling of the engine, from which a corrected load scaling is computed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, speeps</a></td>
+<td>The stock ROM leaves closed loop above 75 % of pedal or above a load threshold. The procedure itself is not in the notes</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Addresses</td>
+<td>Each calibration has its own definition; a file must be edited with the definition it was made for <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Versions</a>. The knock thread publishes <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> addresses for a log <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 3, NyxOne</a></td>
+<td>Those published addresses do not coincide with LFH9EE: there <code>0xFFFF4E14</code> is the knock flag, not the scaling</td>
+<td>Agrees</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community order and the ROM agree where they can be compared: the three descriptions are separate factors of one product, the load they produce is the axis of nearly every decision table, and open loop has no correction. The ROM adds the reason behind the 5 % rule (a learned trim is one-sided and coarse at high flow) and points to cam before spark, where the guide lists spark first. The rules of conduct (one change at a time, baseline, patience after a flash) are experience: the ROM neither proves nor contradicts them.</p>
+</div>
+<h2 id="open-points"><span class="secno">10</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The order of work has not been tested as a whole on a car in the ROM notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Cam before spark, or spark before cam: the dependencies of the ROM and the listing of the guide differ, and no measurement decides. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Why a reprogramming resets the learned values, and how long the long-term trims need to come back: the period of the 150 passes is not measured. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether the recomputed flow also enters the short-term trim coefficients, as the forum reports. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Conditions of the power enleanment, hence whether it is better left off or switched back on after the calibration. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>How far the shape of the trims can separate an injector error from an air error on this ECU. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="metrics.html"><span>Previous</span>Metrics and formulas: reading a log</a><a class="next" href="tuning-fuel.html"><span>Next</span>Fuel: injectors, air-flow meter, load scaling and mixture targets</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#a-set-of-rules-not-a-black-box">A set of rules, not a black box</a></li><li><a href="#tables-that-describe-tables-that-decide">Tables that describe, tables that decide</a></li><li><a href="#the-three-pillars">The three pillars</a></li><li><a href="#the-fuel-trims-are-the-measuring-instrument">The fuel trims are the measuring instrument</a></li></ul></li><li><a href="#prerequisites">Before starting</a></li><li><a href="#golden-rules">The golden rules</a></li><li><a href="#loop">The loop: log, analyse, correct, flash, verify</a></li><li><a href="#order">The order of work</a><ul><li><a href="#step-1-injectors">Step 1: injectors</a></li><li><a href="#step-2-air-flow-meter">Step 2: air-flow meter</a></li><li><a href="#step-3-the-engine-by-the-load-scaling">Step 3: the engine, by the load scaling</a></li><li><a href="#step-4-mixture-targets">Step 4: mixture targets</a></li><li><a href="#step-5-cam-timing-then-spark">Step 5: cam timing, then spark</a></li><li><a href="#step-6-driveability-and-protections">Step 6: driveability and protections</a></li><li><a href="#handover">What each step hands to the next</a></li><li><a href="#chapters">Where each step is detailed</a></li><li><a href="#first-session">A first session</a></li></ul></li><li><a href="#margins">Safety margins</a><ul><li><a href="#knock">Knock</a></li><li><a href="#lean-mixture">Lean mixture</a></li><li><a href="#temperature">Temperature</a></li></ul></li><li><a href="#classification">Classifying a change</a></li><li><a href="#limits">Limits and risks</a></li><li><a href="#cross-check">Cross-check</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

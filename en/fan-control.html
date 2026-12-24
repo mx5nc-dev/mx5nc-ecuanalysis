@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cooling fan control · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/fan-control.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html" class="cur">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Auxiliaries</div>
+<h1>Cooling fan control</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> drives three fan relays through one number, the stage, from 0 to 3. Stage 1 closes relay FAN1, stage 2 closes FAN1 and FAN3, stage 3 closes all three.</li>
+<li>With the engine running, the coolant asks for stage 2 at 99.8 °C and releases it at 97.1 °C. It asks for stage 3 at 108.6 °C and releases it at 105.0 °C. There is no coolant-based stage 1.</li>
+<li>An air-conditioning request adds stage 2 below 45 km/h, stage 1 up to 85 km/h and nothing above. If the coolant stage-2 flag is set as well, it gives stage 3 at any speed.</li>
+<li>The stage climbs one step at a time, 120 passes of the periodic task apart, and drops at once. Each relay then has a 20-pass switch-on delay and a 20-pass hold.</li>
+<li>Ignition on with the engine stopped, stalled or cranking: no fan is commanded.</li>
+<li>Ignition off: an after-cooling sequence keeps the ECU powered and runs stage 1 then stage 2, but only if the engine ran very hot shortly before. Its third step has a duration of 0 and never acts.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="the-heat-balance-of-the-cooling-circuit"><span class="secno">1.1</span>The heat balance of the cooling circuit<a class="anchor" href="#the-heat-balance-of-the-cooling-circuit" aria-label="Link to this section">#</a></h3>
+<p>A petrol engine turns roughly one third of the energy of its fuel into work. Much of the rest becomes heat in the metal around the combustion chambers. The coolant, a mix of water and antifreeze moved by the water pump, carries this heat away from the cylinder head and the block.</p>
+<p>Two parts decide where the heat goes.</p>
+<ul>
+<li><strong>The thermostat</strong> is a valve moved by a wax capsule. While the coolant is cold it stays closed, and the coolant circulates inside the engine only, so the engine warms up quickly. Near its opening temperature it lets the coolant flow to the radiator. It regulates by itself, without the ECU.</li>
+<li><strong>The radiator</strong> is a heat exchanger. The hot coolant flows through thin tubes and gives its heat to the air that crosses the fins. The more air crosses it, the more heat it rejects.</li>
+</ul>
+<p>The coolant temperature settles where the heat coming from the engine equals the heat that the radiator rejects. If the radiator cannot reject enough, the temperature climbs until something changes: more air, or less load.</p>
+<p>The air comes from two sources. When the car moves, its own speed pushes air through the grille: this is the natural air flow, free and silent. At a standstill or in slow traffic there is almost none. An electric fan must then pull the air through the radiator.</p>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi176" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha176" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr176" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm176" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp176"><rect x="49.6" y="33" width="634.4" height="244"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="276" stroke="#e3e6ea"/><text x="49.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="140.3" y1="34" x2="140.3" y2="276" stroke="#e3e6ea"/><text x="140.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="230.9" y1="34" x2="230.9" y2="276" stroke="#e3e6ea"/><text x="230.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="321.5" y1="34" x2="321.5" y2="276" stroke="#e3e6ea"/><text x="321.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="412.1" y1="34" x2="412.1" y2="276" stroke="#e3e6ea"/><text x="412.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="502.8" y1="34" x2="502.8" y2="276" stroke="#e3e6ea"/><text x="502.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="593.4" y1="34" x2="593.4" y2="276" stroke="#e3e6ea"/><text x="593.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">140</text><line x1="49.6" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="42.6" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="235.7" x2="684" y2="235.7" stroke="#e3e6ea"/><text x="42.6" y="239.2" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="195.3" x2="684" y2="195.3" stroke="#e3e6ea"/><text x="42.6" y="198.8" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="42.6" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="114.7" x2="684" y2="114.7" stroke="#e3e6ea"/><text x="42.6" y="118.2" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="74.3" x2="684" y2="74.3" stroke="#e3e6ea"/><text x="42.6" y="77.8" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><path d="M49.6 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Vehicle speed (km/h)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Heat rejected (relative units)</text><path d="M49.6 259.9 L53.6 256.7 L57.6 253.6 L61.5 250.5 L65.5 247.4 L69.5 244.4 L73.4 241.5 L77.4 238.6 L81.4 235.8 L85.3 233 L89.3 230.2 L93.3 227.5 L97.2 224.8 L101.2 222.2 L105.1 219.6 L109.1 217.1 L113.1 214.5 L117 212.1 L121 209.6 L125 207.3 L128.9 204.9 L132.9 202.6 L136.9 200.3 L140.8 198.1 L144.8 195.9 L148.8 193.7 L152.7 191.6 L156.7 189.4 L160.7 187.4 L164.6 185.3 L168.6 183.3 L172.5 181.4 L176.5 179.4 L180.5 177.5 L184.4 175.6 L188.4 173.8 L192.4 171.9 L196.3 170.1 L200.3 168.4 L204.3 166.6 L208.2 164.9 L212.2 163.2 L216.2 161.6 L220.1 160 L224.1 158.3 L228.1 156.8 L232 155.2 L236 153.7 L239.9 152.2 L243.9 150.7 L247.9 149.2 L251.8 147.8 L255.8 146.4 L259.8 145 L263.7 143.6 L267.7 142.3 L271.7 140.9 L275.6 139.6 L279.6 138.3 L283.6 137.1 L287.5 135.8 L291.5 134.6 L295.5 133.4 L299.4 132.2 L303.4 131.1 L307.3 129.9 L311.3 128.8 L315.3 127.7 L319.2 126.6 L323.2 125.5 L327.2 124.4 L331.1 123.4 L335.1 122.3 L339.1 121.3 L343 120.3 L347 119.4 L351 118.4 L354.9 117.4 L358.9 116.5 L362.9 115.6 L366.8 114.7 L370.8 113.8 L374.7 112.9 L378.7 112 L382.7 111.2 L386.6 110.4 L390.6 109.5 L394.6 108.7 L398.5 107.9 L402.5 107.1 L406.5 106.4 L410.4 105.6 L414.4 104.9 L418.4 104.1 L422.3 103.4 L426.3 102.7 L430.3 102 L434.2 101.3 L438.2 100.6 L442.2 99.9 L446.1 99.3 L450.1 98.6 L454 98 L458 97.4 L462 96.8 L465.9 96.1 L469.9 95.5 L473.9 95 L477.8 94.4 L481.8 93.8 L485.8 93.2 L489.7 92.7 L493.7 92.1 L497.7 91.6 L501.6 91.1 L505.6 90.6 L509.6 90.1 L513.5 89.6 L517.5 89.1 L521.4 88.6 L525.4 88.1 L529.4 87.6 L533.3 87.2 L537.3 86.7 L541.3 86.2 L545.2 85.8 L549.2 85.4 L553.2 84.9 L557.1 84.5 L561.1 84.1 L565.1 83.7 L569 83.3 L573 82.9 L577 82.5 L580.9 82.1 L584.9 81.7 L588.8 81.4 L592.8 81 L596.8 80.6 L600.7 80.3 L604.7 79.9 L608.7 79.6 L612.6 79.3 L616.6 78.9 L620.6 78.6 L624.5 78.3 L628.5 78 L632.5 77.7 L636.4 77.3 L640.4 77 L644.4 76.7 L648.3 76.5 L652.3 76.2 L656.2 75.9 L660.2 75.6 L664.2 75.3 L668.1 75.1 L672.1 74.8 L676.1 74.5 L680 74.3 L684 74" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp176)"/><path d="M49.6 140.2 L53.6 140.2 L57.6 140.1 L61.5 140.1 L65.5 140 L69.5 139.9 L73.4 139.8 L77.4 139.6 L81.4 139.5 L85.3 139.3 L89.3 139.1 L93.3 138.8 L97.2 138.6 L101.2 138.3 L105.1 138 L109.1 137.7 L113.1 137.3 L117 137 L121 136.6 L125 136.2 L128.9 135.8 L132.9 135.4 L136.9 135 L140.8 134.5 L144.8 134.1 L148.8 133.6 L152.7 133.1 L156.7 132.6 L160.7 132.1 L164.6 131.6 L168.6 131 L172.5 130.5 L176.5 129.9 L180.5 129.3 L184.4 128.8 L188.4 128.2 L192.4 127.6 L196.3 127 L200.3 126.4 L204.3 125.8 L208.2 125.2 L212.2 124.6 L216.2 123.9 L220.1 123.3 L224.1 122.7 L228.1 122.1 L232 121.4 L236 120.8 L239.9 120.1 L243.9 119.5 L247.9 118.9 L251.8 118.2 L255.8 117.6 L259.8 117 L263.7 116.3 L267.7 115.7 L271.7 115 L275.6 114.4 L279.6 113.8 L283.6 113.1 L287.5 112.5 L291.5 111.9 L295.5 111.3 L299.4 110.6 L303.4 110 L307.3 109.4 L311.3 108.8 L315.3 108.2 L319.2 107.6 L323.2 107 L327.2 106.4 L331.1 105.8 L335.1 105.2 L339.1 104.6 L343 104 L347 103.4 L351 102.9 L354.9 102.3 L358.9 101.7 L362.9 101.2 L366.8 100.6 L370.8 100.1 L374.7 99.5 L378.7 99 L382.7 98.5 L386.6 97.9 L390.6 97.4 L394.6 96.9 L398.5 96.4 L402.5 95.9 L406.5 95.4 L410.4 94.9 L414.4 94.4 L418.4 93.9 L422.3 93.4 L426.3 92.9 L430.3 92.5 L434.2 92 L438.2 91.5 L442.2 91.1 L446.1 90.6 L450.1 90.2 L454 89.7 L458 89.3 L462 88.9 L465.9 88.4 L469.9 88 L473.9 87.6 L477.8 87.2 L481.8 86.8 L485.8 86.4 L489.7 86 L493.7 85.6 L497.7 85.2 L501.6 84.8 L505.6 84.5 L509.6 84.1 L513.5 83.7 L517.5 83.3 L521.4 83 L525.4 82.6 L529.4 82.3 L533.3 81.9 L537.3 81.6 L541.3 81.3 L545.2 80.9 L549.2 80.6 L553.2 80.3 L557.1 80 L561.1 79.6 L565.1 79.3 L569 79 L573 78.7 L577 78.4 L580.9 78.1 L584.9 77.8 L588.8 77.6 L592.8 77.3 L596.8 77 L600.7 76.7 L604.7 76.5 L608.7 76.2 L612.6 75.9 L616.6 75.7 L620.6 75.4 L624.5 75.2 L628.5 74.9 L632.5 74.7 L636.4 74.4 L640.4 74.2 L644.4 73.9 L648.3 73.7 L652.3 73.5 L656.2 73.3 L660.2 73 L664.2 72.8 L668.1 72.6 L672.1 72.4 L676.1 72.2 L680 72 L684 71.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp176)"/><path d="M49.6 103.2 L53.6 103.2 L57.6 103.2 L61.5 103.2 L65.5 103.1 L69.5 103.1 L73.4 103.1 L77.4 103 L81.4 103 L85.3 102.9 L89.3 102.8 L93.3 102.7 L97.2 102.7 L101.2 102.6 L105.1 102.5 L109.1 102.4 L113.1 102.2 L117 102.1 L121 102 L125 101.9 L128.9 101.7 L132.9 101.6 L136.9 101.4 L140.8 101.3 L144.8 101.1 L148.8 100.9 L152.7 100.7 L156.7 100.6 L160.7 100.4 L164.6 100.2 L168.6 100 L172.5 99.8 L176.5 99.6 L180.5 99.4 L184.4 99.1 L188.4 98.9 L192.4 98.7 L196.3 98.5 L200.3 98.2 L204.3 98 L208.2 97.7 L212.2 97.5 L216.2 97.2 L220.1 97 L224.1 96.7 L228.1 96.5 L232 96.2 L236 95.9 L239.9 95.7 L243.9 95.4 L247.9 95.1 L251.8 94.8 L255.8 94.6 L259.8 94.3 L263.7 94 L267.7 93.7 L271.7 93.4 L275.6 93.1 L279.6 92.9 L283.6 92.6 L287.5 92.3 L291.5 92 L295.5 91.7 L299.4 91.4 L303.4 91.1 L307.3 90.8 L311.3 90.5 L315.3 90.2 L319.2 89.9 L323.2 89.6 L327.2 89.3 L331.1 89 L335.1 88.7 L339.1 88.5 L343 88.2 L347 87.9 L351 87.6 L354.9 87.3 L358.9 87 L362.9 86.7 L366.8 86.4 L370.8 86.1 L374.7 85.8 L378.7 85.5 L382.7 85.2 L386.6 85 L390.6 84.7 L394.6 84.4 L398.5 84.1 L402.5 83.8 L406.5 83.6 L410.4 83.3 L414.4 83 L418.4 82.7 L422.3 82.5 L426.3 82.2 L430.3 81.9 L434.2 81.6 L438.2 81.4 L442.2 81.1 L446.1 80.8 L450.1 80.6 L454 80.3 L458 80.1 L462 79.8 L465.9 79.6 L469.9 79.3 L473.9 79.1 L477.8 78.8 L481.8 78.6 L485.8 78.3 L489.7 78.1 L493.7 77.8 L497.7 77.6 L501.6 77.4 L505.6 77.1 L509.6 76.9 L513.5 76.7 L517.5 76.4 L521.4 76.2 L525.4 76 L529.4 75.8 L533.3 75.6 L537.3 75.3 L541.3 75.1 L545.2 74.9 L549.2 74.7 L553.2 74.5 L557.1 74.3 L561.1 74.1 L565.1 73.9 L569 73.7 L573 73.5 L577 73.3 L580.9 73.1 L584.9 72.9 L588.8 72.7 L592.8 72.5 L596.8 72.3 L600.7 72.1 L604.7 72 L608.7 71.8 L612.6 71.6 L616.6 71.4 L620.6 71.2 L624.5 71.1 L628.5 70.9 L632.5 70.7 L636.4 70.6 L640.4 70.4 L644.4 70.2 L648.3 70.1 L652.3 69.9 L656.2 69.8 L660.2 69.6 L664.2 69.4 L668.1 69.3 L672.1 69.1 L676.1 69 L680 68.9 L684 68.7" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp176)"/><text x="67.8" y="247.8" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">standstill, no fan</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Natural air flow only</text><line x1="198.1" y1="13" x2="222.1" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="228.1" y="16.5" font-size="10.5" fill="#1f2328">With the fan at a medium stage</text><line x1="401" y1="13" x2="425" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="431" y="16.5" font-size="10.5" fill="#1f2328">With the fan at its highest stage</text></svg></div><figcaption><b>Figure 1.</b> Heat that the radiator can reject against vehicle speed. Illustrative model, not measured. At low speed the fan provides nearly all the air flow. At high speed the natural air flow dominates and the fan adds little, which is why the fan can be stopped there.</figcaption></figure>
+<p>The air conditioning adds a second need. Its condenser sits in front of the radiator and must also be cooled by air, whatever the engine temperature. With the air conditioning on and the car slow, the fan must therefore run even on a cool engine.</p>
+<p>After the engine stops, the water pump stops too, but the metal is still hot. The heat soaks into the coolant, whose temperature can rise for a few minutes. Running the fan for a while after switch-off limits this rise: this is after-cooling.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The fan does not set the engine temperature. The thermostat does that, at the low end. The fan only decides how much heat the radiator can reject when the natural air flow is not enough. Lower fan thresholds make the fan work earlier; they do not make a radiator larger.</p>
+</div>
+<h3 id="why-the-fan-has-stages"><span class="secno">1.2</span>Why the fan has stages<a class="anchor" href="#why-the-fan-has-stages" aria-label="Link to this section">#</a></h3>
+<p>A fan at full speed is noisy and draws a large current from the alternator, which loads the engine. Most of the time a moderate air flow is enough. The fan circuit therefore has several levels, and the ECU chooses the lowest one that does the job.</p>
+<p>The ECU has three relay outputs, called FAN1, FAN2 and FAN3. It does not command them one by one. It computes a single number, the stage, and a small truth table turns the stage into relays.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Relays closed</th>
+<th>Name in the table definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>none</td>
+<td></td>
+</tr>
+<tr>
+<td>1</td>
+<td>FAN1</td>
+<td>"Low Speed"</td>
+</tr>
+<tr>
+<td>2</td>
+<td>FAN1 and FAN3</td>
+<td>"Med Speed"</td>
+</tr>
+<tr>
+<td>3</td>
+<td>FAN1, FAN2 and FAN3</td>
+<td>"High Speed"</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each higher stage closes one more relay and never opens one. A forum member who studied the wiring diagram notes the benefit: if one fan winding fails, the lower speed still works <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.67, shifty35</a>. The link between the relays and the physical speeds is not proven from the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="why-the-thresholds-need-hysteresis"><span class="secno">1.3</span>Why the thresholds need hysteresis<a class="anchor" href="#why-the-thresholds-need-hysteresis" aria-label="Link to this section">#</a></h3>
+<p>A comparator is a test with a yes or no answer: "is the coolant hotter than 99.8 °C?". With one threshold only, the answer would flicker. The fan starts, the coolant cools by a fraction of a degree, the fan stops, the coolant warms up again, and so on. The relay would click several times a minute and wear out.</p>
+<p>The cure is to use two thresholds: one to switch on, a lower one to switch off. Between the two, the output keeps its last state. The gap between the thresholds is the hysteresis.</p>
+<p>A worked example with the stock stage-2 values, switch-on at 99.8 °C and switch-off at 97.1 °C:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Coolant</th>
+<th>Previous state</th>
+<th>Test</th>
+<th>New state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>96.0 °C, rising</td>
+<td>off</td>
+<td>below 99.8 °C</td>
+<td>off</td>
+</tr>
+<tr>
+<td>99.8 °C, rising</td>
+<td>off</td>
+<td>reaches the switch-on threshold</td>
+<td>on</td>
+</tr>
+<tr>
+<td>100.4 °C, then falling to 98.5 °C</td>
+<td>on</td>
+<td>above 97.1 °C</td>
+<td>on: a single threshold would already have switched off</td>
+</tr>
+<tr>
+<td>97.0 °C, falling</td>
+<td>on</td>
+<td>below the switch-off threshold</td>
+<td>off</td>
+</tr>
+<tr>
+<td>99.0 °C, rising again</td>
+<td>off</td>
+<td>below 99.8 °C</td>
+<td>off: a single threshold at 97.1 °C would already have switched on</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi177" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha177" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr177" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm177" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp177"><rect x="49.6" y="33" width="634.4" height="244"/></clipPath><rect x="176.5" y="34" width="158.6" height="242" fill="#f3f4f6"/><text x="255.8" y="269" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">flag set, fan on</text><rect x="430.3" y="34" width="101.5" height="242" fill="#f3f4f6"/><text x="481" y="269" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">flag set, fan on</text><line x1="49.6" y1="34" x2="49.6" y2="276" stroke="#e3e6ea"/><text x="49.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="113.1" y1="34" x2="113.1" y2="276" stroke="#e3e6ea"/><text x="113.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="176.5" y1="34" x2="176.5" y2="276" stroke="#e3e6ea"/><text x="176.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="239.9" y1="34" x2="239.9" y2="276" stroke="#e3e6ea"/><text x="239.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="303.4" y1="34" x2="303.4" y2="276" stroke="#e3e6ea"/><text x="303.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="366.8" y1="34" x2="366.8" y2="276" stroke="#e3e6ea"/><text x="366.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="430.3" y1="34" x2="430.3" y2="276" stroke="#e3e6ea"/><text x="430.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="493.7" y1="34" x2="493.7" y2="276" stroke="#e3e6ea"/><text x="493.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="557.1" y1="34" x2="557.1" y2="276" stroke="#e3e6ea"/><text x="557.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="620.6" y1="34" x2="620.6" y2="276" stroke="#e3e6ea"/><text x="620.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="49.6" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="42.6" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">94</text><line x1="49.6" y1="245.8" x2="684" y2="245.8" stroke="#e3e6ea"/><text x="42.6" y="249.2" font-size="10.5" text-anchor="end" fill="#5f6770">95</text><line x1="49.6" y1="215.5" x2="684" y2="215.5" stroke="#e3e6ea"/><text x="42.6" y="219" font-size="10.5" text-anchor="end" fill="#5f6770">96</text><line x1="49.6" y1="185.2" x2="684" y2="185.2" stroke="#e3e6ea"/><text x="42.6" y="188.8" font-size="10.5" text-anchor="end" fill="#5f6770">97</text><line x1="49.6" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="42.6" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">98</text><line x1="49.6" y1="124.8" x2="684" y2="124.8" stroke="#e3e6ea"/><text x="42.6" y="128.2" font-size="10.5" text-anchor="end" fill="#5f6770">99</text><line x1="49.6" y1="94.5" x2="684" y2="94.5" stroke="#e3e6ea"/><text x="42.6" y="98" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="64.2" x2="684" y2="64.2" stroke="#e3e6ea"/><text x="42.6" y="67.8" font-size="10.5" text-anchor="end" fill="#5f6770">101</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">102</text><path d="M49.6 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (minutes, illustrative)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Coolant temperature (°C)</text><path d="M49.6 245.8 L176.5 100.6 L208.2 82.4 L335.1 182.2 L366.8 197.4 L430.3 100.6 L455.6 85.4 L531.8 182.2 L569.8 203.4 L684 191.3" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp177)"/><line x1="49.6" y1="100.6" x2="684" y2="100.6" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="95.6" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">switch-on threshold 99.8 °C</text><line x1="49.6" y1="182.2" x2="684" y2="182.2" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="177.2" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">switch-off threshold 97.1 °C</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Coolant temperature</text></svg></div><figcaption><b>Figure 2.</b> A comparator with two thresholds, stock stage-2 values. Illustrative temperature trace. The flag is set when the coolant reaches 99.8 °C and is cleared only below 97.1 °C: the fan runs during the shaded periods and does not chatter while the temperature stays between the two lines.</figcaption></figure>
+<p>The same idea is used for the vehicle-speed thresholds of the air-conditioning logic and for the after-cooling thresholds.</p>
+<h3 id="the-thresholds-are-stored-as-sensor-counts"><span class="secno">1.4</span>The thresholds are stored as sensor counts<a class="anchor" href="#the-thresholds-are-stored-as-sensor-counts" aria-label="Link to this section">#</a></h3>
+<p>The coolant sensor is a thermistor: its resistance falls when the temperature rises, so the voltage read by the ECU falls too. The analogue-to-digital converter turns this voltage into a count. The fan logic compares counts, not degrees.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>A smaller count means a hotter coolant. In the ROM the switch-on count (96) is smaller than the switch-off count (103), although the switch-on temperature is the higher one. Raising a count lowers a temperature.</p>
+</div>
+<p>The table definition converts a count <code>x</code> into degrees Celsius with a polynomial:</p>
+<pre><code class="language-text">T = 180 - 1.42 x + 0.00765 x^2 - 0.0000163 x^3            scaling 784888_FAN_ECT
+</code></pre>
+<p>This polynomial is an approximation, good to about 1 °C above 75 °C. All temperatures of this chapter come from it. The exact conversion of the firmware was not recomputed for these thresholds. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi178" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha178" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr178" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm178" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp178"><rect x="49.6" y="33" width="634.4" height="244"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="276" stroke="#e3e6ea"/><text x="49.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="120.1" y1="34" x2="120.1" y2="276" stroke="#e3e6ea"/><text x="120.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="190.6" y1="34" x2="190.6" y2="276" stroke="#e3e6ea"/><text x="190.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="261.1" y1="34" x2="261.1" y2="276" stroke="#e3e6ea"/><text x="261.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="331.6" y1="34" x2="331.6" y2="276" stroke="#e3e6ea"/><text x="331.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="402.1" y1="34" x2="402.1" y2="276" stroke="#e3e6ea"/><text x="402.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="472.5" y1="34" x2="472.5" y2="276" stroke="#e3e6ea"/><text x="472.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">140</text><line x1="543" y1="34" x2="543" y2="276" stroke="#e3e6ea"/><text x="543" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">160</text><line x1="613.5" y1="34" x2="613.5" y2="276" stroke="#e3e6ea"/><text x="613.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="49.6" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="42.6" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="249.1" x2="684" y2="249.1" stroke="#e3e6ea"/><text x="42.6" y="252.6" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><line x1="49.6" y1="222.2" x2="684" y2="222.2" stroke="#e3e6ea"/><text x="42.6" y="225.7" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="195.3" x2="684" y2="195.3" stroke="#e3e6ea"/><text x="42.6" y="198.8" font-size="10.5" text-anchor="end" fill="#5f6770">90</text><line x1="49.6" y1="168.4" x2="684" y2="168.4" stroke="#e3e6ea"/><text x="42.6" y="171.9" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="141.6" x2="684" y2="141.6" stroke="#e3e6ea"/><text x="42.6" y="145.1" font-size="10.5" text-anchor="end" fill="#5f6770">110</text><line x1="49.6" y1="114.7" x2="684" y2="114.7" stroke="#e3e6ea"/><text x="42.6" y="118.2" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><line x1="49.6" y1="87.8" x2="684" y2="87.8" stroke="#e3e6ea"/><text x="42.6" y="91.3" font-size="10.5" text-anchor="end" fill="#5f6770">130</text><line x1="49.6" y1="60.9" x2="684" y2="60.9" stroke="#e3e6ea"/><text x="42.6" y="64.4" font-size="10.5" text-anchor="end" fill="#5f6770">140</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">150</text><path d="M49.6 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Coolant sensor count (RAM_g_wECT_ADC_Count)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Temperature (°C)</text><path d="M84.9 50.6 L88.6 53.4 L92.4 56.2 L96.1 59 L99.9 61.7 L103.6 64.4 L107.3 67.1 L111.1 69.7 L114.8 72.3 L118.6 74.9 L122.3 77.4 L126.1 79.9 L129.8 82.4 L133.6 84.8 L137.3 87.2 L141 89.6 L144.8 91.9 L148.5 94.2 L152.3 96.5 L156 98.7 L159.8 100.9 L163.5 103.1 L167.3 105.2 L171 107.3 L174.7 109.4 L178.5 111.4 L182.2 113.4 L186 115.4 L189.7 117.4 L193.5 119.3 L197.2 121.2 L201 123.1 L204.7 124.9 L208.5 126.8 L212.2 128.5 L215.9 130.3 L219.7 132 L223.4 133.8 L227.2 135.4 L230.9 137.1 L234.7 138.7 L238.4 140.3 L242.2 141.9 L245.9 143.5 L249.6 145 L253.4 146.5 L257.1 148 L260.9 149.5 L264.6 150.9 L268.4 152.4 L272.1 153.8 L275.9 155.1 L279.6 156.5 L283.3 157.8 L287.1 159.1 L290.8 160.4 L294.6 161.7 L298.3 163 L302.1 164.2 L305.8 165.4 L309.6 166.6 L313.3 167.8 L317 169 L320.8 170.1 L324.5 171.2 L328.3 172.3 L332 173.4 L335.8 174.5 L339.5 175.5 L343.3 176.6 L347 177.6 L350.7 178.6 L354.5 179.6 L358.2 180.6 L362 181.6 L365.7 182.5 L369.5 183.4 L373.2 184.4 L377 185.3 L380.7 186.2 L384.4 187 L388.2 187.9 L391.9 188.8 L395.7 189.6 L399.4 190.5 L403.2 191.3 L406.9 192.1 L410.7 192.9 L414.4 193.7 L418.1 194.5 L421.9 195.3 L425.6 196 L429.4 196.8 L433.1 197.5 L436.9 198.3 L440.6 199 L444.4 199.7 L448.1 200.4 L451.8 201.2 L455.6 201.9 L459.3 202.6 L463.1 203.3 L466.8 203.9 L470.6 204.6 L474.3 205.3 L478.1 206 L481.8 206.6 L485.5 207.3 L489.3 208 L493 208.6 L496.8 209.3 L500.5 209.9 L504.3 210.6 L508 211.2 L511.8 211.8 L515.5 212.5 L519.2 213.1 L523 213.8 L526.7 214.4 L530.5 215 L534.2 215.7 L538 216.3 L541.7 217 L545.5 217.6 L549.2 218.2 L552.9 218.9 L556.7 219.5 L560.4 220.2 L564.2 220.8 L567.9 221.5 L571.7 222.1 L575.4 222.8 L579.2 223.4 L582.9 224.1 L586.6 224.8 L590.4 225.5 L594.1 226.1 L597.9 226.8 L601.6 227.5 L605.4 228.2 L609.1 228.9 L612.9 229.6 L616.6 230.3 L620.3 231.1 L624.1 231.8 L627.8 232.5 L631.6 233.3 L635.3 234 L639.1 234.8 L642.8 235.6 L646.6 236.4 L650.3 237.2 L654 238 L657.8 238.8 L661.5 239.6 L665.3 240.4 L669 241.3 L672.8 242.2 L676.5 243 L680.3 243.9 L684 244.8" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp178)"/><circle cx="317.5" cy="169" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="342.2" cy="176.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="250.5" cy="145.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="275.2" cy="155" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="550.1" cy="218.5" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><circle cx="634.7" cy="233.8" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><circle cx="275.2" cy="155" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><circle cx="317.5" cy="169" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><circle cx="102.5" cy="63.6" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><circle cx="137.7" cy="87.5" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Polynomial of the definition</text><circle cx="244.1" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="262.1" y="16.5" font-size="10.5" fill="#1f2328">Running thresholds, stages 2 and 3</text><circle cx="464.1" cy="13" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><text x="482.1" y="16.5" font-size="10.5" fill="#1f2328">After-cooling thresholds, steps 1 to 3</text></svg></div><figcaption><b>Figure 3.</b> From sensor count to temperature, with the polynomial of the table definition. The dots are the stock thresholds: running stage 2 and 3, and the three after-cooling steps. Counts fall when the temperature rises.</figcaption></figure>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The fans are handled by a chain of small functions called by the periodic task <code>ECU_PeriodicTask_Main</code> (<code>0x00013A08</code>). The chain answers two different questions:</p>
+<ul>
+<li><strong>Engine running</strong>: which stage do the coolant temperature, the air conditioning or a test state require?</li>
+<li><strong>Engine stopped, ignition off</strong>: does the engine need after-cooling, and for how long?</li>
+</ul>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 884 850" width="884" height="850" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi179" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha179" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr179" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm179" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M97 81 L97 115" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M97 190 L97 224" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M97 299 L97 356.5 Q97 362.5 103 362.5 L236 362.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M327 81 L327 115" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M327 190 L327 224" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M327 299 L327 333" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M557 81 L557 115" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M557 190 L557 224" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M532.7 299 L532.7 356.5 Q532.7 362.5 526.7 362.5 L418 362.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M787 81 L787 115" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M787 190 L787 255.5 Q787 261.5 781 261.5 L648 261.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M581.3 299 L581.3 356.5 Q581.3 362.5 587.3 362.5 L696 362.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi179)"/><path d="M327 392 L327 426" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M327 501 L327 535" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M188 571.2 L236 571.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M466 571.2 L418 571.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M327 607.5 L327 641.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M327 716.5 L327 750.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><path d="M418 781.2 L466 781.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi179)"/><rect x="6" y="6" width="182" height="75" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="97" y="34" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Coolant sensor count</text><text x="97" y="48" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_wECT_ADC_Count</text><text x="97" y="61.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF710E</text><rect x="236" y="6" width="182" height="75" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="327" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/C relay request,</text><text x="327" y="42" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">vehicle speed</text><text x="327" y="56" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bAC_RelayRequest</text><text x="327" y="69.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6772</text><rect x="466" y="6" width="182" height="75" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="557" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine stopped, ignition</text><text x="557" y="42" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">off</text><text x="557" y="56" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bEngine_CrankMode</text><text x="557" y="69.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6D88</text><rect x="696" y="6" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="787" y="34" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Estimated temperature</text><text x="787" y="48" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_ECT_Estimated_Compute</text><text x="787" y="61.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0009964E</text><rect x="6" y="115" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="97" y="143" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Coolant flags, 1 pass in 4</text><text x="97" y="157" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_ECT_RunningFlags_Update</text><text x="97" y="170.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00098F46</text><rect x="236" y="115" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="327" y="135" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Speed flags 45 and 85</text><text x="327" y="151" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">km/h</text><text x="327" y="165" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">VSS_ThresholdFlags_Update</text><text x="327" y="178.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00018832</text><rect x="466" y="115" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="557" y="136.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">After-cooling coolant flags</text><text x="557" y="150.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_AfterCool_ECT_Flags_</text><text x="557" y="163.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="557" y="177.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00099220</text><rect x="696" y="115" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="787" y="143" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Hot memory, 1 pass in 16</text><text x="787" y="157" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_HotMemory_Update</text><text x="787" y="170.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000992D4</text><rect x="6" y="224" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="97" y="245.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Request from the coolant</text><text x="97" y="259.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_StageRequest_ECT_</text><text x="97" y="272.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Compute</text><text x="97" y="286.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00099114</text><rect x="236" y="224" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="327" y="252" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Request from the A/C</text><text x="327" y="266" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_StageRequest_AC_Compute</text><text x="327" y="279.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0009914E</text><rect x="466" y="224" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="557" y="244" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">After-cooling timers, 1</text><text x="557" y="260" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">pass in 16</text><text x="557" y="274" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_AfterCool_Timers_Update</text><text x="557" y="287.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0009937C</text><rect x="236" y="333" width="182" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="327" y="353" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stage selection</text><text x="327" y="367" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_Stage_Select</text><text x="327" y="380.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00098FE4</text><rect x="696" y="333" width="182" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="787" y="353" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Main relay hold request</text><text x="787" y="367" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bPwr_PostRunHoldReq_B</text><text x="787" y="380.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFA00B</text><rect x="236" y="426" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="327" y="446" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ramp, one step up at a</text><text x="327" y="462" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">time</text><text x="327" y="476" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_Stage_Ramp_Update</text><text x="327" y="489.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00098F94</text><rect x="6" y="535" width="182" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="97" y="561.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Test mode and forcing</text><text x="97" y="575.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bTestMode_FansOff</text><text x="97" y="589.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bTestMode_FansOn</text><rect x="236" y="535" width="182" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="327" y="555" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stage to relay requests</text><text x="327" y="569" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_StageToRelayDemand_</text><text x="327" y="582.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Compute</text><text x="327" y="596" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00098BE8</text><rect x="466" y="535" width="182" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="466" y="535" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="559" y="568.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stage words</text><text x="559" y="582.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000BFA00 to 0x000BFA04</text><rect x="236" y="641.5" width="182" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="327" y="661.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Relay delays and</text><text x="327" y="677.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">commands</text><text x="327" y="691.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_RelayDelays_Update</text><text x="327" y="705" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00098DD2</text><rect x="236" y="750.5" width="182" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="327" y="771.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Output stages, port E</text><text x="327" y="785.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_Relays_OutputUpdate</text><text x="327" y="799.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00098992</text><rect x="466" y="750.5" width="182" height="61.5" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="557" y="770.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Relays FAN1, FAN2,</text><text x="557" y="786.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">FAN3</text><text x="557" y="800.5" font-size="11" text-anchor="middle" fill="#5f6770">terminals 1M, 1N, 1R</text><rect x="8" y="826" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="836" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="826" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="826" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="836" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="826" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="836" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="826" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="836" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="826" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="836" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="826" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="602.1" y="836" font-size="10" fill="#5f6770">other module</text><rect x="679.8" y="826" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="709.8" y="836" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> The fan chain. Three sources feed the stage selection: the coolant, the air conditioning and the after-cooling timers. The stage then passes through a ramp, a truth table and the relay delays. The right-hand column arms the after-cooling and keeps the ECU powered while it runs.</figcaption></figure>
+<p>The functions run in this order on every pass of <code>ECU_PeriodicTask_Main</code>, except three of them. The pass counter <code>RAM_g_u8Task_PassCounter</code> (<code>0xFFFF5204</code>) selects the slower ones: <code>Fan_ECT_RunningFlags_Update</code> runs when <code>counter &amp; 3</code> equals 2, one pass in 4; <code>Fan_AfterCool_Timers_Update</code> and <code>Fan_HotMemory_Update</code> run when <code>counter &amp; 15</code> equals 8, one pass in 16. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>All durations of this chapter are counted in passes of <code>ECU_PeriodicTask_Main</code>. The period of this task is not measured. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> Where seconds are quoted, they assume a period of 10 ms and are only an illustration. See <a href="architecture.html">Firmware architecture</a>.</p>
+</div>
+<h3 id="stage-to-relays"><span class="secno">2.1</span>From the stage to the relays<a class="anchor" href="#stage-to-relays" aria-label="Link to this section">#</a></h3>
+<p><code>Fan_StageToRelayDemand_Compute</code> (<code>0x00098BE8</code>) reads three calibration words, one per stage, and tests three bits in the word of the current stage. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bit tested</th>
+<th>Relay requested</th>
+<th>Variable</th>
+<th>Stage 1 word <code>0x1000</code> at <code>0x000BFA00</code></th>
+<th>Stage 2 word <code>0x1010</code> at <code>0x000BFA02</code></th>
+<th>Stage 3 word <code>0x1110</code> at <code>0x000BFA04</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x1000</code></td>
+<td>FAN1</td>
+<td><code>RAM_g_bFan1_RelayDemand</code> (<code>0xFFFFA006</code>)</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x0100</code></td>
+<td>FAN2</td>
+<td><code>RAM_g_bFan2_RelayDemand</code> (<code>0xFFFFA007</code>)</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x0010</code></td>
+<td>FAN3</td>
+<td><code>RAM_g_bFan3_RelayDemand</code> (<code>0xFFFFA008</code>)</td>
+<td>no</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<p>This gives stage 1 = FAN1, stage 2 = FAN1 + FAN3, stage 3 = FAN1 + FAN2 + FAN3. The three words are not in the table definition. They are a calibration lever that is not exposed, for instance to make a stage close another relay. They are identical in every ROM compared. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Physical outputs.</strong> <code>Fan_Relays_OutputUpdate</code> (<code>0x00098992</code>) passes the three commands <code>RAM_g_bFan1_RelayCmd</code> (<code>0xFFFFA003</code>), <code>RAM_g_bFan2_RelayCmd</code> (<code>0xFFFFA004</code>) and <code>RAM_g_bFan3_RelayCmd</code> (<code>0xFFFFA005</code>) through three output stages of the diagnostic output-control service 0x2F (<code>0x0007B954</code>, <code>0x0007BA40</code>, <code>0x0007B9BC</code>). The results are <code>RAM_g_bFAN1_Relay</code> (<code>0xFFFF9FE4</code>), <code>RAM_g_bFAN2_Relay</code> (<code>0xFFFF9FE5</code>) and <code>g_bFAN3_Switch_Status</code> (<code>0xFFFF9FE6</code>). The function then writes port E (<code>PEDR</code>, <code>0xFFFFF754</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Relay</th>
+<th>ECU terminal</th>
+<th>Bit of <code>PEDR</code></th>
+<th>Polarity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FAN1</td>
+<td>1M</td>
+<td><code>0x0008</code> (PE3)</td>
+<td>active low</td>
+</tr>
+<tr>
+<td>FAN2</td>
+<td>1N</td>
+<td><code>0x0010</code> (PE4)</td>
+<td>active low</td>
+</tr>
+<tr>
+<td>FAN3</td>
+<td>1R</td>
+<td><code>0x0800</code> (PE11)</td>
+<td>active low</td>
+</tr>
+</tbody>
+</table></div>
+<p>"Active low" means that the ECU pulls the terminal to ground to close the relay. The three channels are proven; which relay is which terminal is inferred. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> See <a href="pinout.html">Connector and terminals</a>. <code>Fan_Relays_ReleaseAll</code> (<code>0x00098A38</code>) sets the three bits to 1, relays released, in the initialisation branch of the main task. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Observation and forcing.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FAN1 and FAN2 relays</td>
+<td><abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1103</code>, bits <code>0x04</code> and <code>0x08</code></td>
+</tr>
+<tr>
+<td>FAN3 relay</td>
+<td>DID <code>0x0967</code>, byte 1, bit <code>0x04</code></td>
+</tr>
+<tr>
+<td>Applied and requested stage</td>
+<td><code>RAM_g_u8Fan_StageApplied</code> (<code>0xFFFF9FFE</code>), <code>RAM_g_u8Fan_StageRequested</code> (<code>0xFFFF9FFF</code>); no identifier known</td>
+</tr>
+<tr>
+<td>Forcing a relay</td>
+<td>service 0x2F, DIDs <code>0x17C3</code> (FAN1), <code>0x17C4</code> (FAN2), <code>0x17C5</code> (FAN3), with permission byte <code>0xC0</code>: engine running, pedal released, neutral</td>
+</tr>
+</tbody>
+</table></div>
+<p>The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a> and the forcing service in <a href="live-control.html">Live control</a>. The fault codes P0480, P0481 and P0482 (relay circuits) are enabled (<code>0x000DD35A</code> to <code>0x000DD35C</code> = 1) but do not light the warning lamp. See <a href="mil-dtc.html">Warning lamp and fault codes</a>.</p>
+<h3 id="running"><span class="secno">2.2</span>Engine running<a class="anchor" href="#running" aria-label="Link to this section">#</a></h3>
+<p><strong>When the running logic applies.</strong> <code>Fan_Stage_Select</code> (<code>0x00098FE4</code>) sets the stage to 0 if the ignition is off (<code>RAM_g_bIgnitionSwitch_On</code>, <code>0xFFFF70EA</code>, equal to 0) or if the fuel mode is cranking or stall (bit <code>0x80</code> of <code>RAM_g_u8FuelSys_Mode</code>, <code>0xFFFF7346</code>). Otherwise the stage is the larger of two requests: <code>RAM_g_u8Fan_StageReq_ECT</code> (<code>0xFFFFA000</code>) from the coolant and <code>RAM_g_u8Fan_StageReq_AC</code> (<code>0xFFFFA001</code>) from the air conditioning. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The fuel modes are described in <a href="fuel-modes.html">Fuel modes</a>.</p>
+<p><strong>Request from the coolant.</strong> <code>Fan_ECT_RunningFlags_Update</code> (<code>0x00098F46</code>) compares the count <code>RAM_g_wECT_ADC_Count</code> (<code>0xFFFF710E</code>, a copy of <code>RAM_g_wECT_Sensor_ADC</code>, <code>0xFFFF4CAC</code>) with four thresholds. They form two comparators with hysteresis. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Set to 1 when</th>
+<th>Cleared to 0 when</th>
+<th>Stage requested</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_bFan_ECT_MedFlag</code> (<code>0xFFFFA009</code>), "Med"</td>
+<td>count at or below <code>0x000BF9F8</code> (Enable)</td>
+<td>count above <code>0x000BF9FA</code> (Disable)</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>RAM_g_bFan_ECT_HighFlag</code> (<code>0xFFFFA00A</code>), "High"</td>
+<td>count at or below <code>0x000BF9FC</code> (Enable)</td>
+<td>count above <code>0x000BF9FE</code> (Disable)</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>Between its two thresholds a flag keeps its state. <code>Fan_StageRequest_ECT_Compute</code> (<code>0x00099114</code>) then gives <code>RAM_g_u8Fan_StageReq_ECT</code>:</p>
+<pre><code class="language-text">3   if RAM_g_bFan_ECT_HighFlag = 1  or  RAM_g_bAN31_LowFlag = 1
+2   else if RAM_g_bFan_ECT_MedFlag = 1
+0   otherwise
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threshold</th>
+<th>Addresses, Enable / Disable</th>
+<th>Stock counts</th>
+<th>Stock temperatures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stage 2</td>
+<td><code>0x000BF9F8</code> / <code>0x000BF9FA</code></td>
+<td>96 / 103</td>
+<td>on at 99.8 °C, off at 97.1 °C</td>
+</tr>
+<tr>
+<td>Stage 3</td>
+<td><code>0x000BF9FC</code> / <code>0x000BF9FE</code></td>
+<td>77 / 84</td>
+<td>on at 108.6 °C, off at 105.0 °C</td>
+</tr>
+</tbody>
+</table></div>
+<p>The hysteresis is 2.7 °C for stage 2 and 3.6 °C for stage 3. There is no coolant-based request for stage 1: while driving, FAN1 alone appears only through the air conditioning. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi180" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha180" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr180" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm180" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp180"><rect x="37.9" y="33" width="646.1" height="224"/></clipPath><line x1="37.9" y1="34" x2="37.9" y2="256" stroke="#e3e6ea"/><text x="37.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="167.1" y1="34" x2="167.1" y2="256" stroke="#e3e6ea"/><text x="167.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">95</text><line x1="296.3" y1="34" x2="296.3" y2="256" stroke="#e3e6ea"/><text x="296.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="425.6" y1="34" x2="425.6" y2="256" stroke="#e3e6ea"/><text x="425.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">105</text><line x1="554.8" y1="34" x2="554.8" y2="256" stroke="#e3e6ea"/><text x="554.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">115</text><line x1="37.9" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="30.9" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="37.9" y1="192.6" x2="684" y2="192.6" stroke="#e3e6ea"/><text x="30.9" y="196.1" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="37.9" y1="129.1" x2="684" y2="129.1" stroke="#e3e6ea"/><text x="30.9" y="132.6" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="37.9" y1="65.7" x2="684" y2="65.7" stroke="#e3e6ea"/><text x="30.9" y="69.2" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><path d="M37.9 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="360.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Coolant temperature (°C)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Stage requested</text><path d="M37.9 256 L291.2 256 L291.2 129.1 L518.6 129.1 L518.6 65.7 L684 65.7 L684 65.7" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp180)"/><path d="M37.9 256 L221.4 256 L221.4 129.1 L425.6 129.1 L425.6 65.7 L684 65.7 L684 65.7" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp180)"/><text x="213.6" y="192.6" font-size="10.5" text-anchor="end" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">off at 97.1 °C</text><text x="301.5" y="192.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">on at 99.8 °C</text><text x="420.4" y="97.4" font-size="10.5" text-anchor="end" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">off at 105.0 °C</text><text x="528.9" y="97.4" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">on at 108.6 °C</text><line x1="37.9" y1="13" x2="61.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="67.9" y="16.5" font-size="10.5" fill="#1f2328">Temperature rising</text><line x1="179" y1="13" x2="203" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="209" y="16.5" font-size="10.5" fill="#1f2328">Temperature falling</text></svg></div><figcaption><b>Figure 5.</b> Stage requested by the coolant with the engine running, stock thresholds. The solid line is followed while the temperature rises, the dashed line while it falls. The two loops are the hysteresis of stage 2 and of stage 3.</figcaption></figure>
+<p><code>RAM_g_bAN31_LowFlag</code> (<code>0xFFFF721C</code>) is a flag with hysteresis on the analogue input AN31, built by <code>AN31_LowFlag_Update</code> (<code>0x00040010</code>) from the raw 16-bit value <code>RAM_g_wAN31_Raw16</code> (<code>0xFFFF7112</code>). It goes to 1 below the raw value <code>0x3F8C</code> and back to 0 from <code>0x430E</code>, about 1.24 V and 1.31 V if 5 V is the full scale. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The quantity measured is not identified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>Request from the air conditioning.</strong> <code>Fan_StageRequest_AC_Compute</code> (<code>0x0009914E</code>) works only if the compressor relay request <code>RAM_g_bAC_RelayRequest</code> (<code>0xFFFF6772</code>, from <code>AC_RelayRequest_Compute</code>, <code>0x0002E1F8</code>) is 1. This request is described in <a href="switches.html">Switch inputs and air-conditioning request</a>. The function uses three vehicle-speed flags. <code>VSS_ThresholdFlags_Update</code> (<code>0x00018832</code>) computes them with <code>Math_Threshold_WithHysteresis</code> (<code>0x00018ACE</code>) on <code>RAM_g_fVehicleSpeed_kph</code>: a flag goes to 1 when the speed reaches the threshold and back to 0 below the threshold minus the hysteresis. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Threshold / hysteresis</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_bVSS_Flag_GE_999kph</code> (<code>0xFFFF52A3</code>)</td>
+<td><code>0x000BFA0C</code> = 999 km/h / <code>0x000BFA10</code> = 5 km/h</td>
+<td>never reaches 1</td>
+</tr>
+<tr>
+<td><code>RAM_g_bVSS_Flag_GE_45kph</code> (<code>0xFFFF52A4</code>)</td>
+<td><code>0x000BFA14</code> = 45 km/h / <code>0x000BFA18</code> = 5 km/h</td>
+<td>1 from 45 km/h, back to 0 below 40 km/h</td>
+</tr>
+<tr>
+<td><code>RAM_g_bVSS_Flag_GE_85kph</code> (<code>0xFFFF52A5</code>)</td>
+<td><code>0x000BFA1C</code> = 85 km/h / <code>0x000BFA20</code> = 5 km/h</td>
+<td>1 from 85 km/h, back to 0 below 80 km/h</td>
+</tr>
+</tbody>
+</table></div>
+<p>With the air conditioning requested, <code>RAM_g_u8Fan_StageReq_AC</code> is, in priority order:</p>
+<pre><code class="language-text">3   if RAM_g_bSwitch_DID1102 = 1
+    or if RAM_g_bVSS_Flag_GE_999kph = 0 and RAM_g_bFan_ECT_MedFlag = 1
+2   else if RAM_g_bVSS_Flag_GE_45kph = 0          below 45 km/h, or below 40 km/h when slowing down
+1   else if RAM_g_bVSS_Flag_GE_85kph = 0          from 45 to 85 km/h
+0   otherwise                                     above 85 km/h, or above 80 km/h when slowing down
+</code></pre>
+<p>Above 85 km/h the fans stop: the natural air flow is enough. Because the 999 km/h flag stays at 0, the test "coolant stage-2 flag and air conditioning" is always armed: with the air conditioning requested, all three relays close as soon as the stage-2 flag is set, that is from 99.8 °C, whatever the speed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi181" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha181" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr181" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm181" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp181"><rect x="37.9" y="33" width="646.1" height="224"/></clipPath><line x1="37.9" y1="34" x2="37.9" y2="256" stroke="#e3e6ea"/><text x="37.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="91.7" y1="34" x2="91.7" y2="256" stroke="#e3e6ea"/><text x="91.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="145.6" y1="34" x2="145.6" y2="256" stroke="#e3e6ea"/><text x="145.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="199.4" y1="34" x2="199.4" y2="256" stroke="#e3e6ea"/><text x="199.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="253.3" y1="34" x2="253.3" y2="256" stroke="#e3e6ea"/><text x="253.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="307.1" y1="34" x2="307.1" y2="256" stroke="#e3e6ea"/><text x="307.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="360.9" y1="34" x2="360.9" y2="256" stroke="#e3e6ea"/><text x="360.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="414.8" y1="34" x2="414.8" y2="256" stroke="#e3e6ea"/><text x="414.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="468.6" y1="34" x2="468.6" y2="256" stroke="#e3e6ea"/><text x="468.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="522.5" y1="34" x2="522.5" y2="256" stroke="#e3e6ea"/><text x="522.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="576.3" y1="34" x2="576.3" y2="256" stroke="#e3e6ea"/><text x="576.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="630.2" y1="34" x2="630.2" y2="256" stroke="#e3e6ea"/><text x="630.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="37.9" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="30.9" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="37.9" y1="192.6" x2="684" y2="192.6" stroke="#e3e6ea"/><text x="30.9" y="196.1" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="37.9" y1="129.1" x2="684" y2="129.1" stroke="#e3e6ea"/><text x="30.9" y="132.6" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="37.9" y1="65.7" x2="684" y2="65.7" stroke="#e3e6ea"/><text x="30.9" y="69.2" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><path d="M37.9 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="360.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Vehicle speed (km/h)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Stage requested</text><path d="M37.9 129.1 L280.2 129.1 L280.2 192.6 L495.5 192.6 L495.5 256 L684 256 L684 256" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp181)"/><path d="M37.9 129.1 L253.3 129.1 L253.3 192.6 L468.6 192.6 L468.6 256 L684 256 L684 256" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp181)"/><path d="M37.9 65.7 L684 65.7" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp181)"/><text x="285.6" y="116.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">45 km/h</text><text x="500.9" y="179.9" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">85 km/h</text><line x1="37.9" y1="13" x2="61.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="67.9" y="16.5" font-size="10.5" fill="#1f2328">A/C requested, accelerating</text><line x1="221" y1="13" x2="245" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="251" y="16.5" font-size="10.5" fill="#1f2328">A/C requested, slowing down</text><line x1="413.1" y1="13" x2="437.1" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="443.1" y="16.5" font-size="10.5" fill="#1f2328">A/C requested and coolant stage-2 flag set</text></svg></div><figcaption><b>Figure 6.</b> Stage requested by the air conditioning against vehicle speed, stock values. Solid: accelerating. Dashed: slowing down, 5 km/h lower. The top line applies as soon as the coolant stage-2 flag is set (99.8 °C) or the DID 0x1102 input is active.</figcaption></figure>
+<p>The role of <code>RAM_g_bSwitch_DID1102</code> (<code>0xFFFF70F4</code>) is inferred: it is a load input, and the middle refrigerant pressure switch (terminal 1J) is a plausible but unproven candidate. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> See <a href="switches.html#did1102">Switch inputs and air-conditioning request</a>. The table definition calls the two speed thresholds <code>Med Speed Disable - VSS Threshold</code> (<code>0x000BFA14</code>) and <code>Low Speed Disable - VSS Threshold</code> (<code>0x000BFA1C</code>): they are the speeds above which the air conditioning stops asking for stage 2, then for stage 1.</p>
+<p><strong>Forcing conditions.</strong> <code>Fan_StageToRelayDemand_Compute</code> tests four conditions before it looks at the stage, in this order. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Condition</th>
+<th>Effect on the three relay requests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>RAM_g_bTestMode_FansOff</code> (<code>0xFFFF9170</code>) = 1, that is <code>RAM_g_u8TestMode_State</code> (<code>0xFFFF915F</code>) equal to <code>0x10</code></td>
+<td>all three at 0: fans off</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>RAM_g_bDID1681_Bit40_Src</code> (<code>0xFFFF6FA8</code>) = 1 and <code>g_bSwitch_IVS_Inv</code> (<code>0xFFFF722A</code>) = 0</td>
+<td>all three at 1</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>RAM_g_bTestMode_FansOn</code> (<code>0xFFFF9171</code>) = 1, state equal to <code>0x20</code></td>
+<td>all three at 1</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>RAM_g_bTestMode_Active</code> (<code>0xFFFF9175</code>) = 1, that is <code>RAM_g_u8TestMode_Selector</code> (<code>0xFFFF9160</code>) not zero</td>
+<td>FAN1 at 1; FAN2 and FAN3 follow the stage</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>RAM_g_u8TestMode_State</code> is a sequencer with the states <code>0x10</code>, <code>0x20</code>, <code>0x30</code> (<code>TestMode_Sequencer_Update</code>, <code>0x0007CBDA</code>). State <code>0x10</code> turns the fans off and state <code>0x20</code> turns them all on; each state lasts more than 120 steps (<code>0x78</code>), counted in <code>RAM_g_wTestMode_StateTimer</code> (<code>0xFFFF9158</code>). <code>RAM_g_bTestMode_Start</code> (<code>0xFFFF9163</code>) is the start trigger, cleared by the sequencer at each pass. <code>TestMode_FanFlags_Update</code> (<code>0x0007CD4C</code>) derives the two fan flags from the state, and <code>TestMode_Flags_Update</code> (<code>0x0007D0A2</code>) derives <code>RAM_g_bTestMode_Active</code> from the selector. This looks like an on-board test <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>: the workshop manual describes a test mode in which the fan relays are driven <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminals 1M, 1N, 1R</a>. See <a href="self-test.html">Self-test</a>.</p>
+<p><code>RAM_g_bDID1681_Bit40_Src</code> is built by <code>DID1681Bit40_Src_Update</code> (<code>0x00018654</code>): it is 1 when <code>RAM_g_bDFCO_DiagInhibit_C</code> (<code>0xFFFF8E3E</code>) is 0, <code>0xFFFF6FAA</code> is 1 and the power-steering switch <code>RAM_g_bSwitch_PSP</code> is 1, through the service 0x2F stage <code>OBD_Svc2F_Stage_DID1681Bit40_17E1</code> (<code>0x0007BAA8</code>), which DID <code>0x17E1</code> can drive. <code>g_bSwitch_IVS_Inv</code> is the inverted idle validation variable. The role of this pair in the forcing is inferred only. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Ramp and relay delays.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><em>Stage ramp</em> (<code>Fan_Stage_Ramp_Update</code>, <code>0x00098F94</code>, and <code>Fan_Stage_RampHold_Update</code>, <code>0x000991B2</code>). The requested stage <code>RAM_g_u8Fan_StageRequested</code> (<code>0xFFFF9FFF</code>) gives the applied stage <code>RAM_g_u8Fan_StageApplied</code> (<code>0xFFFF9FFE</code>). Older material calls the requested stage <code>RAM_g_u8_ThermalPWM_StageCode</code>; it is a stage, not a pulse-width modulated signal. If the request falls, the applied stage falls at once. If it rises, the applied stage climbs one step, and only when the counter <code>RAM_g_u8Fan_StageRamp_HoldCounter</code> (<code>0xFFFFA002</code>) is 0. This counter is reloaded with 120 (calibration byte <code>0x000BF9F6</code>) each time the applied stage changes, a change being detected against <code>RAM_g_u8Fan_StageApplied_Prev</code> (<code>0xFFFFA01A</code>). It then counts down at every pass. A request from 0 to 3 therefore needs about 240 passes to reach stage 3. A drop also blocks any rise for 120 passes: this prevents hunting.</li>
+<li><em>Relay delays</em> (<code>Fan_RelayDelays_Update</code>, <code>0x00098DD2</code>, and <code>Fan_RelayCommand_Compute</code>, <code>0x00098B64</code>). Each relay has two counters. On a rising request, if the hold counter is 0, a switch-on delay is loaded (20 passes: <code>0x000BF9F0</code>, <code>0x000BF9F2</code>, <code>0x000BF9F4</code>) and counts down while the request lasts. The hold is loaded with 20 passes (<code>0x000BF9F1</code>, <code>0x000BF9F3</code>, <code>0x000BF9F5</code>) while the request lasts and counts down when it ends. The command is 1 if the switch-on delay is 0 and if the hold is not zero or the request is present. A request that comes back during the hold does not restart the delay. The rising edges are detected against <code>RAM_g_bFan1_RelayDemand_Prev</code> (<code>0xFFFFA01B</code>), <code>RAM_g_bFan2_RelayDemand_Prev</code> (<code>0xFFFFA01C</code>) and <code>RAM_g_bFan3_RelayDemand_Prev</code> (<code>0xFFFFA01D</code>).</li>
+</ul>
+<figure class="fig fig-timing" id="fig-7"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 238" width="720" height="238" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi182" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha182" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr182" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm182" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="100.1" y1="26" x2="100.1" y2="196" stroke="#e3e6ea"/><text x="100.1" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="160.7" y1="26" x2="160.7" y2="196" stroke="#e3e6ea"/><text x="160.7" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="221.3" y1="26" x2="221.3" y2="196" stroke="#e3e6ea"/><text x="221.3" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="281.9" y1="26" x2="281.9" y2="196" stroke="#e3e6ea"/><text x="281.9" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="342.5" y1="26" x2="342.5" y2="196" stroke="#e3e6ea"/><text x="342.5" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">160</text><line x1="403.1" y1="26" x2="403.1" y2="196" stroke="#e3e6ea"/><text x="403.1" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="463.7" y1="26" x2="463.7" y2="196" stroke="#e3e6ea"/><text x="463.7" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">240</text><line x1="524.2" y1="26" x2="524.2" y2="196" stroke="#e3e6ea"/><text x="524.2" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">280</text><line x1="584.8" y1="26" x2="584.8" y2="196" stroke="#e3e6ea"/><text x="584.8" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">320</text><line x1="645.4" y1="26" x2="645.4" y2="196" stroke="#e3e6ea"/><text x="645.4" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">360</text><line x1="706" y1="26" x2="706" y2="196" stroke="#e3e6ea"/><text x="706" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">400</text><line x1="100.1" y1="196" x2="706" y2="196" stroke="#444c56" stroke-width="1.2"/><text x="403.1" y="230" font-size="11.5" text-anchor="middle" fill="#1f2328">Passes of the periodic task</text><text x="91.1" y="47" font-size="11" text-anchor="end" fill="#1f2328">Requested stage</text><rect x="100.1" y="30" width="499.8" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="350.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">stage 3</text><text x="91.1" y="81" font-size="11" text-anchor="end" fill="#1f2328">Applied stage</text><rect x="100.1" y="64" width="181.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="191" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="281.9" y="64" width="181.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="372.8" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">2</text><rect x="463.7" y="64" width="136.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="531.8" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">3</text><text x="91.1" y="115" font-size="11" text-anchor="end" fill="#1f2328">FAN1 relay</text><rect x="130.4" y="98" width="499.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="380.4" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">closed</text><text x="91.1" y="149" font-size="11" text-anchor="end" fill="#1f2328">FAN3 relay</text><rect x="312.2" y="132" width="318.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="471.2" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">closed</text><text x="91.1" y="183" font-size="11" text-anchor="end" fill="#1f2328">FAN2 relay</text><rect x="494" y="166" width="136.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="562.1" y="182.5" font-size="10.5" text-anchor="middle" fill="#1f2328">closed</text><line x1="100.1" y1="24" x2="100.1" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="100.1" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">request rises</text><line x1="600" y1="24" x2="600" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="600" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">request falls</text></svg></div><figcaption><b>Figure 7.</b> A request that jumps from 0 to 3, then back to 0 at pass 330. The applied stage climbs one step every 120 passes; each relay closes 20 passes after its request and opens 20 passes after the request ends. Horizontal axis in passes of the periodic task, whose period is not measured.</figcaption></figure>
+<h3 id="key-on"><span class="secno">2.3</span>Engine stopped, ignition on<a class="anchor" href="#key-on" aria-label="Link to this section">#</a></h3>
+<p>With the ignition on and the engine stopped, stalled or cranking, bit <code>0x80</code> of <code>RAM_g_u8FuelSys_Mode</code> is 1 and the running stage is 0. No fan is commanded by the running logic. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Only two other paths can start a fan in this state. The after-cooling sequence depends on the engine being stopped, not on the ignition: if the ignition is switched back on without starting, its timers keep counting. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The test mode and the service 0x2F forcing are separate paths; the service applies only with its permission byte <code>0xC0</code>.</p>
+<h3 id="after-cooling"><span class="secno">2.4</span>Ignition off: after-cooling<a class="anchor" href="#after-cooling" aria-label="Link to this section">#</a></h3>
+<p>At ignition off the ECU can stay powered, by holding its main relay, and run the fans to remove the residual heat. The sequence has an arming condition, three steps and several ways to stop. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>The steps.</strong></p>
+<ol>
+<li><em>Arming.</em> While the engine ran, a "recently hot" memory was reloaded (see below).</li>
+<li><em>The engine stops.</em> <code>RAM_g_bEngine_CrankMode</code> (<code>0xFFFF6D88</code>) becomes 1: this flag is 1 while no crankshaft rotation is detected (see <a href="startup.html">Engine start</a>). The next one-pass-in-16 slice loads step 1 if the loading conditions hold.</li>
+<li><em>Step 1</em>, stage 1, FAN1. The timer <code>RAM_g_u16_FanTimer_Stage1_Countdown</code> (<code>0xFFFF3940</code>) is loaded with 225 (<code>0x000BFA06</code>) and decreases by one per 16-pass slice.</li>
+<li><em>Step 2</em>, stage 2, FAN1 + FAN3. When step 1 reaches 0 and the coolant is above the step-2 threshold, the timer <code>RAM_g_u16_FanTimer_Stage2_Countdown</code> (<code>0xFFFF3944</code>) is loaded from the table at <code>0x000BFB80</code>: 900, in eight equal cells.</li>
+<li><em>Step 3</em>, stage 3, all relays. When step 2 reaches 0 and the coolant is above the step-3 threshold, the timer <code>RAM_g_u16_FanTimer_Stage3_Countdown</code> (<code>0xFFFF3948</code>) is loaded from the table at <code>0x000BFBB0</code>. Every cell is 0: step 3 never has any effect.</li>
+<li><em>End.</em> All timers are at 0, the stage is 0, the relays open after their 20-pass hold and the main relay is released.</li>
+</ol>
+<p>While a step runs, <code>Fan_Stage_Select</code> gives the stage 1, 2 or 3 from the first timer that is not zero, as long as <code>RAM_g_bEngine_CrankMode</code> is 1. The stage then passes through the same ramp and the same truth table as when the engine runs. Step 1 lasts 225 x 16 = 3600 passes and step 2 lasts 900 x 16 = 14 400 passes: 18 000 passes in total, 180 s if the period is 10 ms, which is an assumption. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<figure class="fig fig-timing" id="fig-8"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 306" width="720" height="306" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi183" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha183" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr183" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm183" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="84.4" y1="26" x2="84.4" y2="264" stroke="#e3e6ea"/><text x="84.4" y="279" font-size="10.5" text-anchor="middle" fill="#5f6770">-4000</text><line x1="173.2" y1="26" x2="173.2" y2="264" stroke="#e3e6ea"/><text x="173.2" y="279" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="262" y1="26" x2="262" y2="264" stroke="#e3e6ea"/><text x="262" y="279" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="350.8" y1="26" x2="350.8" y2="264" stroke="#e3e6ea"/><text x="350.8" y="279" font-size="10.5" text-anchor="middle" fill="#5f6770">8000</text><line x1="439.6" y1="26" x2="439.6" y2="264" stroke="#e3e6ea"/><text x="439.6" y="279" font-size="10.5" text-anchor="middle" fill="#5f6770">12000</text><line x1="528.4" y1="26" x2="528.4" y2="264" stroke="#e3e6ea"/><text x="528.4" y="279" font-size="10.5" text-anchor="middle" fill="#5f6770">16000</text><line x1="617.2" y1="26" x2="617.2" y2="264" stroke="#e3e6ea"/><text x="617.2" y="279" font-size="10.5" text-anchor="middle" fill="#5f6770">20000</text><line x1="706" y1="26" x2="706" y2="264" stroke="#e3e6ea"/><text x="706" y="279" font-size="10.5" text-anchor="middle" fill="#5f6770">24000</text><line x1="84.4" y1="264" x2="706" y2="264" stroke="#444c56" stroke-width="1.2"/><text x="395.2" y="298" font-size="11.5" text-anchor="middle" fill="#1f2328">Passes of the periodic task after the engine stops</text><text x="75.4" y="47" font-size="11" text-anchor="end" fill="#1f2328">Hot memory</text><rect x="84.4" y="30" width="88.8" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="128.8" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">reloaded to 750</text><rect x="173.2" y="30" width="266.4" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="306.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">counts down, 750 slices</text><text x="75.4" y="81" font-size="11" text-anchor="end" fill="#1f2328">Step timers</text><rect x="173.2" y="64" width="79.9" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="213.2" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">step 1: 225</text><rect x="253.1" y="64" width="319.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="413" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">step 2: 900 slices of 16 passes</text><text x="75.4" y="115" font-size="11" text-anchor="end" fill="#1f2328">Applied stage</text><rect x="173.2" y="98" width="79.9" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="213.2" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="253.1" y="98" width="319.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="413" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">2</text><text x="75.4" y="149" font-size="11" text-anchor="end" fill="#1f2328">FAN1 relay</text><rect x="173.2" y="132" width="399.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="373" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">closed</text><text x="75.4" y="183" font-size="11" text-anchor="end" fill="#1f2328">FAN3 relay</text><rect x="253.1" y="166" width="319.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="413" y="182.5" font-size="10.5" text-anchor="middle" fill="#1f2328">closed</text><text x="75.4" y="217" font-size="11" text-anchor="end" fill="#1f2328">Main relay</text><rect x="84.4" y="200" width="88.8" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="128.8" y="216.5" font-size="10.5" text-anchor="middle" fill="#5f6770">ignition on</text><rect x="173.2" y="200" width="399.6" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="373" y="216.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">held by the ECU</text><text x="75.4" y="251" font-size="11" text-anchor="end" fill="#1f2328">Step 3</text><line x1="84.4" y1="247" x2="706" y2="247" stroke="#e3e6ea"/><path d="M572.8 238 V256" stroke="#8f3a2b" stroke-width="2.2"/><text x="577.8" y="250.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">duration 0: never runs</text><line x1="173.2" y1="24" x2="173.2" y2="264" stroke="#7a828c" stroke-dasharray="4 3"/><text x="173.2" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">engine stops, ignition off</text><line x1="572.8" y1="24" x2="572.8" y2="264" stroke="#7a828c" stroke-dasharray="4 3"/><text x="572.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">end</text></svg></div><figcaption><b>Figure 8.</b> After-cooling after a very hot run, stock values, when the coolant stays above the thresholds of each step. Step 3 exists in the code but its duration is 0. Horizontal axis in passes of the periodic task; 18 000 passes would be 180 s with a 10 ms period, which is not measured.</figcaption></figure>
+<p><strong>Arming: has the engine been very hot recently?</strong> <code>Fan_AfterCool_Timers_Update</code> (<code>0x0009937C</code>) loads step 1 only if the memory <code>RAM_g_u16Fan_HotMemory_Countdown</code> (<code>0xFFFF9FF4</code>) is not zero. <code>Fan_HotMemory_Update</code> (<code>0x000992D4</code>) reloads it with 750 (<code>0x000BFA08</code>) on every 16-pass slice where, with the engine running, two flags are both 1. Otherwise it decreases by one per slice, so it takes 12 000 passes to empty. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_bECT_Flag_GE_92p5C</code> (<code>0xFFFF52D1</code>)</td>
+<td>coolant at or above 92.5 °C (<code>0x000BFA24</code>), hysteresis 1.0 °C (<code>0x000BFA28</code>)</td>
+<td><code>ECT_ThresholdFlags_Update</code> (<code>0x00018766</code>) on <code>RAM_g_fECT_degC</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>RAM_g_bFan_EstimateAboveThresh</code> (<code>0xFFFFA010</code>)</td>
+<td>start-up delay elapsed and estimated temperature above the activation threshold</td>
+<td><code>Fan_AfterCool_ArmingFlag_Update</code> (<code>0x00099704</code>) <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The second flag rests on an estimate, not on the sensor alone:</p>
+<pre><code class="language-text">RAM_g_fFan_ECT_Estimated_degC (0xFFFF9FF0) = RAM_g_fECT_degC + RAM_g_fFan_HeatPower_Filtered (0xFFFF9FEC) / 4000        divisor at 0x000BFA34
+threshold = &quot;After Cooling Activation - ECT Threshold&quot;   data 0x000BFBE0, descriptor 0x0009331C   = 115 °C in all eight cells
+</code></pre>
+<ul>
+<li>The estimate is computed by <code>Fan_ECT_Estimated_Compute</code> (<code>0x0009964E</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The start-up delay <code>RAM_g_u16Fan_HeatEstimate_StartDelay</code> (<code>0xFFFF9FF6</code>) is loaded with 1200 (<code>0x000BFA0A</code>) at initialisation by <code>Fan_AfterCool_Timers_Init</code> (<code>0x00098AD0</code>). It counts down at each pass while the engine speed is at or above 500 rpm (<code>RAM_g_bRPM_GE_500</code>, <code>0xFFFF520D</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>RAM_g_fFan_HeatPower_Filtered</code> is an estimate of thermal power. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> <code>Fan_HeatPower_Estimate</code> (<code>0x0009957E</code>) computes <code>RAM_g_fFan_HeatPower_Raw</code> (<code>0xFFFF9FE8</code>) as roughly a fuel factor times the air flow times 3018.5, minus a signal of <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frame <code>0x200</code> times the engine speed times pi/30. <code>Fan_HeatPower_Filter</code> (<code>0x0009960A</code>) applies a first-order low-pass filter, with the coefficient 0.999 (<code>0x000BFA2C</code>) when rising and 0.997 (<code>0x000BFA30</code>) when falling, that is time constants of about 1000 and 333 passes, and only with the engine running.</li>
+<li>The form is that of a power balance: the first term grows with the fuel burnt, and the second is a torque multiplied by an angular speed, since frame <code>0x200</code> carries the torques sent to the stability control unit (see <a href="can-bus.html">CAN bus</a>) and rpm x pi/30 is the speed in radians per second. What remains would be heat. The units and the exact signal are not proven. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>Practical consequence <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>: with a threshold of 115 °C on "coolant temperature plus power / 4000", after-cooling arms only after an operation that was already very hot: coolant above 92.5 °C and a high load. In normal use, with the coolant around 90 °C, the memory stays at 0 and switching the ignition off stops the fans at once.</p>
+<p><strong>Conditions to load step 1.</strong> <code>Fan_AfterCool_Timers_Update</code> loads the step-1 timer with 225 on the first 16-pass slice after <code>RAM_g_bEngine_CrankMode</code> goes to 1. The rising edge is detected with <code>RAM_g_bFan_CrankMode_Prev</code> (<code>0xFFFFA01E</code>), which was 0. All of these must hold: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the after-cooling coolant flag of step 1, <code>RAM_g_bFan_AfterCool_ECT_Step1</code> (<code>0xFFFFA00D</code>), is 1;</li>
+<li>the memory <code>RAM_g_u16Fan_HotMemory_Countdown</code> is not zero;</li>
+<li>bit <code>0x80</code> of <code>RAM_g_u8Pwr_EngineState</code> (<code>0xFFFF72C6</code>) is 1: ignition off, or ECU shutdown in progress.</li>
+</ul>
+<p>A stall with the ignition on therefore does not load step 1.</p>
+<p>The after-cooling coolant flags come from <code>Fan_AfterCool_ECT_Flags_Update</code> (<code>0x00099220</code>) at every pass. Each one is a comparator with hysteresis on the sensor count: 1 when the count is at or below "Enable", 0 when it exceeds "Disable", unchanged in between. The thresholds are tables of eight cells on a barometric pressure axis from 53.9 to 109.3 kPa. All cells are equal, so the pressure has no effect.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Flag</th>
+<th>Enable (data)</th>
+<th>Disable (data)</th>
+<th>Stock counts</th>
+<th>Stock temperatures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>RAM_g_bFan_AfterCool_ECT_Step1</code> (<code>0xFFFFA00D</code>)</td>
+<td><code>0x000BFA60</code></td>
+<td><code>0x000BFA90</code></td>
+<td>162 / 186</td>
+<td>on at 81.4 °C, off at 75.7 °C</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>RAM_g_bFan_AfterCool_ECT_Step2</code> (<code>0xFFFFA00E</code>)</td>
+<td><code>0x000BFAC0</code></td>
+<td><code>0x000BFAF0</code></td>
+<td>84 / 96</td>
+<td>on at 105.0 °C, off at 99.8 °C</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>RAM_g_bFan_AfterCool_ECT_Step3</code> (<code>0xFFFFA00F</code>)</td>
+<td><code>0x000BFB20</code></td>
+<td><code>0x000BFB50</code></td>
+<td>35 / 45</td>
+<td>on at 139.0 °C, off at 130.1 °C</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cancellation, main relay and reset.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>A timer is cleared at once if its coolant flag drops to 0, or if <code>RAM_g_bEngine_CrankMode</code> returns to 0 because the engine is restarted. Step 1 therefore stops if the coolant falls below 75.7 °C, and step 2 stops below 99.8 °C.</li>
+<li>Step 2 is loaded only if its flag is 1 at the moment step 1 reaches 0. This flag is set at 105.0 °C and cleared only at 99.8 °C. If the coolant has cooled too much during step 1, the sequence ends there.</li>
+<li>While one of the three timers is not zero, <code>Fan_AfterCool_PostRunHold_Update</code> (<code>0x00099320</code>) sets <code>RAM_g_bPwr_PostRunHoldReq_B</code> (<code>0xFFFFA00B</code>) to 1, and <code>RAM_g_bFan_AfterCool_Active</code> (<code>0xFFFFA00C</code>) reflects the same condition. The first flag is one of the main relay hold requests read by <code>Pwr_MainRelayHoldReq_Compute</code> (<code>0x00040DB4</code>): the ECU stays powered, through terminal 1Q, until the timers end. See <a href="fuel-modes.html">Fuel modes</a>.</li>
+<li>At ECU initialisation, <code>Fan_AfterCool_Timers_Init</code> reloads the timers to their full value if they were not zero: 225, then the two barometric tables. <code>Fan_AfterCool_Timers_ReadVerify</code> (<code>0x00099760</code>) reads the three timers back with verification. <code>Fan_AfterCool_Timers_Clear</code> (<code>0x0009977E</code>) clears timers 1 and 2 with a verified write.</li>
+</ul>
+<p>One consequence follows from the ramp. If the fans were running when the engine stopped, the stage first drops to 0, and this drop reloads the 120-pass counter. Step 1 can then start the fan only when the counter has expired. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="summary"><span class="secno">2.5</span>Summary of cases<a class="anchor" href="#summary" aria-label="Link to this section">#</a></h3>
+<p>Stock values. Every running case passes through the ramp (120 passes per step up, immediate drop) and the relay delays.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Stage</th>
+<th>Relays</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Running, coolant below 97.1 °C, no air conditioning</td>
+<td>0</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Running, coolant has reached 99.8 °C and has not fallen below 97.1 °C</td>
+<td>2</td>
+<td>FAN1 + FAN3</td>
+</tr>
+<tr>
+<td>Running, coolant has reached 108.6 °C and has not fallen below 105.0 °C</td>
+<td>3</td>
+<td>FAN1 + FAN2 + FAN3</td>
+</tr>
+<tr>
+<td>Air conditioning requested, below 45 km/h (40 km/h when slowing down)</td>
+<td>2</td>
+<td>FAN1 + FAN3</td>
+</tr>
+<tr>
+<td>Air conditioning requested, from 45 to 85 km/h</td>
+<td>1</td>
+<td>FAN1</td>
+</tr>
+<tr>
+<td>Air conditioning requested, above 85 km/h (80 km/h when slowing down)</td>
+<td>0</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Air conditioning requested and coolant stage-2 flag set (from 99.8 °C), or <code>RAM_g_bSwitch_DID1102</code> active</td>
+<td>3</td>
+<td>all</td>
+</tr>
+<tr>
+<td><code>RAM_g_bAN31_LowFlag</code> set</td>
+<td>3</td>
+<td>all</td>
+</tr>
+<tr>
+<td>Ignition on, engine stopped, stalled or cranking</td>
+<td>0</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Ignition off, engine recently very hot, coolant at or above 81.4 °C</td>
+<td>1, then 2</td>
+<td>FAN1, then FAN1 + FAN3</td>
+</tr>
+<tr>
+<td>Ignition off, engine not recently very hot</td>
+<td>0</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Test mode, state <code>0x10</code> / state <code>0x20</code></td>
+<td>0 / 3</td>
+<td>none / all</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="functions"><span class="secno">2.6</span>Functions<a class="anchor" href="#functions" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Address</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ECU_PeriodicTask_Main</code></td>
+<td><code>0x00013A08</code></td>
+<td>periodic task that calls the whole chain</td>
+</tr>
+<tr>
+<td><code>Fan_ECT_RunningFlags_Update</code></td>
+<td><code>0x00098F46</code></td>
+<td>coolant hysteresis flags while driving, 1 pass in 4</td>
+</tr>
+<tr>
+<td><code>Fan_StageRequest_ECT_Compute</code></td>
+<td><code>0x00099114</code></td>
+<td>coolant-based request: 3 if the High flag or the AN31 flag, 2 if the Med flag, else 0</td>
+</tr>
+<tr>
+<td><code>Fan_StageRequest_AC_Compute</code></td>
+<td><code>0x0009914E</code></td>
+<td>request from the air conditioning, 0 to 3</td>
+</tr>
+<tr>
+<td><code>Fan_Stage_Select</code></td>
+<td><code>0x00098FE4</code></td>
+<td>selects the requested stage</td>
+</tr>
+<tr>
+<td><code>Fan_Stage_Ramp_Update</code></td>
+<td><code>0x00098F94</code></td>
+<td>applied stage follows the request: drops at once, rises one step when the hold counter is 0</td>
+</tr>
+<tr>
+<td><code>Fan_Stage_RampHold_Update</code></td>
+<td><code>0x000991B2</code></td>
+<td>reloads the hold counter with 120 when the applied stage changes, else counts it down</td>
+</tr>
+<tr>
+<td><code>Fan_StageToRelayDemand_Compute</code></td>
+<td><code>0x00098BE8</code></td>
+<td>stage to relay requests, with the forcing conditions</td>
+</tr>
+<tr>
+<td><code>Fan_RelayDelays_Update</code></td>
+<td><code>0x00098DD2</code></td>
+<td>switch-on delay and hold counters of each relay, 20 passes each</td>
+</tr>
+<tr>
+<td><code>Fan_RelayCommand_Compute</code></td>
+<td><code>0x00098B64</code></td>
+<td>relay command = switch-on delay at 0, and hold not zero or request present</td>
+</tr>
+<tr>
+<td><code>Fan_Relays_OutputUpdate</code></td>
+<td><code>0x00098992</code></td>
+<td>commands to the service 0x2F stages, then to port E</td>
+</tr>
+<tr>
+<td><code>Fan_Relays_ReleaseAll</code></td>
+<td><code>0x00098A38</code></td>
+<td>sets the three port bits to 1: relays released</td>
+</tr>
+<tr>
+<td><code>Fan_AfterCool_ECT_Flags_Update</code></td>
+<td><code>0x00099220</code></td>
+<td>after-cooling coolant hysteresis, every pass</td>
+</tr>
+<tr>
+<td><code>Fan_AfterCool_Timers_Update</code></td>
+<td><code>0x0009937C</code></td>
+<td>after-cooling timers, 1 pass in 16</td>
+</tr>
+<tr>
+<td><code>Fan_AfterCool_Timers_Init</code></td>
+<td><code>0x00098AD0</code></td>
+<td>reloads timers that are not zero to their full value; sets the start-up delay to 1200</td>
+</tr>
+<tr>
+<td><code>Fan_AfterCool_Timers_ReadVerify</code></td>
+<td><code>0x00099760</code></td>
+<td>verified read of the three timers</td>
+</tr>
+<tr>
+<td><code>Fan_AfterCool_Timers_Clear</code></td>
+<td><code>0x0009977E</code></td>
+<td>clears timers 1 and 2 with a verified write</td>
+</tr>
+<tr>
+<td><code>Fan_AfterCool_PostRunHold_Update</code></td>
+<td><code>0x00099320</code></td>
+<td>main relay hold request while a timer is not zero</td>
+</tr>
+<tr>
+<td><code>Fan_AfterCool_ArmingFlag_Update</code></td>
+<td><code>0x00099704</code></td>
+<td>counts the start-up delay down; sets the "estimate above threshold" flag</td>
+</tr>
+<tr>
+<td><code>Fan_HotMemory_Update</code></td>
+<td><code>0x000992D4</code></td>
+<td>hot memory: reloaded with 750 or counted down, 1 pass in 16</td>
+</tr>
+<tr>
+<td><code>Fan_HeatPower_Estimate</code></td>
+<td><code>0x0009957E</code></td>
+<td>raw heat-power estimate, units not proven</td>
+</tr>
+<tr>
+<td><code>Fan_HeatPower_Filter</code></td>
+<td><code>0x0009960A</code></td>
+<td>first-order filter of the estimate, engine running only</td>
+</tr>
+<tr>
+<td><code>Fan_ECT_Estimated_Compute</code></td>
+<td><code>0x0009964E</code></td>
+<td>estimated temperature = coolant temperature + filtered power / 4000</td>
+</tr>
+<tr>
+<td><code>VSS_ThresholdFlags_Update</code></td>
+<td><code>0x00018832</code></td>
+<td>30 hysteresis flags on the vehicle speed, table at <code>0x0008EC98</code>; three are used by the fans</td>
+</tr>
+<tr>
+<td><code>ECT_ThresholdFlags_Update</code></td>
+<td><code>0x00018766</code></td>
+<td>58 hysteresis flags on the coolant temperature, table at <code>0x0008E8CC</code>; one is used by the fans</td>
+</tr>
+<tr>
+<td><code>Math_Threshold_WithHysteresis</code></td>
+<td><code>0x00018ACE</code></td>
+<td>value at or above the threshold gives 1; value below threshold minus hysteresis gives 0; otherwise unchanged</td>
+</tr>
+<tr>
+<td><code>AN31_LowFlag_Update</code></td>
+<td><code>0x00040010</code></td>
+<td>hysteresis flag on the raw AN31 value</td>
+</tr>
+<tr>
+<td><code>DID1681Bit40_Src_Update</code></td>
+<td><code>0x00018654</code></td>
+<td>builds the source of bit <code>0x40</code> of DID <code>0x1681</code></td>
+</tr>
+<tr>
+<td><code>TestMode_Sequencer_Update</code></td>
+<td><code>0x0007CBDA</code></td>
+<td>test sequencer: <code>0x00</code>, then <code>0x10</code> on the trigger, <code>0x20</code>, <code>0x30</code>, then 0; each state lasts more than 120 steps</td>
+</tr>
+<tr>
+<td><code>TestMode_FanFlags_Update</code></td>
+<td><code>0x0007CD4C</code></td>
+<td>fans-off flag in state <code>0x10</code>, fans-on flag in state <code>0x20</code></td>
+</tr>
+<tr>
+<td><code>TestMode_Flags_Update</code></td>
+<td><code>0x0007D0A2</code></td>
+<td>derives the test-mode flags from the selector</td>
+</tr>
+<tr>
+<td><code>OBD_Svc2F_Stage_Fan1Relay_17C3</code></td>
+<td><code>0x0007B954</code></td>
+<td>service 0x2F stage, FAN1, DID <code>0x17C3</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc2F_Stage_Fan2Relay_17C4</code></td>
+<td><code>0x0007BA40</code></td>
+<td>service 0x2F stage, FAN2, DID <code>0x17C4</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc2F_Stage_Fan3Relay_17C5</code></td>
+<td><code>0x0007B9BC</code></td>
+<td>service 0x2F stage, FAN3, DID <code>0x17C5</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc2F_Stage_DID1681Bit40_17E1</code></td>
+<td><code>0x0007BAA8</code></td>
+<td>service 0x2F stage of the forcing flag, DID <code>0x17E1</code></td>
+</tr>
+<tr>
+<td><code>Pwr_MainRelayHoldReq_Compute</code></td>
+<td><code>0x00040DB4</code></td>
+<td>main relay hold request; reads the after-cooling flag</td>
+</tr>
+<tr>
+<td><code>AC_RelayRequest_Compute</code></td>
+<td><code>0x0002E1F8</code></td>
+<td>compressor relay request</td>
+</tr>
+</tbody>
+</table></div>
+<p>The whole fan code lies between <code>0x00098000</code> and <code>0x000997FF</code>, its table descriptors between <code>0x000932BC</code> and <code>0x0009332F</code>, and the threshold flag tables between <code>0x0008E644</code> and <code>0x0008EFFF</code>.</p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values. Temperatures are computed from the counts with the polynomial of the definition.</p>
+<h3 id="thresholds-with-the-engine-running"><span class="secno">3.1</span>Thresholds with the engine running<a class="anchor" href="#thresholds-with-the-engine-running" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name in the definition</th>
+<th>Address</th>
+<th>Format</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Med Speed Enable - ECT Threshold | AC Off</code></td>
+<td><code>0x000BF9F8</code></td>
+<td>16-bit count</td>
+<td>96, that is 99.8 °C</td>
+</tr>
+<tr>
+<td><code>Med Speed Disable - ECT Threshold | AC Off</code></td>
+<td><code>0x000BF9FA</code></td>
+<td>16-bit count</td>
+<td>103, that is 97.1 °C</td>
+</tr>
+<tr>
+<td><code>High Speed Enable - ECT Threshold | AC Off</code></td>
+<td><code>0x000BF9FC</code></td>
+<td>16-bit count</td>
+<td>77, that is 108.6 °C</td>
+</tr>
+<tr>
+<td><code>High Speed Disable - ECT Threshold | AC Off</code></td>
+<td><code>0x000BF9FE</code></td>
+<td>16-bit count</td>
+<td>84, that is 105.0 °C</td>
+</tr>
+<tr>
+<td><code>Med Speed Disable - VSS Threshold</code></td>
+<td><code>0x000BFA14</code></td>
+<td>float, km/h</td>
+<td>45</td>
+</tr>
+<tr>
+<td><code>Low Speed Disable - VSS Threshold</code></td>
+<td><code>0x000BFA1C</code></td>
+<td>float, km/h</td>
+<td>85</td>
+</tr>
+</tbody>
+</table></div>
+<p>The suffix "AC Off" of the four coolant thresholds is a little misleading: the same stage-2 flag is also used with the air conditioning on, where it gives stage 3.</p>
+<h3 id="after-cooling-2"><span class="secno">3.2</span>After-cooling<a class="anchor" href="#after-cooling-2" aria-label="Link to this section">#</a></h3>
+<p>Each table has eight cells on a barometric pressure axis (name <code>BARO_6DE8</code> in the definition, 53.93 to 109.34 kPa). The eight cells are equal in every table.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name in the definition</th>
+<th>Axis</th>
+<th>Data</th>
+<th>Format</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Low Speed Fan Enable - ECT Threshold</code></td>
+<td><code>0x000BFA40</code></td>
+<td><code>0x000BFA60</code></td>
+<td>16-bit count</td>
+<td>162, that is 81.4 °C</td>
+</tr>
+<tr>
+<td><code>Low Speed Fan Disable - ECT Threshold</code></td>
+<td><code>0x000BFA70</code></td>
+<td><code>0x000BFA90</code></td>
+<td>16-bit count</td>
+<td>186, that is 75.7 °C</td>
+</tr>
+<tr>
+<td><code>Med Speed Fan Enable - ECT Threshold</code></td>
+<td><code>0x000BFAA0</code></td>
+<td><code>0x000BFAC0</code></td>
+<td>16-bit count</td>
+<td>84, that is 105.0 °C</td>
+</tr>
+<tr>
+<td><code>Med Speed Fan Disable - ECT Threshold</code></td>
+<td><code>0x000BFAD0</code></td>
+<td><code>0x000BFAF0</code></td>
+<td>16-bit count</td>
+<td>96, that is 99.8 °C</td>
+</tr>
+<tr>
+<td><code>High Speed Fan Enable - ECT Threshold</code></td>
+<td><code>0x000BFB00</code></td>
+<td><code>0x000BFB20</code></td>
+<td>16-bit count</td>
+<td>35, that is 139.0 °C</td>
+</tr>
+<tr>
+<td><code>High Speed Fan Disable - ECT Threshold</code></td>
+<td><code>0x000BFB30</code></td>
+<td><code>0x000BFB50</code></td>
+<td>16-bit count</td>
+<td>45, that is 130.1 °C</td>
+</tr>
+<tr>
+<td><code>Low Speed Timer</code></td>
+<td>none</td>
+<td><code>0x000BFA06</code></td>
+<td>16-bit</td>
+<td>225 slices of 16 passes: step 1</td>
+</tr>
+<tr>
+<td><code>Med Speed Timer (Primary)</code></td>
+<td><code>0x000BFB60</code></td>
+<td><code>0x000BFB80</code></td>
+<td>16-bit</td>
+<td>900 slices of 16 passes: step 2</td>
+</tr>
+<tr>
+<td><code>High Speed Timer</code></td>
+<td><code>0x000BFB90</code></td>
+<td><code>0x000BFBB0</code></td>
+<td>16-bit</td>
+<td>0: step 3 never runs</td>
+</tr>
+<tr>
+<td><code>Med Speed Timer (Secondary)</code></td>
+<td>none</td>
+<td><code>0x000BFA08</code></td>
+<td>16-bit</td>
+<td>750: in the code, the reload of the hot memory, not a fan timer</td>
+</tr>
+<tr>
+<td><code>After Cooling Activation - ECT Threshold</code></td>
+<td><code>0x000BFBC0</code></td>
+<td><code>0x000BFBE0</code></td>
+<td>float, °C</td>
+<td>115, compared with the estimated temperature</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="hidden-constants"><span class="secno">3.3</span>Constants that the definition does not expose<a class="anchor" href="#hidden-constants" aria-label="Link to this section">#</a></h3>
+<p>These values are read by the code but have no entry in the table definition. They are calibration levers that an editor does not show.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Stock value</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x000BF9F0</code>, <code>0x000BF9F2</code>, <code>0x000BF9F4</code></td>
+<td>20 each</td>
+<td>switch-on delay of FAN1, FAN2, FAN3, in passes</td>
+</tr>
+<tr>
+<td><code>0x000BF9F1</code>, <code>0x000BF9F3</code>, <code>0x000BF9F5</code></td>
+<td>20 each</td>
+<td>hold of FAN1, FAN2, FAN3 after the request ends, in passes</td>
+</tr>
+<tr>
+<td><code>0x000BF9F6</code></td>
+<td>120</td>
+<td>passes between two steps up of the stage</td>
+</tr>
+<tr>
+<td><code>0x000BFA00</code>, <code>0x000BFA02</code>, <code>0x000BFA04</code></td>
+<td><code>0x1000</code>, <code>0x1010</code>, <code>0x1110</code></td>
+<td>relays closed by stage 1, 2 and 3</td>
+</tr>
+<tr>
+<td><code>0x000BFA0A</code></td>
+<td>1200</td>
+<td>start-up delay of the heat estimate, in passes at or above 500 rpm</td>
+</tr>
+<tr>
+<td><code>0x000BFA0C</code>, <code>0x000BFA10</code></td>
+<td>999 km/h, 5 km/h</td>
+<td>speed threshold that is never reached, and its hysteresis</td>
+</tr>
+<tr>
+<td><code>0x000BFA18</code>, <code>0x000BFA20</code></td>
+<td>5 km/h each</td>
+<td>hysteresis of the 45 and 85 km/h thresholds</td>
+</tr>
+<tr>
+<td><code>0x000BFA24</code>, <code>0x000BFA28</code></td>
+<td>92.5 °C, 1.0 °C</td>
+<td>coolant threshold of the hot memory, and its hysteresis</td>
+</tr>
+<tr>
+<td><code>0x000BFA2C</code>, <code>0x000BFA30</code></td>
+<td>0.999, 0.997</td>
+<td>filter coefficients of the heat estimate, rising and falling</td>
+</tr>
+<tr>
+<td><code>0x000BFA34</code></td>
+<td>4000</td>
+<td>divisor that turns the filtered power into degrees</td>
+</tr>
+<tr>
+<td><code>0x000DD35A</code>, <code>0x000DD35B</code>, <code>0x000DD35C</code></td>
+<td>1 each</td>
+<td>activation of the fault codes P0480, P0481, P0482; these three are exposed, in the fault code category</td>
+</tr>
+</tbody>
+</table></div>
+<p>The calibration block of the fans runs from <code>0x000BF9F0</code> to <code>0x000BFBFF</code>. The scalar cells lie from <code>0x000BF9F0</code> to <code>0x000BFA3C</code>; no individual name is recorded for them.</p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). The relay states also have identifiers.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Coolant sensor count, unit of the fan thresholds</td>
+<td><code>RAM_g_wECT_ADC_Count</code></td>
+<td><code>0xFFFF710E</code></td>
+<td>16-bit; lower is hotter</td>
+</tr>
+<tr>
+<td>Requested stage</td>
+<td><code>RAM_g_u8Fan_StageRequested</code></td>
+<td><code>0xFFFF9FFF</code></td>
+<td>byte, 0 to 3</td>
+</tr>
+<tr>
+<td>Applied stage, after the ramp</td>
+<td><code>RAM_g_u8Fan_StageApplied</code></td>
+<td><code>0xFFFF9FFE</code></td>
+<td>byte, 0 to 3</td>
+</tr>
+<tr>
+<td>Request from the coolant</td>
+<td><code>RAM_g_u8Fan_StageReq_ECT</code></td>
+<td><code>0xFFFFA000</code></td>
+<td>byte: 0, 2 or 3</td>
+</tr>
+<tr>
+<td>Request from the air conditioning</td>
+<td><code>RAM_g_u8Fan_StageReq_AC</code></td>
+<td><code>0xFFFFA001</code></td>
+<td>byte, 0 to 3</td>
+</tr>
+<tr>
+<td>Coolant flag, stage 2</td>
+<td><code>RAM_g_bFan_ECT_MedFlag</code></td>
+<td><code>0xFFFFA009</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Coolant flag, stage 3</td>
+<td><code>RAM_g_bFan_ECT_HighFlag</code></td>
+<td><code>0xFFFFA00A</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Passes left before the stage may rise</td>
+<td><code>RAM_g_u8Fan_StageRamp_HoldCounter</code></td>
+<td><code>0xFFFFA002</code></td>
+<td>byte, reload 120</td>
+</tr>
+<tr>
+<td>Previous applied stage</td>
+<td><code>RAM_g_u8Fan_StageApplied_Prev</code></td>
+<td><code>0xFFFFA01A</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Relay requests from the truth table</td>
+<td><code>RAM_g_bFan1_RelayDemand</code>, <code>RAM_g_bFan2_RelayDemand</code>, <code>RAM_g_bFan3_RelayDemand</code></td>
+<td><code>0xFFFFA006</code>, <code>0xFFFFA007</code>, <code>0xFFFFA008</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Previous relay requests</td>
+<td><code>RAM_g_bFan1_RelayDemand_Prev</code>, <code>RAM_g_bFan2_RelayDemand_Prev</code>, <code>RAM_g_bFan3_RelayDemand_Prev</code></td>
+<td><code>0xFFFFA01B</code>, <code>0xFFFFA01C</code>, <code>0xFFFFA01D</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Relay commands, before the service 0x2F stage</td>
+<td><code>RAM_g_bFan1_RelayCmd</code>, <code>RAM_g_bFan2_RelayCmd</code>, <code>RAM_g_bFan3_RelayCmd</code></td>
+<td><code>0xFFFFA003</code>, <code>0xFFFFA004</code>, <code>0xFFFFA005</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Relay outputs</td>
+<td><code>RAM_g_bFAN1_Relay</code>, <code>RAM_g_bFAN2_Relay</code>, <code>g_bFAN3_Switch_Status</code></td>
+<td><code>0xFFFF9FE4</code>, <code>0xFFFF9FE5</code>, <code>0xFFFF9FE6</code></td>
+<td>byte each; DID <code>0x1103</code> bits <code>0x04</code>, <code>0x08</code>; DID <code>0x0967</code> byte 1 bit <code>0x04</code></td>
+</tr>
+<tr>
+<td>Switch-on delay and hold counters, FAN1</td>
+<td><code>RAM_g_u8Fan1_OnDelayCounter</code>, <code>RAM_g_u8Fan1_HoldCounter</code></td>
+<td><code>0xFFFF9FF8</code>, <code>0xFFFF9FF9</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Switch-on delay and hold counters, FAN2</td>
+<td><code>RAM_g_u8Fan2_OnDelayCounter</code>, <code>RAM_g_u8Fan2_HoldCounter</code></td>
+<td><code>0xFFFF9FFA</code>, <code>0xFFFF9FFB</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Switch-on delay and hold counters, FAN3</td>
+<td><code>RAM_g_u8Fan3_OnDelayCounter</code>, <code>RAM_g_u8Fan3_HoldCounter</code></td>
+<td><code>0xFFFF9FFC</code>, <code>0xFFFF9FFD</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Speed flags 999, 45 and 85 km/h</td>
+<td><code>RAM_g_bVSS_Flag_GE_999kph</code>, <code>RAM_g_bVSS_Flag_GE_45kph</code>, <code>RAM_g_bVSS_Flag_GE_85kph</code></td>
+<td><code>0xFFFF52A3</code>, <code>0xFFFF52A4</code>, <code>0xFFFF52A5</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Raw AN31 value and its flag</td>
+<td><code>RAM_g_wAN31_Raw16</code>, <code>RAM_g_bAN31_LowFlag</code></td>
+<td><code>0xFFFF7112</code>, <code>0xFFFF721C</code></td>
+<td>16-bit, byte</td>
+</tr>
+<tr>
+<td>Pass counter of the periodic task</td>
+<td><code>RAM_g_u8Task_PassCounter</code></td>
+<td><code>0xFFFF5204</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Hot memory</td>
+<td><code>RAM_g_u16Fan_HotMemory_Countdown</code></td>
+<td><code>0xFFFF9FF4</code></td>
+<td>16-bit, reload 750</td>
+</tr>
+<tr>
+<td>Start-up delay of the heat estimate</td>
+<td><code>RAM_g_u16Fan_HeatEstimate_StartDelay</code></td>
+<td><code>0xFFFF9FF6</code></td>
+<td>16-bit, reload 1200</td>
+</tr>
+<tr>
+<td>Heat-power estimate, raw and filtered</td>
+<td><code>RAM_g_fFan_HeatPower_Raw</code>, <code>RAM_g_fFan_HeatPower_Filtered</code></td>
+<td><code>0xFFFF9FE8</code>, <code>0xFFFF9FEC</code></td>
+<td>float each</td>
+</tr>
+<tr>
+<td>Estimated temperature</td>
+<td><code>RAM_g_fFan_ECT_Estimated_degC</code></td>
+<td><code>0xFFFF9FF0</code></td>
+<td>float, °C</td>
+</tr>
+<tr>
+<td>Estimate above the activation threshold</td>
+<td><code>RAM_g_bFan_EstimateAboveThresh</code></td>
+<td><code>0xFFFFA010</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Coolant at or above 92.5 °C</td>
+<td><code>RAM_g_bECT_Flag_GE_92p5C</code></td>
+<td><code>0xFFFF52D1</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>After-cooling timers, steps 1 to 3</td>
+<td><code>RAM_g_u16_FanTimer_Stage1_Countdown</code>, <code>RAM_g_u16_FanTimer_Stage2_Countdown</code>, <code>RAM_g_u16_FanTimer_Stage3_Countdown</code></td>
+<td><code>0xFFFF3940</code>, <code>0xFFFF3944</code>, <code>0xFFFF3948</code></td>
+<td>16-bit each</td>
+</tr>
+<tr>
+<td>After-cooling coolant flags, steps 1 to 3</td>
+<td><code>RAM_g_bFan_AfterCool_ECT_Step1</code>, <code>RAM_g_bFan_AfterCool_ECT_Step2</code>, <code>RAM_g_bFan_AfterCool_ECT_Step3</code></td>
+<td><code>0xFFFFA00D</code>, <code>0xFFFFA00E</code>, <code>0xFFFFA00F</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>After-cooling running</td>
+<td><code>RAM_g_bFan_AfterCool_Active</code></td>
+<td><code>0xFFFFA00C</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Main relay hold request</td>
+<td><code>RAM_g_bPwr_PostRunHoldReq_B</code></td>
+<td><code>0xFFFFA00B</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Previous value of the engine-stopped flag</td>
+<td><code>RAM_g_bFan_CrankMode_Prev</code></td>
+<td><code>0xFFFFA01E</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Test sequencer: state, selector, start, timer</td>
+<td><code>RAM_g_u8TestMode_State</code>, <code>RAM_g_u8TestMode_Selector</code>, <code>RAM_g_bTestMode_Start</code>, <code>RAM_g_wTestMode_StateTimer</code></td>
+<td><code>0xFFFF915F</code>, <code>0xFFFF9160</code>, <code>0xFFFF9163</code>, <code>0xFFFF9158</code></td>
+<td>bytes; the timer is 16-bit and saturates at <code>0xFFFF</code></td>
+</tr>
+<tr>
+<td>Test flags: fans off, fans on, test active</td>
+<td><code>RAM_g_bTestMode_FansOff</code>, <code>RAM_g_bTestMode_FansOn</code>, <code>RAM_g_bTestMode_Active</code></td>
+<td><code>0xFFFF9170</code>, <code>0xFFFF9171</code>, <code>0xFFFF9175</code></td>
+<td>byte each</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing in this chapter has been measured on a vehicle. Three logs would settle most of it:</p>
+<ol>
+<li><strong>Running thresholds.</strong> Log the coolant temperature with the fan bits of DIDs <code>0x1103</code> and <code>0x0967</code>. Expected on a stock ROM: FAN1 and FAN3 near 99.8 °C, all three near 108.6 °C, release near 97.1 °C and 105.0 °C, within about 1 °C and one ramp step.</li>
+<li><strong>Period of a pass.</strong> Measure the time between the closing of FAN1 and of FAN3 at a stage step: 120 passes of ramp between the two requests, each followed by the same 20-pass delay.</li>
+<li><strong>After-cooling.</strong> After a very hot run, log <code>RAM_g_u16Fan_HotMemory_Countdown</code>, the timers at <code>0xFFFF3940</code> and <code>0xFFFF3944</code>, and <code>RAM_g_bPwr_PostRunHoldReq_B</code>.</li>
+</ol>
+<p>The speed thresholds can be checked with the air conditioning on, around 45 and 85 km/h. The forcing DID <code>0x17E1</code> should be tried only with the fans in sight and the engine stopped.</p>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The fan thresholds were among the first tables published by speeps, and lowering them is a classic change on boosted or track cars. The guide by NyxOne has a short section on it. The table compares each statement with what the LFH9EE code and data show.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raw threshold values</td>
+<td>Mid speed 96 (activation) and 103 (deactivation), high speed 77 and 84, quoted from another NC definition <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+<td>Same four counts at <code>0x000BF9F8</code> to <code>0x000BF9FE</code></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Unit of the thresholds</td>
+<td>A raw sensor value: count x 0.00488 gives the sensor voltage, then the sensor table gives the temperature; "Low voltage is high <abbr title="Engine Coolant Temperature — Coolant temperature, used by warm-up, VCT and many enable conditions.">ECT</abbr> <span class="acr">(Engine Coolant Temperature)</span> and vice versa" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+<td>Thresholds are compared with the sensor count <code>RAM_g_wECT_ADC_Count</code>; a smaller count is hotter</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Temperatures</td>
+<td>About 101 °C and 97 °C for mid speed, 109 °C and 105 °C for high speed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a>; 212 / 207 °F and 227 / 221 °F, that is 100 / 97.2 °C and 108.3 / 105 °C <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, Slider</a></td>
+<td>99.8 / 97.1 °C and 108.6 / 105.0 °C with the polynomial of the definition</td>
+<td>Agrees within about 1 °C</td>
+</tr>
+<tr>
+<td>Accuracy of the conversion</td>
+<td>The definition formula is an approximation valid from 75 to 150 °C, within about 1 °C of the value entered <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, speeps</a></td>
+<td>Same reservation: the polynomial is approximate and the exact firmware conversion was not recomputed</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Direction of the hysteresis</td>
+<td>The activation count is lower than the deactivation count; once on, the fan stays on until the temperature falls below the lower threshold <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.26, speeps</a></td>
+<td>Two comparators with hysteresis: set at or below "Enable", cleared above "Disable"</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>What "Disable" does</td>
+<td>Medium "Disable" returns to low speed, high "Disable" returns to medium speed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fan activation (keeping it cool)</a></td>
+<td>High "Disable" does return to stage 2. Medium "Disable" returns to stage 0: there is no coolant-based stage 1 with the engine running</td>
+<td>Differs for the medium threshold</td>
+</tr>
+<tr>
+<td>Fan with the air conditioning</td>
+<td>"FAN will always run when the AC is On" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fan activation (keeping it cool)</a></td>
+<td>Stage 2 below 45 km/h, stage 1 up to 85 km/h, stage 0 above, unless the coolant stage-2 flag is set</td>
+<td>Agrees at low speed; differs above 85 km/h</td>
+</tr>
+<tr>
+<td>Separate tables with the air conditioning on</td>
+<td>A member asks for the fan tables "for <abbr title="Air Conditioning — Cabin air-conditioning compressor system.">A/C</abbr> on", then assumes the ROM values only move thresholds; answer: "No logic change" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.67, shifty35 and speeps</a></td>
+<td>No second set of coolant thresholds exists. With the air conditioning requested, the same stage-2 flag gives stage 3</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Coolant with the air conditioning on at a standstill</td>
+<td>Never above 100 °C in a hot car park with the air conditioning on, even with a dead high-speed winding <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.67, shifty35</a></td>
+<td>Stage 2 runs at a standstill with the air conditioning; stage 3 is asked for from 99.8 °C</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Relays and speeds</td>
+<td>Each higher fan speed engages one more relay, read from the wiring diagram <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.67, shifty35</a></td>
+<td>Stage words <code>0x1000</code>, <code>0x1010</code>, <code>0x1110</code>: FAN1, then FAN3 added, then FAN2 added</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Parameters of the first published list</td>
+<td>"Fan Speed Transition - Delay", "Fan Selection" for low, medium and high speed, speed thresholds with their hysteresis <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>A 120-pass delay at <code>0x000BF9F6</code>, three stage words at <code>0x000BFA00</code> to <code>0x000BFA04</code>, 5 km/h hysteresis cells. The current definition exposes none of them</td>
+<td>Agrees; the names support the roles read in the code</td>
+</tr>
+<tr>
+<td>After-cooling activation</td>
+<td>"After Cooling Activation - Estimated ECT Threshold" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a>; part of the catalyst temperature model seems to feed a "system temperature for the engine fan when after cooling" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.22, IND</a></td>
+<td>The 115 °C threshold is compared with an estimate: coolant temperature plus a filtered heat power divided by 4000</td>
+<td>Agrees on an estimate; the link with the catalyst model is not established</td>
+</tr>
+<tr>
+<td>After-cooling step thresholds</td>
+<td>Listed as "Estimated ECT" thresholds too <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>The six Enable and Disable tables are sensor counts compared with the sensor count, not with the estimate</td>
+<td>Differs on the input</td>
+</tr>
+<tr>
+<td>"Secondary" medium timer</td>
+<td>"After Cooling - Secondary Med Speed Fan Timer" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Med Speed Timer (Secondary)</a></td>
+<td>The cell <code>0x000BFA08</code> = 750 reloads the hot memory that arms the sequence; it does not time a fan step</td>
+<td>Differs on the role</td>
+</tr>
+<tr>
+<td>Unit of the timers</td>
+<td>Never timed: "the values are just counts" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.117, speeps</a></td>
+<td>Counted in slices of 16 passes of a task whose period is not measured</td>
+<td>Agrees; open on both sides</td>
+</tr>
+<tr>
+<td>Test mode</td>
+<td>In the test mode started by the dealer tool, the three relay terminals are at battery voltage with the accelerator pedal released and below 1.0 V with the pedal depressed <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminals 1M, 1N, 1R</a></td>
+<td>Outputs are active low. A sequencer forces all fans off, then all on. Another forcing closes all relays when a diagnostic flag is 1 and the idle validation variable is 0</td>
+<td>Agrees on the polarity; the link between the forcing and the pedal is not proven</td>
+</tr>
+<tr>
+<td>After-run in practice</td>
+<td>After lowering the running thresholds by 10 °F, the fans run less often after switch-off <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, Kwheels</a></td>
+<td>Arming needs a coolant above 92.5 °C and an estimate above 115 °C; a cooler engine arms less often</td>
+<td>Consistent, not proven</td>
+</tr>
+<tr>
+<td>High coolant temperature warning</td>
+<td>A threshold makes the warning lamp flash above a chosen temperature; strongly recommended <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling High ECT warning</a></td>
+<td><code>CEL Flash Pattern - High ECT Activation Threshold</code> (<code>0x000C52B0</code>) holds 999 in the stock image: never reached. It is not part of the fan chain</td>
+<td>Agrees; off in stock form</td>
+</tr>
+<tr>
+<td>Gauge scaling</td>
+<td>The gauge barely moves from about 69 to 110 °C; a remap changes what is sent to the cluster on the CAN bus, not the diagnostic values <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - ECT gauge scaling</a></td>
+<td>The fan thresholds read the sensor count directly, so a gauge remap cannot move them</td>
+<td>Not covered by the notes beyond this point</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community description and the ROM agree on the essentials: raw counts that fall when the temperature rises, two comparators with hysteresis, and thresholds near 100 °C and 109 °C. The code adds what a table editor cannot show: there is no coolant-based low speed, the air conditioning stops asking for the fan above 85 km/h, the stage climbs one step every 120 passes, and after-cooling depends on an estimated temperature and on a memory of recent heat. Two definition names are misleading: the "AC Off" suffix and the "Secondary" timer.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method and the cautions are in <a href="tuning-driveability.html">Driveability tuning</a> and, for a larger engine, in <a href="tuning-displacement.html">Displacement change</a>. The points below follow from the mechanism.</p>
+<ul>
+<li><strong>Four cells do most of the work.</strong> The running thresholds at <code>0x000BF9F8</code> to <code>0x000BF9FE</code> decide when stage 2 and stage 3 start and stop. Keep each "Disable" temperature below its "Enable" temperature, and keep the stage-3 pair above the stage-2 pair.</li>
+<li><strong>Think in counts.</strong> A larger count is a lower temperature. A definition that converts to degrees hides this, but a hexadecimal comparison of two ROMs does not.</li>
+<li><strong>An example of a modified calibration.</strong> One calibration prepared for a larger engine uses 127 / 149 for stage 2 and 98 / 117 for stage 3, that is 89.7 / 84.3 °C and 99.0 / 92.5 °C. The thresholds are about 10 °C lower than stock and the hysteresis grows from 2.7 / 3.6 °C to 5.4 / 6.5 °C. One side effect follows from the logic: with the air conditioning requested, all three relays now close from 89.7 °C at any speed, because the same stage-2 flag is used.</li>
+<li><strong>The step-3 after-cooling thresholds do nothing.</strong> The same calibration lowers the step-3 pair to 55 / 76, that is 122.3 / 109.1 °C. This has no effect while the <code>High Speed Timer</code> is 0. In total only 20 bytes differ from stock in the fan block, and none in the code.</li>
+<li><strong>Community values.</strong> Owners report lowering the thresholds by 10 °F <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, Kwheels</a>, or setting the medium speed to switch on at 94 °C on a boosted car <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, Symtomatics</a>. The guide recommends the change for track use, a 2.5 L swap, forced induction or a hot climate, and warns against copying values blindly <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fan activation (keeping it cool)</a>.</li>
+<li><strong>Do not expect a lower running temperature below the thermostat.</strong> Fan thresholds below the temperature at which the thermostat regulates make the fan run all the time without cooling the engine further.</li>
+<li><strong>Levers that the definition does not show</strong>: the 120-pass ramp, the 20-pass relay delays, the stage words and the speed hysteresis (see <a href="#hidden-constants">the hidden constants</a>). Changing them is untested.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Call period of <code>ECU_PeriodicTask_Main</code>: every duration in seconds depends on it. A log of the delay between FAN1 and FAN3 at a stage step would give it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Physical role of <code>RAM_g_bSwitch_DID1102</code> (<code>0xFFFF70F4</code>, DID <code>0x1102</code>), of <code>RAM_g_bAN31_LowFlag</code> (<code>0xFFFF721C</code>, input AN31), of the pair <code>0xFFFF6FA8</code> and <code>g_bSwitch_IVS_Inv</code> (<code>0xFFFF722A</code>) in the "all fans" forcing, and of the sequencer <code>RAM_g_u8TestMode_State</code> (<code>0xFFFF915F</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Units of the thermal estimate <code>RAM_g_fFan_HeatPower_Raw</code> (<code>0xFFFF9FE8</code>) and <code>RAM_g_fFan_HeatPower_Filtered</code> (<code>0xFFFF9FEC</code>), and meaning of the CAN <code>0x200</code> signal used in it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Relay to physical speed: "Low", "Med" and "High" come from the table definition; the wiring (FAN1 alone as the low speed) is not proven from the ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Coolant scale: the polynomial of the definition is approximate; the exact firmware conversion was not recomputed for these thresholds. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>After-cooling step 3: its zero duration is a calibration value. Nothing in the code forbids filling it, but this is untested. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Behaviour of the after-cooling timers when the ignition is switched back on without starting. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Whether the lamp-flash logic of the high coolant temperature warning is part of the stock code is not covered by the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="cruise.html"><span>Previous</span>Cruise control</a><a class="next" href="switches.html"><span>Next</span>Switch inputs and air-conditioning request</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#the-heat-balance-of-the-cooling-circuit">The heat balance of the cooling circuit</a></li><li><a href="#why-the-fan-has-stages">Why the fan has stages</a></li><li><a href="#why-the-thresholds-need-hysteresis">Why the thresholds need hysteresis</a></li><li><a href="#the-thresholds-are-stored-as-sensor-counts">The thresholds are stored as sensor counts</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#stage-to-relays">From the stage to the relays</a></li><li><a href="#running">Engine running</a></li><li><a href="#key-on">Engine stopped, ignition on</a></li><li><a href="#after-cooling">Ignition off: after-cooling</a></li><li><a href="#summary">Summary of cases</a></li><li><a href="#functions">Functions</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#thresholds-with-the-engine-running">Thresholds with the engine running</a></li><li><a href="#after-cooling-2">After-cooling</a></li><li><a href="#hidden-constants">Constants that the definition does not expose</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

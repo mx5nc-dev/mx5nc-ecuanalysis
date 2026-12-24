@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine load model · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/load-model.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html" class="cur">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Air and load</div>
+<h1>Engine load model</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The load is a ratio: the mass of air trapped in one cylinder for one cycle, divided by the mass that the same cylinder holds when it is simply full of air at a reference density. 0 is empty, 1 is a full reference cylinder (about 0.60 g for this engine).</li>
+<li>The stock <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> measures the air with the air-flow meter. Engine speed, displacement (1998 cm³) and air density turn grams per second into a load.</li>
+<li>Several loads live in memory. The raw load <code>RAM_g_fRawLoad_SD</code> is uncorrected. Multiplied by the <code>Load_Scaling</code> map and capped, it becomes the final load. Referred to the reference density 0.0012 g/cm³, it becomes the normalised load <code>RAM_g_fLoad_Normalized</code>.</li>
+<li>There is no single load axis. The <code>Load_Scaling</code> map reads the raw load, most tables read the normalised load, and the power-enrichment target reads a third one, the relative load <code>RAM_g_fLoad_Relative</code>.</li>
+<li>Names can mislead. The branch called "<abbr title="Speed-Density — Air-load computation from engine speed, manifold conditions and volumetric efficiency.">SD</abbr>" (speed-density) in the names starts from the air-flow meter: no manifold pressure enters the stock chain.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="what-load-means"><span class="secno">1.1</span>What load means<a class="anchor" href="#what-load-means" aria-label="Link to this section">#</a></h3>
+<p>A petrol engine burns air and fuel in a fixed proportion: about 14.7 g of air for 1 g of petrol when the mixture is exactly balanced (stoichiometry). The torque of one combustion follows the mass of air burnt. The first question of engine control is therefore: how many grams of air are in the cylinder this time?</p>
+<p>Grams are not convenient. A small engine and a large one, a cold day and a hot one give different numbers for the same state "half full". The ECU uses a ratio instead.</p>
+<pre><code class="language-text">load = mass of air trapped in one cylinder, for one cycle
+       ---------------------------------------------------------------
+       mass of air in the same cylinder, full, at the reference density
+</code></pre>
+<p>For this engine the reference cylinder is easy to compute. The displacement is 1998 cm³, so one cylinder sweeps 499.5 cm³. The reference density is 0.0012 g/cm³, the density of air at about 21 °C at sea level. One full reference cylinder holds 499.5 x 0.0012 = 0.60 g of air. The four cylinders together take 2.40 g per cycle. One cycle is two turns of the crankshaft.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Load</th>
+<th>Air per cylinder and per cycle</th>
+<th>Typical situation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.12</td>
+<td>0.07 g</td>
+<td>lowest value accepted by the stock calibration</td>
+</tr>
+<tr>
+<td>0.25</td>
+<td>0.15 g</td>
+<td>idle, light cruise</td>
+</tr>
+<tr>
+<td>0.50</td>
+<td>0.30 g</td>
+<td>brisk acceleration at part throttle</td>
+</tr>
+<tr>
+<td>0.90 to 1.0</td>
+<td>0.54 to 0.60 g</td>
+<td>full throttle, naturally aspirated</td>
+</tr>
+<tr>
+<td>above 1</td>
+<td>more than 0.60 g</td>
+<td>supercharged or turbocharged engine only</td>
+</tr>
+</tbody>
+</table></div>
+<p>Almost every function depends on this number.</p>
+<ul>
+<li><strong>Fuel.</strong> The injection time is the load multiplied by a base time. The base time is the opening needed to feed one full reference cylinder at stoichiometry. Half the load means half the fuel.</li>
+<li><strong>Spark.</strong> A dense charge burns fast and knocks easily: it needs less advance. A thin charge burns slowly: it needs more. The spark tables have engine speed and load as axes.</li>
+<li><strong>Everything else that depends on how hard the engine works</strong>: cam timing, exhaust gas recirculation, fuel cut-off thresholds, knock thresholds, the load reported to a scan tool.</li>
+</ul>
+<h3 id="from-grams-per-second-to-load"><span class="secno">1.2</span>From grams per second to load<a class="anchor" href="#from-grams-per-second-to-load" aria-label="Link to this section">#</a></h3>
+<p>An air-flow meter gives grams per second. The engine speed says how many cylinder fillings share these grams.</p>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 196" width="940" height="196" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi66" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha66" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr66" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm66" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M202 35.5 L250 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi66)"/><path d="M446 35.5 L494 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi66)"/><path d="M690 35.5 L738 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi66)"/><path d="M690 128.5 L830 128.5 Q836 128.5 836 122.5 L836 65" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi66)"/><rect x="6" y="6" width="196" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air-flow meter</text><text x="104" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">30 g/s</text><rect x="250" y="6" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fillings per second</text><text x="348" y="40" font-size="11" text-anchor="middle" fill="#5f6770">3000 rpm = 25 cycles per second</text><text x="348" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">x 4 cylinders = 100</text><rect x="494" y="6" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="592" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air per filling</text><text x="592" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">30 / 100 = 0.30 g</text><rect x="494" y="99" width="196" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="494" y="99" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="594" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Reference cylinder</text><text x="594" y="133" font-size="11" text-anchor="middle" fill="#5f6770">499.5 cm3 x 0.0012 g/cm3</text><text x="594" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">= 0.60 g</text><rect x="738" y="6" width="196" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="836" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load</text><text x="836" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">0.30 / 0.60 = 0.50</text><rect x="8" y="172" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="182" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="172" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="172" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="182" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="172" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="182" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="172" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="182" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="172" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="477.5" y="182" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> Worked example: 30 g/s measured at 3000 rpm. The flow is cut into cylinder fillings, then one filling is compared with the reference cylinder.</figcaption></figure>
+<p>In one line, with the flow in g/s, the displacement in cm³, the density in g/cm³ and the speed in rpm:</p>
+<pre><code class="language-text">load = 120 x flow / (displacement x density x speed)
+     = 120 x 30 / (1998 x 0.0012 x 3000) = 0.50
+</code></pre>
+<p>The factor 120 is 60 seconds per minute times 2 turns per cycle. The same 30 g/s at 6000 rpm is a load of 0.25 only: the flow alone does not say how full the cylinders are.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi67" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha67" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr67" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm67" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp67"><rect x="49.6" y="33" width="634.4" height="254"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="286" stroke="#e3e6ea"/><text x="49.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="140.3" y1="34" x2="140.3" y2="286" stroke="#e3e6ea"/><text x="140.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="230.9" y1="34" x2="230.9" y2="286" stroke="#e3e6ea"/><text x="230.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="321.5" y1="34" x2="321.5" y2="286" stroke="#e3e6ea"/><text x="321.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="412.1" y1="34" x2="412.1" y2="286" stroke="#e3e6ea"/><text x="412.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="502.8" y1="34" x2="502.8" y2="286" stroke="#e3e6ea"/><text x="502.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="593.4" y1="34" x2="593.4" y2="286" stroke="#e3e6ea"/><text x="593.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">6000</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">7000</text><line x1="49.6" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="42.6" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="244" x2="684" y2="244" stroke="#e3e6ea"/><text x="42.6" y="247.5" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="49.6" y1="202" x2="684" y2="202" stroke="#e3e6ea"/><text x="42.6" y="205.5" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="49.6" y1="160" x2="684" y2="160" stroke="#e3e6ea"/><text x="42.6" y="163.5" font-size="10.5" text-anchor="end" fill="#5f6770">75</text><line x1="49.6" y1="118" x2="684" y2="118" stroke="#e3e6ea"/><text x="42.6" y="121.5" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="76" x2="684" y2="76" stroke="#e3e6ea"/><text x="42.6" y="79.5" font-size="10.5" text-anchor="end" fill="#5f6770">125</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">150</text><path d="M49.6 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Air flow (g/s)</text><path d="M49.6 286 L53.6 284.5 L57.6 283.1 L61.5 281.6 L65.5 280.1 L69.5 278.7 L73.4 277.2 L77.4 275.7 L81.4 274.3 L85.3 272.8 L89.3 271.3 L93.3 269.8 L97.2 268.4 L101.2 266.9 L105.1 265.4 L109.1 264 L113.1 262.5 L117 261 L121 259.6 L125 258.1 L128.9 256.6 L132.9 255.2 L136.9 253.7 L140.8 252.2 L144.8 250.8 L148.8 249.3 L152.7 247.8 L156.7 246.3 L160.7 244.9 L164.6 243.4 L168.6 241.9 L172.5 240.5 L176.5 239 L180.5 237.5 L184.4 236.1 L188.4 234.6 L192.4 233.1 L196.3 231.7 L200.3 230.2 L204.3 228.7 L208.2 227.3 L212.2 225.8 L216.2 224.3 L220.1 222.9 L224.1 221.4 L228.1 219.9 L232 218.4 L236 217 L239.9 215.5 L243.9 214 L247.9 212.6 L251.8 211.1 L255.8 209.6 L259.8 208.2 L263.7 206.7 L267.7 205.2 L271.7 203.8 L275.6 202.3 L279.6 200.8 L283.6 199.4 L287.5 197.9 L291.5 196.4 L295.5 195 L299.4 193.5 L303.4 192 L307.3 190.5 L311.3 189.1 L315.3 187.6 L319.2 186.1 L323.2 184.7 L327.2 183.2 L331.1 181.7 L335.1 180.3 L339.1 178.8 L343 177.3 L347 175.9 L351 174.4 L354.9 172.9 L358.9 171.5 L362.9 170 L366.8 168.5 L370.8 167 L374.7 165.6 L378.7 164.1 L382.7 162.6 L386.6 161.2 L390.6 159.7 L394.6 158.2 L398.5 156.8 L402.5 155.3 L406.5 153.8 L410.4 152.4 L414.4 150.9 L418.4 149.4 L422.3 148 L426.3 146.5 L430.3 145 L434.2 143.6 L438.2 142.1 L442.2 140.6 L446.1 139.1 L450.1 137.7 L454 136.2 L458 134.7 L462 133.3 L465.9 131.8 L469.9 130.3 L473.9 128.9 L477.8 127.4 L481.8 125.9 L485.8 124.5 L489.7 123 L493.7 121.5 L497.7 120.1 L501.6 118.6 L505.6 117.1 L509.6 115.7 L513.5 114.2 L517.5 112.7 L521.4 111.2 L525.4 109.8 L529.4 108.3 L533.3 106.8 L537.3 105.4 L541.3 103.9 L545.2 102.4 L549.2 101 L553.2 99.5 L557.1 98 L561.1 96.6 L565.1 95.1 L569 93.6 L573 92.2 L577 90.7 L580.9 89.2 L584.9 87.7 L588.8 86.3 L592.8 84.8 L596.8 83.3 L600.7 81.9 L604.7 80.4 L608.7 78.9 L612.6 77.5 L616.6 76 L620.6 74.5 L624.5 73.1 L628.5 71.6 L632.5 70.1 L636.4 68.7 L640.4 67.2 L644.4 65.7 L648.3 64.3 L652.3 62.8 L656.2 61.3 L660.2 59.8 L664.2 58.4 L668.1 56.9 L672.1 55.4 L676.1 54 L680 52.5 L684 51" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp67)"/><path d="M49.6 286 L53.6 284.9 L57.6 283.8 L61.5 282.7 L65.5 281.6 L69.5 280.5 L73.4 279.4 L77.4 278.3 L81.4 277.2 L85.3 276.1 L89.3 275 L93.3 273.9 L97.2 272.8 L101.2 271.7 L105.1 270.6 L109.1 269.5 L113.1 268.4 L117 267.3 L121 266.2 L125 265.1 L128.9 264 L132.9 262.9 L136.9 261.8 L140.8 260.7 L144.8 259.6 L148.8 258.5 L152.7 257.4 L156.7 256.3 L160.7 255.2 L164.6 254.1 L168.6 253 L172.5 251.9 L176.5 250.8 L180.5 249.7 L184.4 248.6 L188.4 247.5 L192.4 246.3 L196.3 245.2 L200.3 244.1 L204.3 243 L208.2 241.9 L212.2 240.8 L216.2 239.7 L220.1 238.6 L224.1 237.5 L228.1 236.4 L232 235.3 L236 234.2 L239.9 233.1 L243.9 232 L247.9 230.9 L251.8 229.8 L255.8 228.7 L259.8 227.6 L263.7 226.5 L267.7 225.4 L271.7 224.3 L275.6 223.2 L279.6 222.1 L283.6 221 L287.5 219.9 L291.5 218.8 L295.5 217.7 L299.4 216.6 L303.4 215.5 L307.3 214.4 L311.3 213.3 L315.3 212.2 L319.2 211.1 L323.2 210 L327.2 208.9 L331.1 207.8 L335.1 206.7 L339.1 205.6 L343 204.5 L347 203.4 L351 202.3 L354.9 201.2 L358.9 200.1 L362.9 199 L366.8 197.9 L370.8 196.8 L374.7 195.7 L378.7 194.6 L382.7 193.5 L386.6 192.4 L390.6 191.3 L394.6 190.2 L398.5 189.1 L402.5 188 L406.5 186.9 L410.4 185.8 L414.4 184.7 L418.4 183.6 L422.3 182.5 L426.3 181.4 L430.3 180.3 L434.2 179.2 L438.2 178.1 L442.2 177 L446.1 175.9 L450.1 174.8 L454 173.7 L458 172.6 L462 171.5 L465.9 170.4 L469.9 169.3 L473.9 168.2 L477.8 167 L481.8 165.9 L485.8 164.8 L489.7 163.7 L493.7 162.6 L497.7 161.5 L501.6 160.4 L505.6 159.3 L509.6 158.2 L513.5 157.1 L517.5 156 L521.4 154.9 L525.4 153.8 L529.4 152.7 L533.3 151.6 L537.3 150.5 L541.3 149.4 L545.2 148.3 L549.2 147.2 L553.2 146.1 L557.1 145 L561.1 143.9 L565.1 142.8 L569 141.7 L573 140.6 L577 139.5 L580.9 138.4 L584.9 137.3 L588.8 136.2 L592.8 135.1 L596.8 134 L600.7 132.9 L604.7 131.8 L608.7 130.7 L612.6 129.6 L616.6 128.5 L620.6 127.4 L624.5 126.3 L628.5 125.2 L632.5 124.1 L636.4 123 L640.4 121.9 L644.4 120.8 L648.3 119.7 L652.3 118.6 L656.2 117.5 L660.2 116.4 L664.2 115.3 L668.1 114.2 L672.1 113.1 L676.1 112 L680 110.9 L684 109.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp67)"/><path d="M49.6 286 L53.6 285.3 L57.6 284.5 L61.5 283.8 L65.5 283.1 L69.5 282.3 L73.4 281.6 L77.4 280.9 L81.4 280.1 L85.3 279.4 L89.3 278.7 L93.3 277.9 L97.2 277.2 L101.2 276.5 L105.1 275.7 L109.1 275 L113.1 274.3 L117 273.5 L121 272.8 L125 272 L128.9 271.3 L132.9 270.6 L136.9 269.8 L140.8 269.1 L144.8 268.4 L148.8 267.6 L152.7 266.9 L156.7 266.2 L160.7 265.4 L164.6 264.7 L168.6 264 L172.5 263.2 L176.5 262.5 L180.5 261.8 L184.4 261 L188.4 260.3 L192.4 259.6 L196.3 258.8 L200.3 258.1 L204.3 257.4 L208.2 256.6 L212.2 255.9 L216.2 255.2 L220.1 254.4 L224.1 253.7 L228.1 253 L232 252.2 L236 251.5 L239.9 250.8 L243.9 250 L247.9 249.3 L251.8 248.6 L255.8 247.8 L259.8 247.1 L263.7 246.3 L267.7 245.6 L271.7 244.9 L275.6 244.1 L279.6 243.4 L283.6 242.7 L287.5 241.9 L291.5 241.2 L295.5 240.5 L299.4 239.7 L303.4 239 L307.3 238.3 L311.3 237.5 L315.3 236.8 L319.2 236.1 L323.2 235.3 L327.2 234.6 L331.1 233.9 L335.1 233.1 L339.1 232.4 L343 231.7 L347 230.9 L351 230.2 L354.9 229.5 L358.9 228.7 L362.9 228 L366.8 227.3 L370.8 226.5 L374.7 225.8 L378.7 225.1 L382.7 224.3 L386.6 223.6 L390.6 222.9 L394.6 222.1 L398.5 221.4 L402.5 220.7 L406.5 219.9 L410.4 219.2 L414.4 218.4 L418.4 217.7 L422.3 217 L426.3 216.2 L430.3 215.5 L434.2 214.8 L438.2 214 L442.2 213.3 L446.1 212.6 L450.1 211.8 L454 211.1 L458 210.4 L462 209.6 L465.9 208.9 L469.9 208.2 L473.9 207.4 L477.8 206.7 L481.8 206 L485.8 205.2 L489.7 204.5 L493.7 203.8 L497.7 203 L501.6 202.3 L505.6 201.6 L509.6 200.8 L513.5 200.1 L517.5 199.4 L521.4 198.6 L525.4 197.9 L529.4 197.2 L533.3 196.4 L537.3 195.7 L541.3 195 L545.2 194.2 L549.2 193.5 L553.2 192.7 L557.1 192 L561.1 191.3 L565.1 190.5 L569 189.8 L573 189.1 L577 188.3 L580.9 187.6 L584.9 186.9 L588.8 186.1 L592.8 185.4 L596.8 184.7 L600.7 183.9 L604.7 183.2 L608.7 182.5 L612.6 181.7 L616.6 181 L620.6 180.3 L624.5 179.5 L628.5 178.8 L632.5 178.1 L636.4 177.3 L640.4 176.6 L644.4 175.9 L648.3 175.1 L652.3 174.4 L656.2 173.7 L660.2 172.9 L664.2 172.2 L668.1 171.5 L672.1 170.7 L676.1 170 L680 169.3 L684 168.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp67)"/><path d="M49.6 286 L53.6 285.6 L57.6 285.3 L61.5 284.9 L65.5 284.5 L69.5 284.2 L73.4 283.8 L77.4 283.4 L81.4 283.1 L85.3 282.7 L89.3 282.3 L93.3 282 L97.2 281.6 L101.2 281.2 L105.1 280.9 L109.1 280.5 L113.1 280.1 L117 279.8 L121 279.4 L125 279 L128.9 278.7 L132.9 278.3 L136.9 277.9 L140.8 277.6 L144.8 277.2 L148.8 276.8 L152.7 276.5 L156.7 276.1 L160.7 275.7 L164.6 275.4 L168.6 275 L172.5 274.6 L176.5 274.3 L180.5 273.9 L184.4 273.5 L188.4 273.2 L192.4 272.8 L196.3 272.4 L200.3 272 L204.3 271.7 L208.2 271.3 L212.2 270.9 L216.2 270.6 L220.1 270.2 L224.1 269.8 L228.1 269.5 L232 269.1 L236 268.7 L239.9 268.4 L243.9 268 L247.9 267.6 L251.8 267.3 L255.8 266.9 L259.8 266.5 L263.7 266.2 L267.7 265.8 L271.7 265.4 L275.6 265.1 L279.6 264.7 L283.6 264.3 L287.5 264 L291.5 263.6 L295.5 263.2 L299.4 262.9 L303.4 262.5 L307.3 262.1 L311.3 261.8 L315.3 261.4 L319.2 261 L323.2 260.7 L327.2 260.3 L331.1 259.9 L335.1 259.6 L339.1 259.2 L343 258.8 L347 258.5 L351 258.1 L354.9 257.7 L358.9 257.4 L362.9 257 L366.8 256.6 L370.8 256.3 L374.7 255.9 L378.7 255.5 L382.7 255.2 L386.6 254.8 L390.6 254.4 L394.6 254.1 L398.5 253.7 L402.5 253.3 L406.5 253 L410.4 252.6 L414.4 252.2 L418.4 251.9 L422.3 251.5 L426.3 251.1 L430.3 250.8 L434.2 250.4 L438.2 250 L442.2 249.7 L446.1 249.3 L450.1 248.9 L454 248.6 L458 248.2 L462 247.8 L465.9 247.5 L469.9 247.1 L473.9 246.7 L477.8 246.3 L481.8 246 L485.8 245.6 L489.7 245.2 L493.7 244.9 L497.7 244.5 L501.6 244.1 L505.6 243.8 L509.6 243.4 L513.5 243 L517.5 242.7 L521.4 242.3 L525.4 241.9 L529.4 241.6 L533.3 241.2 L537.3 240.8 L541.3 240.5 L545.2 240.1 L549.2 239.7 L553.2 239.4 L557.1 239 L561.1 238.6 L565.1 238.3 L569 237.9 L573 237.5 L577 237.2 L580.9 236.8 L584.9 236.4 L588.8 236.1 L592.8 235.7 L596.8 235.3 L600.7 235 L604.7 234.6 L608.7 234.2 L612.6 233.9 L616.6 233.5 L620.6 233.1 L624.5 232.8 L628.5 232.4 L632.5 232 L636.4 231.7 L640.4 231.3 L644.4 230.9 L648.3 230.6 L652.3 230.2 L656.2 229.8 L660.2 229.5 L664.2 229.1 L668.1 228.7 L672.1 228.4 L676.1 228 L680 227.6 L684 227.3" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp67)"/><circle cx="321.5" cy="235.6" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><line x1="49.6" y1="235.6" x2="684" y2="235.6" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="230.6" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">30 g/s</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Load 1.00</text><line x1="147.7" y1="13" x2="171.7" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="177.7" y="16.5" font-size="10.5" fill="#1f2328">Load 0.75</text><line x1="245.8" y1="13" x2="269.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="275.8" y="16.5" font-size="10.5" fill="#1f2328">Load 0.50</text><line x1="343.9" y1="13" x2="367.9" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="373.9" y="16.5" font-size="10.5" fill="#1f2328">Load 0.25</text><circle cx="454" cy="13" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><text x="472" y="16.5" font-size="10.5" fill="#1f2328">Worked example</text></svg></div><figcaption><b>Figure 2.</b> Air flow needed for a given load, for the 2.0 L engine at the reference density. A horizontal line at 30 g/s crosses load 0.50 at 3000 rpm and load 0.25 at 6000 rpm.</figcaption></figure>
+<h3 id="measuring-the-air-or-estimating-it"><span class="secno">1.3</span>Measuring the air or estimating it<a class="anchor" href="#measuring-the-air-or-estimating-it" aria-label="Link to this section">#</a></h3>
+<p>There are two classical ways to know the air mass.</p>
+<p><strong>Mass air flow measurement.</strong> A hot-wire air-flow meter (<abbr title="Mass Air Flow — Sensor measuring the air mass entering the engine; its voltage is the main input of the air-load model.">MAF</abbr>) sits in the intake duct. A small element is kept hot by an electric current. The passing air cools it. The current needed to keep it hot grows with the mass of air that passes, whatever its temperature or pressure. The sensor gives a voltage between 0 and 5 V. A calibration curve turns volts into grams per second.</p>
+<p><strong>Speed-density estimation.</strong> There is no flow meter. The ECU measures the pressure and the temperature in the intake manifold and applies the ideal gas law: the density of a gas is its pressure divided by its absolute temperature and by a constant (287 J/kg/K for air).</p>
+<pre><code class="language-text">density = pressure / (287 x absolute temperature)
+        = 101 325 Pa / (287 x 293 K) = 1.204 kg/m3 = 0.001204 g/cm3      at 20 °C, sea level
+
+mass per filling = density in the manifold x cylinder volume x volumetric efficiency
+</code></pre>
+<p>The volumetric efficiency (<abbr title="Volumetric Efficiency — How completely the cylinders fill compared to their displacement; Load_Scaling is a relative VE map.">VE</abbr>) is the fraction of the theoretical mass that really stays in the cylinder. It is not a constant: it changes with engine speed, cam timing and intake resonance, and has to be stored in a table. The chapter <a href="load-scaling.html#principle">Load scaling</a> explains why.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 332" width="916" height="332" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi68" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha68" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr68" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm68" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M101 52 L101 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi68)"/><path d="M101 132 L101 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi68)"/><path d="M101 212 L101 264 Q101 270 107 270 L244 270" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi68)"/><path d="M577 52 L577 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi68)"/><path d="M577 132 L577 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi68)"/><path d="M815 132 L815 183 Q815 189 809 189 L672 189" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi68)"/><path d="M577 212 L577 264 Q577 270 571 270 L434 270" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi68)"/><rect x="6" y="6" width="190" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Hot-wire air-flow meter</text><text x="101" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">voltage, 0 to 5 V</text><rect x="6" y="86" width="190" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="86" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="103" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sensor curve</text><text x="103" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">volts to grams per second</text><rect x="6" y="166" width="190" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mass flow</text><text x="101" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">shared between the fillings</text><rect x="482" y="6" width="190" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Manifold pressure,</text><text x="577" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">air temperature</text><rect x="482" y="86" width="190" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ideal gas law</text><text x="577" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">density = p / (287 x T)</text><rect x="720" y="86" width="190" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="720" y="86" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="817" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Volumetric efficiency</text><text x="817" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">table by speed and pressure</text><rect x="482" y="166" width="190" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Estimated mass per filling</text><text x="577" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">density x volume x VE</text><rect x="244" y="246" width="190" height="48" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="339" y="266" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air mass per cylinder, then</text><text x="339" y="282" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">load</text><rect x="8" y="308" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="318" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="308" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="308" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="318" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="308" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="256.8" y="318" font-size="10" fill="#5f6770">sensor / input</text><rect x="338.2" y="308" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="368.2" y="318" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> Two ways to know the air mass. Left: measure the flow in the intake duct. Right: estimate what the cylinder traps from the state of the air in the manifold. The stock ECU uses the left path.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Mass air flow</th>
+<th>Speed-density</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is measured</td>
+<td>The mass flow itself, in the duct</td>
+<td>Pressure and temperature in the manifold</td>
+</tr>
+<tr>
+<td>What must be known</td>
+<td>The sensor curve, the duct diameter</td>
+<td>The volumetric efficiency of the engine, everywhere</td>
+</tr>
+<tr>
+<td>Strong point</td>
+<td>Follows engine changes by itself: more air is simply measured</td>
+<td>No sensor in the duct, fast response, no upper limit of flow</td>
+</tr>
+<tr>
+<td>Weak point</td>
+<td>Pulsations and reverse flow disturb the wire; the reading is in the duct, not in the cylinder</td>
+<td>Any change of the engine breathing requires a new table</td>
+</tr>
+</tbody>
+</table></div>
+<p>The density of the outside air matters in both cases.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Pressure</th>
+<th>Temperature</th>
+<th>Density (g/cm³)</th>
+<th>Against the reference 0.0012</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reference of the ECU</td>
+<td>101.3 kPa</td>
+<td>about 21 °C</td>
+<td>0.001200</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>Cold day</td>
+<td>101.3 kPa</td>
+<td>0 °C</td>
+<td>0.001292</td>
+<td>1.08</td>
+</tr>
+<tr>
+<td>Hot day</td>
+<td>101.3 kPa</td>
+<td>40 °C</td>
+<td>0.001127</td>
+<td>0.94</td>
+</tr>
+<tr>
+<td>1500 m of altitude</td>
+<td>84.5 kPa</td>
+<td>20 °C</td>
+<td>0.001004</td>
+<td>0.84</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="how-the-stock-ecu-combines-the-two-ideas"><span class="secno">1.4</span>How the stock ECU combines the two ideas<a class="anchor" href="#how-the-stock-ecu-combines-the-two-ideas" aria-label="Link to this section">#</a></h3>
+<p>The stock ECU measures: its air comes from the air-flow meter. But it writes the result in the speed-density form, as a ratio to a theoretical cylinder, in two steps.</p>
+<ol>
+<li><strong>Against today's air.</strong> The measured flow is compared with a cylinder full of ambient air, whose density is computed from the barometric pressure and the air temperature. The result is the raw load. It says how well the engine breathes, whatever the weather. The correction map and the load limit work on this number.</li>
+<li><strong>Against the reference air.</strong> The corrected load is then multiplied by the ratio of the ambient density to the reference density. The result is the normalised load. It is proportional to the grams of air per filling, which is what the fuel needs.</li>
+</ol>
+<p>When no limit acts, the ambient density disappears from the product: the normalised load depends only on the measured flow, the engine speed and the correction factor.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The raw load is a breathing ratio, the normalised load is a mass. On a hot day the engine breathes just as well, so the raw load does not change; but each filling weighs less, so the normalised load, and the fuel, go down.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The load model has one main chain and two side branches. The names found in the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> call the main chain "SD" (speed-density) and the two others "<abbr title="Variable Cam Timing — Hydraulic phaser that advances or retards the intake camshaft.">VCT</abbr> <span class="acr">(Variable Cam Timing)</span>" and "Alpha-N". These are labels of calculation branches. In the stock ROM the "SD" chain starts from the air-flow meter voltage; it is not a manifold-pressure equation, and "Alpha-N" is not a throttle position injected into the map. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 996" width="980" height="996" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi69" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha69" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr69" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm69" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="6" width="472" height="459" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">FROM THE SENSOR TO THE RAW LOAD</text><rect x="6" y="592" width="472" height="273" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="606" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">CORRECTION AND NORMALISATION</text><path d="M118 85 L118 119" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M118 178 L118 212" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M118 271 L118 305" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M118 364 L118 398" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M118 457 L118 472 Q118 478 112 478 L97.3 478 Q91.3 478 91.3 484 L91.3 499" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M118 558 L118 612" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M118 671 L118 705" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M118 764 L118 798" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M91.3 857 L91.3 872 Q91.3 878 97.3 878 L112 878 Q118 878 118 884 L118 899" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M266 148.5 L218 148.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M266 334.5 L218 334.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M266 427.5 L218 427.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M266 641.5 L218 641.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M266 734.5 L218 734.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M266 827.5 L218 827.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M144.7 857 L144.7 876 Q144.7 882 150.7 882 L360 882 Q366 882 366 888 L366 899" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M218 528.5 L514 528.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi69)"/><path d="M614 558 L614 705" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M614 764 L614 798" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M614 857 L614 899" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><path d="M144.7 499 L144.7 488 Q144.7 482 150.7 482 L856 482 Q862 482 862 488 L862 499" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi69)"/><path d="M862 558 L862 705" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi69)"/><rect x="18" y="26" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118" y="46" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air-flow meter voltage</text><text x="118" y="60" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_wMAF_Sensor_Voltage</text><text x="118" y="73.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF710C</text><rect x="18" y="119" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118" y="139" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flow from the sensor curve</text><text x="118" y="153" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadModel_LookupMAFCurve</text><text x="118" y="166.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003A7B4</text><rect x="18" y="212" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118" y="232" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">History correction</text><text x="118" y="246" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadModel_CompensateMAFHistory</text><text x="118" y="259.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003A7DE</text><rect x="18" y="305" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118" y="325" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Geometric base</text><text x="118" y="339" font-size="11" text-anchor="middle" fill="#5f6770">flow x 120 / (1998 x density x rpm)</text><text x="118" y="352.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003A83A</text><rect x="18" y="398" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118" y="418" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Smoothing, floor, fallbacks</text><text x="118" y="432" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadModel_ApplyRawBounds_SD</text><text x="118" y="445.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003A9E2</text><rect x="18" y="499" width="200" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="118" y="519" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Raw load, uncorrected</text><text x="118" y="533" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fRawLoad_SD</text><text x="118" y="546.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6E58</text><rect x="18" y="612" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118" y="632" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Scale factor</text><text x="118" y="646" font-size="11" text-anchor="middle" fill="#5f6770">map + cam compensation</text><text x="118" y="659.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoadScale_SD</text><rect x="18" y="705" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118" y="725" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final load</text><text x="118" y="739" font-size="11" text-anchor="middle" fill="#5f6770">min(factor x raw, limit)</text><text x="118" y="752.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoadFinal_SD</text><rect x="18" y="798" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="118" y="818" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normalised load</text><text x="118" y="832" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Normalized</text><text x="118" y="845.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6EC8</text><rect x="18" y="899" width="200" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="118" y="919" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Most tables and thresholds</text><text x="118" y="933" font-size="11" text-anchor="middle" fill="#5f6770">spark, knock, fuel cut-off,</text><text x="118" y="946.5" font-size="11" text-anchor="middle" fill="#5f6770">cam target, injection phase</text><rect x="266" y="119" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="266" y="119" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="368" y="145.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">MAF Scaling, Default</text><text x="368" y="159.8" font-size="11" text-anchor="middle" fill="#5f6770">129 points, 0 to 5 V</text><rect x="266" y="305" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366" y="331.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ambient air density</text><text x="366" y="345.8" font-size="11" text-anchor="middle" fill="#5f6770">and engine speed</text><rect x="266" y="398" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="266" y="398" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="368" y="424.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load Min, MAF Scaling Fault</text><text x="368" y="438.8" font-size="11" text-anchor="middle" fill="#5f6770">tables by coolant temperature</text><rect x="266" y="612" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="266" y="612" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="368" y="638.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load_Scaling</text><text x="368" y="652.8" font-size="11" text-anchor="middle" fill="#5f6770">by speed and raw load</text><rect x="266" y="705" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="266" y="705" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="368" y="731.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load limit</text><text x="368" y="745.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Limit</text><rect x="266" y="798" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="266" y="798" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="368" y="824.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Reference density</text><text x="368" y="838.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Air_Density_g_cm3 = 0.0012</text><rect x="266" y="899" width="200" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="366" y="925.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Scan tool</text><text x="366" y="939.8" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x43, PID 0x04</text><rect x="514" y="499" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="614" y="519" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Raw load, VCT branch</text><text x="614" y="533" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fRawLoad_VCT</text><text x="614" y="546.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6EFC</text><rect x="514" y="705" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="614" y="725" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final load, VCT branch</text><text x="614" y="739" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoadFinal_VCT</text><text x="614" y="752.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6EE8</text><rect x="514" y="798" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="614" y="818" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Relative load</text><text x="614" y="832" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Relative</text><text x="614" y="845.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6F88</text><rect x="514" y="899" width="200" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="614" y="925.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Power-enrichment</text><text x="614" y="939.8" font-size="11" text-anchor="middle" fill="#5f6770">lambda target</text><rect x="762" y="499" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="862" y="519" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Raw load, Alpha-N branch</text><text x="862" y="533" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fRawLoad_AlphaN</text><text x="862" y="546.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6F18</text><rect x="762" y="705" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="862" y="731.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Same map, own raw load</text><text x="862" y="745.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003B818</text><rect x="8" y="972" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="982" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="972" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="972" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="982" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="972" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="982" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="972" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="982" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="972" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="982" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="972" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="602.1" y="982" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> The load chain of the stock ROM. Left: the main branch, from the sensor voltage to the normalised load. Second column: calibration data and other inputs. Right: the two side branches, which read the raw load of the main branch and scale it with the same map.</figcaption></figure>
+<h3 id="inputs"><span class="secno">2.1</span>Inputs<a class="anchor" href="#inputs" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Variable or constant</th>
+<th>Address</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Air-flow meter voltage</td>
+<td><code>RAM_g_wMAF_Sensor_Voltage</code></td>
+<td><code>0xFFFF710C</code></td>
+<td>16-bit raw value from the converter</td>
+</tr>
+<tr>
+<td>Engine speed</td>
+<td><code>g_fRPM_Filtered</code></td>
+<td><code>0xFFFF6D5C</code></td>
+<td>Number of fillings per second</td>
+</tr>
+<tr>
+<td>Ambient air density</td>
+<td><code>RAM_g_fAirDensity_BaroTempFactor</code></td>
+<td><code>0xFFFF6ECC</code></td>
+<td>Computed by <code>LoadModel_ComputeAirDensityFactor</code> (<code>0x0003AF00</code>) from the barometric pressure, the intake air temperature and sometimes the coolant temperature. It is not a manifold pressure reading. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Displacement</td>
+<td><code>FLOAT_1998_cm3_ENGINE_DISPLACEMENT</code></td>
+<td><code>0x000C93D8</code></td>
+<td>1998 cm³</td>
+</tr>
+<tr>
+<td>Reference density</td>
+<td><code>Air_Density_g_cm3</code></td>
+<td><code>0x000CA964</code></td>
+<td>0.0012 g/cm³</td>
+</tr>
+<tr>
+<td>Coolant temperature</td>
+<td><code>g_fECT_degC</code></td>
+<td><code>0xFFFF6CC8</code></td>
+<td>Axis of the floor and fallback tables</td>
+</tr>
+<tr>
+<td>Throttle demand</td>
+<td><code>RAM_g_fCAN_ThrottleDemandPct</code></td>
+<td><code>0xFFFF6C80</code></td>
+<td>Chooses between the direct and the history-corrected sensor signal</td>
+</tr>
+<tr>
+<td>Actual cam angle</td>
+<td><code>RAM_g_fVCT_ActualAngle</code></td>
+<td><code>0xFFFF81FC</code></td>
+<td>Enters the <a href="#ivc">dynamics of the model</a> only</td>
+</tr>
+</tbody>
+</table></div>
+<p>The name of <code>RAM_g_fAirDensity_BaroTempFactor</code> says "factor", but the formulas below use it as a density in g/cm³: it divides a flow together with a volume, and it is compared with 0.0012. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> <code>0xFFFF6EC8</code> and <code>0xFFFF6ECC</code> are two different floats, four bytes apart: the normalised load and the density.</p>
+<h3 id="maf-curve"><span class="secno">2.2</span>Step 1: from the sensor voltage to an air flow<a class="anchor" href="#maf-curve" aria-label="Link to this section">#</a></h3>
+<p><code>LoadModel_ScaleMAFVoltage</code> (<code>0x0003A474</code>) reads <code>RAM_g_wMAF_Sensor_Voltage</code> and converts this 16-bit value with <code>Math_LinearStep_u16</code> into volts: <code>RAM_g_fMAF_VoltageScaled</code> (<code>0xFFFF6E40</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><code>LoadModel_LookupMAFCurve</code> (<code>0x0003A7B4</code>) interpolates the sensor curve at this voltage and writes <code>RAM_g_fMAFScaling_CurveOutput</code> (<code>0xFFFF6E78</code>). Two curves exist, chosen by <code>RAM_g_bMAFScaling_AlternateCurveSelect</code> (<code>0xFFFF81D0</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>selector 0: descriptor <code>TABLE2D_MAFScaling_Default_Voltage</code> (<code>0x00093AD4</code>), axis <code>MAF_Scaling_Default_yaxis</code> (<code>0x000C9818</code>), data <code>MAF_Scaling_Default</code> (<code>0x000C9A1C</code>), 129 values each;</li>
+<li>any other value: descriptor <code>TABLE2D_MAFScaling_Alternate_Voltage</code> (<code>0x00093AE0</code>).</li>
+</ul>
+<p>The only direct write found for the selector, <code>MAFScaling_ResetAlternateCurveSelect</code> (<code>0x00059680</code>), sets it back to 0. Its other source is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> Both curves are indexed by the converted voltage: the instruction just before the call loads <code>RAM_g_fMAF_VoltageScaled</code> as the argument. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The output is treated as grams per second in this chapter. The code alone does not prove the unit, but three facts support it: the curve ends at 213.6, a plausible full-scale flow; the formula of step 3 gives sensible loads with it; and <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x10</code>, the standard air-flow identifier, returns this very variable in units of 0.01 g/s. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="history"><span class="secno">2.3</span>Step 2: history correction<a class="anchor" href="#history" aria-label="Link to this section">#</a></h3>
+<p><code>LoadModel_CompensateMAFHistory</code> (<code>0x0003A7DE</code>) produces <code>RAM_g_fMAFSignal_HistoryCorrected</code> (<code>0xFFFF6E74</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">if RAM_g_bLoad_UseDirectMAFSignal = 1 :
+    HistoryCorrected = CurveOutput                               direct copy
+else if abs(1 - weight) &gt; 0.00001 :                              any value other than 1 comes here
+    HistoryCorrected = (CurveOutput - weight x CurveOutputPrev) / (1 - weight)
+else :
+    HistoryCorrected keeps its previous value
+in all three cases : CurveOutputPrev = CurveOutput
+</code></pre>
+<ul>
+<li><code>weight</code> is <code>ROM_Load_MAFHistoryCorrectionWeight</code> (<code>0x000C93E4</code>). The guard is <code>Math_IsOutsideBand_f32(1 - weight, 0, 0.00001)</code>.</li>
+<li><code>RAM_g_fMAFScaling_CurveOutputPrev</code> (<code>0xFFFF6EA4</code>) holds the curve output of the previous call.</li>
+<li>The test on <code>RAM_g_bLoad_UseDirectMAFSignal</code> (<code>0xFFFF6E90</code>) is "equal to 1", not "different from 0".</li>
+</ul>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The formula is the inverse of a simple lag. If a signal <code>y</code> follows <code>x</code> slowly, <code>y = weight x y_prev + (1 - weight) x x</code>, then <code>x</code> can be recovered from two successive values of <code>y</code>. The correction therefore sharpens the sensor signal: a change between two calls is amplified by <code>1 / (1 - weight)</code>. In steady flow, output and input are equal. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+</div>
+<p><code>LoadModel_DirectMAF_Select</code> (<code>0x0003A61E</code>) decides which path is used. It compares <code>RAM_g_fCAN_ThrottleDemandPct</code> with a threshold read in <code>TABLE3D_Load_DirectMAF_ThrottleThr_RPM_VCT</code> (<code>0x00093AEC</code>), by engine speed and actual cam angle. Above the threshold the sensor signal is used directly; below it the history correction applies. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="geometric-base"><span class="secno">2.4</span>Step 3: the geometric base<a class="anchor" href="#geometric-base" aria-label="Link to this section">#</a></h3>
+<p><code>LoadModel_ComputeGeometricBase_SD</code> (<code>0x0003A83A</code>) applies the formula of the principle and writes <code>RAM_g_fLoadBase_GeoCalc</code> (<code>0xFFFF6E70</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">if RAM_g_bLoad_GeoCalcEnable = 0 :
+    LoadBase_GeoCalc = 1.0
+else if abs(displacement x density x rpm) &gt; 0.00000762939453125 :
+    LoadBase_GeoCalc = RAM_g_fMAFSignal_HistoryCorrected x 120.0
+                       / (FLOAT_1998_cm3_ENGINE_DISPLACEMENT x RAM_g_fAirDensity_BaroTempFactor x g_fRPM_Filtered)
+else :
+    LoadBase_GeoCalc keeps its previous value
+</code></pre>
+<ul>
+<li><code>RAM_g_bLoad_GeoCalcEnable</code> is at <code>0xFFFF6E8F</code>.</li>
+<li>The factor 120.0 is the constant <code>ROM_Load_AirflowToCylinderFactor_120</code> (<code>0x0003AAA4</code>).</li>
+<li>The guard is again <code>Math_IsOutsideBand_f32</code>: it avoids a division by zero when the engine is stopped.</li>
+</ul>
+<p>This is the instantaneous, unsmoothed load. With the numbers of the worked example, 30 g/s at 3000 rpm and a density of 0.0012 give 0.50.</p>
+<h3 id="raw-load"><span class="secno">2.5</span>Step 4: smoothing, fallbacks and limits, the raw load<a class="anchor" href="#raw-load" aria-label="Link to this section">#</a></h3>
+<p>The raw load does not jump to the geometric base. It moves towards it by a step, and several fallbacks can replace it.</p>
+<p><strong>The step.</strong> <code>Load_SelectMethod_Compute</code> (<code>0x0003AA3A</code>) chooses a parameter according to <code>RAM_g_bLoadScaling_Mode</code> (<code>0xFFFF6E8C</code>), see <a href="#method">method selection</a>. <code>LoadModel_ComputeRawStep_SD</code> (<code>0x0003A92C</code>) derives from it a multiplier, <code>RAM_g_fLoad_MethodStepFactor</code> (<code>0xFFFF6E88</code>), through <code>Util_MaskApply_u32</code>, then the step: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fLoad_GeoDeltaStep (0xFFFF6E98) = abs(RawLoad_SD - LoadBase_GeoCalc) x RAM_g_fLoad_MethodStepFactor
+</code></pre>
+<p><strong>The request.</strong> <code>LoadModel_SelectRawRequest_SD</code> (<code>0x0003A972</code>) writes <code>RAM_g_fRawLoad_SD_Request</code> (<code>0xFFFF6E5C</code>). The three cases are tested in this order: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Condition</th>
+<th>Request</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>RAM_g_bLoad_GeoCalcEnable</code> = 0 and <code>ROM_Load_RawRequest_ECTFallbackEnable</code> (<code>0x000C93D5</code>) = 0</td>
+<td>The constant <code>ROM_Load_RawRequestFallbackConstant</code> (<code>0x000C93E8</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Otherwise, bit <code>0x80</code> of <code>RAM_g_u8FuelSys_Mode</code> (<code>0xFFFF7346</code>, cranking) set and the same calibration byte not 0</td>
+<td><code>TABLE2D_XML_MAF_Scaling_Fault_93AC8</code> (<code>0x00093AC8</code>), read at <code>g_fECT_degC</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Otherwise</td>
+<td><code>base - step</code> if the raw load is below the base, <code>base + step</code> if not</td>
+</tr>
+</tbody>
+</table></div>
+<p>In case 3 the new request is <code>base + factor x (previous raw load - base)</code>: the raw load keeps a fraction of its distance to the base at each call. This is a first-order smoothing. A factor near 0 follows the base at once; a factor near 1 follows slowly. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The definition calls the table of case 2 "MAF Scaling | Fault". The code proves only a lookup by coolant temperature while the engine is cranking, not a diagnosis of the air-flow meter. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>The limits.</strong> <code>LoadModel_ApplyRawBounds_SD</code> (<code>0x0003A9E2</code>) first copies the old raw load into <code>RAM_g_fLoad_RPM_Derived</code> (<code>0xFFFF6E64</code>), then writes the new one: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>New <code>RAM_g_fRawLoad_SD</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_bRawLoad_ApplyECTMinimumWhenZero</code> (<code>0xFFFF520A</code>) = 0</td>
+<td><code>max(request, floor)</code>, the floor being read in <code>TABLE2D_XML_Load_Min_RPM_Below_Threshold_93ABC</code> (<code>0x00093ABC</code>) at the coolant temperature</td>
+</tr>
+<tr>
+<td>That flag not 0, and <code>ROM_Load_RawUpperLimitEnable</code> (<code>0x000C93D6</code>) = 0</td>
+<td>the request, unchanged</td>
+</tr>
+<tr>
+<td>Both not 0</td>
+<td><code>min(request, RAM_g_fLoad_Limit)</code>, with <code>RAM_g_fLoad_Limit</code> at <code>0xFFFF6E60</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>In the stock ROM <code>ROM_Load_RawUpperLimitEnable</code> is 0, so the third row is never used. The flag <code>RAM_g_bRawLoad_ApplyECTMinimumWhenZero</code> is a <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> state whose producer is not identified: one row cannot be chosen for all driving. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> Despite its name, <code>RAM_g_fLoad_RPM_Derived</code> holds the raw load of the previous call.</p>
+<p>The only direct writes to <code>0xFFFF6E58</code> are this function and the initialisation: <code>LoadModel_Initialize_SD</code> (<code>0x0003A4A8</code>) sets the raw load to 1.0 at start. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="callout c-note"><div class="c-label">Note</div><p>Because of the step, the raw load is not a function of the present voltage alone. It also depends on its own past. An equality such as "raw load = 120 x flow / (displacement x density x rpm)" holds in steady running, not on every sample of a log.</p>
+</div>
+<h3 id="branches"><span class="secno">2.6</span>Step 5: the two other raw loads<a class="anchor" href="#branches" aria-label="Link to this section">#</a></h3>
+<p><code>LoadModel_SelectRaw_VCT</code> (<code>0x0003B384</code>) and <code>LoadModel_SelectRaw_AlphaN</code> (<code>0x0003B6D6</code>) produce <code>RAM_g_fRawLoad_VCT</code> (<code>0xFFFF6EFC</code>) and <code>RAM_g_fRawLoad_AlphaN</code> (<code>0xFFFF6F18</code>). Both read the raw load of the main branch, but copy it only under conditions. The two functions have the same structure. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 584 594.5" width="584" height="594.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi70" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha70" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr70" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm70" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M268 36.8 L316 36.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M137 67.5 L137 101.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M137 174 L137 208" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M137 285.5 L137 319.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M137 381 L137 415" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M268 137.8 L441 137.8 Q447 137.8 447 143.8 L447 208" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M268 246.8 L316 246.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M268 350.2 L441 350.2 Q447 350.2 447 344.2 L447 285.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M268 445.8 L316 445.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><path d="M137 476.5 L137 527.5 Q137 533.5 143 533.5 L316 533.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi70)"/><polygon points="20,6 254,6 268,36.8 254,67.5 20,67.5 6,36.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="137" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM_g_bLoad_GeoCalcEnable = 0</text><text x="137" y="42" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">?</text><text x="137" y="56" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6E8F</text><rect x="316" y="6" width="262" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="447" y="34" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Raw load = geometric base</text><text x="447" y="48" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoadBase_GeoCalc</text><polygon points="20,101.5 254,101.5 268,137.8 254,174 20,174 6,137.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="137" y="121.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Direct sensor signal in use and</text><text x="137" y="135.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_Load_DirectMAF_AllowAlternateRaw</text><text x="137" y="149" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">= 0 ?</text><text x="137" y="162.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CA979</text><polygon points="20,208 254,208 268,246.8 254,285.5 20,285.5 6,246.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="137" y="228" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM_g_bLoad_</text><text x="137" y="244" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RawSDChangeThresholdExceeded</text><text x="137" y="260" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">= 0 ?</text><text x="137" y="274" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6F4B</text><polygon points="20,319.5 254,319.5 268,350.2 254,381 20,381 6,350.2" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="137" y="339.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Base &lt;= load limit &lt; previous raw</text><text x="137" y="355.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">load ?</text><text x="137" y="369.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_RPM_Derived</text><rect x="316" y="208" width="262" height="77.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="447" y="236" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Raw load = raw load of the main</text><text x="447" y="252" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">branch</text><text x="447" y="266" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fRawLoad_SD</text><polygon points="20,415 254,415 268,445.8 254,476.5 20,476.5 6,445.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="137" y="435" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ROM_Load_</text><text x="137" y="451" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">AlternateRawBlendEnable = 1 ?</text><text x="137" y="465" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CA978</text><rect x="316" y="415" width="262" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="447" y="443" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Blend towards a target</text><text x="447" y="457" font-size="11" text-anchor="middle" fill="#5f6770">SD + (target - SD) x (1 - weight)</text><rect x="316" y="510.5" width="262" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="447" y="530.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Multiply</text><text x="447" y="544.8" font-size="11" text-anchor="middle" fill="#5f6770">SD x multiplier</text><text x="292" y="31.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="143" y="88" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="143" y="194.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="143" y="306" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="143" y="401.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="357.5" y="132.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="292" y="241.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="357.5" y="345.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="292" y="440.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="226.5" y="528.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><rect x="8" y="570.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="580.5" font-size="10" fill="#5f6770">processing</text><polygon points="108.4,570.5 126.4,570.5 129.4,576.5 126.4,582.5 108.4,582.5 105.4,576.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="580.5" font-size="10" fill="#5f6770">condition</text><rect x="194.7" y="570.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="224.7" y="580.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 5.</b> How the VCT and Alpha-N branches choose their raw load. The questions are asked from top to bottom; the first "yes" decides.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>VCT branch</th>
+<th>Alpha-N branch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Blend target</td>
+<td><code>RAM_g_fLoad_VCTBlendTarget</code> (<code>0xFFFF6F28</code>)</td>
+<td><code>RAM_g_fLoadFinal_GeoCalc</code> (<code>0xFFFF6F44</code>)</td>
+</tr>
+<tr>
+<td>Blend weight</td>
+<td><code>RAM_g_fLoad_VCTBlendWeight</code> (<code>0xFFFF6F20</code>)</td>
+<td><code>RAM_g_fLoad_AlphaNBlendWeight</code> (<code>0xFFFF6F24</code>)</td>
+</tr>
+<tr>
+<td>Multiplier</td>
+<td><code>RAM_g_fLoad_VCTRawSDMultiplier</code> (<code>0xFFFF6F00</code>)</td>
+<td><code>RAM_g_fLoad_AlphaNRawSDMultiplier</code> (<code>0xFFFF6F1C</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The flag <code>RAM_g_bLoad_RawSDChangeThresholdExceeded</code> is 0 as long as the raw load does not change faster than a threshold. A table of this kind exists: <code>TABLE2D_LoadScaling_RelativeChangeThreshold_RPM</code> (<code>0x00093B28</code>), a relative-change threshold by engine speed that triggers the transient detection. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The likely reading is that in steady running the three raw loads are equal, and that they separate only during fast load changes. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="normalised"><span class="secno">2.7</span>Step 6: scaling, final load, normalised load<a class="anchor" href="#normalised" aria-label="Link to this section">#</a></h3>
+<p>Each branch passes its own raw load and the engine speed to the same two tables. The map and its compensation are the subject of <a href="load-scaling.html#implementation">Load scaling</a>; only the result matters here. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">normal_factor_b  = Load_Scaling(rpm, RawLoad_b)
+                   + [if allowed] VCT_Comp(rpm, RawLoad_b) x RAM_g_fVCT_AuthorityRamp
+applied_factor_b = normal_factor_b if the bypass is off, else the bypass factor
+LoadFinal_SD     = min(applied_factor_SD x RawLoad_SD, Load_Limit)
+</code></pre>
+<p><code>b</code> stands for the branch. The functions are <code>LoadScaling_ComputeNormalValue_SD</code> (<code>0x0003A4FE</code>), <code>LoadScaling_ComputeNormalValue_VCT</code> (<code>0x0003B428</code>) and <code>LoadScaling_ComputeNormalValue_AlphaN</code> (<code>0x0003B818</code>). They use the descriptors <code>Load_Scaling_ysize</code> (<code>0x00093B00</code>, grid <code>Load_Scaling</code> at <code>0x000CA1F0</code>, load axis <code>0x000CA1AC</code>, speed axis <code>0x000CA174</code>) and <code>Load_Scaling_VCT_Comp_Add_VCT_5_ysize</code> (<code>0x00093B14</code>, grid <code>Load_Scaling_VCT_Comp_Add_VCT_5</code> at <code>0x000CA61C</code>).</p>
+<ul>
+<li><code>LoadScaling_ApplyOrBypass_SD</code> (<code>0x0003A4E4</code>) chooses the factor <code>RAM_g_fLoadScale_SD</code> (<code>0xFFFF6E48</code>). The byte <code>Load_Scaling_Bypass_0_Disable_1_Enable</code> (<code>0x000C93D4</code>) is 0 in the stock ROM: the factor of the map is used.</li>
+<li><code>LoadScaling_ApplyToLookup_SD</code> (<code>0x0003A580</code>) multiplies the raw load by the factor and applies the limit: <code>RAM_g_fLoadFinal_SD</code> (<code>0xFFFF6E44</code>).</li>
+<li>A fault path replaces this result. When <code>g_bFuelAdapt_FaultInhibit</code> (<code>0xFFFF8563</code>) is 1, the final load comes from <code>TABLE2D_LoadModel_Override_RequestFallback</code> (<code>0x00093A5C</code>), or is <code>ROM_Load_FaultInhibit_InGearFallback_1</code> (<code>0x000C93DC</code>, 1.0) when bit <code>0x80</code> of <code>RAM_g_u8FuelSys_Mode</code> (cranking) is set.</li>
+</ul>
+<p><code>LoadModel_ComputeNormalized_SD</code> (<code>0x0003AF60</code>) then refers the final load to the reference density: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fLoad_Normalized (0xFFFF6EC8) = RAM_g_fLoadFinal_SD (0xFFFF6E44)
+                                      x RAM_g_fAirDensity_BaroTempFactor (0xFFFF6ECC)
+                                      / Air_Density_g_cm3 (0x000CA964)
+</code></pre>
+<p>The division is done only if <code>abs(Air_Density_g_cm3) &gt; 0.00001</code>; otherwise the normalised load keeps its previous value. <code>Normalized = RawLoad_SD x Load_Scaling</code> is therefore true only without the limit, without the fallbacks and at the reference density.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>At 3000 rpm and a raw load of 0.25, the map gives 1.055557 and the cam compensation is 0. Bypass off, no fault, no limit: <code>LoadFinal_SD</code> = 0.25 x 1.055557 = 0.263889. On a day when the density is 0.0012 the normalised load is 0.2639; at 0.00113 (40 °C) it is 0.2485. The point "0.25" seen in a spark table is therefore not the cell "0.25" of <code>Load_Scaling</code>, and a value of 0.25 read at <code>0xFFFF6EC8</code> does not prove that the map was consulted at a raw load of 0.25.</p>
+</div>
+<h3 id="relative"><span class="secno">2.8</span>Step 7: relative load and deltas<a class="anchor" href="#relative" aria-label="Link to this section">#</a></h3>
+<p><code>LoadModel_ComputeRelative_VCT</code> (<code>0x0003BF46</code>) takes the larger of <code>RAM_g_fLoadBlend_VCT</code> (<code>0xFFFF6F8C</code>) and <code>RAM_g_fLoadFinal_VCT</code> (<code>0xFFFF6EE8</code>), multiplies it by the same density ratio and writes <code>RAM_g_fLoad_Relative</code> (<code>0xFFFF6F88</code>), under a validity condition. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The relative load is therefore not another name of the normalised load. The Alpha-N branch does not produce a relative load directly.</p>
+<p><code>Load_ComputeDeltas</code> (<code>0x0003B04E</code>) computes two differences used by the transient functions, never as a scaling axis: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>RAM_g_fLoadNorm_MinusPrev</code> (<code>0xFFFF6ED4</code>) = normalised load - <code>RAM_g_fLoad_Prev</code> (<code>0xFFFF6EDC</code>);</li>
+<li><code>RAM_g_fLoadTarget_MinusNorm</code> (<code>0xFFFF6ED8</code>) = <code>RAM_g_fLoad_Target</code> (<code>0xFFFF6EE0</code>) - normalised load.</li>
+</ul>
+<h3 id="ivc"><span class="secno">2.9</span>The cam angle in the dynamics of the model<a class="anchor" href="#ivc" aria-label="Link to this section">#</a></h3>
+<p>The measured cam angle <code>RAM_g_fVCT_ActualAngle</code> (<code>0xFFFF81FC</code>) never enters <code>Load_Scaling</code> nor its compensation. It acts in two other places.</p>
+<p><strong>Delay until the intake valve closes.</strong> The air measured now is trapped a little later, when the intake valve closes. Six functions compute a number of events <code>N</code> to predict the load at that moment: <code>Load_SD_ResidualGas_Model</code> (<code>0x0003B1D0</code>), <code>Load_VCT_IVCLag_Power</code> (<code>0x0003B5A0</code>), <code>Load_AlphaN_IVCLag_Power</code> (<code>0x0003B8F2</code>), <code>Load_SD_AirCharge_Estimate</code> (<code>0x0003B990</code>), <code>Load_IVC_Predict_Alt</code> (<code>0x0003BAD8</code>) and <code>LoadScaling_ComputeRatioFinal</code> (<code>0x0003BE12</code>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<pre><code class="language-text">N = ((180 or 360) - cam angle + 60 + 10) x factor / (4 x 180) + 0.5
+     CAL_fLoad_IVC_RefAngleA_deg = 180, CAL_fLoad_IVC_RefAngleB_deg = 360,
+     CAL_fLoad_IVC_Offset_deg = 60, CAL_fEngine_Cylinders = 4
+</code></pre>
+<p><code>N</code> is used as an exponent or as a prediction gain. The more the cam is advanced, the earlier the valve closes and the shorter the prediction. This acts in transients only, with no effect in steady running.</p>
+<p><strong>Choice of the sensor signal.</strong> The threshold of <code>LoadModel_DirectMAF_Select</code> (step 2) has the actual cam angle as second axis, from 0 to 40°. In the stock ROM the five angle rows are identical: the lever exists but is not used. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="method"><span class="secno">2.10</span>Method selection and blending<a class="anchor" href="#method" aria-label="Link to this section">#</a></h3>
+<p><code>Load_SelectMethod_Compute</code> (<code>0x0003AA3A</code>) picks the method parameter <code>RAM_g_fLoad_MethodSelected</code> (<code>0xFFFF6E68</code>) from <code>RAM_g_bLoadScaling_Mode</code> (<code>0xFFFF6E8C</code>). This parameter feeds the smoothing step; it is not a load. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Method</th>
+<th>Table read at the engine speed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Speed-density</td>
+<td><code>Load_SD_RPM_Correction_Table</code> (<code>0x00093A80</code>)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>VCT</td>
+<td><code>Load_VCT_InGear_Table</code> (<code>0x00093A8C</code>) if <code>g_bSwitch_InGear</code> (<code>0xFFFF6FBA</code>) is 1, otherwise <code>Load_VCT_NotInGear_Table</code> (<code>0x00093A98</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Alpha-N</td>
+<td><code>Load_AlphaN_TPS_Table</code> (<code>0x00093AA4</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>In mode 1 the choice depends on the in-gear switch (see <a href="switches.html">Switch inputs</a>), not on the state of the cam control. The function also updates <code>RAM_g_bLoad_Direction</code>, load rising or falling, by comparison with the previous value; the transient detection uses it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Address</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LoadScaling_Blend_VCT</code></td>
+<td><code>0x0003BF24</code></td>
+<td>Progressive blend through <code>RAM_g_fLoadBlendFactor_VCT</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>LoadScaling_Blend_AlphaN</code></td>
+<td><code>0x0003BF86</code></td>
+<td>The same for the Alpha-N branch <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Load_Transition_Counter</code></td>
+<td><code>0x0003C152</code></td>
+<td>Counter of the transition between methods <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The blend functions avoid a step of the load when the ECU passes from one method to another, as <code>SparkTarget_BlendFactor_Update</code> does for the spark (see <a href="spark-timing.html">Spark timing</a>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="obd"><span class="secno">2.11</span>What a scan tool sees<a class="anchor" href="#obd" aria-label="Link to this section">#</a></h3>
+<p>Three standard identifiers return values of this chain. They are detailed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Identifier</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PID <code>0x10</code>, air flow</td>
+<td><code>RAM_g_fMAFScaling_CurveOutput</code>, in 0.01 g/s</td>
+<td>The sensor curve, before any correction</td>
+</tr>
+<tr>
+<td>PID <code>0x43</code>, absolute load</td>
+<td><code>RAM_g_fLoad_Normalized</code>; raw value x 100 / 255 in percent, 1.0 = 100 %</td>
+<td><code>OBD_PID43_AbsLoad_Get</code> (<code>0x000782A0</code>)</td>
+</tr>
+<tr>
+<td>PID <code>0x04</code>, calculated load</td>
+<td><code>Air_Density_g_cm3</code> x <code>RAM_g_fLoad_Normalized</code> x 100 / (<code>RAM_g_fLoad_Limit</code> x <code>RAM_g_fAirDensity_BaroTempFactor</code>)</td>
+<td><code>Load_Compute_NormalizedRatio</code> (<code>0x00077CEC</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>PID <code>0x04</code> is a recomputed ratio: the present load divided by the largest load allowed at this speed, as the regulation defines the calculated load. It must not be confused with <code>0xFFFF6EC8</code>. The same function also fills the first byte of <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frame <code>0x240</code> through <code>CAN_TX_0x240_EncodeByte0_Load</code> (<code>0x000355AE</code>), see <a href="can-bus.html">CAN bus</a>.</p>
+<p>A fourth value closes the loop. <code>MAF_ComputeTheoreticalAirflow</code> (<code>0x0003A5DA</code>) converts the final load back into a flow, <code>RAM_g_fAirflow_Theoretical_gps</code> (<code>0xFFFF6E7C</code>) = <code>LoadFinal_SD</code> x 1998 x density x rpm / 120. This corrected flow, not the sensor flow, is compared with the air-flow breakpoints of the long-term trims (see <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="vocabulary"><span class="secno">2.12</span>The vocabulary of loads<a class="anchor" href="#vocabulary" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name used here</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Meaning</th>
+<th>Who uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Geometric base</td>
+<td><code>RAM_g_fLoadBase_GeoCalc</code></td>
+<td><code>0xFFFF6E70</code></td>
+<td>Instantaneous ratio: measured flow against a cylinder of ambient air</td>
+<td>The smoothing; the side branches when <code>RAM_g_bLoad_GeoCalcEnable</code> is 0</td>
+</tr>
+<tr>
+<td>Raw request</td>
+<td><code>RAM_g_fRawLoad_SD_Request</code></td>
+<td><code>0xFFFF6E5C</code></td>
+<td>Base after the step, or a fallback value</td>
+<td>The limits of step 4</td>
+</tr>
+<tr>
+<td><strong>Raw load</strong> (uncorrected)</td>
+<td><code>RAM_g_fRawLoad_SD</code></td>
+<td><code>0xFFFF6E58</code></td>
+<td>Smoothed and bounded base, before the map</td>
+<td>Load axis of <code>Load_Scaling</code> and of its compensation, main branch</td>
+</tr>
+<tr>
+<td>Raw loads of the side branches</td>
+<td><code>RAM_g_fRawLoad_VCT</code>, <code>RAM_g_fRawLoad_AlphaN</code></td>
+<td><code>0xFFFF6EFC</code>, <code>0xFFFF6F18</code></td>
+<td>Raw load of each side branch</td>
+<td>Axis of the same map in each branch</td>
+</tr>
+<tr>
+<td>Table result</td>
+<td><code>RAM_g_fVE_TableResult_SD</code></td>
+<td><code>0xFFFF6E50</code></td>
+<td>Value interpolated in <code>Load_Scaling</code></td>
+<td>A multiplier, not a load</td>
+</tr>
+<tr>
+<td>Cam compensation</td>
+<td><code>RAM_g_fVCT_Comp_SD</code></td>
+<td><code>0xFFFF6E54</code></td>
+<td>Value of the compensation table, or 0</td>
+<td>Added to the factor, not to the load</td>
+</tr>
+<tr>
+<td>Normal factor</td>
+<td><code>RAM_g_fLoadScaleNormal_SD</code></td>
+<td><code>0xFFFF6E4C</code></td>
+<td>Table result plus compensation, before the bypass choice</td>
+<td>The bypass selector</td>
+</tr>
+<tr>
+<td>Scale factor</td>
+<td><code>RAM_g_fLoadScale_SD</code></td>
+<td><code>0xFFFF6E48</code></td>
+<td>Factor really applied: map or bypass value</td>
+<td>Multiplies the raw load</td>
+</tr>
+<tr>
+<td><strong>Final load</strong> (scaled, capped)</td>
+<td><code>RAM_g_fLoadFinal_SD</code></td>
+<td><code>0xFFFF6E44</code></td>
+<td>Raw load x factor, limited to <code>RAM_g_fLoad_Limit</code>; or a fallback</td>
+<td>Source of the normalised load and of the theoretical air flow</td>
+</tr>
+<tr>
+<td><strong>Normalised load</strong></td>
+<td><code>RAM_g_fLoad_Normalized</code></td>
+<td><code>0xFFFF6EC8</code></td>
+<td>Final load referred to the density 0.0012: proportional to grams per filling</td>
+<td>Fuel, spark, knock, fuel cut-off, cam target, injection phase, PID <code>0x43</code>; more than 40 readers</td>
+</tr>
+<tr>
+<td><strong>Relative load</strong></td>
+<td><code>RAM_g_fLoad_Relative</code></td>
+<td><code>0xFFFF6F88</code></td>
+<td>Larger of the blended and final loads of the VCT branch, at the reference density</td>
+<td>Axis of the power-enrichment lambda target</td>
+</tr>
+<tr>
+<td>Load limit</td>
+<td><code>RAM_g_fLoad_Limit</code></td>
+<td><code>0xFFFF6E60</code></td>
+<td>Ceiling by engine speed, see <a href="load-scaling.html#limit">Load scaling</a></td>
+<td>Cap of the final load, denominator of PID <code>0x04</code></td>
+</tr>
+<tr>
+<td>Calculated load</td>
+<td>none (computed on request)</td>
+<td>none</td>
+<td>Normalised load against the limit, in percent</td>
+<td>PID <code>0x04</code>, CAN frame <code>0x240</code></td>
+</tr>
+<tr>
+<td>Method parameter</td>
+<td><code>RAM_g_fLoad_MethodSelected</code></td>
+<td><code>0xFFFF6E68</code></td>
+<td>Output of the table chosen by the mode</td>
+<td>The smoothing step; not a load</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="which-load"><span class="secno">2.13</span>Which load indexes which table<a class="anchor" href="#which-load" aria-label="Link to this section">#</a></h3>
+<p>The name of a table or of its axis in the definition (for instance <code>LOAD_6F78</code>) does not say which load it receives. Only the argument passed to the interpolation does. Examples read in the code: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table or test</th>
+<th>Load really passed</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Load_Scaling_ysize</code> (<code>0x00093B00</code>) and its compensation (<code>0x00093B14</code>)</td>
+<td><code>RAM_g_fRawLoad_SD</code>, <code>RAM_g_fRawLoad_VCT</code> or <code>RAM_g_fRawLoad_AlphaN</code>, according to the branch</td>
+<td><code>LoadScaling_ComputeNormalValue_SD</code>, <code>_VCT</code>, <code>_AlphaN</code></td>
+</tr>
+<tr>
+<td><code>TABLE3D_InjectionPhase_Base_RPM_Load</code> (<code>0x00093BCC</code>)</td>
+<td><code>RAM_g_fLoad_Normalized</code></td>
+<td><code>InjectionPhase_ComputeBaseFromRPMLoadECT</code> (<code>0x000443A6</code>)</td>
+</tr>
+<tr>
+<td><code>KS_SafeBaseScaling_Cyl3</code>, knock threshold scaling</td>
+<td><code>RAM_g_fLoad_Normalized</code></td>
+<td><code>KS_SafeLevel_Compute</code> (<code>0x00052FAE</code>)</td>
+</tr>
+<tr>
+<td>Transient spark retard base tables</td>
+<td><code>max(Normalized - value at 0xFFFF7F54, 0)</code>, not simply the normalised load</td>
+<td><code>SparkTransient_LoadExcessRequest_Update</code> (<code>0x00050A7C</code>)</td>
+</tr>
+<tr>
+<td><code>ROM_OL_FuelTarget_Flex_AboveWOT_HighDet</code>, power-enrichment target</td>
+<td><code>RAM_g_fLoad_Relative</code> for the axis; the normalised load is also tested against an activation threshold</td>
+<td><code>OL_PE_Lambda_Ramp</code> (<code>0x00048CCC</code>)</td>
+</tr>
+<tr>
+<td>Deceleration fuel cut-off threshold</td>
+<td><code>RAM_g_fLoad_Normalized</code>, compared with a threshold interpolated by engine speed, despite the old name <code>ROM_DFCO_LoadThresh_vs_ECT_Table</code></td>
+<td><code>DFCO_LoadThreshold_Check</code> (<code>0x00042A14</code>)</td>
+</tr>
+<tr>
+<td>PID <code>0x04</code></td>
+<td>The recomputed ratio of the <a href="#obd">scan tool section</a></td>
+<td><code>Load_Compute_NormalizedRatio</code> (<code>0x00077CEC</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>This list gives examples; it is not a census of all the spark, injection and recirculation maps. Two cautions follow from it.</p>
+<ul>
+<li>A table can use one load for a threshold and another for its axis: the power-enrichment path does.</li>
+<li>A label such as "Spark Target = normalised load" must be checked at the call of each table. <code>SparkTarget_CondSelect_Interp</code> (<code>0x000B14F8</code>) receives its arguments through a structure, and the axis name alone does not lead back to the source variable.</li>
+</ul>
+<p>The statement "all tables use the corrected load" is therefore too broad: the scaling map itself is read with a raw load, and the power-enrichment target with the relative load. The fuel cut-off threshold is detailed in <a href="dfco.html">Deceleration fuel cut-off</a>, the transient use of the load in <a href="transients.html">Tip-in and transients</a>.</p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<h3 id="sensor-curve"><span class="secno">3.1</span>Sensor curve<a class="anchor" href="#sensor-curve" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition name</td>
+<td><code>MAF Scaling | Default</code>, category Engine Sensor - MAF</td>
+</tr>
+<tr>
+<td>Descriptor</td>
+<td><code>TABLE2D_MAFScaling_Default_Voltage</code> (<code>0x00093AD4</code>)</td>
+</tr>
+<tr>
+<td>Axis</td>
+<td><code>MAF_Scaling_Default_yaxis</code> (<code>0x000C9818</code>): 129 voltages, 0 to 5 V, one every 5/128 V</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>MAF_Scaling_Default</code> (<code>0x000C9A1C</code>): 129 floats, 0 to 213.6 g/s</td>
+</tr>
+<tr>
+<td>Alternate curve</td>
+<td><code>TABLE2D_MAFScaling_Alternate_Voltage</code> (<code>0x00093AE0</code>): same content as the default curve in the stock ROM</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi71" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha71" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr71" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm71" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp71"><rect x="49.6" y="33" width="634.4" height="254"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="286" stroke="#e3e6ea"/><text x="49.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="113.1" y1="34" x2="113.1" y2="286" stroke="#e3e6ea"/><text x="113.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="176.5" y1="34" x2="176.5" y2="286" stroke="#e3e6ea"/><text x="176.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="239.9" y1="34" x2="239.9" y2="286" stroke="#e3e6ea"/><text x="239.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1.5</text><line x1="303.4" y1="34" x2="303.4" y2="286" stroke="#e3e6ea"/><text x="303.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="366.8" y1="34" x2="366.8" y2="286" stroke="#e3e6ea"/><text x="366.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">2.5</text><line x1="430.3" y1="34" x2="430.3" y2="286" stroke="#e3e6ea"/><text x="430.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="493.7" y1="34" x2="493.7" y2="286" stroke="#e3e6ea"/><text x="493.7" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">3.5</text><line x1="557.1" y1="34" x2="557.1" y2="286" stroke="#e3e6ea"/><text x="557.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="620.6" y1="34" x2="620.6" y2="286" stroke="#e3e6ea"/><text x="620.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">4.5</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="49.6" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="42.6" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="258" x2="684" y2="258" stroke="#e3e6ea"/><text x="42.6" y="261.5" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="49.6" y1="230" x2="684" y2="230" stroke="#e3e6ea"/><text x="42.6" y="233.5" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="49.6" y1="202" x2="684" y2="202" stroke="#e3e6ea"/><text x="42.6" y="205.5" font-size="10.5" text-anchor="end" fill="#5f6770">75</text><line x1="49.6" y1="174" x2="684" y2="174" stroke="#e3e6ea"/><text x="42.6" y="177.5" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="146" x2="684" y2="146" stroke="#e3e6ea"/><text x="42.6" y="149.5" font-size="10.5" text-anchor="end" fill="#5f6770">125</text><line x1="49.6" y1="118" x2="684" y2="118" stroke="#e3e6ea"/><text x="42.6" y="121.5" font-size="10.5" text-anchor="end" fill="#5f6770">150</text><line x1="49.6" y1="90" x2="684" y2="90" stroke="#e3e6ea"/><text x="42.6" y="93.5" font-size="10.5" text-anchor="end" fill="#5f6770">175</text><line x1="49.6" y1="62" x2="684" y2="62" stroke="#e3e6ea"/><text x="42.6" y="65.5" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">225</text><path d="M49.6 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Sensor voltage (V)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Air flow (g/s)</text><path d="M49.6 286 L69.4 286 L89.4 286 L109.1 285.9 L128.9 285.7 L148.7 285.3 L168.6 284.8 L188.4 284 L208.2 283 L228 281.7 L247.9 280 L267.7 278.1 L287.5 275.7 L307.3 272.8 L327.2 269.3 L347 264.8 L366.8 259.7 L386.6 253.7 L406.5 246.9 L426.3 239.2 L446.1 230.6 L465.9 221.4 L485.8 211.5 L505.6 200.7 L525.4 188.9 L545.2 175.9 L565.1 161.6 L584.9 146.1 L604.7 129.2 L624.5 110.9 L644.4 91.1 L664.2 69.7 L684 46.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp71)"/><circle cx="229.8" cy="281.5" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="390.9" cy="252.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="49.6" y1="46.8" x2="684" y2="46.8" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="41.8" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">213.6 g/s at 5 V</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">MAF Scaling, Default</text><circle cx="214.2" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="232.2" y="16.5" font-size="10.5" fill="#1f2328">Idle, about 4 g/s</text><circle cx="342.3" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="360.3" y="16.5" font-size="10.5" fill="#1f2328">Worked example, 30 g/s</text></svg></div><figcaption><b>Figure 6.</b> Stock sensor curve, MAF Scaling Default: air flow against sensor voltage. One point in four of the 129 is drawn. The curve is strongly non-linear: half of the voltage range covers only the first 24 g/s.</figcaption></figure>
+<h3 id="constants"><span class="secno">3.2</span>Constants<a class="anchor" href="#constants" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Address</th>
+<th>Stock value</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FLOAT_1998_cm3_ENGINE_DISPLACEMENT</code></td>
+<td><code>0x000C93D8</code></td>
+<td>1998</td>
+<td>Displacement in cm³</td>
+</tr>
+<tr>
+<td><code>ROM_Load_AirflowToCylinderFactor_120</code></td>
+<td><code>0x0003AAA4</code></td>
+<td>120.0</td>
+<td>60 s x 2 turns per cycle</td>
+</tr>
+<tr>
+<td><code>Air_Density_g_cm3</code></td>
+<td><code>0x000CA964</code></td>
+<td>0.0012</td>
+<td>Reference density in g/cm³</td>
+</tr>
+<tr>
+<td><code>ROM_Load_MAFHistoryCorrectionWeight</code></td>
+<td><code>0x000C93E4</code></td>
+<td>0.8605</td>
+<td>Weight of the history correction: a change between two calls is amplified about 7 times</td>
+</tr>
+<tr>
+<td><code>ROM_Load_RawRequest_ECTFallbackEnable</code></td>
+<td><code>0x000C93D5</code></td>
+<td>1</td>
+<td>With this value, case 1 of the request never applies and case 2 applies during cranking</td>
+</tr>
+<tr>
+<td><code>ROM_Load_RawRequestFallbackConstant</code></td>
+<td><code>0x000C93E8</code></td>
+<td>1.0</td>
+<td>Request of case 1</td>
+</tr>
+<tr>
+<td><code>ROM_Load_RawUpperLimitEnable</code></td>
+<td><code>0x000C93D6</code></td>
+<td>0</td>
+<td>No upper limit on the raw load</td>
+</tr>
+<tr>
+<td><code>ROM_Load_FaultInhibit_InGearFallback_1</code></td>
+<td><code>0x000C93DC</code></td>
+<td>1.0</td>
+<td>Final load on the fault path during cranking</td>
+</tr>
+<tr>
+<td><code>Load_Scaling_Bypass_0_Disable_1_Enable</code></td>
+<td><code>0x000C93D4</code></td>
+<td>0</td>
+<td>The map is active</td>
+</tr>
+<tr>
+<td><code>ROM_Load_AlternateRawBlendEnable</code></td>
+<td><code>0x000CA978</code></td>
+<td>1</td>
+<td>The side branches blend rather than multiply</td>
+</tr>
+<tr>
+<td><code>ROM_Load_DirectMAF_AllowAlternateRaw</code></td>
+<td><code>0x000CA979</code></td>
+<td>1</td>
+<td>The first copy condition of the side branches is never true</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tables"><span class="secno">3.3</span>Tables<a class="anchor" href="#tables" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Axis and stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MAF Scaling | Fault</code>, <code>TABLE2D_XML_MAF_Scaling_Fault_93AC8</code></td>
+<td><code>0x00093AC8</code>, data <code>0x000C97F8</code></td>
+<td>8 points by coolant temperature, -40 to 100 °C in steps of 20: 1.0, 1.0, 1.0, 0.6, 0.6, 0.6, 0.8, 0.8. These are loads, used as the raw request during cranking</td>
+</tr>
+<tr>
+<td><code>Load Min | RPM Below Threshold</code>, <code>TABLE2D_XML_Load_Min_RPM_Below_Threshold_93ABC</code></td>
+<td><code>0x00093ABC</code>, data <code>0x000C97B8</code></td>
+<td>8 points by coolant temperature, same axis: 0.12 everywhere. Floor of the raw load</td>
+</tr>
+<tr>
+<td><code>Load Min - RPM Threshold</code></td>
+<td>scalar at <code>0x000C941C</code></td>
+<td>900 rpm. Present in the definition; its use in the code is not traced <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><code>TABLE2D_LoadModel_Override_RequestFallback</code></td>
+<td><code>0x00093A5C</code></td>
+<td>5 points, axis 0 to 100 in steps of 25: 0.35, 0.77, 0.77, 0.77, 0.77. The input variable is not identified <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><code>TABLE3D_Load_DirectMAF_ThrottleThr_RPM_VCT</code></td>
+<td><code>0x00093AEC</code></td>
+<td>13 engine speeds (500 to 6500 rpm) x 5 cam angles (0 to 40°). Throttle demand threshold in percent: 22 at 500 rpm, 30 at 3000 rpm, 40 at 6000 rpm. The five angle rows are identical</td>
+</tr>
+<tr>
+<td><code>Load_SD_RPM_Correction_Table</code></td>
+<td><code>0x00093A80</code></td>
+<td>13 engine speeds, 500 to 6500 rpm: 0.9915 falling to 0.929</td>
+</tr>
+<tr>
+<td><code>Load_VCT_InGear_Table</code></td>
+<td><code>0x00093A8C</code></td>
+<td>Same axis: 0.992 falling to 0.929</td>
+</tr>
+<tr>
+<td><code>Load_VCT_NotInGear_Table</code></td>
+<td><code>0x00093A98</code></td>
+<td>Same axis: 0.93 at 500 rpm, then 0.992 falling to 0.929</td>
+</tr>
+<tr>
+<td><code>Load_AlphaN_TPS_Table</code></td>
+<td><code>0x00093AA4</code></td>
+<td>Same axis and same values as the speed-density table</td>
+</tr>
+<tr>
+<td><code>TABLE2D_LoadScaling_RelativeChangeThreshold_RPM</code></td>
+<td><code>0x00093B28</code>, grid <code>0x000CA9E0</code></td>
+<td>13 engine speeds: 0.05 up to 1500 rpm, 0.02 at 2000 and 2500 rpm, then rising to 0.10 at 6500 rpm</td>
+</tr>
+<tr>
+<td><code>Load_Scaling</code>, compensation, load limits</td>
+<td></td>
+<td>See <a href="load-scaling.html#calibration">Load scaling</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The four method tables hold values between 0.93 and 0.99. How <code>Util_MaskApply_u32</code> turns them into the step factor is not readable in the code. If the factor were the table value itself, the raw load would keep 93 to 99 % of its distance to the base at each call, a slow filter. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service, when it is available (see <a href="polling.html">Logging throughput</a>). Floats are 4 bytes, big-endian.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sensor</td>
+<td><code>RAM_g_wMAF_Sensor_Voltage</code></td>
+<td><code>0xFFFF710C</code></td>
+<td>16-bit unsigned</td>
+</tr>
+<tr>
+<td>Sensor path</td>
+<td><code>RAM_g_fMAF_VoltageScaled</code></td>
+<td><code>0xFFFF6E40</code></td>
+<td>float, volts</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fMAFScaling_CurveOutput</code>, or PID <code>0x10</code></td>
+<td><code>0xFFFF6E78</code></td>
+<td>float, g/s</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fMAFSignal_HistoryCorrected</code></td>
+<td><code>0xFFFF6E74</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fMAFScaling_CurveOutputPrev</code></td>
+<td><code>0xFFFF6EA4</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Base and request</td>
+<td><code>RAM_g_fLoadBase_GeoCalc</code></td>
+<td><code>0xFFFF6E70</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fLoad_MethodStepFactor</code></td>
+<td><code>0xFFFF6E88</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fLoad_GeoDeltaStep</code></td>
+<td><code>0xFFFF6E98</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fRawLoad_SD_Request</code></td>
+<td><code>0xFFFF6E5C</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>g_fECT_degC</code></td>
+<td><code>0xFFFF6CC8</code></td>
+<td>float, °C</td>
+</tr>
+<tr>
+<td>Main branch</td>
+<td><code>RAM_g_fRawLoad_SD</code></td>
+<td><code>0xFFFF6E58</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fVE_TableResult_SD</code></td>
+<td><code>0xFFFF6E50</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fVCT_Comp_SD</code></td>
+<td><code>0xFFFF6E54</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fLoadScaleNormal_SD</code></td>
+<td><code>0xFFFF6E4C</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fLoadScale_SD</code></td>
+<td><code>0xFFFF6E48</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fLoadFinal_SD</code></td>
+<td><code>0xFFFF6E44</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fLoad_Limit</code></td>
+<td><code>0xFFFF6E60</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Normalised and relative</td>
+<td><code>RAM_g_fLoad_Normalized</code>, or PID <code>0x43</code></td>
+<td><code>0xFFFF6EC8</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fAirDensity_BaroTempFactor</code></td>
+<td><code>0xFFFF6ECC</code></td>
+<td>float, g/cm³</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_fLoad_Relative</code></td>
+<td><code>0xFFFF6F88</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td></td>
+<td><code>g_fRPM_Filtered</code></td>
+<td><code>0xFFFF6D5C</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Side branches</td>
+<td><code>RAM_g_fRawLoad_VCT</code>, <code>RAM_g_fRawLoad_AlphaN</code></td>
+<td><code>0xFFFF6EFC</code>, <code>0xFFFF6F18</code></td>
+<td>float each</td>
+</tr>
+<tr>
+<td>Branch mode</td>
+<td><code>RAM_g_bLoadScaling_Mode</code></td>
+<td><code>0xFFFF6E8C</code></td>
+<td>byte: 0, 1 or 2</td>
+</tr>
+<tr>
+<td>Gates</td>
+<td><code>RAM_g_bMAFScaling_AlternateCurveSelect</code></td>
+<td><code>0xFFFF81D0</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_bLoad_UseDirectMAFSignal</code></td>
+<td><code>0xFFFF6E90</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_bLoad_GeoCalcEnable</code></td>
+<td><code>0xFFFF6E8F</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td></td>
+<td><code>RAM_g_bRawLoad_ApplyECTMinimumWhenZero</code></td>
+<td><code>0xFFFF520A</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Fallback selection</td>
+<td><code>RAM_g_u8FuelSys_Mode</code>, read by <code>LoadModel_SelectRawRequest_SD</code></td>
+<td><code>0xFFFF7346</code></td>
+<td>byte, bit <code>0x80</code> = cranking</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="capture"><span class="secno">4.1</span>Verification on a capture<a class="anchor" href="#capture" aria-label="Link to this section">#</a></h3>
+<p>The chain can be checked link by link on a log, provided that the values come from the same instant. The variables of the main branch sit between <code>0xFFFF6E40</code> and <code>0xFFFF6E98</code>: reading them in as few requests as the logger allows keeps one computation together.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Expected relation</th>
+<th>If it fails</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sensor curve</td>
+<td><code>CurveOutput</code> = curve(<code>VoltageScaled</code>); PID <code>0x10</code> = the same value</td>
+<td>Alternate curve selected: read <code>0xFFFF81D0</code></td>
+</tr>
+<tr>
+<td>History correction</td>
+<td><code>HistoryCorrected</code> = <code>CurveOutput</code> when <code>0xFFFF6E90</code> = 1; otherwise sharper than it</td>
+<td>Normal below the throttle threshold</td>
+</tr>
+<tr>
+<td>Geometric base</td>
+<td><code>LoadBase_GeoCalc</code> = <code>HistoryCorrected</code> x 120 / (1998 x density x rpm)</td>
+<td><code>RAM_g_bLoad_GeoCalcEnable</code> = 0, or engine stopped</td>
+</tr>
+<tr>
+<td>Raw load</td>
+<td>Follows the base with a lag; equal to it in steady running; never below 0.12 while the floor applies</td>
+<td>Cranking: the request comes from the coolant table</td>
+</tr>
+<tr>
+<td>Factor</td>
+<td><code>LoadScale_SD</code> = <code>VE_TableResult_SD</code> + <code>VCT_Comp_SD</code> x ramp</td>
+<td>Bypass byte not 0</td>
+</tr>
+<tr>
+<td>Final load</td>
+<td><code>LoadFinal_SD</code> = min(<code>LoadScale_SD</code> x <code>RawLoad_SD</code>, <code>Load_Limit</code>)</td>
+<td>Fault path: <code>g_bFuelAdapt_FaultInhibit</code> = 1</td>
+</tr>
+<tr>
+<td>Normalised load</td>
+<td><code>Load_Normalized</code> = <code>LoadFinal_SD</code> x density / 0.0012; PID <code>0x43</code> = the same value</td>
+<td>Never expected</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>An absolute load cannot be deduced from the sensor voltage alone, sample by sample. The gates, the density guards, the smoothing and the fallbacks of this chapter break the simple equality on individual points. Compare averages over a steady stretch, and log the gate bytes next to the floats.</p>
+</div>
+<p>The signals of the cam control that act on the factor are listed in <a href="vct.html#variables">Variable cam timing</a>.</p>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>speeps published the load formulas early in the thread and refined them over the years; the tuning guide reproduces one of these summaries in its section "Math and formulas". The table compares them, number by number, with the stock LFH9EE code.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base load</td>
+<td>"Load (uncorrected base) = (120 * MAF) / (displacement * air density * rpm)" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Load</a></td>
+<td>Same formula in <code>LoadModel_ComputeGeometricBase_SD</code>: constant 120.0 at <code>0x0003AAA4</code>, displacement 1998 at <code>0x000C93D8</code>. The flow can be the history-corrected one.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Meaning of the factor 120</td>
+<td>2 revolutions per cycle x 60 s per minute; the load is measured flow over the theoretical maximum of the swept volume <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.81, speeps</a></td>
+<td>Same reading.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Smoothing</td>
+<td>The uncorrected base load "is smoothed, then rescaled by a correction multiplier" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a></td>
+<td>The raw load moves towards the base by a step proportional to their distance (step 4), then the map multiplies it.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Air density formula</td>
+<td>Density (g/cc) = 353 x <abbr title="Barometric pressure — Ambient atmospheric pressure used to correct air density.">BARO</abbr> <span class="acr">(Barometric pressure)</span> / (101320 x (((<abbr title="Engine Coolant Temperature — Coolant temperature, used by warm-up, VCT and many enable conditions.">ECT</abbr> <span class="acr">(Engine Coolant Temperature)</span> - <abbr title="Intake Air Temperature — Temperature of the air entering the engine.">IAT</abbr> <span class="acr">(Intake Air Temperature)</span>) x 0.1992 + IAT) + 273)) <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Air density</a></td>
+<td><code>LoadModel_ComputeAirDensityFactor</code> uses the barometric pressure, the intake air temperature and sometimes the coolant temperature. The constants 353, 101320, 0.1992 and 273 were not read in the code. At 101.32 kPa and 20 °C the formula gives 0.001205 g/cm³, consistent with the reference 0.0012.</td>
+<td>Agrees on the inputs; constants open</td>
+</tr>
+<tr>
+<td>Pressure used</td>
+<td>The ECU computes the density from the barometric pressure, not from the manifold pressure <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.111, speeps</a></td>
+<td>Same: no manifold pressure in this chain.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Reference density</td>
+<td>0.0012 g/cc, "because that's the value used in the ECU"; an earlier calculator used 0.001225 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a></td>
+<td><code>Air_Density_g_cm3</code> at <code>0x000CA964</code> = 0.0012.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Corrected load</td>
+<td>Load Corrected = air density x load / 0.0012 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Load</a>; the load is scaled, then referred to sea-level conditions <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.111, speeps</a></td>
+<td><code>RAM_g_fLoad_Normalized</code> = <code>LoadFinal_SD</code> x density / <code>Air_Density_g_cm3</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Two loads</td>
+<td>"Load A" and "Load B, with idle correction"; load B gives the absolute load and the corrected air flow <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Load</a>. Two main load calculations, one with a load limiting for idle, with different smoothing <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a></td>
+<td>The main branch has a floor (<code>Load Min</code>, 0.12) and gives the normalised load, PID <code>0x43</code> and the theoretical air flow: it matches load B on three points. The other load would then be the relative load of the VCT branch.</td>
+<td>Agrees for load B; load A inferred</td>
+</tr>
+<tr>
+<td>Corrected air flow</td>
+<td>MAF corrected = load B x displacement x density x <abbr title="Revolutions Per Minute — Engine speed.">RPM</abbr> <span class="acr">(Revolutions Per Minute)</span> / 120, used for the breakpoints of the trims and other functions <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, MAF corrected</a></td>
+<td><code>MAF_ComputeTheoreticalAirflow</code>: <code>LoadFinal_SD</code> x 1998 x density x rpm / 120, compared with the air-flow breakpoints.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Logged air flow</td>
+<td>The air flow of the scan tool is not corrected: it is the lookup of the sensor table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.75, speeps</a></td>
+<td>PID <code>0x10</code> returns <code>RAM_g_fMAFScaling_CurveOutput</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Absolute load PID</td>
+<td>PID <code>0x43</code>, two bytes x 0.0039215684, labelled "g/rev" in a logging configuration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, kagiantas</a>; later: the absolute load is not g/rev, it is a cylinder fill ratio <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a></td>
+<td>PID <code>0x43</code> = normalised load, raw value / 255; 0.0039215684 is 1/255. A ratio without unit. For this engine a load of 1.0 is 1.2 g per revolution, which explains the confusion.</td>
+<td>Agrees; the "g/rev" label differs</td>
+</tr>
+<tr>
+<td>Calculated load PID</td>
+<td>Calculated load = load_corr x 0.0012 x 100 / (air density x load limit); used only for that PID <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a></td>
+<td>Same formula, term by term, in <code>Load_Compute_NormalizedRatio</code>. The result also goes to byte 0 of CAN frame <code>0x240</code>.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Uncorrected load address</td>
+<td>For LFH9EE: <code>0xFFFF6E58</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a>; the guide points to the same list <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a></td>
+<td><code>RAM_g_fRawLoad_SD</code> is at <code>0xFFFF6E58</code>. The common address <code>0xFFFFAD14</code> published earlier <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.50, speeps</a> belongs to a patched ROM.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Which load the tables use</td>
+<td>Tables that need a load use corrected values <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a>; the axis of the load scaling table is the uncorrected load <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.44, speeps</a></td>
+<td>True for most tables (normalised load) and for the scaling map (raw load). The power-enrichment target reads the relative load.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Definition of load</td>
+<td>"Percentage of maximum power output", measured in g/sec; 1 is full power <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fuels trims and load scaling, Terminology</a></td>
+<td>A ratio of air masses without unit. 1 is a cylinder full of reference air, not full power: the stock engine is capped between 0.76 and 1.03.</td>
+<td>Differs on the definition</td>
+</tr>
+<tr>
+<td>Fuel from load</td>
+<td>Injection time = injector scaling x 10.494 (base constant) x absolute load x 1.065 x commanded change <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector pulse width</a></td>
+<td><code>IPW_BaseFromLoad_Compute</code> (<code>0x00042E04</code>): normalised load x <code>IPW_Base</code> (<code>0x000CB62C</code>, 10.4924 ms) x <code>Injector_Scaling_Global_Multiplier</code> (<code>0x000CAAD4</code>, 1.065).</td>
+<td>Agrees; 10.4924 against 10.494</td>
+</tr>
+<tr>
+<td>Speed density</td>
+<td>A feature added by a patch: a volumetric efficiency table and a blend from the air-flow meter to speed density; an estimated efficiency can be logged at <code>0xFFFFAC18</code> on a patched ROM <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Speed density</a>. It "is just a MAF emulation" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.108, speeps</a></td>
+<td>The stock chain has no manifold-pressure input. The "SD" of the ROM names is the air-flow meter branch.</td>
+<td>Agrees; same word, two things</td>
+</tr>
+<tr>
+<td>Alpha-N</td>
+<td>A patch feature for individual throttle bodies, with a volumetric flow table by throttle and engine speed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Alpha N</a></td>
+<td>The stock "Alpha-N" branch reads the raw load of the main branch; no throttle table feeds the map.</td>
+<td>Same word, two things</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community formulas and the code agree on every constant that could be compared: 120, 1998, 0.0012, 1/255, 1.065. The code adds the order of the operations, the smoothing, the fallbacks during cranking and the exact content of the three scan-tool values. Two points stay open: the constants of the density formula, quoted by speeps but not read in the code, and the identification of "load A". The word "speed density" needs care: in the guide it names a patch that replaces the sensor; in the ROM names it labels the stock branch that uses the sensor.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method is in <a href="tuning-fuel.html">Fuel tuning</a>. The mechanism implies the following.</p>
+<ul>
+<li><strong>The sensor curve comes first.</strong> An error of the curve moves the raw load, hence the cell read in <code>Load_Scaling</code>, and every load after it. The curve is corrected for a change of intake duct before anything else.</li>
+<li><strong>Log the raw load to work on the map.</strong> The axis of <code>Load_Scaling</code> is <code>0xFFFF6E58</code>. The load of a scan tool (PID <code>0x43</code>) is the normalised load: it differs from the raw load by the map factor, the limit and the density.</li>
+<li><strong>Watch the limit.</strong> A final load equal to <code>RAM_g_fLoad_Limit</code> is clipped: the fuel no longer follows the air. The limit acts before the density ratio, so at altitude or in hot air the clipped load reads lower than the table value.</li>
+<li><strong>Do not judge by PID <code>0x04</code>.</strong> It is a ratio to the limit, built for the regulation.</li>
+<li><strong>Displacement.</strong> The constant 1998 appears in the load and, through the base injection time, in the fuel. Both sides must change together or not at all; see <a href="tuning-displacement.html">Displacement change</a>.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Unit of the sensor curve output: grams per second is supported by PID <code>0x10</code> and by the sizes of the numbers, but not proven by the code of the chain. A log of <code>0xFFFF6E78</code> against a reference flow settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Producer of <code>RAM_g_bRawLoad_ApplyECTMinimumWhenZero</code> (<code>0xFFFF520A</code>), and its link with <code>Load Min - RPM Threshold</code> (900 rpm). Other source or use of <code>RAM_g_bMAFScaling_AlternateCurveSelect</code> (<code>0xFFFF81D0</code>). Logging both bytes while driving settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Derivation of <code>RAM_g_fLoad_MethodStepFactor</code> from the method tables, hence the real speed of the smoothing; call rate of the chain. A log of <code>0xFFFF6E88</code> settles the first. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Value of <code>RAM_g_bLoadScaling_Mode</code> in normal driving, and conditions of its changes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Constants of the air density computation in <code>LoadModel_ComputeAirDensityFactor</code>, to compare with the formula published by speeps. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Physical meaning of the value at <code>0xFFFF7F54</code>, subtracted from the normalised load in <code>SparkTransient_LoadExcessRequest_Update</code> (<code>0x00050A7C</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether the table "MAF Scaling | Fault" (<code>0x00093AC8</code>) is also tied to a diagnosis of the air-flow meter: the code proves only the coolant lookup and its gates. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Input of <code>TABLE2D_LoadModel_Override_RequestFallback</code>; identification of the community "load A". <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="functions-overview.html"><span>Previous</span>Overview of the functions</a><a class="next" href="load-scaling.html"><span>Next</span>Load scaling and volumetric efficiency correction</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#what-load-means">What load means</a></li><li><a href="#from-grams-per-second-to-load">From grams per second to load</a></li><li><a href="#measuring-the-air-or-estimating-it">Measuring the air or estimating it</a></li><li><a href="#how-the-stock-ecu-combines-the-two-ideas">How the stock ECU combines the two ideas</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#inputs">Inputs</a></li><li><a href="#maf-curve">Step 1: from the sensor voltage to an air flow</a></li><li><a href="#history">Step 2: history correction</a></li><li><a href="#geometric-base">Step 3: the geometric base</a></li><li><a href="#raw-load">Step 4: smoothing, fallbacks and limits, the raw load</a></li><li><a href="#branches">Step 5: the two other raw loads</a></li><li><a href="#normalised">Step 6: scaling, final load, normalised load</a></li><li><a href="#relative">Step 7: relative load and deltas</a></li><li><a href="#ivc">The cam angle in the dynamics of the model</a></li><li><a href="#method">Method selection and blending</a></li><li><a href="#obd">What a scan tool sees</a></li><li><a href="#vocabulary">The vocabulary of loads</a></li><li><a href="#which-load">Which load indexes which table</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#sensor-curve">Sensor curve</a></li><li><a href="#constants">Constants</a></li><li><a href="#tables">Tables</a></li></ul></li><li><a href="#variables">Variables to observe</a><ul><li><a href="#capture">Verification on a capture</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tip-in and transients · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/transients.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html" class="cur">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Fuel</div>
+<h1>Tip-in and transients</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>A tip-in is a sudden opening of the throttle. It causes two problems: the mixture goes lean for a moment, and the torque step shakes the driveline.</li>
+<li>The stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> has no single tip-in detector. Three independent paths can ask for a short spark retard: "start from stop", excess load ("first gear" tables) and a counter-based event. Only the largest request is applied; they are not added.</li>
+<li>The retard is applied at once. The advance comes back through a rate limiter of 5.0 per update.</li>
+<li>On the fuel side, the enrichment on a rising load is a warm-up function: 45 % at -40 °C, 5 % at 60 °C, 0 % from 80 °C. A warm engine gets no enrichment from this path.</li>
+<li>The definition table named "Tip-In Fuel Enrichment" is empty in the stock ROM. It belongs to an added feature, not to the factory code.</li>
+<li>"First gear" is a name of the definition. The code tests a status bit that this calibration forces; nothing shows that it follows the gear engaged.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="what-happens-when-the-throttle-opens-suddenly"><span class="secno">1.1</span>What happens when the throttle opens suddenly<a class="anchor" href="#what-happens-when-the-throttle-opens-suddenly" aria-label="Link to this section">#</a></h3>
+<p>At light load the intake manifold is under vacuum: the closed throttle lets little air in and the cylinders pump the manifold down. When the throttle opens, three things happen in a fraction of a second.</p>
+<p><strong>The manifold fills.</strong> Air rushes in and the manifold pressure rises towards the atmospheric pressure. The air mass taken by each cylinder rises over a few engine cycles. The fuel for a cylinder is computed and injected before its intake valve closes. If the load is still rising at that moment, the cylinder receives more air than the computation assumed.</p>
+<p><strong>The fuel film grows.</strong> With port injection, the injector sprays onto the back of the intake valve and the port walls. Part of the fuel reaches the cylinder at once; the rest settles as a liquid film and evaporates later. At steady load the film is stable: as much fuel evaporates as settles, so the cylinder receives what is injected. When the manifold pressure rises, the film must become thicker to reach its new balance. For a few cycles a share of the injected fuel is used to build the film and does not reach the cylinder. The mixture goes lean exactly when the driver asks for torque. The colder the walls, the slower the evaporation and the larger the effect.</p>
+<p>The usual model of this behaviour has two numbers: X, the share of the injected fuel that settles on the walls, and tau, the time the film takes to evaporate. It is known as the X-tau model.</p>
+<pre><code class="language-text">film (next cycle)      = film + X x injected - film / tau
+fuel into the cylinder = (1 - X) x injected + film / tau
+</code></pre>
+<p>On a lift-off the opposite happens: the vacuum returns, the film evaporates faster and the mixture goes rich for a moment.</p>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi118" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha118" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr118" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm118" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp118"><rect x="46.6" y="33" width="637.4" height="254"/></clipPath><rect x="152.8" y="34" width="239" height="252" fill="#f3f4f6"/><text x="272.3" y="279" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">lean excursion</text><line x1="46.6" y1="34" x2="46.6" y2="286" stroke="#e3e6ea"/><text x="46.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-4</text><line x1="152.8" y1="34" x2="152.8" y2="286" stroke="#e3e6ea"/><text x="152.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="259.1" y1="34" x2="259.1" y2="286" stroke="#e3e6ea"/><text x="259.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="365.3" y1="34" x2="365.3" y2="286" stroke="#e3e6ea"/><text x="365.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="471.5" y1="34" x2="471.5" y2="286" stroke="#e3e6ea"/><text x="471.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="577.8" y1="34" x2="577.8" y2="286" stroke="#e3e6ea"/><text x="577.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="46.6" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="39.6" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="46.6" y1="250" x2="684" y2="250" stroke="#e3e6ea"/><text x="39.6" y="253.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.2</text><line x1="46.6" y1="214" x2="684" y2="214" stroke="#e3e6ea"/><text x="39.6" y="217.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.4</text><line x1="46.6" y1="178" x2="684" y2="178" stroke="#e3e6ea"/><text x="39.6" y="181.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.6</text><line x1="46.6" y1="142" x2="684" y2="142" stroke="#e3e6ea"/><text x="39.6" y="145.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="46.6" y1="106" x2="684" y2="106" stroke="#e3e6ea"/><text x="39.6" y="109.5" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="46.6" y1="70" x2="684" y2="70" stroke="#e3e6ea"/><text x="39.6" y="73.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.2</text><line x1="46.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="39.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.4</text><path d="M46.6 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.3" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine cycles after the throttle step</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Value relative to full load, or lambda</text><path d="M46.6 250 L152.8 250 L152.8 142 L684 142" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp118)"/><path d="M46.6 250 L50.6 250 L54.6 250 L58.5 250 L62.5 250 L66.5 250 L70.5 250 L74.5 250 L78.5 250 L82.4 250 L86.4 250 L90.4 250 L94.4 250 L98.4 250 L102.4 250 L106.4 250 L110.3 250 L114.3 250 L118.3 250 L122.3 250 L126.3 250 L130.3 250 L134.2 250 L138.2 250 L142.2 250 L146.2 250 L150.2 250 L154.2 247.3 L158.1 239.7 L162.1 232.7 L166.1 226.1 L170.1 220 L174.1 214.4 L178.1 209.2 L182 204.3 L186 199.8 L190 195.6 L194 191.8 L198 188.2 L202 184.8 L205.9 181.7 L209.9 178.9 L213.9 176.2 L217.9 173.7 L221.9 171.4 L225.9 169.3 L229.8 167.3 L233.8 165.5 L237.8 163.8 L241.8 162.2 L245.8 160.8 L249.8 159.4 L253.8 158.2 L257.7 157 L261.7 155.9 L265.7 154.9 L269.7 154 L273.7 153.1 L277.7 152.3 L281.6 151.6 L285.6 150.9 L289.6 150.2 L293.6 149.6 L297.6 149.1 L301.6 148.6 L305.5 148.1 L309.5 147.7 L313.5 147.2 L317.5 146.9 L321.5 146.5 L325.5 146.2 L329.4 145.9 L333.4 145.6 L337.4 145.3 L341.4 145.1 L345.4 144.9 L349.4 144.7 L353.3 144.5 L357.3 144.3 L361.3 144.1 L365.3 144 L369.3 143.8 L373.3 143.7 L377.2 143.6 L381.2 143.5 L385.2 143.4 L389.2 143.3 L393.2 143.2 L397.2 143.1 L401.2 143 L405.1 142.9 L409.1 142.9 L413.1 142.8 L417.1 142.7 L421.1 142.7 L425.1 142.6 L429 142.6 L433 142.6 L437 142.5 L441 142.5 L445 142.4 L449 142.4 L452.9 142.4 L456.9 142.4 L460.9 142.3 L464.9 142.3 L468.9 142.3 L472.9 142.3 L476.8 142.2 L480.8 142.2 L484.8 142.2 L488.8 142.2 L492.8 142.2 L496.8 142.2 L500.7 142.2 L504.7 142.1 L508.7 142.1 L512.7 142.1 L516.7 142.1 L520.7 142.1 L524.6 142.1 L528.6 142.1 L532.6 142.1 L536.6 142.1 L540.6 142.1 L544.6 142.1 L548.6 142.1 L552.5 142.1 L556.5 142.1 L560.5 142.1 L564.5 142 L568.5 142 L572.5 142 L576.4 142 L580.4 142 L584.4 142 L588.4 142 L592.4 142 L596.4 142 L600.3 142 L604.3 142 L608.3 142 L612.3 142 L616.3 142 L620.3 142 L624.2 142 L628.2 142 L632.2 142 L636.2 142 L640.2 142 L644.2 142 L648.1 142 L652.1 142 L656.1 142 L660.1 142 L664.1 142 L668.1 142 L672 142 L676 142 L680 142 L684 142" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp118)"/><path d="M46.6 250 L50.6 250 L54.6 250 L58.5 250 L62.5 250 L66.5 250 L70.5 250 L74.5 250 L78.5 250 L82.4 250 L86.4 250 L90.4 250 L94.4 250 L98.4 250 L102.4 250 L106.4 250 L110.3 250 L114.3 250 L118.3 250 L122.3 250 L126.3 250 L130.3 250 L134.2 250 L138.2 250 L142.2 250 L146.2 250 L150.2 250 L154.2 248.3 L158.1 243.5 L162.1 238.8 L166.1 234.4 L170.1 230.1 L174.1 226.1 L178.1 222.3 L182 218.6 L186 215.1 L190 211.7 L194 208.5 L198 205.5 L202 202.6 L205.9 199.8 L209.9 197.2 L213.9 194.6 L217.9 192.2 L221.9 189.9 L225.9 187.7 L229.8 185.6 L233.8 183.6 L237.8 181.7 L241.8 179.9 L245.8 178.2 L249.8 176.5 L253.8 174.9 L257.7 173.4 L261.7 172 L265.7 170.6 L269.7 169.3 L273.7 168.1 L277.7 166.9 L281.6 165.7 L285.6 164.6 L289.6 163.6 L293.6 162.6 L297.6 161.7 L301.6 160.8 L305.5 159.9 L309.5 159.1 L313.5 158.3 L317.5 157.6 L321.5 156.8 L325.5 156.2 L329.4 155.5 L333.4 154.9 L337.4 154.3 L341.4 153.7 L345.4 153.2 L349.4 152.7 L353.3 152.2 L357.3 151.7 L361.3 151.3 L365.3 150.9 L369.3 150.5 L373.3 150.1 L377.2 149.7 L381.2 149.3 L385.2 149 L389.2 148.7 L393.2 148.4 L397.2 148.1 L401.2 147.8 L405.1 147.5 L409.1 147.3 L413.1 147.1 L417.1 146.8 L421.1 146.6 L425.1 146.4 L429 146.2 L433 146 L437 145.8 L441 145.6 L445 145.5 L449 145.3 L452.9 145.2 L456.9 145 L460.9 144.9 L464.9 144.7 L468.9 144.6 L472.9 144.5 L476.8 144.4 L480.8 144.3 L484.8 144.2 L488.8 144.1 L492.8 144 L496.8 143.9 L500.7 143.8 L504.7 143.7 L508.7 143.6 L512.7 143.6 L516.7 143.5 L520.7 143.4 L524.6 143.4 L528.6 143.3 L532.6 143.2 L536.6 143.2 L540.6 143.1 L544.6 143.1 L548.6 143 L552.5 143 L556.5 142.9 L560.5 142.9 L564.5 142.9 L568.5 142.8 L572.5 142.8 L576.4 142.7 L580.4 142.7 L584.4 142.7 L588.4 142.6 L592.4 142.6 L596.4 142.6 L600.3 142.6 L604.3 142.5 L608.3 142.5 L612.3 142.5 L616.3 142.5 L620.3 142.4 L624.2 142.4 L628.2 142.4 L632.2 142.4 L636.2 142.4 L640.2 142.3 L644.2 142.3 L648.1 142.3 L652.1 142.3 L656.1 142.3 L660.1 142.3 L664.1 142.3 L668.1 142.3 L672 142.2 L676 142.2 L680 142.2 L684 142.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp118)"/><path d="M46.6 106 L50.6 106 L54.6 106 L58.5 106 L62.5 106 L66.5 106 L70.5 106 L74.5 106 L78.5 106 L82.4 106 L86.4 106 L90.4 106 L94.4 106 L98.4 106 L102.4 106 L106.4 106 L110.3 106 L114.3 106 L118.3 106 L122.3 106 L126.3 106 L130.3 106 L134.2 106 L138.2 106 L142.2 106 L146.2 106 L150.2 106 L154.2 101.3 L158.1 90.2 L162.1 82.5 L166.1 77.2 L170.1 73.4 L174.1 70.8 L178.1 69 L182 67.9 L186 67.3 L190 67 L194 67 L198 67.3 L202 67.7 L205.9 68.2 L209.9 68.9 L213.9 69.7 L217.9 70.5 L221.9 71.4 L225.9 72.3 L229.8 73.2 L233.8 74.1 L237.8 75.1 L241.8 76 L245.8 76.9 L249.8 77.9 L253.8 78.8 L257.7 79.7 L261.7 80.6 L265.7 81.5 L269.7 82.3 L273.7 83.2 L277.7 84 L281.6 84.8 L285.6 85.6 L289.6 86.3 L293.6 87.1 L297.6 87.8 L301.6 88.5 L305.5 89.1 L309.5 89.8 L313.5 90.4 L317.5 91 L321.5 91.6 L325.5 92.2 L329.4 92.7 L333.4 93.2 L337.4 93.7 L341.4 94.2 L345.4 94.7 L349.4 95.2 L353.3 95.6 L357.3 96 L361.3 96.4 L365.3 96.8 L369.3 97.2 L373.3 97.6 L377.2 97.9 L381.2 98.2 L385.2 98.6 L389.2 98.9 L393.2 99.2 L397.2 99.5 L401.2 99.7 L405.1 100 L409.1 100.3 L413.1 100.5 L417.1 100.7 L421.1 101 L425.1 101.2 L429 101.4 L433 101.6 L437 101.8 L441 101.9 L445 102.1 L449 102.3 L452.9 102.4 L456.9 102.6 L460.9 102.7 L464.9 102.9 L468.9 103 L472.9 103.2 L476.8 103.3 L480.8 103.4 L484.8 103.5 L488.8 103.6 L492.8 103.7 L496.8 103.8 L500.7 103.9 L504.7 104 L508.7 104.1 L512.7 104.2 L516.7 104.3 L520.7 104.3 L524.6 104.4 L528.6 104.5 L532.6 104.5 L536.6 104.6 L540.6 104.7 L544.6 104.7 L548.6 104.8 L552.5 104.8 L556.5 104.9 L560.5 104.9 L564.5 105 L568.5 105 L572.5 105.1 L576.4 105.1 L580.4 105.2 L584.4 105.2 L588.4 105.2 L592.4 105.3 L596.4 105.3 L600.3 105.3 L604.3 105.4 L608.3 105.4 L612.3 105.4 L616.3 105.4 L620.3 105.5 L624.2 105.5 L628.2 105.5 L632.2 105.5 L636.2 105.6 L640.2 105.6 L644.2 105.6 L648.1 105.6 L652.1 105.6 L656.1 105.6 L660.1 105.7 L664.1 105.7 L668.1 105.7 L672 105.7 L676 105.7 L680 105.7 L684 105.7" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp118)"/><line x1="46.6" y1="106" x2="684" y2="106" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="101" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">lambda 1</text><text x="221.9" y="57.4" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">lean peak</text><line x1="46.6" y1="13" x2="70.6" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="76.6" y="16.5" font-size="10.5" fill="#1f2328">Throttle</text><line x1="134.4" y1="13" x2="158.4" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="164.4" y="16.5" font-size="10.5" fill="#1f2328">Air per cylinder</text><line x1="257.9" y1="13" x2="281.9" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="287.9" y="16.5" font-size="10.5" fill="#1f2328">Fuel reaching the cylinder</text><line x1="433.3" y1="13" x2="457.3" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="463.3" y="16.5" font-size="10.5" fill="#1f2328">Lambda</text></svg></div><figcaption><b>Figure 1.</b> A tip-in without any compensation. Illustrative curves, not measured: the air per cylinder rises faster than the fuel that really reaches the cylinder, because part of the injected fuel builds the wall film. The mixture goes lean for a few cycles.</figcaption></figure>
+<p><strong>The driveline winds up.</strong> The engine torque goes from negative or small to large in a few combustions. The engine rocks on its mounts, the play between the gear teeth is taken up with a knock, and the shafts and tyres twist like springs before they release. The car surges, then oscillates back and forth a few times per second. This oscillation is called shunt. It is worst in the low gears, where the torque at the wheels is multiplied most, and when moving off from rest.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi119" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha119" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr119" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm119" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp119"><rect x="50.3" y="33" width="633.7" height="224"/></clipPath><line x1="50.3" y1="34" x2="50.3" y2="256" stroke="#e3e6ea"/><text x="50.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">-0.2</text><line x1="129.5" y1="34" x2="129.5" y2="256" stroke="#e3e6ea"/><text x="129.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="208.7" y1="34" x2="208.7" y2="256" stroke="#e3e6ea"/><text x="208.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.2</text><line x1="287.9" y1="34" x2="287.9" y2="256" stroke="#e3e6ea"/><text x="287.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.4</text><line x1="367.1" y1="34" x2="367.1" y2="256" stroke="#e3e6ea"/><text x="367.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.6</text><line x1="446.4" y1="34" x2="446.4" y2="256" stroke="#e3e6ea"/><text x="446.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.8</text><line x1="525.6" y1="34" x2="525.6" y2="256" stroke="#e3e6ea"/><text x="525.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="604.8" y1="34" x2="604.8" y2="256" stroke="#e3e6ea"/><text x="604.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.2</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.4</text><line x1="50.3" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="43.3" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">-0.4</text><line x1="50.3" y1="219" x2="684" y2="219" stroke="#e3e6ea"/><text x="43.3" y="222.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="50.3" y1="182" x2="684" y2="182" stroke="#e3e6ea"/><text x="43.3" y="185.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.4</text><line x1="50.3" y1="145" x2="684" y2="145" stroke="#e3e6ea"/><text x="43.3" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="50.3" y1="108" x2="684" y2="108" stroke="#e3e6ea"/><text x="43.3" y="111.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.2</text><line x1="50.3" y1="71" x2="684" y2="71" stroke="#e3e6ea"/><text x="43.3" y="74.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.6</text><line x1="50.3" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="43.3" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><path d="M50.3 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="367.1" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Time after the pedal step (s)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Acceleration of the car (1 = steady value)</text><path d="M50.3 237.5 L54.2 237.5 L58.2 237.5 L62.2 237.5 L66.1 237.5 L70.1 237.5 L74 237.5 L78 237.5 L82 237.5 L85.9 237.5 L89.9 237.5 L93.8 237.5 L97.8 237.5 L101.8 237.5 L105.7 237.5 L109.7 237.5 L113.6 237.5 L117.6 237.5 L121.6 237.5 L125.5 237.5 L129.5 237.5 L133.4 231.3 L137.4 220.5 L141.4 205.9 L145.3 188.4 L149.3 169.2 L153.3 149.1 L157.2 129.3 L161.2 110.6 L165.1 93.8 L169.1 79.8 L173.1 68.8 L177 61.3 L181 57.4 L184.9 57 L188.9 60 L192.9 66 L196.8 74.4 L200.8 84.8 L204.7 96.5 L208.7 108.9 L212.7 121.3 L216.6 133.2 L220.6 144 L224.5 153.2 L228.5 160.6 L232.5 165.9 L236.4 169 L240.4 169.8 L244.3 168.5 L248.3 165.3 L252.3 160.5 L256.2 154.3 L260.2 147.3 L264.2 139.7 L268.1 131.9 L272.1 124.4 L276 117.5 L280 111.4 L284 106.5 L287.9 102.8 L291.9 100.5 L295.8 99.6 L299.8 100 L303.8 101.7 L307.7 104.4 L311.7 108 L315.6 112.3 L319.6 117 L323.6 121.8 L327.5 126.5 L331.5 130.9 L335.4 134.9 L339.4 138.1 L343.4 140.6 L347.3 142.3 L351.3 143.1 L355.3 143.1 L359.2 142.3 L363.2 140.8 L367.1 138.7 L371.1 136.1 L375.1 133.3 L379 130.3 L383 127.3 L386.9 124.5 L390.9 122 L394.9 119.8 L398.8 118.1 L402.8 116.9 L406.7 116.3 L410.7 116.1 L414.7 116.5 L418.6 117.3 L422.6 118.5 L426.5 120.1 L430.5 121.8 L434.5 123.6 L438.4 125.5 L442.4 127.3 L446.4 128.9 L450.3 130.3 L454.3 131.4 L458.2 132.3 L462.2 132.8 L466.2 132.9 L470.1 132.8 L474.1 132.4 L478 131.7 L482 130.8 L486 129.7 L489.9 128.6 L493.9 127.5 L497.8 126.3 L501.8 125.3 L505.8 124.4 L509.7 123.6 L513.7 123 L517.6 122.7 L521.6 122.5 L525.6 122.5 L529.5 122.8 L533.5 123.1 L537.4 123.7 L541.4 124.3 L545.4 125 L549.3 125.7 L553.3 126.4 L557.3 127.1 L561.2 127.7 L565.2 128.2 L569.1 128.6 L573.1 128.8 L577.1 129 L581 129 L585 128.9 L588.9 128.7 L592.9 128.4 L596.9 128 L600.8 127.6 L604.8 127.1 L608.7 126.7 L612.7 126.3 L616.7 125.9 L620.6 125.5 L624.6 125.3 L628.5 125.1 L632.5 125 L636.5 125 L640.4 125 L644.4 125.1 L648.4 125.3 L652.3 125.5 L656.3 125.8 L660.2 126 L664.2 126.3 L668.2 126.6 L672.1 126.8 L676.1 127 L680 127.2 L684 127.3" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp119)"/><path d="M50.3 237.5 L54.2 237.5 L58.2 237.5 L62.2 237.5 L66.1 237.5 L70.1 237.5 L74 237.5 L78 237.5 L82 237.5 L85.9 237.5 L89.9 237.5 L93.8 237.5 L97.8 237.5 L101.8 237.5 L105.7 237.5 L109.7 237.5 L113.6 237.5 L117.6 237.5 L121.6 237.5 L125.5 237.5 L129.5 237.5 L133.4 232.1 L137.4 224 L141.4 213.8 L145.3 202 L149.3 189.2 L153.3 176.1 L157.2 163.1 L161.2 150.8 L165.1 139.7 L169.1 130.2 L173.1 122.6 L177 117.1 L181 113.7 L184.9 112.4 L188.9 113.1 L192.9 115.6 L196.8 119.5 L200.8 124.7 L204.7 130.6 L208.7 137 L212.7 143.4 L216.6 149.6 L220.6 155.1 L224.5 159.8 L228.5 163.4 L232.5 165.8 L236.4 167 L240.4 166.9 L244.3 165.5 L248.3 163.1 L252.3 159.7 L256.2 155.6 L260.2 151 L264.2 146 L268.1 141.1 L272.1 136.2 L276 131.8 L280 127.8 L284 124.5 L287.9 122 L291.9 120.3 L295.8 119.4 L299.8 119.3 L303.8 120 L307.7 121.3 L311.7 123.1 L315.6 125.3 L319.6 127.7 L323.6 130.3 L327.5 132.8 L331.5 135.1 L335.4 137.1 L339.4 138.8 L343.4 140.1 L347.3 140.8 L351.3 141.1 L355.3 140.9 L359.2 140.2 L363.2 139.2 L367.1 137.8 L371.1 136.1 L375.1 134.3 L379 132.4 L383 130.6 L386.9 128.8 L390.9 127.2 L394.9 125.8 L398.8 124.7 L402.8 123.8 L406.7 123.3 L410.7 123.2 L414.7 123.3 L418.6 123.6 L422.6 124.3 L426.5 125 L430.5 126 L434.5 126.9 L438.4 127.9 L442.4 128.9 L446.4 129.8 L450.3 130.5 L454.3 131.1 L458.2 131.5 L462.2 131.8 L466.2 131.8 L470.1 131.7 L474.1 131.3 L478 130.9 L482 130.3 L486 129.7 L489.9 129 L493.9 128.2 L497.8 127.5 L501.8 126.9 L505.8 126.3 L509.7 125.8 L513.7 125.4 L517.6 125.2 L521.6 125.1 L525.6 125 L529.5 125.1 L533.5 125.3 L537.4 125.6 L541.4 125.9 L545.4 126.3 L549.3 126.7 L553.3 127.1 L557.3 127.4 L561.2 127.8 L565.2 128 L569.1 128.2 L573.1 128.4 L577.1 128.4 L581 128.4 L585 128.3 L588.9 128.2 L592.9 128 L596.9 127.8 L600.8 127.5 L604.8 127.2 L608.7 127 L612.7 126.7 L616.7 126.5 L620.6 126.3 L624.6 126.1 L628.5 126 L632.5 125.9 L636.5 125.9 L640.4 125.9 L644.4 125.9 L648.4 126 L652.3 126.2 L656.3 126.3 L660.2 126.4 L664.2 126.6 L668.2 126.7 L672.1 126.9 L676.1 127 L680 127.1 L684 127.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp119)"/><line x1="50.3" y1="126.5" x2="684" y2="126.5" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="121.5" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">steady value</text><line x1="129.5" y1="34" x2="129.5" y2="256" stroke="#7a828c" stroke-dasharray="4 3"/><text x="134.5" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pedal step</text><line x1="50.3" y1="13" x2="74.3" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="80.3" y="16.5" font-size="10.5" fill="#1f2328">Torque applied at once</text><line x1="210.6" y1="13" x2="234.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="240.6" y="16.5" font-size="10.5" fill="#1f2328">With a brief spark retard</text></svg></div><figcaption><b>Figure 2.</b> Why a torque step is softened. Illustrative curves, not measured: the acceleration of the car after a pedal step, with the engine torque applied at once and with a brief spark retard that lets the torque build over a few tenths of a second. The driveline oscillation is smaller in the second case.</figcaption></figure>
+<h3 id="two-families-of-remedies"><span class="secno">1.2</span>Two families of remedies<a class="anchor" href="#two-families-of-remedies" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Remedy</th>
+<th>Acts on</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transient fuel enrichment</td>
+<td>The lean excursion</td>
+<td>Extra fuel for a few cycles when the load rises, more when the engine is cold. A model of the wall film can do the same job continuously.</td>
+</tr>
+<tr>
+<td>Short spark retard</td>
+<td>The torque step, and the knock risk</td>
+<td>The spark acts within one combustion, much faster than the throttle. Retarding it for a few events removes part of the torque, then the advance is given back progressively. A sudden load at low speed is also where knock is most likely, and a retard protects against it.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A third remedy sits upstream: shaping the throttle opening itself, by the pedal map and the filters of the torque model. It is described in <a href="drive-by-wire.html">Drive-by-wire</a> and <a href="torque.html">Torque model</a>.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The spark retard is asymmetric on purpose. Removing advance is safe and must be immediate. Giving it back is where the jerk and the knock risk are, so it is limited to a fixed step per update.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>In this ROM a tip-in is not handled by one detector but by several independent paths. Three of them produce a spark retard request; another one modifies the fuel. The main conclusion is that these paths do not apply their largest values to the same event: the three spark requests go through a selection of the maximum, and the fuel path acts separately on the injector pulse width. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 399" width="916" height="399" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi120" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha120" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr120" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm120" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M101 94.5 L101 105.5 Q101 111.5 107 111.5 L199.8 111.5 Q205.8 111.5 205.8 117.5 L205.8 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi120)"/><path d="M339 94.5 L339 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi120)"/><path d="M577 94.5 L577 105.5 Q577 111.5 571 111.5 L478.2 111.5 Q472.2 111.5 472.2 117.5 L472.2 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi120)"/><path d="M339 201 L339 235" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi120)"/><path d="M339 281 L339 315" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi120)"/><path d="M815 94.5 L815 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi120)"/><path d="M815 201 L815 235" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi120)"/><rect x="6" y="6" width="190" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="34" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Path A: start from stop</text><text x="101" y="48" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkFromStop_RetardRequest_</text><text x="101" y="61.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="101" y="75" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00052338</text><rect x="244" y="6" width="190" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="339" y="34" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Path B: excess load</text><text x="339" y="48" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_</text><text x="339" y="61.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadExcessRequest_Update</text><text x="339" y="75" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00050A7C</text><rect x="482" y="6" width="190" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Path C: counter-based</text><text x="577" y="42" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">event</text><text x="577" y="56" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_TipIn_</text><text x="577" y="69.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RequestFinal_Update</text><text x="577" y="83" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0004D488</text><rect x="720" y="6" width="190" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="815" y="34" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel: load-delta and reload</text><text x="815" y="48" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FuelTransient_</text><text x="815" y="61.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadDeltaEnrichment_Update</text><text x="815" y="75" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00045FA6</text><rect x="6" y="128.5" width="666" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="339" y="162" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Largest request wins, then sum with the other retards</text><text x="339" y="176" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkRetard_Sum_And_Limit_Update 0x0004DA9C</text><rect x="720" y="128.5" width="190" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="815" y="148.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel correction</text><text x="815" y="162.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">IPW_FuelTrimCorrection_</text><text x="815" y="176" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Combine</text><text x="815" y="189.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00045A1A</text><rect x="6" y="235" width="666" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="339" y="255.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Rate limit and cylinder trim</text><text x="339" y="269.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkFinal_RateLimit_And_CylinderTrim_Apply</text><rect x="720" y="235" width="190" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="815" y="262" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injector pulse width</text><rect x="6" y="315" width="666" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="339" y="342" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark advance</text><rect x="8" y="375" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="385" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="375" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="135.4" y="385" font-size="10" fill="#5f6770">actuator / output</text><rect x="230" y="375" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="260" y="385" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> The transient paths. The three spark requests compete in a maximum selection; the fuel path joins the fuel correction separately.</figcaption></figure>
+<p>Two cautions apply to the whole chapter. The name of a definition table does not prove that the code reads it, nor that a qualifier such as "first gear", "AC on" or "<abbr title="Manual Transmission — Manual gearbox (as opposed to AT).">MT</abbr> <span class="acr">(Manual Transmission)</span>" is the condition that the code tests. And the values given are those of the ROM, not measurements on a running engine.</p>
+<h3 id="definitions"><span class="secno">2.1</span>The nine "Tip-In" definitions<a class="anchor" href="#definitions" aria-label="Link to this section">#</a></h3>
+<p>The table definition holds nine entries with "Tip-In" in their name. Seven are read by the stock code; two are not.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Definition</th>
+<th>Data address</th>
+<th>Use in the stock ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Tip-In Fuel Enrichment</code>, 5 x 15</td>
+<td><code>Tip_In_Fuel_Enrichment</code> (<code>0x000F2380</code>)</td>
+<td>The area is filled with <code>FF</code>, and so are its axes <code>0x000F236C</code> and <code>0x000F2330</code>. No direct reference is found. It must not be equated with <code>Radiant_Intake_Heat_Enrichment</code> (<code>0x000CDEF0</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Tip-In Fuel Enrichment - Decay Rate</code></td>
+<td><code>Tip_In_Fuel_Enrichment_Decay_Rate</code> (<code>0x000F3E90</code>)</td>
+<td><code>FFFFFFFF</code>, no direct reference. It is not the active curve <code>TABLE2D_FuelTransient_DecayStep_ECT</code> (<code>0x00093EB4</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Tip-In Retard From Stop - Base Retard</code>, variant "AC On"</td>
+<td><code>Tip_In_Retard_From_Stop_Base_Retard_AC_On</code> (<code>0x000D7FE8</code>)</td>
+<td>Float 6.5, selected by <code>SparkFromStop_RetardRequest_Update</code> (<code>0x00052338</code>) when the byte <code>RAM_g_bAC_CompressorPermit</code> (<code>0xFFFF6774</code>) is 1. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>same, variant "AC Off"</td>
+<td><code>Tip_In_Retard_From_Stop_Base_Retard_AC_Off</code> (<code>0x000D7FEC</code>)</td>
+<td>Float 11.0, the other branch of the same function. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - Base Retard</code>, variant "MT"</td>
+<td><code>Tip_In_Retard_First_Gear_Base_Retard_MT</code> (<code>0x000BFFDC</code>)</td>
+<td>Ten floats of the descriptor <code>TABLE2D_XML_Tip_In_Retard_First_Gear_Base_Retard_MT_93380</code> (<code>0x00093380</code>), read by <code>SparkTransient_LoadExcessRequest_Update</code> (<code>0x00050A7C</code>) when <code>RAM_g_bVSS_StatusBits</code> (<code>0xFFFF6C4E</code>) has bit <code>0x40</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - Add Advance</code>, variant "MT, AC On"</td>
+<td><code>Tip_In_Retard_First_Gear_Add_Advance_MT_AC_On</code> (<code>0x000BFF90</code>)</td>
+<td>Float 11.25. Loaded into <code>RAM_g_fSparkTransient_ACOffset</code> (<code>0xFFFF7CA0</code>) when <code>RAM_g_bAC_CompressorPermit</code> is 1, then subtracted from the base before the result is limited to zero. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - TP Multiplier</code>, variant "MT"</td>
+<td><code>Tip_In_Retard_First_Gear_TP_Multiplier_MT</code> (<code>0x000C00C8</code>)</td>
+<td>Descriptor <code>TABLE2D_XML_Tip_In_Retard_First_Gear_TP_Multiplier_MT_933A4</code> (<code>0x000933A4</code>), one branch of <code>RAM_g_fSparkTransient_DemandMultiplier</code> (<code>0xFFFF7CA8</code>) in <code>SparkTransient_BranchMultipliers_Update</code> (<code>0x0005092A</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - RPM Multiplier</code>, variant "MT"</td>
+<td><code>Tip_In_Retard_First_Gear_RPM_Multiplier_MT</code> (<code>0x000C01A8</code>)</td>
+<td>Descriptor <code>TABLE2D_XML_Tip_In_Retard_First_Gear_RPM_Multiplier_MT_933C8</code> (<code>0x000933C8</code>), one branch of <code>RAM_g_fSparkTransient_RPMMultiplier</code> (<code>0xFFFF7CB8</code>) in the same function. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - IAT Multiplier</code>, variant "MT, AT"</td>
+<td><code>Tip_In_Retard_First_Gear_IAT_Multiplier_MT_AT</code> (<code>0x000C02A0</code>)</td>
+<td>Descriptor <code>TABLE2D_XML_Tip_In_Retard_First_Gear_IAT_Multiplier_MT_AT_933EC</code> (<code>0x000933EC</code>), multiplier <code>RAM_g_fSparkTransient_IATMultiplier</code> (<code>0xFFFF7CB4</code>) in the same function. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The five "first gear" entries have active data and descriptors. Their gearbox and gear qualifiers come from the definition only. The code tests <code>RAM_g_bVSS_StatusBits</code> &amp; <code>0x40</code>, and sometimes the unqualified byte <code>0xFFFF6DF6</code>.</p>
+<p>The absence of a direct reference to the two addresses in the <code>0x000F....</code> range does not prove that no indirect access exists. Their <code>FF</code> bytes, however, rule out any use as a valid table of floats in this ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="vss-status"><span class="secno">2.2</span>The vehicle-speed status behind the "first gear" tables<a class="anchor" href="#vss-status" aria-label="Link to this section">#</a></h3>
+<p>The bit that selects the "first gear" tables comes from a status byte, not from a gear computation.</p>
+<p><code>CAN_VSS_SignalDecode_AndFuelInhibit</code> (<code>0x00038114</code>) is called from <code>ECU_PeriodicTask_Main</code> (call site <code>0x000171FE</code>) and from <code>0x0003FEC8</code>. It produces three distinct bytes by calling three classifiers. Each classifier compares a <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> source with a short list of candidate values held in ROM, but only when its selector byte is <code>0xFF</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Classifier</th>
+<th>RAM source</th>
+<th>Candidates</th>
+<th>Selector</th>
+<th>Output byte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CAN_VSS_GearState_Decode</code> (<code>0x000382DC</code>)</td>
+<td><code>0xFFFF9298</code>, 2 bytes</td>
+<td><code>ROM_VSS_u16IdentifierCandidates</code> (<code>0x00040F38</code>)</td>
+<td><code>ROM_VSS_u16IdentifierSelector</code> (<code>0x000B87D0</code>)</td>
+<td><code>RAM_g_u8VSS_u16IdentifierStatus</code> (<code>0xFFFF6C4C</code>)</td>
+</tr>
+<tr>
+<td><code>CAN_VSS_SpeedValue_Decode</code> (<code>0x0003833C</code>)</td>
+<td><code>0xFFFF9290</code>, 4 bytes</td>
+<td><code>ROM_VSS_u32IdentifierCandidates</code> (<code>0x00040F40</code>)</td>
+<td><code>ROM_VSS_u32IdentifierSelector</code> (<code>0x000B87D1</code>)</td>
+<td><code>RAM_g_u8VSS_u32IdentifierStatus</code> (<code>0xFFFF6C4D</code>)</td>
+</tr>
+<tr>
+<td><code>CAN_VSS_AuxSignal_Decode</code> (<code>0x000383C0</code>)</td>
+<td><code>0xFFFF9294</code>, 1 byte</td>
+<td><code>ROM_VSS_u8IdentifierCandidates</code> (<code>0x00040F4C</code>)</td>
+<td><code>ROM_VSS_u8IdentifierSelector</code> (<code>0x000B87D2</code>)</td>
+<td><code>RAM_g_bVSS_StatusBits</code> (<code>0xFFFF6C4E</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The RAM sources are not qualified. The names of the candidates describe the comparison; their link with a physical gear ratio is not established. The third list of candidates is the bytes <code>4E 35 53</code>, the letters "N5S", which is not enough to identify a gear. One more selector exists at <code>0x000B87D6</code>, and two pointers to the status byte: <code>PTR_RAM_g_bVSS_StatusBits_00038200</code> (<code>0x00038200</code>) and <code>PTR_RAM_g_bVSS_StatusBits_000382d8</code> (<code>0x000382D8</code>).</p>
+<p>The return value of each classifier is turned into a status.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Classifier returns 0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>other</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_u8VSS_u16IdentifierStatus</code></td>
+<td><code>0x80</code></td>
+<td><code>0x40</code></td>
+<td><code>0x20</code></td>
+<td></td>
+<td><code>0x00</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_u8VSS_u32IdentifierStatus</code></td>
+<td><code>0x80</code></td>
+<td><code>0x40</code></td>
+<td><code>0x20</code></td>
+<td></td>
+<td><code>0x00</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bVSS_StatusBits</code></td>
+<td><code>0x80</code></td>
+<td><code>0x40</code></td>
+<td></td>
+<td><code>0xA0</code></td>
+<td><code>0x00</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The value <code>0xA0</code> is <code>0x20</code> combined with <code>ROM_VSS_StatusDefault80</code> (<code>0x000381E2</code>, value <code>0x80</code>). It exists in the general code. However, the three selectors are <code>0x01</code> in this ROM (<code>0x000B87D0</code> to <code>0x000B87D2</code>): each classifier returns 1 directly, without comparing anything. In this configuration the three outputs are <code>0x40</code>, and <code>0xA0</code> cannot appear without changing the third selector. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Related flags: <code>RAM_g_bVSS_NoStatus20</code> (<code>0xFFFF6C4F</code>) is 0 when the status has bit <code>0x20</code>, otherwise 1, hence 1 in this configuration. <code>RAM_g_bVSS_u16IdentifierClassFlag</code> (<code>0xFFFF6C53</code>), <code>RAM_g_bVSS_u32IdentifierClassFlag</code> (<code>0xFFFF6C54</code>) and <code>RAM_g_bVSS_u8IdentifierNoMatchFlag</code> (<code>0xFFFF6C55</code>) serve the comparison branches, not a speed measurement.</p>
+<p>The test <code>&amp; 0x40</code> in <code>SparkTransient_BranchMultipliers_Update</code> and <code>SparkTransient_LoadExcessRequest_Update</code> therefore always selects the branch that the definition calls "first gear". This does not establish that it is first gear, nor that the selection changes with the gear engaged. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The same status bits also select the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> configuration variant, see <a href="can-bus.html">CAN bus</a>, and enter the "gear engaged" state, see <a href="switches.html">Switch inputs</a>.</p>
+<h3 id="path-a"><span class="secno">2.3</span>Spark path A: start from stop<a class="anchor" href="#path-a" aria-label="Link to this section">#</a></h3>
+<p>This path multiplies a base retard by a ramp factor that rises while an enable flag is set and falls when it is cleared.</p>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 438.5" width="708" height="438.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi121" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha121" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr121" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm121" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 65 L106 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi121)"/><path d="M106 171.5 L106 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi121)"/><path d="M206 256.5 L254 256.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi121)"/><path d="M354 65 L354 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi121)"/><path d="M354 171.5 L354 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi121)"/><path d="M602 65 L602 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi121)"/><path d="M602 171.5 L602 250.5 Q602 256.5 596 256.5 L454 256.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi121)"/><path d="M354 307.5 L354 341.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi121)"/><rect x="6" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="31.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Brake, pedal at rest, status</text><text x="106" y="47.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">bit 0x40, unqualified bytes</text><rect x="6" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Enable gate</text><text x="106" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkFromStop_RampEnableGate_</text><text x="106" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="106" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003F77E</text><rect x="6" y="205.5" width="200" height="102" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="240.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ramp factor, 0 to 1</text><text x="106" y="254.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkFromStop_RampFactor_</text><text x="106" y="267.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="106" y="281.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000522E8</text><rect x="254" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/C flag</text><text x="354" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bAC_CompressorPermit</text><text x="354" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6774</text><rect x="254" y="99" width="200" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="254" y="99" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="356" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Base retard</text><text x="356" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">11.0° A/C off, 6.5° A/C on</text><rect x="254" y="205.5" width="200" height="102" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="354" y="225.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Request = base x ramp x</text><text x="354" y="241.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">two multipliers</text><text x="354" y="255.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkFromStop_RetardRequest_</text><text x="354" y="269" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="354" y="282.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkFromStop_</text><text x="354" y="296" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RetardRequest</text><rect x="502" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="39.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle position</text><rect x="502" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="602" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Shared multipliers</text><text x="602" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkTransient_</text><text x="602" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DemandMultiplier</text><text x="602" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7CAC, unqualified</text><rect x="254" y="341.5" width="200" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="354" y="361.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Maximum selection</text><text x="354" y="375.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkRetard_Sum_And_Limit_</text><text x="354" y="389" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><rect x="8" y="414.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="424.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="414.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="414.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="424.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="414.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="424.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="414.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="424.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="414.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="477.5" y="424.5" font-size="10" fill="#5f6770">other module</text><rect x="555.2" y="414.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="585.2" y="424.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> Spark path A. The request is the product of four terms; the base value of 11.0° is fully requested only when the three others are 1.</figcaption></figure>
+<ol>
+<li><strong>Enable gate.</strong> <code>SparkFromStop_RampEnableGate_Update</code> (<code>0x0003F77E</code>) clears <code>RAM_g_bSparkFromStop_RampEnable</code> (<code>0xFFFF71DB</code>) when <code>0xFFFF5290</code> is 1, when <code>0xFFFF70FC</code> is 1, or when the brake switch <code>g_bSwitch_BOO</code> (<code>0xFFFF70EE</code>) is 1. Otherwise it sets the flag only if bit <code>0x40</code> of <code>RAM_g_bVSS_StatusBits</code> is set and three tests are true: <code>0xFFFF7100</code>, <code>g_bSwitch_IVS_Inv</code> (<code>0xFFFF722A</code>) and <code>0xFFFF5245</code> all equal 1. Some branches leave the flag unchanged. Apart from the brake and <code>0xFFFF722A</code>, these inputs are not qualified. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Ramp factor.</strong> <code>SparkFromStop_RampFactor_Update</code> (<code>0x000522E8</code>) keeps <code>RAM_g_fSparkFromStop_RampFactor</code> (<code>0xFFFF7D9C</code>) between 0 and 1. With the flag at 1 it adds <code>ROM_SparkFromStop_RampUpStep</code> (<code>0x000D7FF0</code>, 0.05). Otherwise it subtracts <code>ROM_SparkFromStop_RampDownStep_Mode1</code> (<code>0x000D7FF8</code>, 0.03) if <code>0xFFFF5290</code> is 1, or <code>ROM_SparkFromStop_RampDownStep_Default</code> (<code>0x000D7FF4</code>, 0.02). These are steps per call, not durations. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Request.</strong> <code>SparkFromStop_RetardRequest_Update</code> (<code>0x00052338</code>) selects 6.5 or 11.0 from <code>RAM_g_bAC_CompressorPermit</code> (<code>0xFFFF6774</code>), then writes: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ol>
+<pre><code class="language-text">RAM_g_fSparkFromStop_RetardRequest (0xFFFF7DA0) =
+      base (6.5 or 11.0)
+    x RAM_g_fSparkFromStop_RampFactor       (0xFFFF7D9C)
+    x RAM_g_fSparkTransient_DemandMultiplier (0xFFFF7CA8)
+    x value at 0xFFFF7CAC                    (unqualified, shared by several routines)
+</code></pre>
+<ol start="4">
+<li><strong>Selection.</strong> <code>SparkRetard_Sum_And_Limit_Update</code> (<code>0x0004DA9C</code>) includes this request in the maximum selection.</li>
+</ol>
+<p><code>RAM_g_bAC_CompressorPermit</code> is read as a byte. Its equivalence with an air-conditioning switch is not established by this read alone. The brake switch releases the path: with the deduced polarity of <code>g_bSwitch_IVS_Inv</code>, the gate arms with the pedal at rest and the brake released, that is a car about to move off. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The role of the other inputs and of <code>0xFFFF7CAC</code> must be traced before the path can be tied without doubt to a real start from rest.</p>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 290" width="700" height="290" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi122" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha122" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr122" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm122" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp122"><rect x="43.8" y="33" width="640.2" height="214"/></clipPath><rect x="43.8" y="34" width="320.1" height="212" fill="#f3f4f6"/><text x="203.8" y="239" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">enable flag set</text><line x1="43.8" y1="34" x2="43.8" y2="246" stroke="#e3e6ea"/><text x="43.8" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="97.1" y1="34" x2="97.1" y2="246" stroke="#e3e6ea"/><text x="97.1" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="150.5" y1="34" x2="150.5" y2="246" stroke="#e3e6ea"/><text x="150.5" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="203.8" y1="34" x2="203.8" y2="246" stroke="#e3e6ea"/><text x="203.8" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="257.2" y1="34" x2="257.2" y2="246" stroke="#e3e6ea"/><text x="257.2" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="310.5" y1="34" x2="310.5" y2="246" stroke="#e3e6ea"/><text x="310.5" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="363.9" y1="34" x2="363.9" y2="246" stroke="#e3e6ea"/><text x="363.9" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="417.2" y1="34" x2="417.2" y2="246" stroke="#e3e6ea"/><text x="417.2" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="470.6" y1="34" x2="470.6" y2="246" stroke="#e3e6ea"/><text x="470.6" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="523.9" y1="34" x2="523.9" y2="246" stroke="#e3e6ea"/><text x="523.9" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="577.3" y1="34" x2="577.3" y2="246" stroke="#e3e6ea"/><text x="577.3" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="630.6" y1="34" x2="630.6" y2="246" stroke="#e3e6ea"/><text x="630.6" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="684" y1="34" x2="684" y2="246" stroke="#e3e6ea"/><text x="684" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="43.8" y1="246" x2="684" y2="246" stroke="#e3e6ea"/><text x="36.8" y="249.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="210.7" x2="684" y2="210.7" stroke="#e3e6ea"/><text x="36.8" y="214.2" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="43.8" y1="175.3" x2="684" y2="175.3" stroke="#e3e6ea"/><text x="36.8" y="178.8" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="43.8" y1="140" x2="684" y2="140" stroke="#e3e6ea"/><text x="36.8" y="143.5" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="43.8" y1="104.7" x2="684" y2="104.7" stroke="#e3e6ea"/><text x="36.8" y="108.2" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><line x1="43.8" y1="69.3" x2="684" y2="69.3" stroke="#e3e6ea"/><text x="36.8" y="72.8" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">12</text><path d="M43.8 34 V246 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="282" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of SparkFromStop_RampFactor_Update</text><text transform="translate(13 140) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Retard request (degrees)</text><path d="M43.8 246 L150.5 51.7 L363.9 51.7 L630.6 246 L684 246" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp122)"/><path d="M43.8 246 L150.5 131.2 L363.9 131.2 L630.6 246 L684 246" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp122)"/><path d="M363.9 51.7 L541.5 246" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="2 3" clip-path="url(#cp122)"/><text x="161.1" y="44.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">20 calls up</text><text x="502.6" y="147.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">50 calls down</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">A/C off: 11.0° x factor</text><line x1="199.7" y1="13" x2="223.7" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="229.7" y="16.5" font-size="10.5" fill="#1f2328">A/C on: 6.5° x factor</text><line x1="348.1" y1="13" x2="372.1" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="2 3"/><text x="378.1" y="16.5" font-size="10.5" fill="#1f2328">Fall at 0.03 per call</text></svg></div><figcaption><b>Figure 5.</b> Upper bound of the path A request, stock values, with the two shared multipliers at 1. The enable flag is set from call 0 to call 60. The factor rises by 0.05 per call and falls by 0.02 per call, or 0.03 in the alternative mode.</figcaption></figure>
+<h3 id="path-b"><span class="secno">2.4</span>Spark path B: excess load, "first gear" tables<a class="anchor" href="#path-b" aria-label="Link to this section">#</a></h3>
+<p>This path computes a retard from a base table, removes an offset when the air conditioning runs, then scales the result by three multipliers.</p>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 649" width="708" height="649" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi123" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha123" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr123" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm123" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 65 L106 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M106 171.5 L106 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M206 241.8 L254 241.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M354 65 L354 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M354 171.5 L354 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M602 65 L602 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M602 171.5 L602 349 Q602 355 596 355 L454 355" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M354 278 L354 312" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M354 398 L354 432" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><path d="M354 518 L354 552" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi123)"/><rect x="6" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load and its reference</text><text x="106" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Normalized</text><text x="106" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7F54</text><rect x="6" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Excess</text><text x="106" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">max(load - reference, 0)</text><rect x="6" y="205.5" width="200" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="205.5" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="108" y="225.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Base retard</text><text x="108" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">Tip-In Retard First Gear - Base</text><text x="108" y="253" font-size="11" text-anchor="middle" fill="#5f6770">Retard</text><text x="108" y="266.5" font-size="11" text-anchor="middle" fill="#5f6770">12.0° at every point</text><rect x="254" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/C flag</text><text x="354" y="46.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bAC_CompressorPermit</text><rect x="254" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="354" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Offsets</text><text x="354" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkTransient_ACOffset</text><text x="354" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">11.25 or 0</text><text x="354" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7CA4, unqualified</text><rect x="254" y="205.5" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="237.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Subtract the offsets, limit to</text><text x="354" y="253.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">zero</text><rect x="502" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="31.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle, engine speed,</text><text x="602" y="47.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">intake air temperature</text><rect x="502" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Multipliers</text><text x="602" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_</text><text x="602" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">BranchMultipliers_Update</text><text x="602" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005092A</text><rect x="254" y="312" width="200" height="86" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="354" y="332" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Raw request</text><text x="354" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_</text><text x="354" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadExcessRequest_Update</text><text x="354" y="373" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkTransient_</text><text x="354" y="386.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadExcessRequest</text><rect x="254" y="432" width="200" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="354" y="452" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Held request, with decay</text><text x="354" y="466" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkTransient_</text><text x="354" y="479.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadRequestHeld</text><text x="354" y="493" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_LoadRequest_</text><text x="354" y="506.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DecayUpdate</text><rect x="254" y="552" width="200" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="354" y="572" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Maximum selection</text><text x="354" y="586" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkRetard_Sum_And_Limit_</text><text x="354" y="599.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="360" y="418.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">state gates</text><rect x="8" y="625" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="635" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="625" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="625" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="635" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="625" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="635" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="625" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="635" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="625" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="477.5" y="635" font-size="10" fill="#5f6770">other module</text><rect x="555.2" y="625" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="585.2" y="635" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 6.</b> Spark path B. The request that reaches the maximum selection is the held one, after the state gates and the decay, not the raw product.</figcaption></figure>
+<p><strong>Multipliers.</strong> <code>SparkTransient_BranchMultipliers_Update</code> (<code>0x0005092A</code>, called by the periodic task at <code>0x00015012</code>) chooses, from bit <code>0x40</code> of <code>RAM_g_bVSS_StatusBits</code>, the multipliers <code>RAM_g_fSparkTransient_DemandMultiplier</code> (<code>0xFFFF7CA8</code>) and <code>RAM_g_fSparkTransient_RPMMultiplier</code> (<code>0xFFFF7CB8</code>), and a coolant-temperature branch. <code>RAM_g_fSparkTransient_IATMultiplier</code> (<code>0xFFFF7CB4</code>) uses the descriptor at <code>0x000933EC</code>. If <code>RAM_g_bAC_CompressorPermit</code> is 1, the value 11.25 of <code>Tip_In_Retard_First_Gear_Add_Advance_MT_AC_On</code> becomes <code>RAM_g_fSparkTransient_ACOffset</code> (<code>0xFFFF7CA0</code>); otherwise the offset is zero. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Request.</strong> <code>SparkTransient_LoadExcessRequest_Update</code> (<code>0x00050A7C</code>, called at <code>0x00015018</code>) proceeds in four steps: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">1. excess = max(RAM_g_fLoad_Normalized (0xFFFF6EC8) - RAM_g_fCylDisplacement_or_AirMass (0xFFFF7F54), 0)
+2. base   = table(excess)      &quot;first gear&quot; table 0x00093380 if status &amp; 0x40,
+                               else TABLE2D_TransientSpark_LoadExcessBase_Flag1 (0x0009338C)
+                               or   TABLE2D_TransientSpark_LoadExcessBase_Flag0 (0x00093398)
+3. base   = max(base - RAM_g_fSparkTransient_ACOffset (0xFFFF7CA0) - value at 0xFFFF7CA4, 0)
+4. RAM_g_fSparkTransient_LoadExcessRequest (0xFFFF7C98) =
+       base x DemandMultiplier (0xFFFF7CA8) x value at 0xFFFF7CAC
+            x RPMMultiplier (0xFFFF7CB8) x IATMultiplier (0xFFFF7CB4)
+</code></pre>
+<p><strong>Held request.</strong> State gates may copy the result into <code>RAM_g_fSparkTransient_LoadRequestHeld</code> (<code>0xFFFF7C9C</code>) or clear it; <code>SparkTransient_LoadRequest_DecayUpdate</code> (<code>0x000507D0</code>) also makes it decay. The held request, not the raw product, reaches <code>SparkRetard_Sum_And_Limit_Update</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The product "base x <abbr title="Throttle Position — Position of the electronic throttle plate; two redundant sensors (TP1/TP2).">TP</abbr> <span class="acr">(Throttle Position)</span> x <abbr title="Revolutions Per Minute — Engine speed.">RPM</abbr> <span class="acr">(Revolutions Per Minute)</span> x <abbr title="Intake Air Temperature — Temperature of the air entering the engine.">IAT</abbr> <span class="acr">(Intake Air Temperature)</span>" is therefore not the complete formula of the final advance. The offsets, the excess load, the unqualified factors, the state gates and the competition with the other requests are missing from it.</p>
+<p>The stock multipliers show where this path can act: at small throttle openings and between about 1250 and 2500 rpm.</p>
+<figure class="fig fig-plot" id="fig-7"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi124" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha124" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr124" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm124" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp124"><rect x="46.6" y="33" width="637.4" height="224"/></clipPath><line x1="46.6" y1="34" x2="46.6" y2="256" stroke="#e3e6ea"/><text x="46.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="152.8" y1="34" x2="152.8" y2="256" stroke="#e3e6ea"/><text x="152.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="259.1" y1="34" x2="259.1" y2="256" stroke="#e3e6ea"/><text x="259.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="365.3" y1="34" x2="365.3" y2="256" stroke="#e3e6ea"/><text x="365.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1500</text><line x1="471.5" y1="34" x2="471.5" y2="256" stroke="#e3e6ea"/><text x="471.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="577.8" y1="34" x2="577.8" y2="256" stroke="#e3e6ea"/><text x="577.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="46.6" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="39.6" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="46.6" y1="219" x2="684" y2="219" stroke="#e3e6ea"/><text x="39.6" y="222.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.2</text><line x1="46.6" y1="182" x2="684" y2="182" stroke="#e3e6ea"/><text x="39.6" y="185.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.4</text><line x1="46.6" y1="145" x2="684" y2="145" stroke="#e3e6ea"/><text x="39.6" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.6</text><line x1="46.6" y1="108" x2="684" y2="108" stroke="#e3e6ea"/><text x="39.6" y="111.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="46.6" y1="71" x2="684" y2="71" stroke="#e3e6ea"/><text x="39.6" y="74.5" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="46.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="39.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.2</text><path d="M46.6 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.3" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm) for the first curve; throttle position x 60 for the second</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Multiplier</text><path d="M152.8 256 L205.9 232.9 L259.1 232.9 L312.2 88.4 L365.3 88.4 L418.4 76.7 L471.5 76.7 L524.6 117.2 L577.8 209.8 L630.9 232.9 L684 256" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp124)"/><circle cx="152.8" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="205.9" cy="232.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="259.1" cy="232.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="312.2" cy="88.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="365.3" cy="88.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="418.4" cy="76.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="471.5" cy="76.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="524.6" cy="117.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="577.8" cy="209.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="630.9" cy="232.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M46.6 71 L126.3 71 L205.9 71 L285.6 163.5 L365.3 256 L445 256 L524.6 256 L604.3 256 L684 256" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp124)"/><circle cx="46.6" cy="71" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="126.3" cy="71" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="205.9" cy="71" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="285.6" cy="163.5" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="365.3" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="445" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="524.6" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="604.3" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="684" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><line x1="46.6" y1="13" x2="70.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="58.6" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="76.6" y="16.5" font-size="10.5" fill="#1f2328">RPM multiplier</text><line x1="168.1" y1="13" x2="192.1" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><circle cx="180.1" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="198.1" y="16.5" font-size="10.5" fill="#1f2328">TP multiplier (12.5 is drawn at 750, 25 at 1500, 50 at 3000)</text></svg></div><figcaption><b>Figure 7.</b> The two main multipliers of path B, stock values. Left scale shared. The throttle multiplier is 1 up to 12.5, 0.5 at 18.75 and 0 from 25. The engine-speed multiplier peaks at 0.97 between 1750 and 2000 rpm and is 0 at 3000 rpm.</figcaption></figure>
+<div class="callout c-example"><div class="c-label">Example</div><p>Upper bound, with the unqualified factors at 1 and at 0. At 1750 rpm, throttle below 12.5, intake air at 20 °C, air conditioning off: 12.0 x 1.0 x 0.969 x 0.996 = 11.6° of retard requested. With the air conditioning on, the base becomes 12.0 - 11.25 = 0.75°, and the request 0.7°. At a throttle position of 25, or at 3000 rpm, a multiplier is 0 and the path asks for nothing. These are conditional points, not the detection of a tip-in on a running engine.</p>
+</div>
+<h3 id="path-c"><span class="secno">2.5</span>Spark path C: counter-based event and attenuation<a class="anchor" href="#path-c" aria-label="Link to this section">#</a></h3>
+<p>This path is distinct from the two others. An event gate starts a counter; the request is weighted by the age of the event, limited by a ceiling and scaled by the coolant temperature.</p>
+<figure class="fig fig-flow" id="fig-8"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 529.5" width="708" height="529.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi125" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha125" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr125" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm125" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 78.5 L106 112.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><path d="M254 155.5 L206 155.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><path d="M106 198.5 L106 232.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><path d="M206 275.5 L254 275.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><path d="M454 275.5 L502 275.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><path d="M602 78.5 L602 232.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><path d="M602 318.5 L602 329.5 Q602 335.5 596 335.5 L484 335.5 Q478 335.5 478 341.5 L478 352.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><path d="M206 382 L254 382" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><path d="M478 411.5 L478 445.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi125)"/><rect x="6" y="6" width="200" height="72.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Input difference</text><text x="106" y="46.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7A28 = 0xFFFF7278 -</text><text x="106" y="60.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF727C</text><rect x="6" y="112.5" width="200" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Event gate</text><text x="106" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_EventGate_</text><text x="106" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="106" y="173.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bSparkTransient_</text><text x="106" y="187" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EventGate</text><rect x="254" y="112.5" width="200" height="86" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="254" y="112.5" width="5" height="86" rx="1.5" fill="#9aa2ab"/><text x="356" y="144.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Crossing threshold by engine</text><text x="356" y="160.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">speed</text><text x="356" y="174.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00093458</text><rect x="6" y="232.5" width="200" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="259.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Event age counter</text><text x="106" y="273.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_</text><text x="106" y="286.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EventAgeCounter_Update</text><text x="106" y="300.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_u8_TransientEventCounter</text><rect x="254" y="232.5" width="200" height="86" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="254" y="232.5" width="5" height="86" rx="1.5" fill="#9aa2ab"/><text x="356" y="266" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Age weight</text><text x="356" y="280" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TABLE2D_TransientSpark_</text><text x="356" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EventAgeFadeWeight</text><rect x="502" y="6" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="602" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Base request</text><text x="602" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkTransient_</text><text x="602" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RequestBase</text><text x="602" y="67" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF798C</text><rect x="502" y="232.5" width="200" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="252.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Tapered request</text><text x="602" y="266.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_</text><text x="602" y="280" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EventRequestTaper_Update</text><text x="602" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkTransient_</text><text x="602" y="307" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RequestTapered</text><rect x="6" y="352.5" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="352.5" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="108" y="379.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ceiling by engine speed</text><text x="108" y="393.2" font-size="11" text-anchor="middle" fill="#5f6770">Multiplier by coolant temperature</text><rect x="254" y="352.5" width="448" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="478" y="372.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final request = min(tapered, ceiling) x multiplier, or zero</text><text x="478" y="386.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTransient_TipIn_RequestFinal_Update 0x0004D488</text><text x="478" y="400" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkTransient_RequestFinal 0xFFFF7984</text><rect x="254" y="445.5" width="448" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="478" y="465.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Maximum selection</text><text x="478" y="479.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkRetard_Sum_And_Limit_Update</text><rect x="8" y="505.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="515.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="505.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="505.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="515.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="505.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="515.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="505.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="515.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="505.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="477.5" y="515.5" font-size="10" fill="#5f6770">other module</text><rect x="555.2" y="505.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="585.2" y="515.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 8.</b> Spark path C. The gate arms a counter; the request fades with the age of the event.</figcaption></figure>
+<ul>
+<li><strong>Gate.</strong> <code>SparkTransient_EventGate_Update</code> (<code>0x0004C60C</code>) computes <code>0xFFFF7A28 = 0xFFFF7278 - 0xFFFF727C</code>; both sources are unqualified. If the inhibits allow it, <code>RAM_g_bSparkTransient_EventGate</code> (<code>0xFFFF7A35</code>) is set when <code>0xFFFF7A36</code> is 1 and either the mode byte <code>0xFFFF7A8D</code> is 1, or the input crosses a threshold upwards: the previous input <code>0xFFFF7A88</code> is below <code>TABLE2D_TransientEvent_InputDifferenceCrossingThreshold_RPM</code> (<code>0x00093458</code>) and the current input <code>0xFFFF7A28</code> is at or above it. The gate is cleared under other conditions, among them <code>g_bSwitch_IVS_Inv</code> (<code>0xFFFF722A</code>) equal to 1, or a counter that has reached <code>0x000C03F4</code>. The function is also called by <code>CAN_TaskScheduler</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Counter.</strong> <code>SparkTransient_EventAgeCounter_Update</code> (<code>0x0004C80C</code>) resets <code>RAM_g_u8_TransientEventCounter</code> (<code>0xFFFF7A2E</code>) to zero while the gate is 0. Otherwise it increments the counter, under more gates and up to a calibrated ceiling. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Taper.</strong> <code>SparkTransient_EventRequestTaper_Update</code> (<code>0x0004D42C</code>) takes <code>RAM_g_fSparkTransient_RequestBase</code> (<code>0xFFFF798C</code>) and multiplies it by an age weight, from <code>TABLE2D_TransientSpark_EventAgeFadeWeight</code> (<code>0x00093434</code>) or <code>TABLE3D_SparkTransient_Taper_Counter_Class</code> (<code>0x0009347C</code>). The result is <code>RAM_g_fSparkTransient_RequestTapered</code> (<code>0xFFFF7988</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Final request.</strong> If the state byte <code>0xFFFF7A32</code> is 1 and the counter is above the threshold <code>CAL_SparkTransient_EventCountThreshold</code> (<code>0x000C03F7</code>), <code>SparkTransient_TipIn_RequestFinal_Update</code> (<code>0x0004D488</code>) writes: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<pre><code class="language-text">RAM_g_fSparkTransient_RequestFinal (0xFFFF7984) =
+      min( RAM_g_fSparkTransient_RequestTapered (0xFFFF7988),
+           TABLE2D_TransientSpark_EventRequestCeiling_RPM (0x0009344C) )
+    x TABLE2D_TransientSpark_EventRequestMultiplier_ECT (0x00093440)
+otherwise 0
+</code></pre>
+<p>The producers of the gate and the upstream thresholds do not allow, without more tracing, to say that every pedal edge is an event. In particular the crossing threshold is -999 at every engine speed in the stock calibration: an upward crossing of such a value is not a normal event, so the gate would be set through the mode byte <code>0xFFFF7A8D</code> only. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="combination"><span class="secno">2.6</span>How the requests are combined<a class="anchor" href="#combination" aria-label="Link to this section">#</a></h3>
+<p>In <code>ECU_RunMainTasks_PerCycle</code> the stages run in a fixed order: the attenuation of path C (call at <code>0x00017EC0</code>), its final request (<code>0x00017EC6</code>), the aggregation (<code>0x00017F32</code>), then the slope limiter <code>SparkFinal_RateLimit_And_CylinderTrim_Apply</code> (call at <code>0x00017F44</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">transient retard = max(path A request, path B held request, path C final request)
+total retard     = transient retard + knock retard + other additive retards     RAM_g_fSparkRetard_TotalSum
+advance          = min(spark target, limit) - total retard, then limit chain     RAM_g_fSparkRetard_MinLimited
+final advance    = rate limit on the way up (5.0 per update) + cylinder trim
+</code></pre>
+<ul>
+<li>The retard request is applied with no ramp on the way down: the advance drops at once. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The recovery of the advance has a separate ceiling, <code>Spark Final - Max Advance Rate</code> (<code>0x000CE26C</code>), 5.0 per update. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>A duration of retard cannot be computed without the real timing of the calls. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<p>The complete spark chain is in <a href="spark-timing.html">Spark timing</a>.</p>
+<h3 id="fuel"><span class="secno">2.7</span>Fuel transients<a class="anchor" href="#fuel" aria-label="Link to this section">#</a></h3>
+<p>The fuel paths tied to load changes are distinct from the definition table "Tip-In Fuel Enrichment", which is empty.</p>
+<p><strong>Load-delta enrichment.</strong> <code>FuelTransient_LoadDeltaEnrichment_Update</code> (<code>0x00045FA6</code>) examines two differences, <code>RAM_g_fLoadNorm_MinusPrev</code> (<code>0xFFFF6ED4</code>) and <code>RAM_g_fLoadTarget_MinusNorm</code> (<code>0xFFFF6ED8</code>), and several gates. It adds fuel when the load rises, with the pedal pressed and the engine not stalled. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The pedal condition is <code>g_bSwitch_IVS_Inv</code> = 0; this polarity is deduced from the use of the switch in the idle functions. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<pre><code class="language-text">delta = load - load of the previous sample                       RAM_g_fLoadNorm_MinusPrev
+if delta &gt; low_threshold :
+    scale      = limit( (delta - low_threshold) / (0.30 - low_threshold), 0, 1 )
+    enrichment = ( start_offset + Table(coolant) ) x scale        in percent
+result: RAM_g_fIPW_LoadTransientEnrichmentPct (0xFFFF75A8)
+</code></pre>
+<ul>
+<li><code>low_threshold</code> is 0.08 or 0.15 depending on the state (<code>0x000CCCF8</code>, <code>0x000CCCF4</code>); the upper bound is 0.30 (<code>0x000CCCF0</code>).</li>
+<li><code>Table(coolant)</code> is <code>TABLE2D_FuelTransient_PositiveRateAmplitude_ECT</code> (<code>0x00093E78</code>, data <code>0x000CCD2C</code>).</li>
+<li>The start offset (<code>0xFFFF75AC</code>) is used only after a cold start and falls back to 0.</li>
+<li>An alternative branch uses the vehicle speed, another threshold and the amplitude <code>TABLE2D_FuelTransient_AlternateRateAmplitude_ECT</code> (<code>0x00093E84</code>, data <code>0x000CCD6C</code>). It is active when the target load exceeds the load by more than 0.10 and the vehicle speed exceeds 5 km/h. Its value is -20 % with a cold engine and 0 from 40 °C: it removes fuel. Not every variation is an enrichment.</li>
+<li>Other conditions reset the term to zero or leave it unchanged.</li>
+</ul>
+<figure class="fig fig-plot" id="fig-9"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi126" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha126" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr126" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm126" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp126"><rect x="47.4" y="33" width="636.6" height="224"/></clipPath><line x1="47.4" y1="34" x2="47.4" y2="256" stroke="#e3e6ea"/><text x="47.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">-40</text><line x1="138.4" y1="34" x2="138.4" y2="256" stroke="#e3e6ea"/><text x="138.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">-20</text><line x1="229.3" y1="34" x2="229.3" y2="256" stroke="#e3e6ea"/><text x="229.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="320.2" y1="34" x2="320.2" y2="256" stroke="#e3e6ea"/><text x="320.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="411.2" y1="34" x2="411.2" y2="256" stroke="#e3e6ea"/><text x="411.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="502.1" y1="34" x2="502.1" y2="256" stroke="#e3e6ea"/><text x="502.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="593.1" y1="34" x2="593.1" y2="256" stroke="#e3e6ea"/><text x="593.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="47.4" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="40.4" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">-30</text><line x1="47.4" y1="228.2" x2="684" y2="228.2" stroke="#e3e6ea"/><text x="40.4" y="231.8" font-size="10.5" text-anchor="end" fill="#5f6770">-20</text><line x1="47.4" y1="200.5" x2="684" y2="200.5" stroke="#e3e6ea"/><text x="40.4" y="204" font-size="10.5" text-anchor="end" fill="#5f6770">-10</text><line x1="47.4" y1="172.8" x2="684" y2="172.8" stroke="#e3e6ea"/><text x="40.4" y="176.2" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="47.4" y1="145" x2="684" y2="145" stroke="#e3e6ea"/><text x="40.4" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="47.4" y1="117.2" x2="684" y2="117.2" stroke="#e3e6ea"/><text x="40.4" y="120.8" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="47.4" y1="89.5" x2="684" y2="89.5" stroke="#e3e6ea"/><text x="40.4" y="93" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="47.4" y1="61.8" x2="684" y2="61.8" stroke="#e3e6ea"/><text x="40.4" y="65.2" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="47.4" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="40.4" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><path d="M47.4 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.7" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Coolant temperature (°C)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Fuel change (%)</text><path d="M47.4 47.9 L138.4 61.8 L229.3 96.4 L320.2 138.1 L411.2 151.9 L502.1 158.9 L593.1 172.8 L684 172.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp126)"/><circle cx="47.4" cy="47.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="138.4" cy="61.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="229.3" cy="96.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="320.2" cy="138.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="411.2" cy="151.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="502.1" cy="158.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="593.1" cy="172.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="172.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M47.4 228.2 L138.4 228.2 L229.3 228.2 L320.2 228.2 L411.2 172.8 L502.1 172.8 L593.1 172.8 L684 172.8" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp126)"/><circle cx="47.4" cy="228.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="138.4" cy="228.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="229.3" cy="228.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="320.2" cy="228.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="411.2" cy="172.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="502.1" cy="172.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="593.1" cy="172.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="684" cy="172.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><line x1="47.4" y1="172.8" x2="684" y2="172.8" stroke="#7a828c" stroke-dasharray="4 3"/><text x="511.2" y="147.8" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5 % at 60 °C</text><text x="602.2" y="161.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0 % from 80 °C</text><line x1="47.4" y1="13" x2="71.4" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="59.4" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="77.4" y="16.5" font-size="10.5" fill="#1f2328">Enrichment on a rising load</text><line x1="229.9" y1="13" x2="253.9" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><circle cx="241.9" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="259.9" y="16.5" font-size="10.5" fill="#1f2328">Alternative branch</text></svg></div><figcaption><b>Figure 9.</b> The two amplitudes of the load-delta path against coolant temperature, stock values. The enrichment falls from 45 % at -40 °C to 0 % at 80 °C. The alternative branch is negative when cold.</figcaption></figure>
+<p>Two consequences follow. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>With a warm engine, at 80 °C and above, this enrichment is zero. The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> compensates nothing through this path: the mixture relies on the air-flow measurement and on the closed loop.</li>
+<li>The lighter the pedal movement, the smaller the enrichment, even with a filled table: a delta just above the threshold gives a scale close to 0. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ol>
+<div class="callout c-example"><div class="c-label">Example</div><p>Coolant at 20 °C, low threshold 0.08, load rising by 0.19 between two samples. The scale is (0.19 - 0.08) / (0.30 - 0.08) = 0.5 and the enrichment 12.5 x 0.5 = 6.25 %. With a rise of 0.10 the scale is 0.09 and the enrichment 1.1 %. At 90 °C both are 0.</p>
+</div>
+<p><strong>Reload enrichment and decay.</strong> <code>FuelTransient_ReloadAmplitude_Update</code> (<code>0x000462C4</code>) reloads <code>RAM_g_fIPW_ReloadTransientEnrichmentPct</code> (<code>0xFFFF75C4</code>) from <code>TABLE2D_FuelTransient_ReloadAmplitude_ECT</code> (<code>0x00093EA8</code>) when its flag allows it. This is not a pedal enrichment: the timer of the flag is armed on the transition to the "gear engaged" state (<code>RAM_g_bInGear_AltCond</code>), that is when the clutch is engaged. <code>FuelTransient_ReloadDecay_Update</code> (<code>0x0004630C</code>) then lowers the term at each call, under its own gates: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fIPW_ReloadTransientEnrichmentPct = max(value - step(coolant), 0)       step: TABLE2D_FuelTransient_DecayStep_ECT (0x00093EB4)
+</code></pre>
+<p>This decay is not the definition scalar <code>Tip_In_Fuel_Enrichment_Decay_Rate</code> (<code>0x000F3E90</code>).</p>
+<p><strong>Combination in the pulse width.</strong> <code>IPW_FuelTrimCorrection_Combine</code> (<code>0x00045A1A</code>) adds the <abbr title="Short-Term Fuel Trim — Fast closed-loop fuel correction driven by the oxygen sensor.">STFT</abbr> <span class="acr">(Short-Term Fuel Trim)</span>, the <abbr title="Long-Term Fuel Trim — Slowly learned fuel correction stored per operating cell.">LTFT</abbr> <span class="acr">(Long-Term Fuel Trim)</span> and the other percentage corrections on the base path, then applies the multipliers and the fuel-cut gate. Separately it sums three transient terms: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">transient = RAM_g_fIPW_LoadTransientEnrichmentPct      (0xFFFF75A8)
+          + RAM_g_fIPW_ReloadTransientEnrichmentPct    (0xFFFF75C4)
+          + RAM_g_fIPW_AccessoryLoadEnrichmentPct      (0xFFFF77B0)
+the percentage enters the correction as (1 + transient / 100)
+</code></pre>
+<p>The fuel-cut factor also scales this transient term: just after a fuel cut the enrichment is reduced, see <a href="dfco.html">Deceleration fuel cut-off</a>. The base path and its terms are in <a href="fuel-trims.html">Fuel trims</a>.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>The base path includes <code>RAM_g_fIPW_TemperatureLoadCorrectionSlot</code> (<code>0xFFFF76D8</code>), which comes from <code>RadiantIntakeHeat_EnrichmentMap_Update</code> (<code>0x0004842C</code>). Its descriptor <code>TABLE3D_RadiantIntakeHeat_Enrichment_TempLoad</code> (<code>0x00093F6C</code>) has 13 x 7 points: temperature axis <code>0x000CDEA0</code>, relative load axis <code>0x000CDED4</code>, data <code>Radiant_Intake_Heat_Enrichment</code> (<code>0x000CDEF0</code>). The code at <code>0x00048444</code> prepares its input by blending the coolant and intake air temperatures, not by detecting a pedal edge. This map is not the <code>Tip_In_Fuel_Enrichment</code> table (<code>0x000F2380</code>, 5 x 15, filled with <code>FF</code>).</p>
+</div>
+<p>The <code>Decel Recovery Fuel Target</code> tables (<code>0x000D3F9C</code>, <code>0x000D3FBC</code>) belong to the exit of a deceleration rather than to the tip-in; see <a href="dfco.html">Deceleration fuel cut-off</a>.</p>
+<h3 id="interactions"><span class="secno">2.8</span>Interactions with other functions<a class="anchor" href="#interactions" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Torque and electronic throttle.</strong> The torque model and the electronic throttle have their own transient corrections: a filter and transient gains on the driver request. The shared word "transient" does not prove that these subsystems use one tip-in detector, nor that the pedal movement is the direct input of the tables above. See <a href="drive-by-wire.html">Drive-by-wire</a> and <a href="torque.html">Torque model</a>.</li>
+<li><strong>Fuel cut.</strong> The fuel-cut factor scales the transient enrichments. A light re-press after a cut combines a lean return of the fuel, a zero warm enrichment and, possibly, a tip-in retard; see <a href="dfco.html">Deceleration fuel cut-off</a>.</li>
+<li><strong>Spark synthesis and knock.</strong> The three requests join the knock retard and the other retards in the sum. See <a href="spark-timing.html">Spark timing</a> and <a href="knock.html">Knock detection</a>.</li>
+<li><strong>Switches.</strong> The brake clears the gate of path A; the pedal-at-rest switch <code>g_bSwitch_IVS_Inv</code> gates path A, path C and the fuel enrichment; the air-conditioning flag selects the base of path A and the offset of path B. See <a href="switches.html">Switch inputs</a>.</li>
+</ul>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values. Floats are 4 bytes, big-endian. A descriptor is the small record that points to the axis and the data of a table; see <a href="tables.html">Calibration tables</a>.</p>
+<h3 id="spark-path-a"><span class="secno">3.1</span>Spark path A<a class="anchor" href="#spark-path-a" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Tip-In Retard From Stop - Base Retard</code>, "AC On"</td>
+<td><code>0x000D7FE8</code></td>
+<td>6.5°</td>
+</tr>
+<tr>
+<td><code>Tip-In Retard From Stop - Base Retard</code>, "AC Off"</td>
+<td><code>0x000D7FEC</code></td>
+<td>11.0°</td>
+</tr>
+<tr>
+<td><code>ROM_SparkFromStop_RampUpStep</code></td>
+<td><code>0x000D7FF0</code></td>
+<td>0.05 per call: 20 calls from 0 to 1</td>
+</tr>
+<tr>
+<td><code>ROM_SparkFromStop_RampDownStep_Default</code></td>
+<td><code>0x000D7FF4</code></td>
+<td>0.02 per call: 50 calls from 1 to 0</td>
+</tr>
+<tr>
+<td><code>ROM_SparkFromStop_RampDownStep_Mode1</code></td>
+<td><code>0x000D7FF8</code></td>
+<td>0.03 per call: about 34 calls from 1 to 0</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="spark-path-b"><span class="secno">3.2</span>Spark path B<a class="anchor" href="#spark-path-b" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor, data, axis</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Tip-In Retard First Gear - Base Retard</code>, "MT"</td>
+<td><code>0x00093380</code>, <code>0x000BFFDC</code>, axis <code>0x000BFFB4</code></td>
+<td>12.0° at the ten points of the axis, 0 to 0.5625 in steps of 0.0625</td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - Add Advance</code>, "MT, AC On"</td>
+<td><code>0x000BFF90</code></td>
+<td>11.25°</td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - TP Multiplier</code>, "MT"</td>
+<td><code>0x000933A4</code>, <code>0x000C00C8</code>, axis <code>0x000C00A4</code></td>
+<td>1.0 at 0, 6.25 and 12.5; 0.5 at 18.75; 0.0 from 25 to 50</td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - RPM Multiplier</code>, "MT"</td>
+<td><code>0x000933C8</code>, <code>0x000C01A8</code>, axis <code>0x000C017C</code></td>
+<td>0 at 500 rpm; 0.125 at 750 and 1000; 0.906 at 1250 and 1500; 0.969 at 1750 and 2000; 0.75 at 2250; 0.25 at 2500; 0.125 at 2750; 0 at 3000</td>
+</tr>
+<tr>
+<td><code>Tip-In Retard First Gear - IAT Multiplier</code>, "MT, AT"</td>
+<td><code>0x000933EC</code>, <code>0x000C02A0</code>, axis <code>0x000C0284</code></td>
+<td>0.996 at 20 and 30 °C; 0.9375 at 40; 0.906 at 50; 0.875 at 60; 0.8125 at 70; 0.75 at 80 °C</td>
+</tr>
+<tr>
+<td><code>TABLE2D_TransientSpark_LoadExcessBase_Flag1</code>, <code>_Flag0</code></td>
+<td><code>0x0009338C</code>, <code>0x00093398</code></td>
+<td>0 at every point: the branches not selected by this calibration</td>
+</tr>
+</tbody>
+</table></div>
+<p>Since the base table is flat, its input has no effect on the stock result: the retard depends only on the offsets and the multipliers. The unit of the throttle axis is not verified.</p>
+<h3 id="spark-path-c"><span class="secno">3.3</span>Spark path C<a class="anchor" href="#spark-path-c" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_TransientEvent_InputDifferenceCrossingThreshold_RPM</code></td>
+<td><code>0x00093458</code></td>
+<td>-999 from 500 to 5500 rpm</td>
+</tr>
+<tr>
+<td><code>TABLE2D_TransientSpark_EventAgeFadeWeight</code></td>
+<td><code>0x00093434</code></td>
+<td>1.0 up to a count of 25, then 0.8, 0.6, 0.4, 0.2 every 5 counts, 0 from 50</td>
+</tr>
+<tr>
+<td><code>TABLE2D_TransientSpark_EventRequestCeiling_RPM</code></td>
+<td><code>0x0009344C</code></td>
+<td>0° at 500 rpm, 15° at 1000 rpm, 20° from 1500 rpm</td>
+</tr>
+<tr>
+<td><code>TABLE2D_TransientSpark_EventRequestMultiplier_ECT</code></td>
+<td><code>0x00093440</code></td>
+<td>0 at -20 and 0 °C; 0.5 at 20, 40 and 60 °C; 1.0 at 80 °C</td>
+</tr>
+<tr>
+<td><code>TABLE3D_SparkTransient_Taper_Counter_Class</code></td>
+<td><code>0x0009347C</code></td>
+<td>not read here</td>
+</tr>
+<tr>
+<td>Counter limit that clears the gate</td>
+<td><code>0x000C03F4</code></td>
+<td>100</td>
+</tr>
+<tr>
+<td><code>CAL_SparkTransient_EventCountThreshold</code></td>
+<td><code>0x000C03F7</code></td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rate-limiter"><span class="secno">3.4</span>Rate limiter<a class="anchor" href="#rate-limiter" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Spark Final - Max Advance Rate</code></td>
+<td><code>0x000CE26C</code>, axis <code>0x000CE238</code></td>
+<td>5.0 per update; the unit "degrees per update" is not formally proven</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="fuel-2"><span class="secno">3.5</span>Fuel<a class="anchor" href="#fuel-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upper bound of the load delta</td>
+<td><code>0x000CCCF0</code></td>
+<td>0.30</td>
+</tr>
+<tr>
+<td>Low threshold, two states</td>
+<td><code>0x000CCCF4</code>, <code>0x000CCCF8</code></td>
+<td>0.15, 0.08</td>
+</tr>
+<tr>
+<td><code>TABLE2D_FuelTransient_PositiveRateAmplitude_ECT</code></td>
+<td><code>0x00093E78</code>, data <code>0x000CCD2C</code></td>
+<td>see below</td>
+</tr>
+<tr>
+<td><code>TABLE2D_FuelTransient_AlternateRateAmplitude_ECT</code></td>
+<td><code>0x00093E84</code>, data <code>0x000CCD6C</code></td>
+<td>see below</td>
+</tr>
+<tr>
+<td><code>TABLE2D_FuelTransient_ReloadAmplitude_ECT</code></td>
+<td><code>0x00093EA8</code></td>
+<td>see below</td>
+</tr>
+<tr>
+<td><code>TABLE2D_FuelTransient_DecayStep_ECT</code></td>
+<td><code>0x00093EB4</code></td>
+<td>see below</td>
+</tr>
+<tr>
+<td><code>Tip-In Fuel Enrichment</code>, axes "<abbr title="Accelerator Pedal Position — Driver pedal position, read by two redundant sensors (APP1/APP2).">APP</abbr> <span class="acr">(Accelerator Pedal Position)</span> delta" and engine speed</td>
+<td><code>0x000F2380</code>, axes <code>0x000F236C</code> and <code>0x000F2330</code></td>
+<td><code>FF</code>: empty</td>
+</tr>
+<tr>
+<td><code>Tip-In Fuel Enrichment - Decay Rate</code></td>
+<td><code>0x000F3E90</code></td>
+<td><code>FFFFFFFF</code>: empty</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Coolant (°C)</th>
+<th>-40</th>
+<th>-20</th>
+<th>0</th>
+<th>20</th>
+<th>40</th>
+<th>60</th>
+<th>80</th>
+<th>100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enrichment on a rising load (%)</td>
+<td>45</td>
+<td>40</td>
+<td>27.5</td>
+<td>12.5</td>
+<td>7.5</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Alternative branch (%)</td>
+<td>-20</td>
+<td>-20</td>
+<td>-20</td>
+<td>-20</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Reload amplitude (%)</td>
+<td>45</td>
+<td>40</td>
+<td>45</td>
+<td>10</td>
+<td>10</td>
+<td>9.375</td>
+<td>9.375</td>
+<td>9.375</td>
+</tr>
+<tr>
+<td>Reload decay step (% per call)</td>
+<td>0.39</td>
+<td>0.39</td>
+<td>0.39</td>
+<td>1.17</td>
+<td>1.17</td>
+<td>1.17</td>
+<td>5.0</td>
+<td>5.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>With a warm engine the reload term is 9.375 % and disappears in two calls. With a cold engine it is 45 % and lasts more than a hundred calls.</p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them are RAM addresses, read with the memory-read service; see <a href="polling.html">Logging throughput</a> and <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Path A request</td>
+<td><code>RAM_g_fSparkFromStop_RetardRequest</code></td>
+<td><code>0xFFFF7DA0</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Path A ramp factor</td>
+<td><code>RAM_g_fSparkFromStop_RampFactor</code></td>
+<td><code>0xFFFF7D9C</code></td>
+<td>float, 0 to 1</td>
+</tr>
+<tr>
+<td>Path A enable flag</td>
+<td><code>RAM_g_bSparkFromStop_RampEnable</code></td>
+<td><code>0xFFFF71DB</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Path B raw request</td>
+<td><code>RAM_g_fSparkTransient_LoadExcessRequest</code></td>
+<td><code>0xFFFF7C98</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Path B held request</td>
+<td><code>RAM_g_fSparkTransient_LoadRequestHeld</code></td>
+<td><code>0xFFFF7C9C</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Air-conditioning offset</td>
+<td><code>RAM_g_fSparkTransient_ACOffset</code></td>
+<td><code>0xFFFF7CA0</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Shared multipliers</td>
+<td><code>RAM_g_fSparkTransient_DemandMultiplier</code>, unqualified</td>
+<td><code>0xFFFF7CA8</code>, <code>0xFFFF7CAC</code></td>
+<td>float each</td>
+</tr>
+<tr>
+<td>Other multipliers</td>
+<td><code>RAM_g_fSparkTransient_IATMultiplier</code>, <code>RAM_g_fSparkTransient_RPMMultiplier</code></td>
+<td><code>0xFFFF7CB4</code>, <code>0xFFFF7CB8</code></td>
+<td>float each</td>
+</tr>
+<tr>
+<td>Path C request: base, tapered, final</td>
+<td><code>RAM_g_fSparkTransient_RequestBase</code>, <code>RAM_g_fSparkTransient_RequestTapered</code>, <code>RAM_g_fSparkTransient_RequestFinal</code></td>
+<td><code>0xFFFF798C</code>, <code>0xFFFF7988</code>, <code>0xFFFF7984</code></td>
+<td>float each, degrees</td>
+</tr>
+<tr>
+<td>Path C gate and counter</td>
+<td><code>RAM_g_bSparkTransient_EventGate</code>, <code>RAM_g_u8_TransientEventCounter</code></td>
+<td><code>0xFFFF7A35</code>, <code>0xFFFF7A2E</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Path C input difference</td>
+<td>unqualified</td>
+<td><code>0xFFFF7A28</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Published spark advance</td>
+<td><code>RAM_g_fSparkFinal_Published</code>, or <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x0E</code></td>
+<td><code>0xFFFF7AA0</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Load and its two differences</td>
+<td><code>RAM_g_fLoad_Normalized</code>, <code>RAM_g_fLoadNorm_MinusPrev</code>, <code>RAM_g_fLoadTarget_MinusNorm</code></td>
+<td><code>0xFFFF6EC8</code>, <code>0xFFFF6ED4</code>, <code>0xFFFF6ED8</code></td>
+<td>float each</td>
+</tr>
+<tr>
+<td>Fuel transient terms</td>
+<td><code>RAM_g_fIPW_LoadTransientEnrichmentPct</code>, <code>RAM_g_fIPW_ReloadTransientEnrichmentPct</code>, <code>RAM_g_fIPW_AccessoryLoadEnrichmentPct</code></td>
+<td><code>0xFFFF75A8</code>, <code>0xFFFF75C4</code>, <code>0xFFFF77B0</code></td>
+<td>float each, %</td>
+</tr>
+<tr>
+<td>Status that selects the "first gear" tables</td>
+<td><code>RAM_g_bVSS_StatusBits</code></td>
+<td><code>0xFFFF6C4E</code></td>
+<td>byte, <code>0x40</code> expected</td>
+</tr>
+<tr>
+<td>Air-conditioning flag, pedal-at-rest switch, brake</td>
+<td><code>RAM_g_bAC_CompressorPermit</code>, <code>g_bSwitch_IVS_Inv</code>, <code>g_bSwitch_BOO</code></td>
+<td><code>0xFFFF6774</code>, <code>0xFFFF722A</code>, <code>0xFFFF70EE</code></td>
+<td>byte each</td>
+</tr>
+</tbody>
+</table></div>
+<p>To see a tip-in, log together the pedal, the throttle, the load, the three requests (<code>0xFFFF7DA0</code>, <code>0xFFFF7C9C</code>, <code>0xFFFF7984</code>), the published advance and an independent wide-band lambda. The request that equals the drop of the advance is the path that won the selection.</p>
+<p>Earlier listings use other names for some items.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name used here</th>
+<th>Other name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF6774</code></td>
+<td><code>RAM_g_bAC_CompressorPermit</code></td>
+<td><code>RAM_g_fIdle_InputB</code>, named as a float but read as a byte</td>
+</tr>
+<tr>
+<td><code>0xFFFF722A</code></td>
+<td><code>g_bSwitch_IVS_Inv</code></td>
+<td><code>RAM_g_fIAT_Delta_Prev</code></td>
+</tr>
+<tr>
+<td><code>0x00038114</code></td>
+<td><code>CAN_VSS_SignalDecode_AndFuelInhibit</code></td>
+<td><code>VSS_SourceStatus_EncodeAndPublish</code></td>
+</tr>
+<tr>
+<td><code>0x000382DC</code>, <code>0x0003833C</code>, <code>0x000383C0</code></td>
+<td><code>CAN_VSS_GearState_Decode</code>, <code>CAN_VSS_SpeedValue_Decode</code>, <code>CAN_VSS_AuxSignal_Decode</code></td>
+<td><code>VSS_u16Identifier_Classify</code>, <code>VSS_u32Identifier_Classify</code>, <code>VSS_u8Identifier_Classify</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide gives the spark formula that speeps published on the forum, and tunes the pedal feel through the throttle table. On the forum, the transient fuel was discussed at length in 2020 around a lean tip-in on an engine swapped to 2.5 L, and speeps later added an enrichment table for speed-density operation. The table compares these statements with the LFH9EE code.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Combination of the tip-in retards</td>
+<td>The conditional corrections are "Tip-In From Stop", "Tip-In Anti Lug", "Tip-In First Gear" and "Stumble Recovery"; the result is max(max(A, B), max(C, D)) <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Spark Core Corrections (Conditional)</a></td>
+<td>A maximum selection over the competing requests in <code>SparkRetard_Sum_And_Limit_Update</code>, then an additive sum with the knock retard. Three requests are traced.</td>
+<td>Agrees; the fourth term is not traced</td>
+</tr>
+<tr>
+<td>Additive part</td>
+<td>The tip-in term is subtracted with the knock retard and the other corrections from the limited base <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Spark Base With Limiting and Core Corrections</a></td>
+<td>Total retard = maximum of the transient requests plus the additive retards.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>"From Stop" and "First Gear" share a block</td>
+<td>An early list of categories has "Tip-In Shared ( From Stop / First Gear )" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>Paths A and B share <code>RAM_g_fSparkTransient_DemandMultiplier</code> and the value at <code>0xFFFF7CAC</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>"Anti Lug"</td>
+<td>The same list has "Tip-In Req Torque"; the throttle code has a lug detection "which monitors the torque request delta, and can momentarily retard spark" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a></td>
+<td>Path C starts from a difference of two unqualified values compared with a threshold by engine speed.</td>
+<td>Consistent with path C; not proven</td>
+</tr>
+<tr>
+<td>A branch that the factory ignores</td>
+<td>The list has "Tip-In High Speed (Factory Ignored)", later described as usually zeroed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a></td>
+<td>The two base tables of the branches that the forced status never selects are zero everywhere.</td>
+<td>Consistent; the identity is not proven</td>
+</tr>
+<tr>
+<td>Values of the tip-in retards</td>
+<td>No value is quoted. speeps suggests that for transients "it might be more interesting to play with the various tip-in retards" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.8, speeps</a></td>
+<td>11.0° and 6.5° from stop; 12.0° base, 11.25° offset and three multipliers for path B.</td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>No factory tip-in table for fuel</td>
+<td>"In all of my digging, I never found a clear tip-in parameter"; the ECU has no throttle code tied to the fuel <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a></td>
+<td>The fuel paths use load differences. The pedal enters only through the pedal-at-rest switch.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Enrichment on a rising load</td>
+<td>"Load Increasing Enrichment A": load delta above 0.15, idle validation switch inactive, output = table x ((delta - 0.15) / 0.15, limited to 0..1), in percent of fuel; specific to cold start and warm-up; the stock table is zero at operating temperature <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a></td>
+<td>Same law: thresholds 0.15 or 0.08, upper bound 0.30, hence a span of 0.15 in the first case; table from 45 % to 0 % at 80 °C; pedal-at-rest switch at 0.</td>
+<td>Agrees, number by number</td>
+</tr>
+<tr>
+<td>The definition no longer shows it</td>
+<td>speeps removed this group from the definitions because he found it confusing <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a></td>
+<td>The table at <code>0x000CCD2C</code> has no tuning entry in the definition.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td><code>Tip-In Fuel Enrichment</code></td>
+<td>An enrichment by pedal delta and engine speed, in percent, with a decay removed at each call; added for speed-density operation, "a quick fix" tied to the pedal <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.123, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.138, speeps</a></td>
+<td>The area and its axes are <code>FF</code> in the stock ROM and no code refers to them. The definition names the axis "APP delta".</td>
+<td>Agrees: an added feature, absent from the stock code</td>
+</tr>
+<tr>
+<td>Wall-film model</td>
+<td>The factory code holds "some weird variation of X-Tau"; the definition gained a group of tables for it; the related "increasing load" flag stays set once the engine has run <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.72, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.123, speeps</a></td>
+<td>Not analysed in the notes used here. The definition lists a group "Fuel <abbr title="Injector Pulse Width — Duration of the injector opening command, which sets the fuel quantity.">IPW</abbr> <span class="acr">(Injector Pulse Width)</span> - Transient Fueling (X-Tau)", from <code>0x000CAC88</code> to <code>0x000CC320</code>.</td>
+<td>Not found in the ROM notes</td>
+</tr>
+<tr>
+<td>Size of the lean excursion</td>
+<td>Uncompensated, lambda would be near 1.2; a short lean blip is normal <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a>. An owner of a 2.5 L swap logs 0.92 rising to 1.02 when the load goes from 0.2 to 0.9 in under 0.5 s <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, shifty35</a></td>
+<td>No measurement. With a warm engine the load-delta enrichment is zero.</td>
+<td>Not covered by the ROM; the swap is another engine</td>
+</tr>
+<tr>
+<td>Transients in logs</td>
+<td>Sharp throttle movements give wild trims; first gear, and sometimes second, are filtered out of the data used to correct the fuel <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Histogram filtering</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Transition zones</a></td>
+<td>Lean excursion and spark retard both act in these moments.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Pedal feel</td>
+<td>The feel of the accelerator is tuned with the pedal-to-throttle table; no tip-in table is mentioned <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - DBW (accelerator feel)</a></td>
+<td>The pedal map shapes the throttle opening upstream of everything described here.</td>
+<td>Complementary; see <a href="drive-by-wire.html">Drive-by-wire</a></td>
+</tr>
+<tr>
+<td>Exit of a deceleration</td>
+<td>The fuel target just after a deceleration acts "somewhat" like a tip-in enrichment <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.105, speeps</a></td>
+<td>The recovery value of 2 to 5 %, see <a href="dfco.html">Deceleration fuel cut-off</a>.</td>
+<td>Agrees</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The forum had already reached the two main conclusions: the tip-in retards are combined by a maximum, and the factory code has no pedal-based fuel enrichment. The code confirms the law of the load-delta enrichment to the number, and explains why the definition table "Tip-In Fuel Enrichment" is empty in a stock ROM. The code adds the values and the domain of the retards, which the sources never quote. The sources point to a wall-film model in the factory code that the notes have not analysed: it is the main gap of this chapter.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method is in <a href="tuning-driveability.html">Driveability tuning</a>. The points below follow from the mechanism.</p>
+<ul>
+<li><strong>The retard has a purpose.</strong> It softens the torque step where the driveline is most sensitive: small throttle openings, 1250 to 2500 rpm, moving off. Reducing it sharpens the response and brings back the shunt. With longer cams the stock values may be too strong or unnecessary; they are tuned after the base maps.</li>
+<li><strong>The domain depends on the throttle.</strong> Paths A and B fade out between a throttle position of 12.5 and 25. A different pedal-to-throttle table changes how long the throttle stays in this range, hence how long the retard acts.</li>
+<li><strong>A retard can make noise.</strong> A mixture lit late finishes burning in the exhaust. On a light re-press after a fuel cut, the tip-in retard is one of the candidates for a pop.</li>
+<li><strong>Warm fuel enrichment is zero.</strong> On a modified engine (larger displacement, other cams) the wall film and the air-flow measurement change, and a lean tip-in is plausible. The lever of the stock code is the amplitude table at 60 to 100 °C and the low threshold of the load delta. Measure with a wide-band sensor before and after.</li>
+<li><strong>The definition table "Tip-In Fuel Enrichment" does nothing on the stock code.</strong> Filling it has an effect only on a calibration that carries the corresponding added feature.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The origin of <code>0xFFFF7278</code> and <code>0xFFFF727C</code>, which feed <code>SparkTransient_EventGate_Update</code> (<code>0x0004C60C</code>); the remaining gates of <code>SparkFromStop_RampEnableGate_Update</code> (<code>0x0003F77E</code>); the producer of <code>0xFFFF7CAC</code> and of <code>0xFFFF7CA4</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The physical meaning of bit <code>0x40</code> of <code>RAM_g_bVSS_StatusBits</code> (<code>0xFFFF6C4E</code>), which this ROM forces. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The delay, the duration and the real circumstances of each path. They need the upstream traces above and a measurement of the call timing. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether any code reads the definition areas <code>Tip_In_Fuel_Enrichment</code> (<code>0x000F2380</code>) and <code>Tip_In_Fuel_Enrichment_Decay_Rate</code> (<code>0x000F3E90</code>) indirectly. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The input of the path B base table: the notes describe an excess of load over <code>0xFFFF7F54</code>, the definition labels the axis as a load with compensation. The table is flat, so the stock result does not depend on it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Whether path C can be triggered at all in the stock calibration, given the crossing threshold of -999, and what sets the mode byte <code>0xFFFF7A8D</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The fourth conditional correction of the community formula, stumble recovery, and its place in the maximum selection. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The wall-film tables of the definition group "Fuel IPW - Transient Fueling (X-Tau)": their readers and their effect on the pulse width are not analysed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The unit of the throttle axis of the TP multiplier, and the call rate behind the "load of the previous sample". <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="dfco.html"><span>Previous</span>Deceleration fuel cut-off</a><a class="next" href="spark-timing.html"><span>Next</span>Spark timing</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#what-happens-when-the-throttle-opens-suddenly">What happens when the throttle opens suddenly</a></li><li><a href="#two-families-of-remedies">Two families of remedies</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#definitions">The nine &quot;Tip-In&quot; definitions</a></li><li><a href="#vss-status">The vehicle-speed status behind the &quot;first gear&quot; tables</a></li><li><a href="#path-a">Spark path A: start from stop</a></li><li><a href="#path-b">Spark path B: excess load, &quot;first gear&quot; tables</a></li><li><a href="#path-c">Spark path C: counter-based event and attenuation</a></li><li><a href="#combination">How the requests are combined</a></li><li><a href="#fuel">Fuel transients</a></li><li><a href="#interactions">Interactions with other functions</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#spark-path-a">Spark path A</a></li><li><a href="#spark-path-b">Spark path B</a></li><li><a href="#spark-path-c">Spark path C</a></li><li><a href="#rate-limiter">Rate limiter</a></li><li><a href="#fuel-2">Fuel</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

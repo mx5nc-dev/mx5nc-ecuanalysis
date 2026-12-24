@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fault codes and the warning lamp · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/mil-dtc.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html" class="cur">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Supervision</div>
+<h1>Fault codes and the warning lamp</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> watches its sensors, its actuators and the emission systems with small test routines called monitors. A monitor that fails reports a fault code to a common fault manager.</li>
+<li>The <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> holds a catalogue of 126 fault codes. For each code, one byte says whether it may light the warning lamp: 111 may, 15 may not.</li>
+<li>The lamp is steady when a stored code that may light it is confirmed, or when the engine turns below 500 rpm (bulb check at ignition on).</li>
+<li>The lamp flashes during the driving cycle in which a new record is created, engine running. Whether this is limited to misfire is not established.</li>
+<li>The lamp goes out after 3 fault-free driving cycles. The code itself stays in memory until it is cleared.</li>
+<li>The lamp state can be read as bit <code>0x20</code> of <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1103</code> (<code>MIL_SW</code>) and as bit 7 of <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x01</code>.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="what-on-board-diagnostics-is"><span class="secno">1.1</span>What on-board diagnostics is<a class="anchor" href="#what-on-board-diagnostics-is" aria-label="Link to this section">#</a></h3>
+<p>An engine can pollute a lot more than it should without the driver noticing: a tired catalyst, a slow oxygen sensor or a small leak in the fuel-vapour circuit do not change the way the car drives. On-board diagnostics, <abbr title="On-Board Diagnostics — Emission-related diagnostic services every ECU must provide (modes 01, 03, 07, ...).">OBD</abbr>, is the answer of the regulations. The ECU must test itself and everything that influences the emissions, remember what it finds as fault codes (diagnostic trouble codes, <abbr title="Diagnostic Trouble Code — A stored fault code such as P0300.">DTC</abbr>), and warn the driver with one lamp on the dashboard: the malfunction indicator lamp (<abbr title="Malfunction Indicator Lamp — The check-engine light.">MIL</abbr>), also called the check-engine light (<abbr title="Check Engine Light — Common name of the malfunction indicator lamp.">CEL</abbr> <span class="acr">(Check Engine Light)</span> in the community sources).</p>
+<p>The work is done by <strong>monitors</strong>. A monitor is a small test attached to one sensor, one actuator or one function. Three kinds exist.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind of monitor</th>
+<th>What it checks</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Electrical</td>
+<td>The signal stays inside its possible range</td>
+<td>A coolant sensor that reads 0 V is short-circuited</td>
+</tr>
+<tr>
+<td>Plausibility</td>
+<td>Two pieces of information agree</td>
+<td>The two throttle position sensors must tell the same angle</td>
+</tr>
+<tr>
+<td>Functional</td>
+<td>A system does its job</td>
+<td>The catalyst still stores oxygen; the fuel-vapour circuit holds pressure</td>
+</tr>
+</tbody>
+</table></div>
+<p>A monitor does not run all the time. An electrical check can run every few milliseconds. A catalyst test needs a warm engine at steady speed and may run once per trip. A monitor that has run to its end since the codes were last cleared is said to be <strong>ready</strong>. A scan tool can read this readiness, and an emission inspection may refuse a car whose monitors are not ready.</p>
+<h3 id="one-failure-is-not-yet-a-fault"><span class="secno">1.2</span>One failure is not yet a fault<a class="anchor" href="#one-failure-is-not-yet-a-fault" aria-label="Link to this section">#</a></h3>
+<p>A single bad reading may be a puddle, a bump or a weak battery. The rules therefore work with <strong>driving cycles</strong>. A driving cycle is one use of the car: ignition on, engine running long enough for the monitor to run, ignition off.</p>
+<ul>
+<li>When a monitor fails for the first time, the code is only <strong>pending</strong>. It is remembered, the lamp stays off.</li>
+<li>If the same monitor fails again in the next driving cycle, the code becomes <strong>confirmed</strong> and the lamp lights. This is the two-cycle rule.</li>
+<li>If the monitor passes in the next cycle instead, the pending code is dropped.</li>
+<li>Once the lamp is on, it goes out only after several driving cycles in a row without the fault: three in this ROM.</li>
+<li>The code stays stored after the lamp is out, so that a workshop can still read it. It disappears when a scan tool clears it, or after a long fault-free period.</li>
+</ul>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 712 208" width="712" height="208" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi195" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha195" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr195" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm195" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M202 35.5 L258 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi195)"/><path d="M454 35.5 L510 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi195)"/><path d="M356 65 L356 82 Q356 88 350 88 L136.1 88 Q130.1 88 130.1 82 L130.1 65" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi195)"/><path d="M608 65 L608 111" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi195)"/><path d="M510 140.5 L454 140.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi195)"/><path d="M258 140.5 L202 140.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi195)"/><path d="M104 111 L104 94 Q104 88 98 88 L83.9 88 Q77.9 88 77.9 82 L77.9 65" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi195)"/><rect x="6" y="6" width="196" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">No fault</text><text x="104" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">the monitor passes</text><rect x="258" y="6" width="196" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="356" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pending</text><text x="356" y="40" font-size="11" text-anchor="middle" fill="#5f6770">failed in one driving cycle</text><text x="356" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">lamp off</text><rect x="510" y="6" width="196" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="608" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Confirmed</text><text x="608" y="40" font-size="11" text-anchor="middle" fill="#5f6770">failed again in the next cycle</text><text x="608" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">lamp on</text><rect x="510" y="111" width="196" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="608" y="131" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Healing</text><text x="608" y="145" font-size="11" text-anchor="middle" fill="#5f6770">the monitor passes again</text><text x="608" y="158.5" font-size="11" text-anchor="middle" fill="#5f6770">lamp still on</text><rect x="258" y="111" width="196" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="356" y="131" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stored, lamp off</text><text x="356" y="145" font-size="11" text-anchor="middle" fill="#5f6770">after three fault-free cycles in a</text><text x="356" y="158.5" font-size="11" text-anchor="middle" fill="#5f6770">row</text><rect x="6" y="111" width="196" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="131" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Erased</text><text x="104" y="145" font-size="11" text-anchor="middle" fill="#5f6770">cleared by a scan tool</text><text x="104" y="158.5" font-size="11" text-anchor="middle" fill="#5f6770">or aged out</text><text x="230" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">first failure</text><text x="482" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">second failure</text><text x="243.1" y="83" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no failure in the next cycle</text><text x="614" y="91.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">passes</text><text x="482" y="135.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3 good cycles</text><rect x="8" y="184" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="194" font-size="10" fill="#5f6770">state</text><rect x="79.2" y="184" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="109.2" y="194" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 1.</b> Life of a fault code under the usual two-cycle rule. The top row is the way in, the bottom row the way out. The states are those of the general OBD rules; how the ROM stores them is described further down.</figcaption></figure>
+<div class="callout c-example"><div class="c-label">Example</div><p>The heater of the rear oxygen sensor loses its supply on a Tuesday.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Driving cycle</th>
+<th>Monitor</th>
+<th>Fault code</th>
+<th>Lamp</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1, Tuesday morning</td>
+<td>fails</td>
+<td>pending</td>
+<td>off</td>
+</tr>
+<tr>
+<td>2, Tuesday evening</td>
+<td>fails again</td>
+<td>confirmed</td>
+<td>on, steady</td>
+</tr>
+<tr>
+<td>3, Wednesday, connector repaired</td>
+<td>passes</td>
+<td>confirmed</td>
+<td>on, 1 fault-free cycle</td>
+</tr>
+<tr>
+<td>4</td>
+<td>passes</td>
+<td>confirmed</td>
+<td>on, 2 fault-free cycles</td>
+</tr>
+<tr>
+<td>5</td>
+<td>passes</td>
+<td>confirmed</td>
+<td>on, 3 fault-free cycles</td>
+</tr>
+<tr>
+<td>6</td>
+<td>passes</td>
+<td>stored</td>
+<td>off</td>
+</tr>
+</tbody>
+</table></div>
+<p>A scan tool plugged in during cycle 1 already shows the pending code. Plugged in during cycle 6, it still shows the stored code although the lamp is out.</p>
+</div>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 204" width="720" height="204" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi196" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha196" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr196" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm196" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="101.9" y1="26" x2="101.9" y2="162" stroke="#e3e6ea"/><text x="101.9" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="188.2" y1="26" x2="188.2" y2="162" stroke="#e3e6ea"/><text x="188.2" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="274.5" y1="26" x2="274.5" y2="162" stroke="#e3e6ea"/><text x="274.5" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="360.8" y1="26" x2="360.8" y2="162" stroke="#e3e6ea"/><text x="360.8" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="447.1" y1="26" x2="447.1" y2="162" stroke="#e3e6ea"/><text x="447.1" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="533.4" y1="26" x2="533.4" y2="162" stroke="#e3e6ea"/><text x="533.4" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="619.7" y1="26" x2="619.7" y2="162" stroke="#e3e6ea"/><text x="619.7" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="706" y1="26" x2="706" y2="162" stroke="#e3e6ea"/><text x="706" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="101.9" y1="162" x2="706" y2="162" stroke="#444c56" stroke-width="1.2"/><text x="404" y="196" font-size="11.5" text-anchor="middle" fill="#1f2328">Driving cycles (cycle 1 runs from 0 to 1)</text><text x="92.9" y="47" font-size="11" text-anchor="end" fill="#1f2328">Monitor result</text><rect x="101.9" y="30" width="86.3" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="145.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">fail</text><rect x="188.2" y="30" width="86.3" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="231.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">fail</text><rect x="274.5" y="30" width="86.3" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="317.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">pass</text><rect x="360.8" y="30" width="86.3" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="404" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">pass</text><rect x="447.1" y="30" width="86.3" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="490.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">pass</text><rect x="533.4" y="30" width="86.3" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="576.6" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">pass</text><rect x="619.7" y="30" width="86.3" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="662.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">pass</text><text x="92.9" y="81" font-size="11" text-anchor="end" fill="#1f2328">Fault code</text><rect x="136.4" y="64" width="86.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="179.6" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">pending</text><rect x="222.7" y="64" width="310.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="378.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">confirmed</text><rect x="533.4" y="64" width="172.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="619.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">kept in memory</text><text x="92.9" y="115" font-size="11" text-anchor="end" fill="#1f2328">Fault-free cycles</text><rect x="274.5" y="98" width="86.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="317.7" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="360.8" y="98" width="86.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="404" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">2</text><rect x="447.1" y="98" width="86.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="490.3" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">3</text><text x="92.9" y="149" font-size="11" text-anchor="end" fill="#1f2328">Warning lamp</text><line x1="101.9" y1="155" x2="706" y2="155" stroke="#e3e6ea"/><path d="M101.9 155 L222.7 155 L222.7 135 L533.4 135 L533.4 155 L706 155" fill="none" stroke="#1f2328" stroke-width="1.6"/><line x1="222.7" y1="24" x2="222.7" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="222.7" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">second failure</text><line x1="533.4" y1="24" x2="533.4" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="533.4" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">three good cycles</text></svg></div><figcaption><b>Figure 2.</b> The same example against the driving cycles. The lamp lights when the second failure is detected and goes out once three fault-free cycles have been counted. Illustrative; the bulb check at each ignition-on is not drawn.</figcaption></figure>
+<h3 id="why-the-lamp-sometimes-flashes"><span class="secno">1.3</span>Why the lamp sometimes flashes<a class="anchor" href="#why-the-lamp-sometimes-flashes" aria-label="Link to this section">#</a></h3>
+<p>A steady lamp means "have the car checked". A flashing lamp means "ease off now". The usual reason is a strong misfire. When a cylinder does not burn, its air and its petrol go unburnt into the exhaust and burn inside the catalyst. The catalyst can then overheat within seconds and melt. No other common fault destroys an expensive part that fast, which is why the regulations reserve the flashing lamp for it, and why it does not wait for a second driving cycle. The detection of misfire is described in <a href="misfire.html">Misfire detection</a>.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>Three questions are kept separate. Did a test fail (monitor)? Is the fault real and repeated (pending, then confirmed)? Must the driver be told, and how urgently (steady or flashing lamp)? The ROM has a distinct piece of code and distinct data for each question.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The fault handling has two halves. The first half goes from a monitor to a stored record. The second half goes from the stored records to the lamp.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 598.5" width="708" height="598.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi197" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha197" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr197" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm197" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 52 L106 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M602 52 L602 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M206 122.2 L321.3 122.2 Q327.3 122.2 327.3 128.2 L327.3 192.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M502 122.2 L386.7 122.2 Q380.7 122.2 380.7 128.2 L380.7 192.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M206 222 L254 222" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M502 222 L454 222" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M354 251.5 L354 285.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M354 371.5 L354 405.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi197)"/><path d="M206 443 L254 443" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M502 443 L454 443" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><path d="M354 480.5 L354 514.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi197)"/><rect x="6" y="6" width="200" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Monitor, general case</text><text x="106" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">cruise switch, ECU self-test, ...</text><rect x="502" y="6" width="200" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Misfire monitor</text><text x="602" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">two evaluation windows</text><rect x="6" y="86" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="112.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Report</text><text x="106" y="126.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_EvalConditionAndSetState</text><text x="106" y="140.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00084D94</text><rect x="502" y="86" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Report with context</text><text x="602" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_UpdateState_</text><text x="602" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DefaultContextWrapper</text><text x="602" y="147" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00084D98</text><rect x="6" y="192.5" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="192.5" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="108" y="212.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Index translation</text><text x="108" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_DTC_CodeMapping_Table</text><text x="108" y="240" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000DCB84</text><rect x="254" y="192.5" width="200" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="354" y="212.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fault manager</text><text x="354" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_UpdateState</text><text x="354" y="240" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00084E08</text><rect x="502" y="192.5" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="602" y="212.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Transition gate</text><text x="602" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bDTC_StateUpdateEnable</text><text x="602" y="240" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF9581</text><rect x="254" y="285.5" width="200" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="305.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pending, then confirmed</text><text x="354" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_SetState_Pending</text><text x="354" y="333" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000850DE</text><text x="354" y="346.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_SetState_Confirmed</text><text x="354" y="360" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00084F48</text><rect x="6" y="405.5" width="200" height="75" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="405.5" width="5" height="75" rx="1.5" fill="#9aa2ab"/><text x="108" y="425.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">May this code light the</text><text x="108" y="441.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">lamp?</text><text x="108" y="455.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_DTC_MIL_Enable_Table</text><text x="108" y="469" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000DD1AC</text><rect x="254" y="405.5" width="200" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="354" y="433.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stored record, 16 bytes</text><text x="354" y="447.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_DTC_RecordTable</text><text x="354" y="461" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2A48</text><rect x="502" y="405.5" width="200" height="75" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="502" y="405.5" width="5" height="75" rx="1.5" fill="#9aa2ab"/><text x="604" y="426.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fault-free cycles needed</text><text x="604" y="440.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_DTC_MIL_OffGoodCycles_</text><text x="604" y="454.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Table</text><text x="604" y="467.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000DCF12</text><rect x="254" y="514.5" width="200" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="354" y="534.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lamp decision</text><text x="354" y="548.8" font-size="11" text-anchor="middle" fill="#5f6770">next figure</text><text x="360" y="392" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">not traced</text><rect x="8" y="574.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="584.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="574.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="574.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="584.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="574.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="584.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="574.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="366.1" y="584.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="460.7" y="574.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="490.7" y="584.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> From a monitor to a stored record. Most monitors report through the simple entry on the left; the misfire monitor uses the entry on the right, which carries extra context. The dashed link is not traced in the notes.</figcaption></figure>
+<h3 id="monitors"><span class="secno">2.1</span>Monitors and the fault manager<a class="anchor" href="#monitors" aria-label="Link to this section">#</a></h3>
+<p>Every monitor ends with the same call: an index in the catalogue and a state. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">DTC_EvalConditionAndSetState(index, state)        0x00084D94
+    state 1 = the test failed
+    state 2 = the test passed
+</code></pre>
+<p>Three examples show the pattern.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Monitor</th>
+<th>Call</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cruise control switch stuck</td>
+<td><code>DTC_EvalConditionAndSetState(0x74, 1)</code> if the stuck flag is 1 and <code>RAM_g_bDID1710_B5_FullMask</code> is 1, otherwise <code>(0x74, 2)</code>. Index <code>0x74</code> = 116 = P0564.</td>
+<td><a href="cruise.html">Cruise control</a></td>
+</tr>
+<tr>
+<td>Processor self-test</td>
+<td><code>FUN_00068FEA</code> calls <code>DTC_EvalConditionAndSetState(0x6B, 1)</code>. Index <code>0x6B</code> = 107 = P0606.</td>
+<td><a href="self-test.html">ECU self-tests</a></td>
+</tr>
+<tr>
+<td>Misfire, windows A and B</td>
+<td><code>Misfire_P0300A_DTC_Update</code> (<code>0x0005DECE</code>) and <code>Misfire_P0300B_DTC_Update</code> (<code>0x0005DF46</code>) call <code>DTC_UpdateState_DefaultContextWrapper</code> with index 0 and index 1. They pass state 1 with a context made of four channel bits, or state 2 or 4.</td>
+<td><a href="misfire.html">Misfire detection</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The functions behind the call: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00084D94</code></td>
+<td><code>DTC_EvalConditionAndSetState</code></td>
+<td>Wrapper of <code>DTC_UpdateState</code> that forces the context flags to 0. Called by most monitors.</td>
+</tr>
+<tr>
+<td><code>0x00084D98</code></td>
+<td><code>DTC_UpdateState_DefaultContextWrapper</code></td>
+<td>Passes the context flags of the caller. If their low 16 bits are zero, it uses <code>0xFFFF</code>, read from <code>DTC_CONTEXT_FLAGS_ALL_00084ee0</code> at <code>0x00084EE0</code>.</td>
+</tr>
+<tr>
+<td><code>0x00084E08</code></td>
+<td><code>DTC_UpdateState</code></td>
+<td>The fault manager itself, described below.</td>
+</tr>
+<tr>
+<td><code>0x00084DA6</code></td>
+<td><code>DTC_SetTransitionGateFlag</code></td>
+<td>Argument 1 sets <code>RAM_g_bDTC_StateUpdateEnable</code> (<code>0xFFFF9581</code>) to 1, argument 0 clears it, other values leave it unchanged.</td>
+</tr>
+<tr>
+<td><code>0x00084DC8</code></td>
+<td><code>DTC_FullReset</code></td>
+<td>Full reset of the fault states.</td>
+</tr>
+<tr>
+<td><code>0x00084F24</code></td>
+<td><code>DTC_WriteFlag</code></td>
+<td>Writes the flag of one code.</td>
+</tr>
+<tr>
+<td><code>0x000850DE</code></td>
+<td><code>DTC_SetState_Pending</code></td>
+<td>Moves a code to the pending state.</td>
+</tr>
+<tr>
+<td><code>0x00084F48</code></td>
+<td><code>DTC_SetState_Confirmed</code></td>
+<td>Moves a code to the confirmed state.</td>
+</tr>
+<tr>
+<td><code>0x0008547C</code></td>
+<td><code>DTC_IsBitClear</code></td>
+<td>Bit test used by the manager.</td>
+</tr>
+<tr>
+<td><code>0x0008548E</code></td>
+<td><code>DTC_CheckConditionMask</code></td>
+<td>Condition mask test used by the manager.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>DTC_UpdateState</code> works in this order: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>It translates the index through <code>ROM_DTC_CodeMapping_Table</code> (<code>0x000DCB84</code>).</li>
+<li>It reads <code>g_wOBD_SecurityAccessMask</code> (<code>0xFFFF958C</code>) and applies <code>DTC_CheckConditionMask</code> and <code>DTC_IsBitClear</code>.</li>
+<li>It writes the flag of the code with <code>DTC_WriteFlag</code>, except during an inhibit or override mode.</li>
+<li>It attempts the transitions to pending and to confirmed (<code>DTC_SetState_Pending</code>, <code>DTC_SetState_Confirmed</code>) only while <code>RAM_g_bDTC_StateUpdateEnable</code> is 1.</li>
+</ol>
+<p>The two stages of the principle, pending and confirmed, therefore exist in the code. The conditions of each transition (how many failures, in how many cycles) are not traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="records"><span class="secno">2.2</span>The stored records<a class="anchor" href="#records" aria-label="Link to this section">#</a></h3>
+<p>Each stored code occupies one 16-byte record in <code>RAM_g_DTC_RecordTable</code> (<code>0xFFFF2A48</code>). There are 21 slots, so 21 different codes can be stored at the same time. The table lives in the keep-alive memory and survives ignition off. The slot index is <code>RAM_g_wDTC_RecordIdx</code> (<code>0xFFFF2B98</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Byte of the record</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6</td>
+<td>Result of the test: <code>0xC0</code> failed, <code>0xC1</code> passed</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Lamp status of the code: 0, <code>0x80</code> or <code>0xC0</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Cycle counter, compared with the number of fault-free cycles <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x0E</code></td>
+<td>Checksum of the record</td>
+</tr>
+</tbody>
+</table></div>
+<p>Byte 7 is the heart of the lamp logic. <code>DTC_Record_SetMILStatus</code> (<code>0x00088246</code>) writes it and updates the checksum. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Function</th>
+<th>Byte 7 becomes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A record is created</td>
+<td><code>DTC_Record_CreateOrUpdate</code> (<code>0x00089C08</code>)</td>
+<td><code>0x80</code>: lamp requested during this cycle</td>
+</tr>
+<tr>
+<td>The test failed (byte 6 = <code>0xC0</code>) and the code may light the lamp</td>
+<td><code>DTC_Record_SetMILOn_IfFailed</code> (<code>0x000862DE</code>), <code>DTC_Record_SetMILOn_IfFailed_B</code> (<code>0x0008981C</code>)</td>
+<td><code>0xC0</code>: steady lamp requested</td>
+</tr>
+<tr>
+<td>The test passed (byte 6 = <code>0xC1</code>)</td>
+<td><code>DTC_Record_ClearMIL_IfPassed</code> (<code>0x00086312</code>), <code>DTC_Record_ClearMIL_IfPassed_B</code> (<code>0x00089850</code>)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Cycle update, status <code>0x80</code></td>
+<td><code>DTC_Record_MILStatus_CycleUpdate</code> (<code>0x0008A4CC</code>)</td>
+<td><code>0xC0</code> if byte 6 = <code>0xC0</code>, otherwise 0</td>
+</tr>
+<tr>
+<td>Cycle update, status <code>0xC0</code></td>
+<td><code>DTC_Record_MILStatus_CycleUpdate</code>, <code>DTC_Record_MILOff_AfterGoodCycles</code> (<code>0x0008A52C</code>)</td>
+<td>0 if byte 9 is at or above <code>ROM_DTC_MIL_OffGoodCycles_Table[code]</code>, which is 3</td>
+</tr>
+</tbody>
+</table></div>
+<p>A code that may not light the lamp (15 codes, listed in <a href="#calibration">Calibration data</a>) keeps its byte 7 unchanged when its test fails: it is stored, and the lamp stays off.</p>
+<p>The exact meaning of byte 9 and the moment when the cycle update is called are not confirmed. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The link between the pending and confirmed states of the fault manager and the creation of a record is not traced either. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="lamp"><span class="secno">2.3</span>The lamp decision<a class="anchor" href="#lamp" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 888 597.5" width="888" height="597.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi198" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha198" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr198" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm198" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M444 65 L444 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M389.2 158 L389.2 169 Q389.2 175 383.2 175 L333.7 175 Q327.7 175 327.7 181 L327.7 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M498.8 158 L498.8 169 Q498.8 175 504.8 175 L554.3 175 Q560.3 175 560.3 181 L560.3 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M327.7 267 L327.7 301" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M184 337.2 L238.7 337.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M327.7 373.5 L327.7 407.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M560.3 267 L560.3 301" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M649.3 229.5 L704 229.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M704 337.2 L649.3 337.2" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi198)"/><path d="M560.3 373.5 L560.3 407.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M704 437 L649.3 437" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M416.7 437 L471.3 437" fill="none" stroke="#8f3a2b" stroke-width="1.7" marker-end="url(#ahr198)"/><path d="M327.7 466.5 L327.7 477.5 Q327.7 483.5 333.7 483.5 L383.2 483.5 Q389.2 483.5 389.2 489.5 L389.2 500.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><path d="M560.3 466.5 L560.3 477.5 Q560.3 483.5 554.3 483.5 L504.8 483.5 Q498.8 483.5 498.8 489.5 L498.8 500.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi198)"/><rect x="238.7" y="6" width="410.7" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="444" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stored records, 21 slots</text><text x="444" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_DTC_RecordTable</text><text x="444" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2A48</text><rect x="238.7" y="99" width="410.7" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="444" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Summary of byte 7 over all records: 0, 0x80 or 0xC0</text><text x="444" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_MILStatusSummary_Compute 0x00085E72</text><text x="444" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_u8DTC_MILStatusSummary 0xFFFF2A18</text><rect x="238.7" y="192" width="178" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="327.7" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Summary is 0x80, engine</text><text x="327.7" y="228" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">at or above 500 rpm</text><text x="327.7" y="242" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMIL_FlashReq_NewDTC</text><text x="327.7" y="255.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF82C7</text><rect x="471.3" y="192" width="178" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="560.3" y="220" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Summary is not 0</text><text x="560.3" y="234" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMIL_DTCRequest_NVM</text><text x="560.3" y="247.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2380</text><rect x="704" y="192" width="178" height="75" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="793" y="220" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">PID 0x01, bit 7</text><text x="793" y="234" font-size="11" text-anchor="middle" fill="#5f6770">lamp bit of the standard scan</text><text x="793" y="247.5" font-size="11" text-anchor="middle" fill="#5f6770">tools</text><rect x="6" y="301" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="95" y="321" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Monitors not ready</text><text x="95" y="335" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMIL_FlashReq_</text><text x="95" y="348.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Readiness</text><text x="95" y="362" font-size="11" text-anchor="middle" fill="#5f6770">always 0 in this ROM</text><polygon points="252.7,301 402.7,301 416.7,337.2 402.7,373.5 252.7,373.5 238.7,337.2" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="327.7" y="321" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flashing allowed</text><text x="327.7" y="335" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMIL_FlashEnable_</text><text x="327.7" y="348.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBDStd</text><text x="327.7" y="362" font-size="11" text-anchor="middle" fill="#5f6770">1 in this ROM</text><rect x="471.3" y="301" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="560.3" y="327.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stored lamp request</text><text x="560.3" y="341.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMIL_OnRequest_NVM</text><text x="560.3" y="355.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2382</text><rect x="704" y="301" width="178" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="793" y="327.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Request received by CAN</text><text x="793" y="341.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMIL_ExtRequest_CAN</text><text x="793" y="355.2" font-size="11" text-anchor="middle" fill="#5f6770">always 0 in this ROM</text><rect x="238.7" y="407.5" width="178" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="327.7" y="427.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flashing lamp</text><text x="327.7" y="441.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMIL_FlashReq</text><text x="327.7" y="455" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF82C5</text><rect x="471.3" y="407.5" width="178" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="560.3" y="427.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Steady lamp</text><text x="560.3" y="441.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bMIL_SteadyOn</text><text x="560.3" y="455" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF82C6</text><rect x="704" y="407.5" width="178" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="793" y="427.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine below 500 rpm</text><text x="793" y="441.5" font-size="11" text-anchor="middle" fill="#5f6770">bulb check</text><text x="793" y="455" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bRPM_GE_500 = 0</text><rect x="238.7" y="500.5" width="410.7" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="444" y="520.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Outputs</text><text x="444" y="534.5" font-size="11" text-anchor="middle" fill="#5f6770">CAN frame 0x420 to the instrument cluster</text><text x="444" y="548" font-size="11" text-anchor="middle" fill="#5f6770">DID 0x1103 bit 0x20, MIL_SW</text><text x="444" y="432" font-size="10.5" text-anchor="middle" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">blocks</text><rect x="8" y="573.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="583.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="573.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="583.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="573.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="583.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="573.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="356.1" y="583.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="450.7" y="573.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="480.7" y="583.5" font-size="10" fill="#5f6770">other module</text><polygon points="561.4,573.5 579.4,573.5 582.4,579.5 579.4,585.5 561.4,585.5 558.4,579.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="588.4" y="583.5" font-size="10" fill="#5f6770">condition</text><rect x="647.7" y="573.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="677.7" y="583.5" font-size="10" fill="#5f6770">key step</text><rect x="735.1" y="573.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="765.1" y="583.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 4.</b> From the stored records to the lamp. The left branch is the flashing request, the right branch the steady request. A flashing request switches the steady lamp off, so the two are never on together.</figcaption></figure>
+<p><strong>Summary of the records.</strong> <code>DTC_MILStatusSummary_Compute</code> (<code>0x00085E72</code>) walks the 21 records with <code>DTC_Record_Iterate</code> (<code>0x00088686</code>). The result goes to <code>RAM_g_u8DTC_MILStatusSummary</code> (<code>0xFFFF2A18</code>): <code>0x80</code> if at least one record has byte 7 at <code>0x80</code>, otherwise <code>0xC0</code> if one is at <code>0xC0</code>, otherwise 0. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Stored "lamp on" request.</strong> Two flags are kept in verified keep-alive memory. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Function</th>
+<th>Computation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request from the fault codes</td>
+<td><code>MIL_DTCRequest_Update</code> (<code>0x0005B678</code>)</td>
+<td><code>RAM_g_bMIL_DTCRequest_NVM</code> (<code>0xFFFF2380</code>) = (summary is not 0) and <code>RAM_g_bDTC_ClearInProgress</code> (<code>0xFFFF9052</code>) is not 1</td>
+</tr>
+<tr>
+<td>Final request</td>
+<td><code>MIL_OnRequest_Update</code> (<code>0x0005B6A2</code>)</td>
+<td><code>RAM_g_bMIL_OnRequest_NVM</code> (<code>0xFFFF2382</code>) = (<code>RAM_g_bMIL_DTCRequest_NVM</code> or <code>RAM_g_bMIL_ExtRequest_CAN</code>) and no clear in progress</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>RAM_g_bMIL_DTCRequest_NVM</code> is also bit 7, the lamp bit, of PID <code>0x01</code>: <code>OBD_PID01_MonitorStatus_Get</code> (<code>0x00077B68</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>RAM_g_bMIL_ExtRequest_CAN</code> (<code>0xFFFF6DF9</code>) is computed by <code>MIL_ExtRequest_CAN_Update</code> (<code>0x00039B72</code>) from a request received over the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus. It is forced to 0 when <code>RAM_g_bVSS_StatusBits</code> (<code>0xFFFF6C4E</code>) has bit <code>0x40</code> set, which is the case in the configuration of this ROM (see <a href="can-bus.html">CAN bus</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It is probably the lamp request of an automatic transmission unit. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> On the stock manual car this source is inactive.</li>
+</ul>
+<p><strong>Steady lamp.</strong> <code>MIL_SteadyOn_Update</code> (<code>0x0005B822</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_bMIL_SteadyOn = WriteBoolean(
+      RAM_g_bMIL_FlashReq == 0
+  AND ( RAM_g_bMIL_OnRequest_NVM == 1  OR  RAM_g_bRPM_GE_500 == 0 ) )
+</code></pre>
+<ul>
+<li><code>RAM_g_bMIL_OnRequest_NVM</code> is read from the keep-alive memory with verification (<code>ReadVerify_Locked_u8_Complement</code>, <code>0x0001B672</code>). It is 0 if the read fails.</li>
+<li><code>RAM_g_bRPM_GE_500</code> (<code>0xFFFF520D</code>) is 0 when the engine speed is below 500 rpm: engine stopped or cranking. The lamp then lights with the ignition on. This matches the bulb check found on every car; the purpose is general practice, not something the code states. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><code>OBD_Svc2F_CANSignal_WriteBoolean</code> (<code>0x0007B5A0</code>) returns the computed value. If the diagnostic service <code>0x2F</code> (input/output control, see <a href="diagnostics.html">Diagnostic protocol</a>) has taken control of this signal (mode 7), it returns the value imposed by the tool instead. A tool can thus force the steady lamp.</li>
+</ul>
+<p><strong>Flashing lamp.</strong> <code>MIL_FlashReq_Update</code> (<code>0x0005B7EE</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_bMIL_FlashReq = ( RAM_g_bMIL_FlashReq_NewDTC == 1  OR  RAM_g_bMIL_FlashReq_Readiness == 1 )
+                  AND RAM_g_bMIL_FlashEnable_OBDStd == 1
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Function</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_bMIL_FlashReq_NewDTC</code> (<code>0xFFFF82C7</code>)</td>
+<td><code>MIL_FlashReq_NewDTC_Update</code> (<code>0x0005B79C</code>)</td>
+<td>summary = <code>0x80</code> and no clear in progress and engine speed at or above 500 rpm</td>
+</tr>
+<tr>
+<td><code>RAM_g_bMIL_FlashReq_Readiness</code> (<code>0xFFFF82C8</code>)</td>
+<td><code>MIL_FlashReq_Readiness_Update</code> (<code>0x0005B70A</code>)</td>
+<td>at least one monitor not completed (<code>OBD_Readiness_IncompleteMask</code>, <code>0x00077BA8</code>) and the engine-off counter <code>RAM_g_u8MIL_EngineOffTimer</code> (<code>0xFFFF82C4</code>) inside the window that starts at <code>ROM_MIL_ReadinessFlash_Start</code> and lasts <code>ROM_MIL_ReadinessFlash_Duration</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bMIL_FlashEnable_OBDStd</code> (<code>0xFFFF8DD0</code>)</td>
+<td><code>OBD_StandardFeatureFlags_Init</code> (<code>0x0006D48C</code>)</td>
+<td>1 unless <code>ROM_OBD_Standard_Type</code> (<code>0x000DC7F2</code>) is <code>0x0A</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>In this ROM:</p>
+<ul>
+<li>the readiness window is empty (start 0, duration 0), so the "monitors not ready" flashing is disabled. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <code>RAM_g_u8MIL_EngineOffTimer</code> counts while the engine is stopped and returns to 0 as soon as the engine speed reaches 500 rpm (<code>MIL_EngineOffTimer_Update</code>, <code>0x0005B6E2</code>);</li>
+<li><code>ROM_OBD_Standard_Type</code> is 6, the European standard <abbr title="European On-Board Diagnostics — The European flavour of OBD-II.">EOBD</abbr> <span class="acr">(European On-Board Diagnostics)</span>, so flashing is allowed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>The status <code>0x80</code> appears when a record is created and lasts until the cycle update. The lamp therefore probably flashes during the cycle in which a record appears, engine running. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The code does not show a test that limits this to the misfire codes P0300 to P0304. Whether it is limited to them in practice is open; see <a href="#open-points">Open points</a>.</p>
+<h3 id="outputs"><span class="secno">2.4</span>Outputs<a class="anchor" href="#outputs" aria-label="Link to this section">#</a></h3>
+<p><strong>DID <code>0x1103</code>.</strong> <code>OBD_PID_22_FAN1_FAN2_IMRC_MIL_SW</code> (<code>0x000803BC</code>) builds one byte: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Source</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x20</code></td>
+<td><code>RAM_g_bMIL_SteadyOn</code> (<code>0xFFFF82C6</code>) or <code>RAM_g_bMIL_FlashReq</code> (<code>0xFFFF82C5</code>)</td>
+<td><code>MIL_SW</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x10</code></td>
+<td><code>RAM_g_bIMRC_Output</code> (<code>0xFFFF8194</code>), written by <code>IMRC_Output_Update</code> (<code>0x000591A8</code>) to an output of port <code>0xFFFFF754</code></td>
+<td><code>IMRC_SW</code>, by elimination <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x08</code></td>
+<td><code>RAM_g_bFAN2_Relay</code> (<code>0xFFFF9FE5</code>)</td>
+<td><code>FAN2_SW</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td><code>RAM_g_bFAN1_Relay</code> (<code>0xFFFF9FE4</code>)</td>
+<td><code>FAN1_SW</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The two fan bits are written by <code>Fan_Relays_OutputUpdate</code> (<code>0x00098992</code>). This function also writes <code>g_bFAN3_Switch_Status</code> (<code>0xFFFF9FE6</code>), which feeds DID <code>0x0967</code>, and drives the matching outputs of port <code>0xFFFFF754</code>; see <a href="fan-control.html">Cooling fans</a>. The other identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<p><strong>CAN frame <code>0x420</code>.</strong> The same two flags light the lamp in the instrument cluster. <code>CAN_TX_0x420_EncodeWarningBits</code> (<code>0x00035844</code>) builds the warning bits of bytes 5 and 6 of the frame:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Source</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x8000</code></td>
+<td><code>RAM_g_bMIL_FlashReq</code> = 1</td>
+<td>flashing lamp</td>
+</tr>
+<tr>
+<td><code>0x4000</code></td>
+<td><code>RAM_g_bMIL_SteadyOn</code> = 1</td>
+<td>steady lamp</td>
+</tr>
+<tr>
+<td><code>0x0040</code></td>
+<td><code>g_bGEN_ChargeLight</code> (<code>0xFFFF68FE</code>) = 1</td>
+<td>charge warning lamp</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>The three bit values were read in an image where a community patch has moved this encoding to a routine named <code>CAN_WarningLights_Encode</code> at <code>0x000FB9D0</code>. In the stock image that address is erased flash; the stock function references the same three flags. The bit values are therefore inferred for the stock ROM, on the assumption that the patch keeps the stock encoding. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The frame layout and its timing are in <a href="can-bus.html">CAN bus</a>.</p>
+</div>
+<h3 id="clearing"><span class="secno">2.5</span>Clearing the codes<a class="anchor" href="#clearing" aria-label="Link to this section">#</a></h3>
+<p><code>RAM_g_bDTC_ClearInProgress</code> (<code>0xFFFF9052</code>) blocks every lamp request during a clear. More than 200 diagnostic functions read it as an "inhibit during clear" flag; its earlier name was <code>g_bFreezeFrame_TriggerState</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li><code>DTC_Clear_Start</code> (<code>0x000771D8</code>) sets the flag to 1 and loads a delay, <code>RAM_g_u8DTC_ClearDelay</code> (<code>0xFFFF9050</code>), of 30 task cycles.</li>
+<li><code>DTC_Clear_Task</code> (<code>0x0007726E</code>) then performs the clear according to the stored service, <code>RAM_g_u8DTC_ClearServiceId</code> (<code>0xFFFF9059</code>): <code>0x04</code> for the standard OBD service (<code>OBD_Svc04_ClearDTC_Exec</code>, <code>0x0008B75A</code>), or <code>0x14</code> for the manufacturer service ClearDiagnosticInformation (<code>OBD_Svc14_ClearDTC_Handler</code>, <code>0x00077182</code>). It finally returns the flag to 0.</li>
+<li><code>DTC_Clear_OnCalibChange</code> (<code>0x00077238</code>) also triggers a clear when <code>ROM_DTC_CalibId</code> (<code>0x000DC805</code>) differs from its copy <code>RAM_g_u8DTC_CalibIdCopy</code> (<code>0xFFFF9058</code>), that is, after a reflash that changes this identifier. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ol>
+<p>While the flag is 1, the monitors of several areas reset themselves; the evaporative monitors and the self-test latches are examples (see <a href="evap.html">Evaporative system</a> and <a href="self-test.html">ECU self-tests</a>). A large unnamed function, <code>FUN_00092B24</code> (4,406 bytes), references both this flag and <code>DTC_EvalConditionAndSetState</code>; it takes part in the treatment of a clear and is not analysed. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The stored codes are read by a tool with the services listed in <a href="diagnostics.html">Diagnostic protocol</a>: <code>OBD_Svc18_ReadDTC_ByStatus</code> (<code>0x0007E368</code>) for the codes and <code>OBD_Svc12_ReadDTC_Handler</code> (<code>0x0007E790</code>) for the data frozen at the time of a fault.</p>
+<h3 id="reading"><span class="secno">2.6</span>Practical reading<a class="anchor" href="#reading" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th><code>MIL_SW</code>, DID <code>0x1103</code> bit <code>0x20</code></th>
+<th>PID <code>0x01</code> bit 7</th>
+<th>Lamp in the cluster</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ignition on, engine stopped, no code</td>
+<td>1 (bulb check)</td>
+<td>0</td>
+<td>steady</td>
+</tr>
+<tr>
+<td>Engine running, no code</td>
+<td>0</td>
+<td>0</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Engine running, a code that may light the lamp is stored and confirmed (<code>0xC0</code>)</td>
+<td>1</td>
+<td>1</td>
+<td>steady</td>
+</tr>
+<tr>
+<td>Engine running, a record created during this cycle (<code>0x80</code>)</td>
+<td>1</td>
+<td>1</td>
+<td>flashing <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>A code that may not light the lamp</td>
+<td>0</td>
+<td>0</td>
+<td>off</td>
+</tr>
+<tr>
+<td>Clear in progress</td>
+<td>0 (engine running)</td>
+<td>0</td>
+<td>off</td>
+</tr>
+<tr>
+<td>After 3 fault-free cycles in a row</td>
+<td>0</td>
+<td>0</td>
+<td>off; the code stays stored</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-note"><div class="c-label">Note</div><p>With the engine running, <code>MIL_SW</code> = 1 means that at least one code allowed to light the lamp is stored. With the ignition on and the engine stopped, <code>MIL_SW</code> is always 1.</p>
+</div>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<h3 id="the-catalogue-tables"><span class="secno">3.1</span>The catalogue tables<a class="anchor" href="#the-catalogue-tables" aria-label="Link to this section">#</a></h3>
+<p>All the tables below are indexed by the same catalogue index, 0 to 125. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Format</th>
+<th>Stock content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROM_DTC_CodeTable_MainList</code></td>
+<td><code>0x000DD06C</code></td>
+<td>126 words of 16 bits</td>
+<td>The codes. The two top bits give the letter (P, C, B, U), the 14 others the four digits.</td>
+</tr>
+<tr>
+<td><code>ROM_DTC_CodeMapping_Table</code></td>
+<td><code>0x000DCB84</code></td>
+<td>words</td>
+<td>Translation of the index used by <code>DTC_UpdateState</code></td>
+</tr>
+<tr>
+<td><code>ROM_DTC_MIL_Enable_Table</code></td>
+<td><code>0x000DD1AC</code></td>
+<td>1 byte per code</td>
+<td>1 = the code may light the lamp. 111 codes at 1, 15 at 0.</td>
+</tr>
+<tr>
+<td><code>ROM_DTC_MIL_OffGoodCycles_Table</code></td>
+<td><code>0x000DCF12</code></td>
+<td>1 byte per code</td>
+<td>3 for every code. Read as: the lamp goes out after 3 fault-free cycles in a row, which is also the usual OBD rule. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Activation flag of each code <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DTC - Activation Flags</a></td>
+<td><code>0x000DD2EC</code> + index</td>
+<td>1 byte per code</td>
+<td>1, except P1260 (3), the entry 120 (3) and P0505 (0)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 15 codes that do not light the lamp: P0661 and P0662 (intake flap solenoid), P0480, P0481, P0482 (fan relays), P2502, P2503, P2504 (charging), P0564 (cruise control switch), P0571 (brake switch), P1260 (immobiliser), P0505 (idle), B1342, U0073 and the second entry of U0155.</p>
+<p>The activation flag is a second, separate switch. The table definition gives one entry per code, for instance <code>0x000DD2EC</code> for the first P0300 entry and <code>0x000DD35A</code> to <code>0x000DD35C</code> for the three fan relay codes. The function that reads it is not traced; by its name, a code whose flag is 0 is not raised at all. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The meaning of the value 3 is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="callout c-note"><div class="c-label">Note</div><p>Two chapters count the same entries from an earlier label, <code>ROM_DTC_CodeTable</code> (<code>0x000DCE72</code>), with the flags taken from <code>ROM_DTC_ActivationFlags</code> (<code>0x000DD1EF</code>) + index. Their index is the catalogue index plus 253: P0441 is 256 there and 3 here, P2088 is 338 there and 85 here. The bytes are the same: <code>0x000DD1EF</code> + 256 = <code>0x000DD2EC</code> + 3 = <code>0x000DD2EF</code>.</p>
+</div>
+<p>Other constants of the lamp logic: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Address</th>
+<th>Stock value</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROM_MIL_ReadinessFlash_Start</code></td>
+<td><code>0x000DC7DD</code></td>
+<td>0</td>
+<td>Start of the "monitors not ready" flashing window</td>
+</tr>
+<tr>
+<td><code>ROM_MIL_ReadinessFlash_Duration</code></td>
+<td><code>0x000DC7DE</code></td>
+<td>0</td>
+<td>Length of that window: empty, so the function is off</td>
+</tr>
+<tr>
+<td><code>ROM_OBD_Standard_Type</code></td>
+<td><code>0x000DC7F2</code></td>
+<td>6 (EOBD)</td>
+<td>The value <code>0x0A</code> would forbid flashing</td>
+</tr>
+<tr>
+<td><code>ROM_DTC_CalibId</code></td>
+<td><code>0x000DC805</code></td>
+<td>not quoted</td>
+<td>Compared with its stored copy to clear the codes after a calibration change</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="catalogue"><span class="secno">3.2</span>The 126 fault codes<a class="anchor" href="#catalogue" aria-label="Link to this section">#</a></h3>
+<p>The tables below list every entry of <code>ROM_DTC_CodeTable_MainList</code>. The meanings are those of the table definition, reworded. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DTC - Activation Flags</a> "Lamp" is the content of <code>ROM_DTC_MIL_Enable_Table</code>. "Described in" names the chapter that places the code; "not yet" means that only the catalogue entry is known: the monitor, its thresholds and its confirmation time remain to be read. This was the case of 90 codes in the earlier notes; P0601 and P0606 are now partly covered.</p>
+<p>The link between an index and a code is verified by a monitor call for index <code>0x74</code> (P0564) and index <code>0x6B</code> (P0606). The other links rely on the same table format and are to be confirmed as the monitors are read. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Combustion and exhaust after-treatment</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0, 1</td>
+<td>P0300, two entries (A, B)</td>
+<td>Random misfire, evaluation windows A and B</td>
+<td>yes</td>
+<td><a href="misfire.html">Misfire detection</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>P0421</td>
+<td>Warm-up catalyst efficiency below threshold</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>29</td>
+<td>P0401</td>
+<td>Exhaust gas recirculation, insufficient flow</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>84</td>
+<td>P0403</td>
+<td>Exhaust gas recirculation valve (stepping motor) circuit</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Mixture control and oxygen sensors</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7, 8</td>
+<td>P2177, P2178</td>
+<td>Mixture too lean, too rich, off idle</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>9, 10</td>
+<td>P2187, P2188</td>
+<td>Mixture too lean, too rich, at idle</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>11, 12</td>
+<td>P2096, P2097</td>
+<td>Air-fuel feedback target too lean, too rich</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>13 to 17</td>
+<td>P0130 to P0134</td>
+<td>Front air-fuel sensor: circuit (P0130, P0133), low input, high input, no activity</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>18, 19</td>
+<td>P2195, P2196</td>
+<td>Oxygen sensor stuck lean, stuck rich</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>20 to 23</td>
+<td>P0137 to P0140</td>
+<td>Rear oxygen sensor: low input, high input, slow response, no activity</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>24 to 26</td>
+<td>P0030 to P0032</td>
+<td>Front air-fuel sensor heater: control circuit, low input, high input</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>27, 28</td>
+<td>P0037, P0038</td>
+<td>Rear oxygen sensor heater: low input, high input</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Evaporative emission system</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td>P0441</td>
+<td>Incorrect purge flow</td>
+<td>yes</td>
+<td><a href="evap.html">Evaporative system</a></td>
+</tr>
+<tr>
+<td>4, 5, 6</td>
+<td>P0442, P0455, P0456</td>
+<td>Leak detected: small, gross or no flow, very small</td>
+<td>yes</td>
+<td><a href="evap.html">Evaporative system</a></td>
+</tr>
+<tr>
+<td>77</td>
+<td>P0443</td>
+<td>Purge solenoid valve circuit</td>
+<td>yes</td>
+<td><a href="evap.html">Evaporative system</a></td>
+</tr>
+<tr>
+<td>78</td>
+<td>P0446</td>
+<td>Change-over valve of the leak detection pump stuck closed</td>
+<td>yes</td>
+<td><a href="evap.html">Evaporative system</a></td>
+</tr>
+<tr>
+<td>79, 80</td>
+<td>P2401, P2402</td>
+<td>Leak detection pump motor circuit: low, high</td>
+<td>yes</td>
+<td><a href="evap.html">Evaporative system</a></td>
+</tr>
+<tr>
+<td>81, 82, 83</td>
+<td>P2404, P2405, P2407</td>
+<td>Leak detection pump sense circuit: fault, low, intermittent</td>
+<td>yes</td>
+<td><a href="evap.html">Evaporative system</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Temperature, air-flow and pressure sensors</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>30, 31, 32</td>
+<td>P0116, P0117, P0118</td>
+<td>Coolant temperature sensor: range or performance, low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>33</td>
+<td>P0125</td>
+<td>Excessive time to enter closed-loop fuel control</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>34, 35</td>
+<td>P0126, P0128</td>
+<td>Thermostat stuck open (A, B)</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>38, 39, 40</td>
+<td>P0101, P0102, P0103</td>
+<td>Air-flow meter: range or performance, low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>41, 42, 43</td>
+<td>P0111, P0112, P0113</td>
+<td>Intake air temperature sensor: range or performance, low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>44</td>
+<td>P0069</td>
+<td>Manifold pressure against barometric pressure</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>45, 46</td>
+<td>P0107, P0108</td>
+<td>Manifold pressure sensor: low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>47, 48</td>
+<td>P2228, P2229</td>
+<td>Barometric pressure sensor: low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Cold start and idle</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>36</td>
+<td>P050A</td>
+<td>Cold-start idle air control performance</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>37</td>
+<td>P050B</td>
+<td>Cold-start ignition timing performance</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>100, 101</td>
+<td>P0506, P0507</td>
+<td>Idle speed lower, higher than expected</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>119</td>
+<td>P0505</td>
+<td>Idle speed control system</td>
+<td>no</td>
+<td>Catalogue only; activation flag 0 in the stock ROM</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Knock, crankshaft, camshaft and ignition coils</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>49, 50</td>
+<td>P0327, P0328</td>
+<td>Knock sensor circuit: low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>70</td>
+<td>P0335</td>
+<td>Crankshaft position sensor circuit</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>71</td>
+<td>P0340</td>
+<td>Camshaft position sensor circuit</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>72</td>
+<td>P0016</td>
+<td>Crankshaft and camshaft correlation</td>
+<td>yes</td>
+<td><a href="vct.html">Variable cam timing</a></td>
+</tr>
+<tr>
+<td>73 to 76</td>
+<td>P0351 to P0354</td>
+<td>Ignition coil primary circuit, cylinders 1 to 4</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>85, 86</td>
+<td>P2088, P2089</td>
+<td>Oil control valve circuit: low, high</td>
+<td>yes</td>
+<td><a href="vct.html">Variable cam timing</a></td>
+</tr>
+<tr>
+<td>87, 88</td>
+<td>P0011, P0012</td>
+<td>Cam timing over-advanced, over-retarded</td>
+<td>yes</td>
+<td><a href="vct.html">Variable cam timing</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Throttle, accelerator pedal and intake flaps</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>54, 55</td>
+<td>P0122, P0123</td>
+<td>Throttle position sensor 1: low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>56, 57</td>
+<td>P0222, P0223</td>
+<td>Throttle position sensor 2: low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>58</td>
+<td>P2135</td>
+<td>Throttle position sensors 1 and 2, voltage correlation</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>59, 60</td>
+<td>P2122, P2123</td>
+<td>Pedal position sensor 1: low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>61, 62</td>
+<td>P2127, P2128</td>
+<td>Pedal position sensor 2: low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>63</td>
+<td>P2138</td>
+<td>Pedal position sensors 1 and 2, voltage correlation</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>93</td>
+<td>P0638</td>
+<td>Throttle actuator control circuit, range or performance</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>94</td>
+<td>P2101</td>
+<td>Throttle actuator circuit, range or performance</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>95, 96</td>
+<td>P2107, P2108</td>
+<td>Throttle actuator control module: processor error, performance error</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>97</td>
+<td>P2109</td>
+<td>Throttle position sensor, minimum stop</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>98</td>
+<td>P2112</td>
+<td>Throttle actuator control system, range or performance</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>99</td>
+<td>P2119</td>
+<td>Throttle body, range or performance</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>89</td>
+<td>P2004</td>
+<td>Tumble flap stuck open</td>
+<td>yes</td>
+<td>Catalogue only; an intake flap code, not a cam phasing code</td>
+</tr>
+<tr>
+<td>90</td>
+<td>P2006</td>
+<td>Tumble flap stuck closed</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>91</td>
+<td>P2009</td>
+<td>Tumble flap solenoid circuit low</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>92</td>
+<td>P2010</td>
+<td>Tumble flap solenoid circuit high</td>
+<td>yes</td>
+<td>Catalogue only; an intake flap code</td>
+</tr>
+<tr>
+<td>108, 109</td>
+<td>P0661, P0662</td>
+<td>Variable intake solenoid circuit: low, high</td>
+<td>no</td>
+<td>Catalogue only; intake flap codes</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Fuel level, vehicle speed and switches</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>51, 52, 53</td>
+<td>P0461, P0462, P0463</td>
+<td>Fuel gauge sender: range or performance, low, high</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>65</td>
+<td>P0550</td>
+<td>Power steering pressure switch circuit</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>66</td>
+<td>P0703</td>
+<td>Brake switch input circuit</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>67</td>
+<td>P0704</td>
+<td>Clutch switch input circuit</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>68</td>
+<td>P0850</td>
+<td>Neutral switch input circuit</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>69</td>
+<td>P0500</td>
+<td>Vehicle speed signal</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>116</td>
+<td>P0564</td>
+<td>Cruise control switch circuit</td>
+<td>no</td>
+<td><a href="cruise.html">Cruise control</a></td>
+</tr>
+<tr>
+<td>117</td>
+<td>P0571</td>
+<td>Brake switch circuit</td>
+<td>no</td>
+<td>Catalogue only</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Supply, cooling fans and the ECU itself</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>64</td>
+<td>P2507</td>
+<td>ECU battery supply voltage low</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>113, 114, 115</td>
+<td>P2502, P2503, P2504</td>
+<td>Charging system voltage: fault, low, high</td>
+<td>no</td>
+<td>Catalogue only</td>
+</tr>
+<tr>
+<td>110, 111, 112</td>
+<td>P0480, P0481, P0482</td>
+<td>Cooling fan relay 1, 2, 3 control circuit</td>
+<td>no</td>
+<td><a href="fan-control.html">Cooling fans</a></td>
+</tr>
+<tr>
+<td>102</td>
+<td>P2610</td>
+<td>Internal engine-off timer performance</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>103</td>
+<td>P0602</td>
+<td>ECU programming error</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>104</td>
+<td>P0610</td>
+<td>ECU vehicle options error</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>105</td>
+<td>P0601</td>
+<td>ECU memory checksum error</td>
+<td>yes</td>
+<td><a href="self-test.html">ECU self-tests</a>, partly</td>
+</tr>
+<tr>
+<td>106</td>
+<td>P0604</td>
+<td>ECU random access memory error</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>107</td>
+<td>P0606</td>
+<td>ECU processor error</td>
+<td>yes</td>
+<td><a href="self-test.html">ECU self-tests</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Immobiliser, body and CAN communication</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Code</th>
+<th>Meaning</th>
+<th>Lamp</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>118</td>
+<td>P1260</td>
+<td>Immobiliser</td>
+<td>no</td>
+<td>Catalogue only; activation flag 3</td>
+</tr>
+<tr>
+<td>120</td>
+<td>B1342</td>
+<td>No entry in the table definition</td>
+<td>no</td>
+<td>Catalogue only; activation flag 3</td>
+</tr>
+<tr>
+<td>121</td>
+<td>U0073</td>
+<td>CAN system communication error</td>
+<td>no</td>
+<td>Catalogue only</td>
+</tr>
+<tr>
+<td>122</td>
+<td>U0101</td>
+<td>No communication with the transmission control unit</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>123</td>
+<td>U0121</td>
+<td>No communication with the brake control unit (<abbr title="Anti-lock Braking System — Brake control system that also supplies wheel speeds over CAN.">ABS</abbr> <span class="acr">(Anti-lock Braking System)</span> or stability control)</td>
+<td>yes</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>124</td>
+<td>U0155, entry A</td>
+<td>No communication with the instrument cluster</td>
+<td>yes</td>
+<td>Catalogue only</td>
+</tr>
+<tr>
+<td>125</td>
+<td>U0155, entry B</td>
+<td>No communication with the instrument cluster</td>
+<td>no</td>
+<td>Catalogue only</td>
+</tr>
+</tbody>
+</table></div>
+<p>The catalogue holds no code for the fuel filler cap (P0440, P0457 and their neighbours are absent), as noted in <a href="evap.html">Evaporative system</a>.</p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable or identifier</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lamp commanded, steady or flashing</td>
+<td>DID <code>0x1103</code>, bit <code>0x20</code> (<code>MIL_SW</code>)</td>
+<td>none</td>
+<td>one byte</td>
+</tr>
+<tr>
+<td>Lamp bit of the standard tools</td>
+<td>PID <code>0x01</code>, bit 7</td>
+<td>none</td>
+<td>4 bytes</td>
+</tr>
+<tr>
+<td>Steady lamp</td>
+<td><code>RAM_g_bMIL_SteadyOn</code></td>
+<td><code>0xFFFF82C6</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Flashing lamp</td>
+<td><code>RAM_g_bMIL_FlashReq</code></td>
+<td><code>0xFFFF82C5</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Flash request, new record</td>
+<td><code>RAM_g_bMIL_FlashReq_NewDTC</code></td>
+<td><code>0xFFFF82C7</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Flash request, readiness</td>
+<td><code>RAM_g_bMIL_FlashReq_Readiness</code></td>
+<td><code>0xFFFF82C8</code></td>
+<td>byte, always 0</td>
+</tr>
+<tr>
+<td>Flashing allowed</td>
+<td><code>RAM_g_bMIL_FlashEnable_OBDStd</code></td>
+<td><code>0xFFFF8DD0</code></td>
+<td>byte, 1 in this ROM</td>
+</tr>
+<tr>
+<td>Engine-off counter</td>
+<td><code>RAM_g_u8MIL_EngineOffTimer</code></td>
+<td><code>0xFFFF82C4</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Stored lamp request</td>
+<td><code>RAM_g_bMIL_OnRequest_NVM</code></td>
+<td><code>0xFFFF2382</code></td>
+<td>byte, 0 or 1, verified memory</td>
+</tr>
+<tr>
+<td>Request from the fault codes</td>
+<td><code>RAM_g_bMIL_DTCRequest_NVM</code></td>
+<td><code>0xFFFF2380</code></td>
+<td>byte, 0 or 1, verified memory</td>
+</tr>
+<tr>
+<td>Request received by CAN</td>
+<td><code>RAM_g_bMIL_ExtRequest_CAN</code></td>
+<td><code>0xFFFF6DF9</code></td>
+<td>byte, always 0</td>
+</tr>
+<tr>
+<td>Summary of the records</td>
+<td><code>RAM_g_u8DTC_MILStatusSummary</code></td>
+<td><code>0xFFFF2A18</code></td>
+<td>byte: 0, <code>0x80</code>, <code>0xC0</code></td>
+</tr>
+<tr>
+<td>Engine at or above 500 rpm</td>
+<td><code>RAM_g_bRPM_GE_500</code></td>
+<td><code>0xFFFF520D</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Clear in progress</td>
+<td><code>RAM_g_bDTC_ClearInProgress</code></td>
+<td><code>0xFFFF9052</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Delay of the clear</td>
+<td><code>RAM_g_u8DTC_ClearDelay</code></td>
+<td><code>0xFFFF9050</code></td>
+<td>byte, starts at 30</td>
+</tr>
+<tr>
+<td>Service that asked for the clear</td>
+<td><code>RAM_g_u8DTC_ClearServiceId</code></td>
+<td><code>0xFFFF9059</code></td>
+<td>byte: <code>0x04</code> or <code>0x14</code></td>
+</tr>
+<tr>
+<td>Copy of the calibration identifier</td>
+<td><code>RAM_g_u8DTC_CalibIdCopy</code></td>
+<td><code>0xFFFF9058</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Transition gate of the fault manager</td>
+<td><code>RAM_g_bDTC_StateUpdateEnable</code></td>
+<td><code>0xFFFF9581</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Stored records</td>
+<td><code>RAM_g_DTC_RecordTable</code></td>
+<td><code>0xFFFF2A48</code></td>
+<td>21 records of 16 bytes</td>
+</tr>
+<tr>
+<td>Record slot index</td>
+<td><code>RAM_g_wDTC_RecordIdx</code></td>
+<td><code>0xFFFF2B98</code></td>
+<td>word</td>
+</tr>
+</tbody>
+</table></div>
+<p>One memory read of 336 bytes at <code>0xFFFF2A48</code> returns the 21 records. Bytes 6, 7 and 9 of each record then show, for every stored code, the last test result, the lamp status and the cycle counter.</p>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide by NyxOne treats the fault codes from one angle only: how to silence a code after a part has been removed. The forum thread adds reports of what the lamp and the scan tools then show.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where a code is disabled</td>
+<td>After an <abbr title="Exhaust Gas Recirculation — Recirculating part of the exhaust into the intake to reduce emissions and knock.">EGR</abbr> <span class="acr">(Exhaust Gas Recirculation)</span> delete, two entries of "DTC - Activation flags" are set to zero. After removal of the rear oxygen sensor, P0037, P0137 and P0140 are set to 0 in the same group. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling EGR DTC (after EGR delete)</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling secondary oxygen sensor DTC</a></td>
+<td>One byte per code at <code>0x000DD2EC</code> + index: P0037 at <code>0x000DD307</code>, P0137 at <code>0x000DD300</code>, P0140 at <code>0x000DD303</code>. The catalogue holds two EGR codes, P0401 at <code>0x000DD309</code> and P0403 at <code>0x000DD340</code>. All are 1 in the stock ROM.</td>
+<td>Agrees; the guide text does not name the two EGR entries</td>
+</tr>
+<tr>
+<td>What the change touches</td>
+<td>The entries are presented as on/off switches of a code. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling secondary oxygen sensor DTC</a></td>
+<td>Only the activation byte changes. The code stays in <code>ROM_DTC_CodeTable_MainList</code>; the lamp permission in <code>ROM_DTC_MIL_Enable_Table</code> (<code>0x000DD1AC</code>) and the number of fault-free cycles are other tables and keep their values.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Effect of a flag at 0</td>
+<td>Disabling a code this way is "essentially disabling the lamp" and does not settle the readiness monitors. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a> An owner who set P0421 to 0 still found it stored after some driving, with a pending P0138. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, 14ncmx5</a> With the lamp suppressed for the rear sensor, the readiness of the oxygen sensor and of the catalyst never completes. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.129, shifty35</a></td>
+<td>The lamp code reads the lamp permission table, not the activation byte. The function that reads the activation byte is not traced, so the ROM notes cannot say whether a flag at 0 stops the monitor, the storage or only the lamp.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Number of switches per code</td>
+<td>The definition of that time showed "3 selectors for each" code. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, 14ncmx5</a></td>
+<td>Two switches per code are identified: lamp permission and activation flag. A third per-code table holds the number of fault-free cycles.</td>
+<td>Open: the third selector is not identified</td>
+</tr>
+<tr>
+<td>Stock values of the flags</td>
+<td>On <abbr title="software/calibration ID of a second ROM — Identifier of another LF-engine ROM used for comparison with LFH9EE in the ROM-structure study.">LF9VEB</abbr> <span class="acr">(software/calibration ID of a second ROM)</span>, the P1260 field "shows 3, all others show 1"; setting it to 0 did not let a car without immobiliser hardware start. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, jpjammin72</a></td>
+<td>On LFH9EE: 3 for P1260 and for the entry 120, 0 for P0505, 1 for the 123 others.</td>
+<td>Agrees on another calibration; the meaning of 3 is open</td>
+</tr>
+<tr>
+<td>Two driving cycles</td>
+<td>After a clear, P0038 is "pending 1st start, detected/CEL on the 2nd", whatever the length of the drive. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.105, SJP0tato</a></td>
+<td>The fault manager has a pending and a confirmed state. The notes infer that a new record makes the lamp flash during its first cycle.</td>
+<td>Agrees on the two stages. Differs from the inferred flashing: on that car the lamp stayed off during the first cycle.</td>
+</tr>
+<tr>
+<td>Flashing lamp</td>
+<td>A flashing lamp usually means a misfire. The high coolant temperature warning of a patched ROM also flashes the lamp, with a different pattern. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling High ECT warning</a> The patterns are 32-bit words where 1 is on and 0 is off, stepped at a set rate. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a></td>
+<td>The stock ROM has one flashing request, <code>RAM_g_bMIL_FlashReq</code>, sent as one bit to the cluster. The pattern tables of the definition (<code>0x000F3E76</code> to <code>0x000F3E80</code>) lie in an area that is erased in the stock image: they exist only once a patch is applied.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Lamp driven over CAN</td>
+<td>The cluster lamps (check engine, cruise, battery, wrench) follow what the ECU sends on the bus, so a patch can use them as indicators. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a></td>
+<td>The lamp flags and the charge lamp are bits of frame <code>0x420</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Clearing</td>
+<td>The flashing tool has a function to clear the fault codes. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> RomDrop - Functions</a> Some codes are "permanent": stored apart, they leave only when the monitor passes, or after a reflash followed by a clear. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.125, speeps</a></td>
+<td>Two clear services, <code>0x04</code> and <code>0x14</code>, with a delay of 30 task cycles. A change of calibration identifier also triggers a clear. No separate store of permanent codes is identified in the notes.</td>
+<td>Agrees on the role of a reflash; permanent codes are not covered by the ROM notes</td>
+</tr>
+<tr>
+<td>Letter of the network codes</td>
+<td>The definition names the last entries C0073, C0101, C0121 and C0155. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> C0073 - CAN system communication error</a></td>
+<td>The stored words are <code>0xC073</code>, <code>0xC101</code>, <code>0xC121</code> and <code>0xC155</code>. With the two top bits read as the letter, they are U0073, U0101, U0121 and U0155, the usual network codes.</td>
+<td>Differs on the letter: the definition reads the first hexadecimal digit as the letter</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The guide and the ROM agree on where a code is switched off: one byte per code in the catalogue. The comparison shows that this byte is not the lamp permission that the lamp logic reads, which is a different table. What a flag at 0 really stops is the main open question, and the forum reports (code still stored, readiness never complete) show that it matters for an emission inspection. One forum observation of a code maturing over two starts contradicts the inferred flashing on a new record and should be repeated with a log of the lamp flags.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method is in <a href="tuning-method.html">Tuning method</a>. What follows from the mechanism:</p>
+<ul>
+<li><strong>Silencing a code is not repairing a monitor.</strong> The activation flag and the lamp permission are two different bytes. Neither is shown to make a monitor report "ready". A car that must pass an inspection of the readiness status needs the monitor to run and pass.</li>
+<li><strong>Prefer the smallest change.</strong> When a part has been removed, the codes of that part are the only ones to touch. By the mechanism, a lamp permission byte at 0 would keep a code stored and readable with the lamp off, as for the 15 stock codes. The table definition does not expose this table, and the change has not been tried. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>A flashing lamp deserves a log.</strong> On the stock ROM, flashing is the request <code>RAM_g_bMIL_FlashReq</code>. On a modified ROM, patches can add their own blink patterns to the warning bits of the cluster frame, for example a flex-fuel sensor error pattern (<code>ROM_BlinkPattern_FlexFuelErr</code> at <code>0x000F3E78</code>, stepped by <code>CAN_BlinkPattern_Step</code>, <code>0x000FBA90</code>). These patterns do not change DID <code>0x1103</code>, so <code>MIL_SW</code> tells the two cases apart.</li>
+<li><strong>A reflash can clear the codes.</strong> If the calibration identifier at <code>0x000DC805</code> changes, the ECU clears its codes by itself at the next start. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The learned values are a separate subject, treated in <a href="memory-map.html">Memory map</a>.</li>
+<li><strong>Self-test codes are not ordinary codes.</strong> P0601 and P0606 come from latches kept in the keep-alive memory and can come with a disabled throttle. They are treated in <a href="self-test.html">ECU self-tests</a>.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Flashing lamp (CAN bit <code>0x8000</code>): reserved for misfire, or raised by any record created during the cycle? A test on the car settles it: create a fault that is not a misfire with the engine running, and log <code>RAM_g_bMIL_FlashReq_NewDTC</code> and <code>RAM_g_u8DTC_MILStatusSummary</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Link between the pending and confirmed states of <code>DTC_UpdateState</code> and the creation of a record with byte 7 at <code>0x80</code>. The forum observation of a lamp that stays off during the first cycle suggests that the record is created only at confirmation. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact role of byte 9 of the records and moment of the cycle update. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Function that reads the activation flags at <code>0x000DD2EC</code>, effect of the value 0 on the monitor, the storage and the readiness, and meaning of the value 3. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Bit <code>0x10</code> of DID <code>0x1103</code>: assigned to the intake flap output by elimination only. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Bit values of the warning bits in the stock encoding of frame <code>0x420</code>, read so far on a patched image. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>For the codes marked "not yet": the monitor function, the sensor or actuator, the thresholds, the confirmation time. The method is to list the callers of <code>DTC_EvalConditionAndSetState</code> and read the index passed by each. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Per-cylinder misfire codes: the context bits passed by the misfire monitor are not shown to become P0301 to P0304. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Role of <code>FUN_00092B24</code> in the treatment of a clear. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="evap.html"><span>Previous</span>Fuel vapour purge and leak detection</a><a class="next" href="self-test.html"><span>Next</span>ECU self-tests and the processor fault P0606</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#what-on-board-diagnostics-is">What on-board diagnostics is</a></li><li><a href="#one-failure-is-not-yet-a-fault">One failure is not yet a fault</a></li><li><a href="#why-the-lamp-sometimes-flashes">Why the lamp sometimes flashes</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#monitors">Monitors and the fault manager</a></li><li><a href="#records">The stored records</a></li><li><a href="#lamp">The lamp decision</a></li><li><a href="#outputs">Outputs</a></li><li><a href="#clearing">Clearing the codes</a></li><li><a href="#reading">Practical reading</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#the-catalogue-tables">The catalogue tables</a></li><li><a href="#catalogue">The 126 fault codes</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

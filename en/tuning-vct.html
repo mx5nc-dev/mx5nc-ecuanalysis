@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cam timing, intake flaps and manual blending · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/tuning-vct.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning" open><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html" class="cur">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 6 · Tuning strategy</div>
+<h1>Cam timing, intake flaps and manual blending</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The intake cam angle decides when the intake valve closes and how long both valves are open together. The best angle is large at low and medium speed and small near the rev limit, so the map must change with engine speed.</li>
+<li>The stock <code>VCT Target</code> map already does this: 25° at high load from 1500 to 4500 rpm, then 20°, 15°, 10° and 5° at 6500 rpm. On a stock 2.0 L the community reports small gains at full load.</li>
+<li>The method is a comparison: full-throttle runs at several fixed cam angles on the same road, then one curve of air or of power per angle. The best angle at each speed is the one whose curve is on top.</li>
+<li>Manual blending is a feature of the patched <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> described by the guide. It mixes <code>VCT Target</code> with its <code>[Flex]</code> twin in a proportion chosen from the steering wheel, so no reflash is needed between two runs.</li>
+<li>Longer cams close the intake later and add overlap. The notes compute what this implies for the map. The result is a starting hypothesis, not a validated map.</li>
+<li>Two flap systems sit in the intake manifold. The ROM notes establish little about them: table names, addresses and the outputs. The method to move the switching speed comes from the community.</li>
+</ul>
+</div>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>This chapter joins two kinds of knowledge. What the ROM notes establish about the stock LFH9EE calibration (MX-5 NC1, 2.0 L) is marked <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> or <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>. What the community reports from cars carries a source tag and the marker <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>: it is experience, often from a 2.5 L swap, a turbocharged engine or other cams, on other calibrations. Proposals that nobody has tried on a car are called hypotheses and are marked <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> too. The mechanism of the cam control is explained in <a href="vct.html">Variable cam timing</a>.</p>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="cam-principle"><span class="secno">1.1</span>What the cam angle changes<a class="anchor" href="#cam-principle" aria-label="Link to this section">#</a></h3>
+<p>A hydraulic phaser turns the intake camshaft ahead of its rest position. The angle is counted in crank degrees: 0° is the rest position, fully retarded. Advancing the cam moves the opening and the closing of the intake valve earlier by the same angle. Neither the lift nor the duration changes. The valve events, the phaser and the control loop are described in <a href="vct.html#principle">Variable cam timing</a>.</p>
+<p>Two effects therefore always come as a pair.</p>
+<ul>
+<li><strong>The intake valve closes earlier.</strong> At low speed the air moves slowly. After bottom dead centre (<abbr title="Bottom Dead Centre — Piston at the bottom of its stroke.">BDC</abbr>) the rising piston pushes part of the charge back into the intake. An early closing keeps this charge in. At high speed the air column is fast and keeps filling the cylinder after BDC. A late closing lets it in.</li>
+<li><strong>The overlap grows.</strong> The overlap is the period, around top dead centre (<abbr title="Top Dead Centre — Piston at the top of its stroke; reference of spark and injection angles.">TDC</abbr>), during which the exhaust valve is still open and the intake valve already open. Burnt gas then mixes with the fresh charge. At part load this dilution is useful: the throttle must open more for the same torque, so the engine wastes less work drawing air past it. At idle the same dilution makes the combustion irregular.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operating zone</th>
+<th>What the engine wants</th>
+<th>Stock answer of <code>VCT Target</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle, very low speed</td>
+<td>No overlap, for a stable combustion</td>
+<td>0°</td>
+</tr>
+<tr>
+<td>Part load, 1500 to 3500 rpm</td>
+<td>Overlap, to lower the pumping work</td>
+<td>15° to 20°</td>
+</tr>
+<tr>
+<td>High load, 1500 to 4500 rpm</td>
+<td>Early closing, to keep the charge in</td>
+<td>25°</td>
+</tr>
+<tr>
+<td>High load, 5000 rpm and above</td>
+<td>Late closing, to let the fast air column fill the cylinder</td>
+<td>20° falling to 5°</td>
+</tr>
+</tbody>
+</table></div>
+<p>The values are read in the stock map <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; the reasons are the usual engine theory, not something the code states <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>.</p>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi244" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha244" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr244" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm244" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp244"><rect x="49.6" y="33" width="634.4" height="244"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="276" stroke="#e3e6ea"/><text x="49.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">1500</text><line x1="107.3" y1="34" x2="107.3" y2="276" stroke="#e3e6ea"/><text x="107.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="165" y1="34" x2="165" y2="276" stroke="#e3e6ea"/><text x="165" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="222.6" y1="34" x2="222.6" y2="276" stroke="#e3e6ea"/><text x="222.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="280.3" y1="34" x2="280.3" y2="276" stroke="#e3e6ea"/><text x="280.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">3500</text><line x1="338" y1="34" x2="338" y2="276" stroke="#e3e6ea"/><text x="338" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="395.7" y1="34" x2="395.7" y2="276" stroke="#e3e6ea"/><text x="395.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">4500</text><line x1="453.3" y1="34" x2="453.3" y2="276" stroke="#e3e6ea"/><text x="453.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="511" y1="34" x2="511" y2="276" stroke="#e3e6ea"/><text x="511" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">5500</text><line x1="568.7" y1="34" x2="568.7" y2="276" stroke="#e3e6ea"/><text x="568.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">6000</text><line x1="626.3" y1="34" x2="626.3" y2="276" stroke="#e3e6ea"/><text x="626.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">6500</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">7000</text><line x1="49.6" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="42.6" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">65</text><line x1="49.6" y1="245.8" x2="684" y2="245.8" stroke="#e3e6ea"/><text x="42.6" y="249.2" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><line x1="49.6" y1="215.5" x2="684" y2="215.5" stroke="#e3e6ea"/><text x="42.6" y="219" font-size="10.5" text-anchor="end" fill="#5f6770">75</text><line x1="49.6" y1="185.2" x2="684" y2="185.2" stroke="#e3e6ea"/><text x="42.6" y="188.8" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="42.6" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">85</text><line x1="49.6" y1="124.8" x2="684" y2="124.8" stroke="#e3e6ea"/><text x="42.6" y="128.2" font-size="10.5" text-anchor="end" fill="#5f6770">90</text><line x1="49.6" y1="94.5" x2="684" y2="94.5" stroke="#e3e6ea"/><text x="42.6" y="98" font-size="10.5" text-anchor="end" fill="#5f6770">95</text><line x1="49.6" y1="64.2" x2="684" y2="64.2" stroke="#e3e6ea"/><text x="42.6" y="67.8" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">105</text><path d="M49.6 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (% of the best)</text><path d="M49.6 134.7 L53.6 132.6 L57.6 130.5 L61.5 128.5 L65.5 126.5 L69.5 124.5 L73.4 122.6 L77.4 120.7 L81.4 118.8 L85.3 117 L89.3 115.2 L93.3 113.4 L97.2 111.7 L101.2 110 L105.1 108.3 L109.1 106.6 L113.1 105 L117 103.4 L121 101.9 L125 100.3 L128.9 98.9 L132.9 97.4 L136.9 96 L140.8 94.6 L144.8 93.2 L148.8 91.9 L152.7 90.6 L156.7 89.3 L160.7 88.1 L164.6 86.9 L168.6 85.7 L172.5 84.5 L176.5 83.4 L180.5 82.3 L184.4 81.3 L188.4 80.3 L192.4 79.3 L196.3 78.3 L200.3 77.4 L204.3 76.5 L208.2 75.6 L212.2 74.8 L216.2 74 L220.1 73.2 L224.1 72.5 L228.1 71.8 L232 71.1 L236 70.5 L239.9 69.9 L243.9 69.3 L247.9 68.7 L251.8 68.2 L255.8 67.7 L259.8 67.3 L263.7 66.9 L267.7 66.5 L271.7 66.1 L275.6 65.8 L279.6 65.5 L283.6 65.2 L287.5 65 L291.5 64.8 L295.5 64.6 L299.4 64.5 L303.4 64.4 L307.3 64.3 L311.3 64.3 L315.3 64.3 L319.2 64.3 L323.2 64.3 L327.2 64.4 L331.1 64.5 L335.1 64.7 L339.1 64.8 L343 65 L347 65.3 L351 65.5 L354.9 65.9 L358.9 66.2 L362.9 66.5 L366.8 66.9 L370.8 67.4 L374.7 67.8 L378.7 68.3 L382.7 68.8 L386.6 69.4 L390.6 70 L394.6 70.6 L398.5 71.2 L402.5 71.9 L406.5 72.6 L410.4 73.4 L414.4 74.2 L418.4 75 L422.3 75.8 L426.3 76.7 L430.3 77.6 L434.2 78.5 L438.2 79.5 L442.2 80.4 L446.1 81.5 L450.1 82.5 L454 83.6 L458 84.7 L462 85.9 L465.9 87.1 L469.9 88.3 L473.9 89.5 L477.8 90.8 L481.8 92.1 L485.8 93.5 L489.7 94.8 L493.7 96.2 L497.7 97.7 L501.6 99.1 L505.6 100.6 L509.6 102.2 L513.5 103.7 L517.5 105.3 L521.4 106.9 L525.4 108.6 L529.4 110.3 L533.3 112 L537.3 113.7 L541.3 115.5 L545.2 117.3 L549.2 119.2 L553.2 121 L557.1 122.9 L561.1 124.9 L565.1 126.9 L569 128.9 L573 130.9 L577 132.9 L580.9 135 L584.9 137.2 L588.8 139.3 L592.8 141.5 L596.8 143.7 L600.7 146 L604.7 148.3 L608.7 150.6 L612.6 152.9 L616.6 155.3 L620.6 157.7 L624.5 160.2 L628.5 162.6 L632.5 165.1 L636.4 167.7 L640.4 170.2 L644.4 172.8 L648.3 175.5 L652.3 178.1 L656.2 180.8 L660.2 183.5 L664.2 186.3 L668.1 189.1 L672.1 191.9 L676.1 194.8 L680 197.6 L684 200.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp244)"/><path d="M49.6 241 L53.6 238.5 L57.6 235.9 L61.5 233.4 L65.5 230.9 L69.5 228.5 L73.4 226 L77.4 223.6 L81.4 221.2 L85.3 218.8 L89.3 216.5 L93.3 214.2 L97.2 211.8 L101.2 209.6 L105.1 207.3 L109.1 205 L113.1 202.8 L117 200.6 L121 198.4 L125 196.3 L128.9 194.1 L132.9 192 L136.9 189.9 L140.8 187.8 L144.8 185.8 L148.8 183.8 L152.7 181.7 L156.7 179.8 L160.7 177.8 L164.6 175.8 L168.6 173.9 L172.5 172 L176.5 170.1 L180.5 168.3 L184.4 166.4 L188.4 164.6 L192.4 162.8 L196.3 161 L200.3 159.3 L204.3 157.5 L208.2 155.8 L212.2 154.1 L216.2 152.5 L220.1 150.8 L224.1 149.2 L228.1 147.6 L232 146 L236 144.5 L239.9 142.9 L243.9 141.4 L247.9 139.9 L251.8 138.4 L255.8 137 L259.8 135.5 L263.7 134.1 L267.7 132.7 L271.7 131.4 L275.6 130 L279.6 128.7 L283.6 127.4 L287.5 126.1 L291.5 124.9 L295.5 123.6 L299.4 122.4 L303.4 121.2 L307.3 120 L311.3 118.9 L315.3 117.8 L319.2 116.6 L323.2 115.6 L327.2 114.5 L331.1 113.4 L335.1 112.4 L339.1 111.4 L343 110.4 L347 109.5 L351 108.5 L354.9 107.6 L358.9 106.7 L362.9 105.8 L366.8 105 L370.8 104.2 L374.7 103.3 L378.7 102.6 L382.7 101.8 L386.6 101 L390.6 100.3 L394.6 99.6 L398.5 98.9 L402.5 98.3 L406.5 97.6 L410.4 97 L414.4 96.4 L418.4 95.9 L422.3 95.3 L426.3 94.8 L430.3 94.3 L434.2 93.8 L438.2 93.3 L442.2 92.9 L446.1 92.4 L450.1 92 L454 91.6 L458 91.3 L462 91 L465.9 90.6 L469.9 90.3 L473.9 90.1 L477.8 89.8 L481.8 89.6 L485.8 89.4 L489.7 89.2 L493.7 89 L497.7 88.9 L501.6 88.7 L505.6 88.6 L509.6 88.6 L513.5 88.5 L517.5 88.5 L521.4 88.5 L525.4 88.5 L529.4 88.5 L533.3 88.5 L537.3 88.6 L541.3 88.7 L545.2 88.8 L549.2 88.9 L553.2 89.1 L557.1 89.3 L561.1 89.5 L565.1 89.7 L569 89.9 L573 90.2 L577 90.5 L580.9 90.8 L584.9 91.1 L588.8 91.5 L592.8 91.8 L596.8 92.2 L600.7 92.6 L604.7 93.1 L608.7 93.5 L612.6 94 L616.6 94.5 L620.6 95 L624.5 95.5 L628.5 96.1 L632.5 96.7 L636.4 97.3 L640.4 97.9 L644.4 98.6 L648.3 99.2 L652.3 99.9 L656.2 100.6 L660.2 101.4 L664.2 102.1 L668.1 102.9 L672.1 103.7 L676.1 104.5 L680 105.4 L684 106.2" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp244)"/><line x1="475.2" y1="34" x2="475.2" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="480.2" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">crossover</text><text x="107.3" y="242.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">late closing: air pushed back at low speed</text><text x="487.9" y="233.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">early closing: too little time to fill</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Cam advanced: early intake closing</text><line x1="271" y1="13" x2="295" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="301" y="16.5" font-size="10.5" fill="#1f2328">Cam at rest: late intake closing</text></svg></div><figcaption><b>Figure 1.</b> Full-load torque against engine speed for two fixed cam angles. Illustrative curves, not measured. The advanced cam wins at low and medium speed, the retarded cam at high speed. A variable cam follows the upper of the two curves, and the crossover speed is what the tuning looks for.</figcaption></figure>
+<p>One fixed angle cannot be best everywhere. With several angles the picture is the same: each angle has a speed range where its curve is on top, and the map follows the upper edge of all the curves. The crossover speeds depend on the engine: cam duration, displacement, intake and exhaust.</p>
+<p>The next figure places the valve events of the stock cams and of a longer aftermarket cam set on the same axis, each at two cam angles.</p>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 288" width="720" height="288" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi245" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha245" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr245" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm245" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="127.6" y1="26" x2="127.6" y2="246" stroke="#e3e6ea"/><text x="127.6" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">-270</text><line x1="224" y1="26" x2="224" y2="246" stroke="#e3e6ea"/><text x="224" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">-180</text><line x1="320.4" y1="26" x2="320.4" y2="246" stroke="#e3e6ea"/><text x="320.4" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">-90</text><line x1="416.8" y1="26" x2="416.8" y2="246" stroke="#e3e6ea"/><text x="416.8" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="513.2" y1="26" x2="513.2" y2="246" stroke="#e3e6ea"/><text x="513.2" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="609.6" y1="26" x2="609.6" y2="246" stroke="#e3e6ea"/><text x="609.6" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="706" y1="26" x2="706" y2="246" stroke="#e3e6ea"/><text x="706" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">270</text><line x1="127.6" y1="246" x2="706" y2="246" stroke="#444c56" stroke-width="1.2"/><text x="416.8" y="280" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle (degrees after the overlap top dead centre)</text><text x="118.6" y="47" font-size="11" text-anchor="end" fill="#1f2328">Stock exhaust</text><rect x="185.5" y="30" width="222.8" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="296.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">closes 8° before TDC</text><text x="118.6" y="81" font-size="11" text-anchor="end" fill="#1f2328">Stock intake, cam 0°</text><rect x="421.1" y="64" width="222.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="532.5" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">closes 32° after BDC</text><text x="118.6" y="115" font-size="11" text-anchor="end" fill="#1f2328">Stock intake, cam 25°</text><rect x="394.3" y="98" width="222.8" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="505.7" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">closes 7° after BDC</text><text x="118.6" y="165" font-size="11" text-anchor="end" fill="#1f2328">Long exhaust</text><rect x="174.8" y="148" width="244.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="296.9" y="164.5" font-size="10.5" text-anchor="middle" fill="#5f6770">closes 2° after TDC</text><text x="118.6" y="199" font-size="11" text-anchor="end" fill="#1f2328">Long intake, cam 0°</text><rect x="406.1" y="182" width="252.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="532.5" y="198.5" font-size="10.5" text-anchor="middle" fill="#1f2328">closes 46° after BDC</text><text x="118.6" y="233" font-size="11" text-anchor="end" fill="#1f2328">Long intake, cam 25°</text><rect x="378.3" y="216" width="254.9" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="505.7" y="232.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">closes 22° after BDC</text><line x1="224" y1="24" x2="224" y2="246" stroke="#7a828c" stroke-dasharray="4 3"/><text x="224" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">BDC</text><line x1="416.8" y1="24" x2="416.8" y2="246" stroke="#7a828c" stroke-dasharray="4 3"/><text x="416.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TDC</text><line x1="609.6" y1="24" x2="609.6" y2="246" stroke="#7a828c" stroke-dasharray="4 3"/><text x="609.6" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">BDC</text></svg></div><figcaption><b>Figure 2.</b> Valve events at 1.27 mm of lift, in crank degrees after the overlap top dead centre. Each bar is the period during which the valve is open, labelled with its closing. Top: stock cams (intake 208°). Bottom: the longer cam set studied in the notes (intake 237°, exhaust 229°). Illustrative: the installed cam centres and the stock exhaust duration are assumed. The shift of 25° between the two intake bars of each group is exact.</figcaption></figure>
+<p>With the stock cams, 25° of advance brings the intake closing from 32° to 7° after BDC and creates 13° of overlap. With the long cams the same 25° leaves the closing at 22° after BDC and gives 38° of overlap. The same number in the map does not mean the same thing on two engines. The assumptions behind these angles are listed in <a href="vct.html#principle">Variable cam timing</a>; they are taken up again <a href="#cams">below</a>.</p>
+<h3 id="stock"><span class="secno">1.2</span>The stock strategy<a class="anchor" href="#stock" aria-label="Link to this section">#</a></h3>
+<p>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> reads the wanted angle in <code>VCT Target</code> (<code>0x000BADC4</code>), a map of 13 engine speeds by 15 loads. The full map is in <a href="vct.html#calibration">Variable cam timing</a>. The figure shows two of its rows. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi246" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha246" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr246" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm246" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp246"><rect x="43.8" y="33" width="640.2" height="224"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="256" stroke="#e3e6ea"/><text x="43.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="97.1" y1="34" x2="97.1" y2="256" stroke="#e3e6ea"/><text x="97.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="150.5" y1="34" x2="150.5" y2="256" stroke="#e3e6ea"/><text x="150.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1500</text><line x1="203.8" y1="34" x2="203.8" y2="256" stroke="#e3e6ea"/><text x="203.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="257.2" y1="34" x2="257.2" y2="256" stroke="#e3e6ea"/><text x="257.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="310.5" y1="34" x2="310.5" y2="256" stroke="#e3e6ea"/><text x="310.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="363.9" y1="34" x2="363.9" y2="256" stroke="#e3e6ea"/><text x="363.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">3500</text><line x1="417.2" y1="34" x2="417.2" y2="256" stroke="#e3e6ea"/><text x="417.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="470.6" y1="34" x2="470.6" y2="256" stroke="#e3e6ea"/><text x="470.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">4500</text><line x1="523.9" y1="34" x2="523.9" y2="256" stroke="#e3e6ea"/><text x="523.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="577.3" y1="34" x2="577.3" y2="256" stroke="#e3e6ea"/><text x="577.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5500</text><line x1="630.6" y1="34" x2="630.6" y2="256" stroke="#e3e6ea"/><text x="630.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6000</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6500</text><line x1="43.8" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="36.8" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="228.2" x2="684" y2="228.2" stroke="#e3e6ea"/><text x="36.8" y="231.8" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="43.8" y1="200.5" x2="684" y2="200.5" stroke="#e3e6ea"/><text x="36.8" y="204" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="172.8" x2="684" y2="172.8" stroke="#e3e6ea"/><text x="36.8" y="176.2" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="43.8" y1="145" x2="684" y2="145" stroke="#e3e6ea"/><text x="36.8" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="117.2" x2="684" y2="117.2" stroke="#e3e6ea"/><text x="36.8" y="120.8" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="43.8" y1="89.5" x2="684" y2="89.5" stroke="#e3e6ea"/><text x="36.8" y="93" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="61.8" x2="684" y2="61.8" stroke="#e3e6ea"/><text x="36.8" y="65.2" font-size="10.5" text-anchor="end" fill="#5f6770">35</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><path d="M43.8 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Cam target (degrees of advance)</text><path d="M43.8 256 L97.1 256 L150.5 117.2 L203.8 117.2 L257.2 117.2 L310.5 117.2 L363.9 117.2 L417.2 117.2 L470.6 117.2 L523.9 145 L577.3 172.8 L630.6 200.5 L684 228.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp246)"/><circle cx="43.8" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="97.1" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="150.5" cy="117.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="203.8" cy="117.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="257.2" cy="117.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="310.5" cy="117.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="363.9" cy="117.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="417.2" cy="117.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="470.6" cy="117.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="523.9" cy="145" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="577.3" cy="172.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="630.6" cy="200.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="228.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M43.8 256 L97.1 256 L150.5 145 L203.8 145 L257.2 145 L310.5 145 L363.9 172.8 L417.2 172.8 L470.6 256 L523.9 256 L577.3 256 L630.6 256 L684 256" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp246)"/><circle cx="43.8" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="97.1" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="150.5" cy="145" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="203.8" cy="145" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="257.2" cy="145" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="310.5" cy="145" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="363.9" cy="172.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="417.2" cy="172.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="470.6" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="523.9" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="577.3" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="630.6" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="684" cy="256" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><line x1="43.8" y1="61.8" x2="684" y2="61.8" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="56.8" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">about 35°: reached on cars, community reports</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="55.8" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Load 0.812 to 1.0</text><line x1="179" y1="13" x2="203" y2="13" stroke="#1f2328" stroke-width="2.0"/><circle cx="191" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="209" y="16.5" font-size="10.5" fill="#1f2328">Load 0.5</text></svg></div><figcaption><b>Figure 3.</b> Two rows of the stock VCT Target map against engine speed: the four highest load rows, which are identical, and the row of load 0.5. The points are the cells of the map. The dashed line is the largest angle that owners report reaching on the phaser; it is not a value of the ROM.</figcaption></figure>
+<p>What the mechanism implies for any test of the map. The facts of the left column are established <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; the consequences follow from them <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fact of the stock ROM</th>
+<th>Consequence for tuning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The cam control is allowed only with the coolant at or above 63 °C, and stops below 58 °C</td>
+<td>A run on a cold engine is a run at 0°, whatever the map says</td>
+</tr>
+<tr>
+<td>After the coolant enable, an authority ramp brings the target from 0 to its full value in 164 calls</td>
+<td>Wait after the warm-up threshold before measuring</td>
+</tr>
+<tr>
+<td>The load axis of the map is <code>RAM_g_fVCT_TargetLoad_Filt</code> (<code>0xFFFF821C</code>), a filtered copy of the normalised load</td>
+<td>The row read depends on <code>Load Scaling</code> and on <code>Load Limit</code>, not on the pedal</td>
+</tr>
+<tr>
+<td>The map is 0° at 500 and 1000 rpm and in the lowest load row</td>
+<td>Idle and overrun run with the cam at rest</td>
+</tr>
+<tr>
+<td>The target is multiplied by 0 during a torque reduction asked by the stability control</td>
+<td>A run with wheel spin is not a run at the mapped angle</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three other tables follow the state of the cam control, not the angle. They were calibrated by the factory for the stock map. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>What it does while the cam control is active</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Load Scaling - VCT Comp Add | VCT &gt; 5</code></td>
+<td><code>0x000CA61C</code></td>
+<td>Adds 0 to 0.092 to the load factor, at raw loads from 0.5625 upward</td>
+</tr>
+<tr>
+<td><code>Load Limit | No Fault</code></td>
+<td><code>0x000C955C</code></td>
+<td>Replaces the lower limit <code>Load Limit | CMP Fault</code> (<code>0x000C94F4</code>)</td>
+</tr>
+<tr>
+<td><code>Spark Limit - VCT Add | VCT &gt; 5</code></td>
+<td><code>0x000D0E44</code></td>
+<td>Adds 0 to 4° to the spark limit</td>
+</tr>
+</tbody>
+</table></div>
+<p>None of them reads the cam angle. The suffix "<abbr title="Variable Cam Timing — Hydraulic phaser that advances or retards the intake camshaft.">VCT</abbr> <span class="acr">(Variable Cam Timing)</span> &gt; 5" comes from the definition; the code tests the state <code>RAM_g_bVCT_ControlActive</code> (<code>0xFFFF8293</code>), with the ramp. The details are in <a href="load-scaling.html#implementation">Load scaling</a> and <a href="spark-timing.html">Spark timing</a>.</p>
+<h3 id="flaps-principle"><span class="secno">1.3</span>Intake runners and flaps<a class="anchor" href="#flaps-principle" aria-label="Link to this section">#</a></h3>
+<p>The intake manifold of this engine carries two separate flap systems. Their names are easy to confuse.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name in the definition</th>
+<th>Name in the workshop manual</th>
+<th>What it is</th>
+<th>Fitted on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><abbr title="Intake Manifold Tuning Valve — Variable intake flap that changes the manifold&#x27;s tuning.">IMTV</abbr>, intake manifold tuning valve</td>
+<td>Variable intake air control</td>
+<td>Flaps that open or close a short path between the plenum and the intake ports: two runner lengths</td>
+<td>Manual and automatic cars <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.5, speeps</a></td>
+</tr>
+<tr>
+<td><abbr title="Intake Manifold Runner Control — Swirl/runner flaps in the intake manifold.">IMRC</abbr>, intake manifold runner control</td>
+<td>Variable tumble solenoid valve, as quoted by speeps</td>
+<td>Flaps close to the ports that narrow the passage</td>
+<td>Automatic cars in the United States, all cars in Europe, according to the forum <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.98, germansupercharger</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Runner length.</strong> When the intake valve opens, the piston creates a suction pulse. The pulse travels up the runner, is reflected at the plenum and comes back as a pressure pulse. If it arrives just before the valve closes, it pushes a little more air into the cylinder. The travel time depends on the length of the runner, not on the engine speed. A long runner therefore suits a low speed, a short runner a high speed. This is tuning by resonance: the same idea as the length of an organ pipe.</p>
+<p>According to Scott02, who tested the manifold with the flap forced in each position, the long path is always open and the flap only opens or closes the short path <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, Scott02</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 280" width="660" height="280" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi247" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha247" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr247" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm247" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp247"><rect x="49.6" y="33" width="594.4" height="204"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="236" stroke="#e3e6ea"/><text x="49.6" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="115.7" y1="34" x2="115.7" y2="236" stroke="#e3e6ea"/><text x="115.7" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="181.7" y1="34" x2="181.7" y2="236" stroke="#e3e6ea"/><text x="181.7" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">3500</text><line x1="247.8" y1="34" x2="247.8" y2="236" stroke="#e3e6ea"/><text x="247.8" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="313.8" y1="34" x2="313.8" y2="236" stroke="#e3e6ea"/><text x="313.8" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">4500</text><line x1="379.8" y1="34" x2="379.8" y2="236" stroke="#e3e6ea"/><text x="379.8" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="445.9" y1="34" x2="445.9" y2="236" stroke="#e3e6ea"/><text x="445.9" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">5500</text><line x1="511.9" y1="34" x2="511.9" y2="236" stroke="#e3e6ea"/><text x="511.9" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">6000</text><line x1="578" y1="34" x2="578" y2="236" stroke="#e3e6ea"/><text x="578" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">6500</text><line x1="644" y1="34" x2="644" y2="236" stroke="#e3e6ea"/><text x="644" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">7000</text><line x1="49.6" y1="236" x2="644" y2="236" stroke="#e3e6ea"/><text x="42.6" y="239.5" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><line x1="49.6" y1="207.1" x2="644" y2="207.1" stroke="#e3e6ea"/><text x="42.6" y="210.6" font-size="10.5" text-anchor="end" fill="#5f6770">75</text><line x1="49.6" y1="178.3" x2="644" y2="178.3" stroke="#e3e6ea"/><text x="42.6" y="181.8" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="149.4" x2="644" y2="149.4" stroke="#e3e6ea"/><text x="42.6" y="152.9" font-size="10.5" text-anchor="end" fill="#5f6770">85</text><line x1="49.6" y1="120.6" x2="644" y2="120.6" stroke="#e3e6ea"/><text x="42.6" y="124.1" font-size="10.5" text-anchor="end" fill="#5f6770">90</text><line x1="49.6" y1="91.7" x2="644" y2="91.7" stroke="#e3e6ea"/><text x="42.6" y="95.2" font-size="10.5" text-anchor="end" fill="#5f6770">95</text><line x1="49.6" y1="62.9" x2="644" y2="62.9" stroke="#e3e6ea"/><text x="42.6" y="66.4" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="34" x2="644" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">105</text><path d="M49.6 34 V236 H644" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="346.8" y="272" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 135) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Filling (% of the best)</text><path d="M49.6 91.1 L53.4 90 L57.1 88.9 L60.8 87.8 L64.5 86.8 L68.2 85.7 L71.9 84.7 L75.6 83.7 L79.4 82.8 L83.1 81.8 L86.8 80.9 L90.5 80 L94.2 79.1 L97.9 78.3 L101.6 77.5 L105.4 76.7 L109.1 75.9 L112.8 75.1 L116.5 74.4 L120.2 73.7 L123.9 73 L127.6 72.3 L131.4 71.7 L135.1 71 L138.8 70.4 L142.5 69.9 L146.2 69.3 L149.9 68.8 L153.7 68.3 L157.4 67.8 L161.1 67.3 L164.8 66.9 L168.5 66.5 L172.2 66.1 L175.9 65.7 L179.7 65.3 L183.4 65 L187.1 64.7 L190.8 64.4 L194.5 64.2 L198.2 63.9 L201.9 63.7 L205.7 63.5 L209.4 63.4 L213.1 63.2 L216.8 63.1 L220.5 63 L224.2 62.9 L227.9 62.9 L231.7 62.9 L235.4 62.9 L239.1 62.9 L242.8 62.9 L246.5 63 L250.2 63.1 L254 63.2 L257.7 63.3 L261.4 63.5 L265.1 63.6 L268.8 63.8 L272.5 64 L276.2 64.3 L280 64.6 L283.7 64.9 L287.4 65.2 L291.1 65.5 L294.8 65.9 L298.5 66.2 L302.2 66.6 L306 67.1 L309.7 67.5 L313.4 68 L317.1 68.5 L320.8 69 L324.5 69.6 L328.2 70.1 L332 70.7 L335.7 71.3 L339.4 71.9 L343.1 72.6 L346.8 73.3 L350.5 74 L354.2 74.7 L358 75.5 L361.7 76.2 L365.4 77 L369.1 77.8 L372.8 78.7 L376.5 79.5 L380.3 80.4 L384 81.3 L387.7 82.3 L391.4 83.2 L395.1 84.2 L398.8 85.2 L402.5 86.2 L406.3 87.2 L410 88.3 L413.7 89.4 L417.4 90.5 L421.1 91.6 L424.8 92.8 L428.5 94 L432.3 95.2 L436 96.4 L439.7 97.7 L443.4 98.9 L447.1 100.2 L450.8 101.5 L454.5 102.9 L458.3 104.2 L462 105.6 L465.7 107 L469.4 108.5 L473.1 109.9 L476.8 111.4 L480.6 112.9 L484.3 114.4 L488 116 L491.7 117.5 L495.4 119.1 L499.1 120.8 L502.8 122.4 L506.6 124 L510.3 125.7 L514 127.4 L517.7 129.2 L521.4 130.9 L525.1 132.7 L528.8 134.5 L532.6 136.3 L536.3 138.2 L540 140 L543.7 141.9 L547.4 143.8 L551.1 145.7 L554.8 147.7 L558.6 149.7 L562.3 151.7 L566 153.7 L569.7 155.8 L573.4 157.8 L577.1 159.9 L580.8 162 L584.6 164.2 L588.3 166.3 L592 168.5 L595.7 170.7 L599.4 173 L603.1 175.2 L606.9 177.5 L610.6 179.8 L614.3 182.1 L618 184.5 L621.7 186.8 L625.4 189.2 L629.1 191.6 L632.9 194.1 L636.6 196.5 L640.3 199 L644 201.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp247)"/><path d="M49.6 181.1 L53.4 179 L57.1 176.9 L60.8 174.9 L64.5 172.9 L68.2 170.9 L71.9 168.9 L75.6 167 L79.4 165 L83.1 163.1 L86.8 161.2 L90.5 159.3 L94.2 157.4 L97.9 155.6 L101.6 153.8 L105.4 151.9 L109.1 150.2 L112.8 148.4 L116.5 146.6 L120.2 144.9 L123.9 143.2 L127.6 141.5 L131.4 139.8 L135.1 138.1 L138.8 136.5 L142.5 134.8 L146.2 133.2 L149.9 131.6 L153.7 130 L157.4 128.5 L161.1 126.9 L164.8 125.4 L168.5 123.9 L172.2 122.4 L175.9 121 L179.7 119.5 L183.4 118.1 L187.1 116.7 L190.8 115.3 L194.5 113.9 L198.2 112.6 L201.9 111.2 L205.7 109.9 L209.4 108.6 L213.1 107.3 L216.8 106 L220.5 104.8 L224.2 103.6 L227.9 102.4 L231.7 101.2 L235.4 100 L239.1 98.8 L242.8 97.7 L246.5 96.6 L250.2 95.5 L254 94.4 L257.7 93.3 L261.4 92.3 L265.1 91.3 L268.8 90.3 L272.5 89.3 L276.2 88.3 L280 87.3 L283.7 86.4 L287.4 85.5 L291.1 84.6 L294.8 83.7 L298.5 82.8 L302.2 82 L306 81.2 L309.7 80.4 L313.4 79.6 L317.1 78.8 L320.8 78 L324.5 77.3 L328.2 76.6 L332 75.9 L335.7 75.2 L339.4 74.5 L343.1 73.9 L346.8 73.3 L350.5 72.7 L354.2 72.1 L358 71.5 L361.7 71 L365.4 70.4 L369.1 69.9 L372.8 69.4 L376.5 68.9 L380.3 68.5 L384 68 L387.7 67.6 L391.4 67.2 L395.1 66.8 L398.8 66.4 L402.5 66.1 L406.3 65.7 L410 65.4 L413.7 65.1 L417.4 64.9 L421.1 64.6 L424.8 64.3 L428.5 64.1 L432.3 63.9 L436 63.7 L439.7 63.6 L443.4 63.4 L447.1 63.3 L450.8 63.2 L454.5 63.1 L458.3 63 L462 62.9 L465.7 62.9 L469.4 62.9 L473.1 62.9 L476.8 62.9 L480.6 62.9 L484.3 63 L488 63 L491.7 63.1 L495.4 63.2 L499.1 63.3 L502.8 63.5 L506.6 63.6 L510.3 63.8 L514 64 L517.7 64.2 L521.4 64.5 L525.1 64.7 L528.8 65 L532.6 65.3 L536.3 65.6 L540 65.9 L543.7 66.2 L547.4 66.6 L551.1 67 L554.8 67.4 L558.6 67.8 L562.3 68.2 L566 68.7 L569.7 69.1 L573.4 69.6 L577.1 70.1 L580.8 70.7 L584.6 71.2 L588.3 71.8 L592 72.3 L595.7 72.9 L599.4 73.6 L603.1 74.2 L606.9 74.8 L610.6 75.5 L614.3 76.2 L618 76.9 L621.7 77.6 L625.4 78.4 L629.1 79.1 L632.9 79.9 L636.6 80.7 L640.3 81.5 L644 82.4" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp247)"/><line x1="346.8" y1="34" x2="346.8" y2="236" stroke="#7a828c" stroke-dasharray="4 3"/><text x="351.8" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">stock switch, 4750 rpm</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Short path closed: long runner</text><line x1="244.5" y1="13" x2="268.5" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="274.5" y="16.5" font-size="10.5" fill="#1f2328">Short path open</text></svg></div><figcaption><b>Figure 4.</b> Cylinder filling at full load against engine speed, with the short path closed (long runner only) and open. Illustrative curves, not measured; the crossing is drawn at the stock switching speed only as a reference. The best switching speed is where the two curves cross. Switching too early or too late leaves a dip in the torque curve.</figcaption></figure>
+<p><strong>Tumble.</strong> A flap that narrows the port speeds the air up and makes the charge roll in the cylinder, like a wheel turning around a horizontal axis. This rolling motion is called tumble. It mixes the fuel better and makes the flame faster, which helps a cold engine. The price is a restriction, so the flaps are open when the engine needs air. The forum reports that these flaps work only while the engine is cold <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.98, germansupercharger</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, Symtomatics</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="blending"><span class="secno">2</span>Manual blending as a tool<a class="anchor" href="#blending" aria-label="Link to this section">#</a></h2>
+<p>Manual blending is described here at the level of the guide only. It is a feature of a ROM patched with the community tool RomDrop. The stock image holds no data at the addresses below. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="what-it-is"><span class="secno">2.1</span>What it is<a class="anchor" href="#what-it-is" aria-label="Link to this section">#</a></h3>
+<p>Each table that can be blended has a twin, whose name starts with <code>[Flex]</code>, and a small table whose name ends with <code>Blend</code>. The standard table is the start point, the <code>[Flex]</code> table the end point, and the ECU uses a mix of the two <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Manual blending (AFR, VCT, Spark timing)</a>.</p>
+<p>The feature was written for flex fuel: an ethanol sensor sends the ethanol content on the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus, and the ECU moves from the petrol tables to the ethanol tables in proportion <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Manual blending (AFR, VCT, Spark timing)</a>. Manual blending replaces the sensor by a setting that the driver changes with the cruise control buttons. speeps presents it as a way to use the <code>[Flex]</code> tables as a second set of maps, or for "exploratory tuning on the fly" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a>. The cam target was added to the blended tables in the same release <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.72, speeps</a>.</p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 828 292" width="828" height="292" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi248" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha248" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr248" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm248" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M90 65 L90 76 Q90 82 96 82 L140.8 82 Q146.8 82 146.8 88 L146.8 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi248)"/><path d="M306 65 L306 76 Q306 82 300 82 L255.2 82 Q249.2 82 249.2 88 L249.2 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi248)"/><path d="M738 65 L738 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi248)"/><path d="M654 136.5 L606 136.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi248)"/><path d="M438 136.5 L390 136.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi248)"/><path d="M198 174 L198 208" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi248)"/><rect x="6" y="6" width="168" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="6" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="92" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">VCT Target</text><text x="92" y="40" font-size="11" text-anchor="middle" fill="#5f6770">start point, blend 0 %</text><text x="92" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000BADC4</text><rect x="222" y="6" width="168" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="222" y="6" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="308" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">[Flex] VCT Target</text><text x="308" y="40" font-size="11" text-anchor="middle" fill="#5f6770">end point, blend 100 %</text><text x="308" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000F0810</text><rect x="654" y="6" width="168" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="738" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cruise control buttons</text><text x="738" y="40" font-size="11" text-anchor="middle" fill="#5f6770">hold CANCEL, then up or</text><text x="738" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">down</text><rect x="6" y="99" width="384" height="75" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="198" y="140.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cam target = base x (1 - share) + flex x share</text><rect x="438" y="99" width="168" height="75" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="438" y="99" width="5" height="75" rx="1.5" fill="#9aa2ab"/><text x="524" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">[Flex] VCT Target</text><text x="524" y="135" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Blend</text><text x="524" y="149" font-size="11" text-anchor="middle" fill="#5f6770">share, 0 to 1</text><text x="524" y="162.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000F0DB0</text><rect x="654" y="99" width="168" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="738" y="127" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Blend setting</text><text x="738" y="141" font-size="11" text-anchor="middle" fill="#5f6770">0 to 100 %, by steps</text><text x="738" y="154.5" font-size="11" text-anchor="middle" fill="#5f6770">shown by the speedometer</text><rect x="6" y="208" width="384" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="198" y="235" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Target of the cam control loop</text><rect x="8" y="268" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="8" y="268" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="38" y="278" font-size="10" fill="#5f6770">calibration table</text><rect x="129.4" y="268" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="159.4" y="278" font-size="10" fill="#5f6770">RAM variable</text><rect x="238.7" y="268" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="268.7" y="278" font-size="10" fill="#5f6770">sensor / input</text><rect x="350.1" y="268" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="380.1" y="278" font-size="10" fill="#5f6770">actuator / output</text><rect x="474.7" y="268" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="504.7" y="278" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 5.</b> Principle of manual blending for the cam target, as the guide describes it. The driver sets a percentage; the blend table turns it into a share; the target used is a mix of the two maps. Only the standard map exists in the stock ROM.</figcaption></figure>
+<p>In the definition, <code>[Flex] VCT Target Blend</code> has 11 points on an axis named ethanol content, from 0 to 100, and holds a share between 0 and 1. A blend table filled with zeros switches the pair off: the standard table is used alone <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a>. The examples of the guide assume a share equal to the setting: 0 % uses only <code>VCT Target</code>, 100 % only <code>[Flex] VCT Target</code> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>. The linear formula of the figure follows from these examples. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="callout c-example"><div class="c-label">Example</div><p>The guide puts 35° in one table and 0° in the other, with six settings: 0, 20, 40, 60, 80 and 100 %. Each step then moves the target by about 7° <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>.</p>
+</div>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 240" width="560" height="240" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi249" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha249" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr249" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm249" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp249"><rect x="43.8" y="33" width="500.2" height="164"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="196" stroke="#e3e6ea"/><text x="43.8" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="143.8" y1="34" x2="143.8" y2="196" stroke="#e3e6ea"/><text x="143.8" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="243.9" y1="34" x2="243.9" y2="196" stroke="#e3e6ea"/><text x="243.9" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="343.9" y1="34" x2="343.9" y2="196" stroke="#e3e6ea"/><text x="343.9" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="444" y1="34" x2="444" y2="196" stroke="#e3e6ea"/><text x="444" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="544" y1="34" x2="544" y2="196" stroke="#e3e6ea"/><text x="544" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="43.8" y1="196" x2="544" y2="196" stroke="#e3e6ea"/><text x="36.8" y="199.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="175.8" x2="544" y2="175.8" stroke="#e3e6ea"/><text x="36.8" y="179.2" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="43.8" y1="155.5" x2="544" y2="155.5" stroke="#e3e6ea"/><text x="36.8" y="159" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="135.2" x2="544" y2="135.2" stroke="#e3e6ea"/><text x="36.8" y="138.8" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="43.8" y1="115" x2="544" y2="115" stroke="#e3e6ea"/><text x="36.8" y="118.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="94.8" x2="544" y2="94.8" stroke="#e3e6ea"/><text x="36.8" y="98.2" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="43.8" y1="74.5" x2="544" y2="74.5" stroke="#e3e6ea"/><text x="36.8" y="78" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="54.2" x2="544" y2="54.2" stroke="#e3e6ea"/><text x="36.8" y="57.8" font-size="10.5" text-anchor="end" fill="#5f6770">35</text><line x1="43.8" y1="34" x2="544" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><path d="M43.8 34 V196 H544" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="293.9" y="232" font-size="11.5" text-anchor="middle" fill="#1f2328">Blend setting (%)</text><text transform="translate(13 115) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Cam target (degrees)</text><path d="M43.8 54.2 L143.8 82.6 L243.9 111 L343.9 139.3 L444 167.7 L544 196" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp249)"/><circle cx="43.8" cy="54.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="143.8" cy="82.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="243.9" cy="111" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="343.9" cy="139.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="444" cy="167.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="544" cy="196" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="55.8" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Blended target</text></svg></div><figcaption><b>Figure 6.</b> The cam example of the guide: one table at 35°, its twin at 0°, six blend settings. Each step of 20 % moves the target by 7°.</figcaption></figure>
+<h3 id="set-up"><span class="secno">2.2</span>Set-up<a class="anchor" href="#set-up" aria-label="Link to this section">#</a></h3>
+<p>The names are those of the definition; the addresses are those listed for LFH9EE. The values are those of the guide. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>1. Switch off the pairs that must not move.</strong> The setting acts on every pair whose blend table is not zero. The guide sets every blend table to 0, except the ethanol scaling of the base injection time, which is set to 1 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to setup blending</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Table</th>
+<th>Address</th>
+<th>Value for a cam test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine Control - VCT</td>
+<td><code>[Flex] VCT Target Blend</code></td>
+<td><code>0x000F0DB0</code></td>
+<td>the share to apply; 0 when not testing the cam</td>
+</tr>
+<tr>
+<td>Fuel <abbr title="Injector Pulse Width — Duration of the injector opening command, which sets the fuel quantity.">IPW</abbr> <span class="acr">(Injector Pulse Width)</span> - Base</td>
+<td><code>[Flex] IPW Base - Ethanol Scaling</code></td>
+<td><code>0x000F0B48</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>Fuel IPW - Cranking</td>
+<td><code>[Flex] IPW Cranking Blend</code></td>
+<td><code>0x000F0BA0</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>Fuel Target - Warmup</td>
+<td><code>[Flex] Warmup Target - Blend</code></td>
+<td><code>0x000F0BF8</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>Fuel Target <abbr title="Closed Loop — Fuel control using oxygen-sensor feedback.">CL</abbr> <span class="acr">(Closed Loop)</span> - Base</td>
+<td><code>[Flex] Fuel Target CL Blend</code></td>
+<td><code>0x000F0CA8</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>Fuel Target <abbr title="Open Loop — Fuel control without oxygen-sensor feedback.">OL</abbr> <span class="acr">(Open Loop)</span> - Base</td>
+<td><code>[Flex] Fuel Target OL Blend</code></td>
+<td><code>0x000F0C50</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>Spark Target - Base</td>
+<td><code>[Flex] Spark Target Blend</code></td>
+<td><code>0x000F0D00</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>Spark Limit - Base</td>
+<td><code>[Flex] Spark Limit Blend</code></td>
+<td><code>0x000F0D58</code></td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table of the guide names <code>[Flex] Spark Target Blend</code> twice; the second line, under "Spark Limit - Base", is taken here as <code>[Flex] Spark Limit Blend</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>2. Enable the feature.</strong> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling Manual blending</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Meaning, according to the guide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Manual Blend - Activation | 0 = Disable, 1 = Enable</code></td>
+<td><code>0x000F3EA7</code></td>
+<td>1 enables manual blending</td>
+</tr>
+<tr>
+<td><code>Manual Blend - Activation Delay</code></td>
+<td><code>0x000F3EA5</code></td>
+<td>How long CANCEL must be held. The default 255 is 6.7 s, that is about 26 ms per count; the guide uses 80, about 2 s</td>
+</tr>
+<tr>
+<td><code>Manual Blend - Step Size</code></td>
+<td><code>0x000F3EA6</code></td>
+<td>Change of the setting per button press. 5 gives 20 steps; the guide uses 10</td>
+</tr>
+<tr>
+<td><code>Blend Display Format | 0 = Km/h, 1 = Mph</code></td>
+<td><code>0x000F3EA4</code></td>
+<td>1 when the instrument cluster reads in miles per hour, so that the needle shows the setting</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>3. Use it.</strong> With the cruise control off, CANCEL held for the delay makes the speedometer show the setting, from 0 to 100. The up and down buttons change it by one step. CANCEL again returns the speedometer to the vehicle speed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.75, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.92, speeps</a>. The setting is stored: it survives a key cycle and a reflash <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.72, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.108, speeps</a>. When a flex-fuel sensor is enabled too, the sensor has priority unless it fails <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a>. The buttons themselves are described in <a href="cruise.html">Cruise control</a>.</p>
+<h3 id="precautions"><span class="secno">2.3</span>Precautions<a class="anchor" href="#precautions" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Both tables must be safe alone.</strong> Blending gives no protection: the ECU uses whatever the mix gives.</li>
+<li><strong>Every active pair moves.</strong> A blend table left above zero in the spark or fuel groups changes the spark or the mixture at the same time as the cam. shifty35 advises zero in every blend table that is not under test, because it is easy to change a standard table and forget its twin <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a>.</li>
+<li><strong>The setting persists.</strong> A blend forgotten at 60 % stays at 60 % after the next flash. The guide asks to disable manual blending at the end and to flash a normal ROM <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>.</li>
+<li><strong>Choose the setting before the run.</strong> The buttons are on the steering wheel and the display replaces the vehicle speed. Neither belongs to a full-throttle run. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>The use of blending for the spark advance is in <a href="tuning-spark.html">Spark and knock</a>.</p>
+<h2 id="method-cam"><span class="secno">3</span>Method for the cam timing<a class="anchor" href="#method-cam" aria-label="Link to this section">#</a></h2>
+<figure class="fig fig-flow" id="fig-7"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 468 482" width="468" height="482" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi250" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha250" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr250" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm250" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M108 65 L108 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><path d="M108 158 L108 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><path d="M108 251 L108 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><path d="M108 344 L108 378" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><path d="M210 401 L258 401" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><path d="M360 378 L360 344" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><path d="M360 285 L360 251" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><path d="M360 192 L360 158" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><path d="M360 99 L360 65" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi250)"/><rect x="6" y="6" width="204" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Prerequisites</text><text x="108" y="40" font-size="11" text-anchor="middle" fill="#5f6770">air-flow curve, Load Scaling</text><text x="108" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">warm engine, cautious spark</text><rect x="6" y="99" width="204" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Baseline runs</text><text x="108" y="139.8" font-size="11" text-anchor="middle" fill="#5f6770">stock map, full throttle, same road</text><rect x="6" y="192" width="204" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="108" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Runs at fixed angles</text><text x="108" y="226" font-size="11" text-anchor="middle" fill="#5f6770">one flash per angle, or manual</text><text x="108" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">blending</text><rect x="6" y="285" width="204" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">One curve per angle</text><text x="108" y="319" font-size="11" text-anchor="middle" fill="#5f6770">air per revolution, or power from</text><text x="108" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">acceleration</text><rect x="6" y="378" width="204" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="398.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Best angle at each speed</text><text x="108" y="412.2" font-size="11" text-anchor="middle" fill="#5f6770">the curve on top, then smoothing</text><rect x="258" y="378" width="204" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="258" y="378" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="362" y="398.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">New VCT Target</text><text x="362" y="412.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000BADC4</text><polygon points="272,285 448,285 462,314.5 448,344 272,344 258,314.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="360" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Does the phaser follow?</text><text x="360" y="319" font-size="11" text-anchor="middle" fill="#5f6770">desired against actual angle</text><text x="360" y="332.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8204, 0xFFFF81FC</text><rect x="258" y="192" width="204" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="258" y="192" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="362" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Correct the load</text><text x="362" y="226" font-size="11" text-anchor="middle" fill="#5f6770">Load Scaling - VCT Comp Add</text><text x="362" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CA61C</text><rect x="258" y="99" width="204" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="258" y="99" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="362" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Recheck spark and knock</text><text x="362" y="133" font-size="11" text-anchor="middle" fill="#5f6770">Spark Limit - VCT Add</text><text x="362" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000D0E44</text><rect x="258" y="6" width="204" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="360" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final ROM</text><text x="360" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">blending switched off</text><rect x="8" y="438" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="448" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="438" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="438" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="448" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="438" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="256.8" y="448" font-size="10" fill="#5f6770">sensor / input</text><rect x="8" y="458" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="38" y="468" font-size="10" fill="#5f6770">actuator / output</text><polygon points="135.6,458 153.6,458 156.6,464 153.6,470 135.6,470 132.6,464" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="162.6" y="468" font-size="10" fill="#5f6770">condition</text><rect x="221.9" y="458" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="251.9" y="468" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 7.</b> Order of work for the cam map. Left, the search for the best angle; right, what must be put back in order once the map has changed. The steps on the right come from the mechanism in the ROM notes.</figcaption></figure>
+<h3 id="before-starting"><span class="secno">3.1</span>Before starting<a class="anchor" href="#before-starting" aria-label="Link to this section">#</a></h3>
+<ol>
+<li><strong>Mixture first.</strong> The guide places the cam after the load scaling, the mixture target and the spark <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Headers / exhaust</a>. The ROM gives the reason: the row of <code>VCT Target</code> is chosen by the normalised load, which comes out of <code>Load Scaling</code>. A wrong load reads the wrong row. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Warm engine.</strong> Coolant above 63 °C, with the ramp finished. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Cautious spark.</strong> For his runs shifty35 kept a conservative advance and closed-loop fuelling; the measured quantity was the air, so the spark did not matter <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Know the travel of the phaser.</strong> The stock map stops at 25°. Owners report 34° to 35° at the stop; the reports are compared in <a href="vct.html#cross-check">Variable cam timing</a>. With other cams the clearance between valves and pistons comes first: see <a href="#limits">Limits and risks</a>.</li>
+</ol>
+<h3 id="what-to-log"><span class="secno">3.2</span>What to log<a class="anchor" href="#what-to-log" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable or identifier</th>
+<th>Address</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine speed</td>
+<td><code>g_fRPM_Filtered</code></td>
+<td><code>0xFFFF6D5C</code></td>
+<td>Horizontal axis of every comparison</td>
+</tr>
+<tr>
+<td>Actual cam angle</td>
+<td><code>RAM_g_fVCT_ActualAngle</code>, or <code>VT_ACT</code> (<abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x16CD</code>)</td>
+<td><code>0xFFFF81FC</code></td>
+<td>The angle really tested</td>
+</tr>
+<tr>
+<td>Desired cam angle, and error</td>
+<td><code>RAM_g_fVCT_DesiredAngle</code>; <code>RAM_g_fVCT_AngleError</code>, or <code>VT_DIFF</code></td>
+<td><code>0xFFFF8204</code>, <code>0xFFFF8220</code></td>
+<td>A lasting gap with the actual angle means that the phaser does not follow</td>
+</tr>
+<tr>
+<td>State of the cam control</td>
+<td><code>RAM_g_bVCT_ControlActive</code>, <code>RAM_g_fVCT_AuthorityRamp</code></td>
+<td><code>0xFFFF8293</code>, <code>0xFFFF820C</code></td>
+<td>A run counts only with the state at 1 and the ramp at 1</td>
+</tr>
+<tr>
+<td>Load axis of the map</td>
+<td><code>RAM_g_fVCT_TargetLoad_Filt</code></td>
+<td><code>0xFFFF821C</code></td>
+<td>Shows which rows a full-throttle run really crosses</td>
+</tr>
+<tr>
+<td>Raw load</td>
+<td><code>RAM_g_fRawLoad_SD</code></td>
+<td><code>0xFFFF6E58</code></td>
+<td>Air per cycle before any correction</td>
+</tr>
+<tr>
+<td>Normalised load and its limit</td>
+<td><code>RAM_g_fLoad_Normalized</code>, <code>RAM_g_fLoad_Limit</code></td>
+<td><code>0xFFFF6EC8</code>, <code>0xFFFF6E60</code></td>
+<td>Shows when the load is clipped</td>
+</tr>
+<tr>
+<td>Air flow, intake air temperature, pedal</td>
+<td>standard identifiers</td>
+<td>none</td>
+<td>Air per revolution; run conditions</td>
+</tr>
+<tr>
+<td>Knock retard</td>
+<td><code>RAM_g_fKR_Retard</code></td>
+<td><code>0xFFFF7C20</code></td>
+<td>A run with retard is not comparable for power</td>
+</tr>
+</tbody>
+</table></div>
+<p>The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>. shifty35 logged the actual cam angle, the air flow, the engine speed, the intake air temperature and the pedal <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>.</p>
+<h3 id="runs-at-fixed-angles"><span class="secno">3.3</span>Runs at fixed angles<a class="anchor" href="#runs-at-fixed-angles" aria-label="Link to this section">#</a></h3>
+<p>The idea is the same with or without blending: hold the cam at one angle over the whole full-load zone, sweep the engine speed at full throttle, repeat for the next angle. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li><strong>Choose the angles.</strong> shifty35 planned 0°, 5°, 10°, 15°, 20° and 25° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.57, shifty35</a>. agolac ran 0° to 25° in steps of 5°, then 28° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a>.</li>
+<li><strong>Set the full-load cells.</strong><ul>
+<li>Without blending: one ROM per angle, flashed between the runs. agolac did this on a stock 2.0 L: flash, a short drive back to the same road, a full-throttle run in third gear <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a>.</li>
+<li>With blending: one table at the largest angle, its twin at 0°, and one blend step per angle <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>. shifty35 set <code>VCT Target</code> to 35° and <code>[Flex] VCT Target</code> to 0° in the full-load cells <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>.</li>
+</ul>
+</li>
+<li><strong>Leave the part-load rows alone.</strong> The guide advises against a fixed angle below a load of 0.375: the cruise zone cannot be judged from a full-throttle run <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>.</li>
+<li><strong>Cover the rows that the run really crosses.</strong> At low speed a full-throttle run does not reach the top rows of the map. shifty35 could not obtain 35° at low speed until he saw that the load was below 0.7 there <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a>. The stock ROM shows why this can happen: the row is chosen by the normalised load, not by the pedal, and the final load cannot exceed <code>Load Limit</code>, 0.848 at 1500 rpm and 0.913 at 3000 rpm with the cam control active <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. The log of <code>RAM_g_fVCT_TargetLoad_Filt</code> shows the rows to fill.</li>
+<li><strong>Run several times per angle.</strong> Same road, same direction, same gear, same start speed. shifty35 made about ten second-gear runs per blend setting <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>; the guide adds that he averages them <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>.</li>
+</ol>
+<h3 id="reading-the-runs-air-or-acceleration"><span class="secno">3.4</span>Reading the runs: air or acceleration<a class="anchor" href="#reading-the-runs-air-or-acceleration" aria-label="Link to this section">#</a></h3>
+<p>Two measurements are used. The guide sums them up as quantity against quality <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Air drawn in</th>
+<th>Power from the acceleration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is compared</td>
+<td>The load, or the air mass per revolution, at each engine speed</td>
+<td>The power curve computed from the engine speed against time</td>
+</tr>
+<tr>
+<td>Who</td>
+<td>Method of shifty35, taken up by the guide</td>
+<td>agolac; the guide with its acceleration tool, Virtual Dyno</td>
+</tr>
+<tr>
+<td>Strength</td>
+<td>Does not depend on the spark or on the mixture: it measures what the cam changes</td>
+<td>Measures the result that matters</td>
+</tr>
+<tr>
+<td>Weakness</td>
+<td>Needs many runs; not usable on a turbocharged engine, where the boost moves the load <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.57, shifty35</a></td>
+<td>Coolant and intake temperature, spark and knock must be identical between runs <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Air per revolution.</strong> shifty35 divides the air flow in grams per second by the engine speed in revolutions per second. The result, in grams per revolution, stands for the torque; the air flow itself stands for the power. He corrects the air flow for the intake air temperature, then keeps for each speed range the angle that gives the most air <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.57, shifty35</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>. Symtomatics proposes the uncorrected load divided by the manifold pressure, for the same purpose <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, Symtomatics</a>.</p>
+<pre><code class="language-text">air per revolution (g) = air flow (g/s) / (engine speed (rpm) / 60)
+</code></pre>
+<p><strong>What the ROM adds.</strong> The load of a scan tool is the normalised load. It is not the best quantity for this comparison, for two reasons. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li>It is capped by <code>Load Limit</code>. In the stock calibration, the factor of <code>Load Scaling</code> plus the cam compensation exceeds the limit at many speeds for a raw load of 1.0 (see <a href="load-scaling.html#calibration">Load scaling</a>). Two angles that both reach the limit give the same number.</li>
+<li>It contains the cam compensation, which depends on the state of the cam control and not on the angle. NyxOne asked whether this biases a test towards the factory map <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, NyxOne</a>. It does not change the ranking, since the same addition applies to every tested angle at the same speed and raw load. It does shift the mixture: the addition, up to 0.092, was calibrated for the stock angle.</li>
+</ul>
+<p>The raw load <code>RAM_g_fRawLoad_SD</code> (<code>0xFFFF6E58</code>) and the air per revolution have neither defect.</p>
+<p><strong>Power from the acceleration.</strong> The computation and its conditions are in <a href="metrics.html">Engine metrics from logs</a>. The guide warns that its acceleration tool is not a substitute for a dynamometer "especially when fine tuning timing or VCT" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Before you start</a>, and that the crossover points between angles are hard to see on road data <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>. Symtomatics gives the order of size: the difference between 10° and 15° is often 1 to 2 %, less than the effect of the intake air temperature <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, Symtomatics</a>.</p>
+<h3 id="from-the-curves-to-the-map"><span class="secno">3.5</span>From the curves to the map<a class="anchor" href="#from-the-curves-to-the-map" aria-label="Link to this section">#</a></h3>
+<ol>
+<li>For each speed column, keep the angle whose curve is on top. Where two curves are within the scatter of the runs, keep the angle closer to the stock one. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Smooth along the speed axis. The result is a high angle at low and medium speed, then a taper towards the rev limit, as in the stock map.</li>
+<li>Leave idle, the lowest load row and the part-load zone as they are, unless the cams have changed.</li>
+<li>Check that the phaser follows: <code>RAM_g_fVCT_ActualAngle</code> against <code>RAM_g_fVCT_DesiredAngle</code>. Above the stock 25°, cap the map at the angle really reached. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Switch blending off and flash a normal ROM: "your engine wasn't designed to run fixed VCT values all the time" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>.</li>
+</ol>
+<h3 id="after-the-map-has-changed"><span class="secno">3.6</span>After the map has changed<a class="anchor" href="#after-the-map-has-changed" aria-label="Link to this section">#</a></h3>
+<p>A new cam map changes the air drawn in, hence the load, the mixture and the spark cell. The order below is the one of the ROM notes. It follows from the mechanism and has not been tried on a car. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li><strong>Air-flow curve</strong>, if the intake has changed.</li>
+<li><strong><code>Load Scaling</code> with the cam at rest.</strong> The map applies in every state. It is calibrated with the cam control inactive: coolant below 58 °C, or the compensation forced to 0.</li>
+<li><strong><code>VCT Target</code>.</strong></li>
+<li><strong><code>Load Scaling - VCT Comp Add</code></strong>, in the cells where the trims differ between the cam control active and inactive. The formula is additive and has no clamp, so a negative value is possible; it lowers the load only while the cam control is active.</li>
+<li><strong>Spark.</strong> More air at the same speed moves the engine to a higher load column, where the advance is lower. An earlier intake closing also raises the pressure at the end of compression. Knock must be checked again, and the cap moves with <code>Spark Limit - VCT Add</code>. The method is in <a href="tuning-spark.html">Spark and knock</a>.</li>
+</ol>
+<p>Three checks on a log: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>a badly calibrated <code>Load Scaling</code> shifts the row read in <code>VCT Target</code>;</li>
+<li>when the phaser does not reach the target (cold oil, slow valve, end stop), the load compensation is applied all the same;</li>
+<li>at part load the stock compensation is 0: there the ECU relies on the air-flow meter alone to see the effect of the cam.</li>
+</ul>
+<p>On the mixture, the forum holds two views that the ROM reconciles. shifty35 expects no large fuelling change after a cam change, because the meter measures the new air flow <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, shifty35</a>. NyxOne saw a leaner mixture between 1500 and 4500 rpm after raising 25° to 28° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, NyxOne</a>. The meter does follow the cam. What does not follow is the fixed compensation <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> and, according to a hypothesis of the notes, the part of the air that the meter misreads when a larger overlap makes the flow pulse <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>.</p>
+<h3 id="what-the-community-found"><span class="secno">3.7</span>What the community found<a class="anchor" href="#what-the-community-found" aria-label="Link to this section">#</a></h3>
+<p>The reports below are examples, each on its own car. None is a recipe. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Who, on what</th>
+<th>What was done</th>
+<th>Result reported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>agolac, stock 2.0 L (NC1)</td>
+<td>Fixed angles from 0° to 28° at full load, power from the acceleration</td>
+<td>The largest angle is best at low speed and 5° at peak power; almost 10 % of torque between 0° and 28°; the stock full-load values are "on spot" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a></td>
+</tr>
+<tr>
+<td>agolac, same car</td>
+<td>25° replaced by 28°</td>
+<td>0 to 2 wheel horsepower and 1 lb·ft at the peak <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a></td>
+</tr>
+<tr>
+<td>NyxOne, car not described in the post</td>
+<td>25° replaced by 28°</td>
+<td>Preliminary gains; leaner mixture from 1500 to 4500 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, NyxOne</a></td>
+</tr>
+<tr>
+<td>albuquerquefx, advice</td>
+<td>Suggestion</td>
+<td>Factory values below about half load; above, the factory maximum from about 1500 rpm, removed entirely by 3000 to 4000 rpm; no value beyond the factory maximum <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, albuquerquefx</a></td>
+</tr>
+<tr>
+<td>shifty35, 2.5 L with long cams</td>
+<td>Blend from 35° to 0°, air per revolution</td>
+<td>More angle at low speed changes the shape of the load curve strongly on this engine <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a>; same trend as agolac <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, shifty35</a></td>
+</tr>
+<tr>
+<td>shifty35, about a 2.5 L swap</td>
+<td>Comment on a log</td>
+<td>30° instead of 35° gives up low-speed torque <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.86, shifty35</a></td>
+</tr>
+<tr>
+<td>vteckiller2000, reply posted after a question about a 2.5 L with aftermarket cams</td>
+<td>Starting point</td>
+<td>The largest angle, 35°, from 2000 to 5500 rpm, then a taper to 10° or 15° at the rev limit, to be adjusted on the load and the air flow <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, vteckiller2000</a></td>
+</tr>
+<tr>
+<td>NyxOne, advice to another owner</td>
+<td>Suggestion</td>
+<td>More torque between 1500 and 3500 rpm with 35° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.118, NyxOne</a></td>
+</tr>
+<tr>
+<td>David Ferguson, other engine computer</td>
+<td>Own map</td>
+<td>32° from 2000 to 3000 rpm at 90 to 100 % of throttle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, David Ferguson</a></td>
+</tr>
+<tr>
+<td>AlexE, 2.5 L swap, stock engine</td>
+<td>25° replaced by 28° from 2000 rpm</td>
+<td>Knock near 2000 rpm at loads 0.75 to 0.812, and HiDet once <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, AlexE</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The common trend agrees with the stock map: a large angle at low and medium speed, a small one at the top. The numbers differ with the engine, and the speed at which the advance should leave differs between authors: 3000 to 4000 rpm for albuquerquefx, 5500 rpm for vteckiller2000, while the stock map holds 25° up to 4500 rpm. The last line is a reminder that more filling at low speed brings knock: shifty35 answers that at full throttle the angle that gives the most air is the right one, even if the advance must come down <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a>.</p>
+<h3 id="the-examples-of-the-guide"><span class="secno">3.8</span>The examples of the guide<a class="anchor" href="#the-examples-of-the-guide" aria-label="Link to this section">#</a></h3>
+<p>The guide gives its cam maps as pictures, without the numbers in the text. They are examples, and the guide says so. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>What the guide says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.0 L with stock cams</td>
+<td>The stock map above, the map that NyxOne ran on his 2.0 L below. Not optimised on a dynamometer, "so its quality remains to be proven". The guide recalls, from memory, a report by vteckiller2000 that 35° brought no gain <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> 2.0L with stock CAMs example</a></td>
+</tr>
+<tr>
+<td>2.5 L with stock cams, first map</td>
+<td>The map that NyxOne runs on his 2.5 L, not optimised on a dynamometer either <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> 2.5L with stock CAMs example</a></td>
+</tr>
+<tr>
+<td>2.5 L with stock cams, second map</td>
+<td>The map of a race car with a completely stock 2.5 L, said to come from a reputable tuner; NyxOne intends to try it <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> 2.5L with stock CAMs example</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Elsewhere the guide shows the 2.0 L of its author with a turbocharger and gives a turbocharged 2.5 L example. It does not say in which state these cam maps were made.</p>
+<h3 id="part-load"><span class="secno">3.9</span>Part load<a class="anchor" href="#part-load" aria-label="Link to this section">#</a></h3>
+<p>The guide knows one way to map the cruise zone: a dynamometer that holds the engine at one speed and load <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>. shifty35 states the aim: at part throttle, the angle that gives the most air at which the best spark advance can still be reached <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a>. No road method is reported. The stock part-load values, 15° to 20°, are therefore the reference for a stock engine.</p>
+<h3 id="cams"><span class="secno">3.10</span>Aftermarket cams<a class="anchor" href="#cams" aria-label="Link to this section">#</a></h3>
+<p>The guide lists what longer cams require: a higher idle speed, a new load scaling, then spark, cam map and intake flaps, on a dynamometer or with the acceleration tool <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - CAMs</a>. The idle and its tables are in <a href="idle.html">Idle control</a>. The ROM notes add a computation of what a longer duration does to the valve events. Everything in this section concerns replacement cams, not the stock ROM. The cam centres are assumed as in <a href="vct.html#principle">Variable cam timing</a>: intake centre 108° after TDC with the cam at rest, exhaust centre 112° before TDC. The absolute angles are therefore illustrative. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>The cam set studied.</strong> An aftermarket set sold as "Fab9 Stage 1": intake 237° and exhaust 229° at 1.27 mm of lift, against 208° for the stock intake.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cam</th>
+<th>Cam advance</th>
+<th>Intake opening</th>
+<th>Intake closing</th>
+<th>Exhaust opening</th>
+<th>Exhaust closing</th>
+<th>Overlap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock</td>
+<td>0°</td>
+<td>4° after TDC</td>
+<td>32° after BDC</td>
+<td>36° before BDC</td>
+<td>8° before TDC</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Stock</td>
+<td>25°</td>
+<td>21° before TDC</td>
+<td>7° after BDC</td>
+<td>36° before BDC</td>
+<td>8° before TDC</td>
+<td>13°</td>
+</tr>
+<tr>
+<td>Long</td>
+<td>0°</td>
+<td>10° before TDC</td>
+<td>46° after BDC</td>
+<td>46° before BDC</td>
+<td>2° after TDC</td>
+<td>13°</td>
+</tr>
+<tr>
+<td>Long</td>
+<td>25°</td>
+<td>36° before TDC</td>
+<td>22° after BDC</td>
+<td>46° before BDC</td>
+<td>2° after TDC</td>
+<td>38°</td>
+</tr>
+<tr>
+<td>Long</td>
+<td>30°</td>
+<td>40° before TDC</td>
+<td>16° after BDC</td>
+<td>46° before BDC</td>
+<td>2° after TDC</td>
+<td>43°</td>
+</tr>
+</tbody>
+</table></div>
+<p>The durations come from the lift tables supplied with the cam set. Their angles are in camshaft degrees with the peak at 0; they are doubled to get crank degrees and interpolated linearly.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Lift (mm)</th>
+<th>Long intake</th>
+<th>Long exhaust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>305°</td>
+<td>313°</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>261°</td>
+<td>249°</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>243°</td>
+<td>234°</td>
+</tr>
+<tr>
+<td>1.27 (0.050 inch)</td>
+<td>237°</td>
+<td>229°</td>
+</tr>
+<tr>
+<td>2.0</td>
+<td>223°</td>
+<td>215°</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The advertised duration, 228° at 0.050 inch, matches the exhaust. The intake measures 237° with this data, for a maximum lift of 10.10 mm against 9.4 mm in stock form. The difference may come from the measuring method (valve lash, follower) and should be confirmed with the supplier.</li>
+<li>The intake is about 29° longer than stock, that is about 14.5° on each side if the cam centre is unchanged. At the same cam angle the intake closes 14.5° later and opens 14.5° earlier. The longer exhaust adds more overlap.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cam target</th>
+<th>Intake closing against stock at 25°</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>25°, the stock high-load value</td>
+<td>14.5° later</td>
+<td>Loss of mid-range torque</td>
+</tr>
+<tr>
+<td>30°</td>
+<td>9.5° later</td>
+<td>A compromise, useful if the phaser reaches it</td>
+</tr>
+<tr>
+<td>About 40°</td>
+<td>The same</td>
+<td>Probably beyond the travel of the phaser: to be checked</td>
+</tr>
+</tbody>
+</table></div>
+<p>With a 2.5 L the gas moves faster at the same engine speed, so the ideal closing is a little later than on the 2.0 L. Recovering the whole 14.5° is not necessary.</p>
+<p><strong>Recomputing the target.</strong> The principle is to aim at the same intake closing as stock, at the same speed and load, within a tolerance. The stock map is the right starting point; only the difference of duration changes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li>Measure the installed intake centre <code>ICL</code> with a degree wheel, cam at rest.</li>
+<li>Note the duration at 1.27 mm of lift of the stock cams and of the new ones.</li>
+<li>Compute the stock closing at the point considered: <code>IVC_orig = ICL_orig + D_orig / 2 - target_orig</code>.</li>
+<li>Choose the new target: <code>new_target = ICL_new + D_new / 2 - IVC_aimed</code>. A longer duration asks for more advance for the same closing.</li>
+<li>Check the travel of the phaser. If the target exceeds the angle really reached (<code>RAM_g_fVCT_ActualAngle</code> in a log), cap the map at that angle.</li>
+<li>Check the overlap, <code>max(0, EVC - IVO)</code>. An overlap that grows too much at part load degrades the idle and the consumption; lower the part-load target.</li>
+<li>Keep steps of 5° or less between neighbouring cells: the load that indexes the map depends on the cam itself.</li>
+</ol>
+<p><strong>A first proposal: 2.5 L with large cams.</strong> A starting point from the notes, not validated on a dynamometer. The values depend on the cam profile and on the real travel of the phaser. Only the structure of the map, its axes and the mechanisms are established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li>Large cams already have more overlap. Advancing the intake at part load adds more: more residual gas, more pulsation at the air-flow meter. The notes link this to a case where the short-term trim fell to -25 % when the cam moved to 10° or 20° at 3000 rpm and a load near 0.40 (see <a href="load-scaling.html#tuning">Load scaling</a>). Part load therefore comes down from 20° to 5° or 10°.</li>
+<li>0° at idle and very light load, for stability.</li>
+<li>High load at low and medium speed: the advance is kept, 20° to 25°. An earlier closing recovers the low-speed torque lost with long cams.</li>
+<li>High speed: back to 0° from 6000 rpm, earlier than stock, because the late closing of the cams then helps the filling.</li>
+<li>No step larger than 5° between neighbouring cells along the load axis, because the load filter is weak and a step can make the loop oscillate.</li>
+</ol>
+<figure class="fig fig-map" id="fig-8"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Filtered load</span><span class="xl">Engine speed (rpm)</span></th><th>500</th><th>1000</th><th>1500</th><th>2000</th><th>2500</th><th>3000</th><th>3500</th><th>4000</th><th>4500</th><th>5000</th><th>5500</th><th>6000</th><th>6500</th></tr></thead><tbody><tr><th>0.125</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.188</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.25</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.312</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.375</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.438</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.5</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.216)">12</td><td style="background:rgba(31,78,121,0.216)">12</td><td style="background:rgba(31,78,121,0.216)">12</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.562</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.216)">12</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.216)">12</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.625</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.324)">18</td><td style="background:rgba(31,78,121,0.324)">18</td><td style="background:rgba(31,78,121,0.324)">18</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.216)">12</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.688</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.324)">18</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.396)">22</td><td style="background:rgba(31,78,121,0.396)">22</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.75</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.396)">22</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.396)">22</td><td style="background:rgba(31,78,121,0.324)">18</td><td style="background:rgba(31,78,121,0.216)">12</td><td style="background:rgba(31,78,121,0.144)">8</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.812-1.0</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.396)">22</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr></tbody></table><div class="map-unit">Values in degrees of cam advance</div></div></div><figcaption><b>Figure 8.</b> First proposal of the notes for a 2.5 L with large cams, on the grid of VCT Target. A hypothesis, not a validated map. Compared with the stock map: part load reduced from 15° to 20° down to 5° to 15°, high load kept at 20° to 25°, 0° from 6000 rpm.</figcaption></figure>
+<p><strong>A revised proposal for the longer cam set.</strong> It replaces the first one for the 237° intake. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<figure class="fig fig-map" id="fig-9"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Filtered load</span><span class="xl">Engine speed (rpm)</span></th><th>500</th><th>1000</th><th>1500</th><th>2000</th><th>2500</th><th>3000</th><th>3500</th><th>4000</th><th>4500</th><th>5000</th><th>5500</th><th>6000</th><th>6500</th></tr></thead><tbody><tr><th>0.125</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.188</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.25</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.312</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.375</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.438</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.120)">8</td><td style="background:rgba(31,78,121,0.120)">8</td><td style="background:rgba(31,78,121,0.120)">8</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.5</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.120)">8</td><td style="background:rgba(31,78,121,0.150)">10</td><td style="background:rgba(31,78,121,0.150)">10</td><td style="background:rgba(31,78,121,0.150)">10</td><td style="background:rgba(31,78,121,0.120)">8</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.562</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.150)">10</td><td style="background:rgba(31,78,121,0.180)">12</td><td style="background:rgba(31,78,121,0.180)">12</td><td style="background:rgba(31,78,121,0.180)">12</td><td style="background:rgba(31,78,121,0.150)">10</td><td style="background:rgba(31,78,121,0.120)">8</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.625</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.225)">15</td><td style="background:rgba(31,78,121,0.270)">18</td><td style="background:rgba(31,78,121,0.270)">18</td><td style="background:rgba(31,78,121,0.270)">18</td><td style="background:rgba(31,78,121,0.225)">15</td><td style="background:rgba(31,78,121,0.180)">12</td><td style="background:rgba(31,78,121,0.120)">8</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.688</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.300)">20</td><td style="background:rgba(31,78,121,0.330)">22</td><td style="background:rgba(31,78,121,0.375)">25</td><td style="background:rgba(31,78,121,0.375)">25</td><td style="background:rgba(31,78,121,0.330)">22</td><td style="background:rgba(31,78,121,0.270)">18</td><td style="background:rgba(31,78,121,0.180)">12</td><td style="background:rgba(31,78,121,0.120)">8</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.75</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.375)">25</td><td style="background:rgba(31,78,121,0.420)">28</td><td style="background:rgba(31,78,121,0.450)">30</td><td style="background:rgba(31,78,121,0.450)">30</td><td style="background:rgba(31,78,121,0.420)">28</td><td style="background:rgba(31,78,121,0.330)">22</td><td style="background:rgba(31,78,121,0.225)">15</td><td style="background:rgba(31,78,121,0.150)">10</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.812-1.0</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.375)">25</td><td style="background:rgba(31,78,121,0.450)">30</td><td style="background:rgba(31,78,121,0.450)">30</td><td style="background:rgba(31,78,121,0.450)">30</td><td style="background:rgba(31,78,121,0.420)">28</td><td style="background:rgba(31,78,121,0.375)">25</td><td style="background:rgba(31,78,121,0.270)">18</td><td style="background:rgba(31,78,121,0.180)">12</td><td style="background:rgba(31,78,121,0.075)">5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr></tbody></table><div class="map-unit">Values in degrees of cam advance</div></div></div><figcaption><b>Figure 9.</b> Revised proposal of the notes for the 237° intake cam. A hypothesis, not a validated map. Part load at 0° to 5°, because the overlap has already grown by about 15°; high load from 2000 to 3500 rpm raised to 28° to 30°, to recover part of the late closing; 0° from 6000 rpm.</figcaption></figure>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>Both maps are computed, not measured. The second one asks for 30°, above the stock maximum, on cams whose installed centre is not known. It also contains steps of 6° to 7° between the rows 0.562, 0.625 and 0.688, more than its own rule allows. The stock map itself has much larger steps, for instance 0° to 20° between the two lowest load rows, so the 5° rule is a caution of the notes and not a property of the ROM.</p>
+</div>
+<p>Checks that go with these proposals:</p>
+<ul>
+<li><strong>Travel of the phaser.</strong> 30° is above the stock maximum. <code>RAM_g_fVCT_ActualAngle</code> (<code>0xFFFF81FC</code>) must reach <code>RAM_g_fVCT_DesiredAngle</code> (<code>0xFFFF8204</code>) without a lasting error; otherwise the map is capped at the angle reached.</li>
+<li><strong>Installed centre.</strong> With <code>ICL</code> in degrees after TDC, the closing after BDC is <code>ICL + 237 / 2 - 180 - target</code>. Degreeing the installed cam at rest removes the uncertainty.</li>
+<li><strong>Load axis and displacement.</strong> The raw load uses <code>FLOAT_1998_cm3_ENGINE_DISPLACEMENT</code> (<code>0x000C93D8</code>), 1998. With a 2.5 L (2488 cm³) and the constant unchanged, the load reads about 1.245 times the real one. Each row of the map then corresponds to a real filling about 20 % lower: the rows 0.812 to 1.0 stand for about 65 to 80 % of the real filling. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Correcting the constant brings the axes back to scale but changes everything downstream, and the base injection time <code>IPW_Base</code> must be multiplied by 1.245. See <a href="tuning-displacement.html">Displacement change</a>.</li>
+<li><strong>Load ceiling.</strong> <code>Load_Limit</code> clips the final load at about 0.86 to 1.03 depending on the speed and on the cam state. With a 2.5 L and the stock constant the ceiling is reached well before the real full load, and the upper rows of the map can no longer be told apart. <code>Load_Limit_No_Fault</code> and <code>Load_Limit_CMP_Fault</code> must be raised, or the displacement corrected. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Order of calibration.</strong> Air-flow curve; <code>Load_Scaling</code> with the cam control inactive; <code>VCT_Target</code>; then <code>Load_Scaling_VCT_Comp_Add_VCT_5</code> where the trims differ between the two cam states.</li>
+<li><strong>Logs.</strong> Desired against actual angle; short-term and long-term trims per cell in both cam states; knock, because the spark advance depends on the load too.</li>
+<li><strong>Knock.</strong> An earlier closing raises the effective compression. With long cams and cam advance, the landing of an intake valve can also fall near the end of the listening window of the knock sensor: see <a href="tuning-spark.html">Spark and knock</a>.</li>
+</ul>
+<p>What the forum adds on cams is mostly a warning. At first shifty35 did not dare to exceed 25° on large cams that he had not degreed, for fear of bending a valve <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.57, shifty35</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, shifty35</a>; his later tests went to 35° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>. David Ferguson and shifty35 both recommend limiting the travel of the phaser mechanically when the cams could touch the pistons at full advance <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, David Ferguson</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, shifty35</a>. The ROM has no knowledge of this clearance.</p>
+<h3 id="turbocharged-engines"><span class="secno">3.11</span>Turbocharged engines<a class="anchor" href="#turbocharged-engines" aria-label="Link to this section">#</a></h3>
+<p>Two reports, both outside the stock engine. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ul>
+<li>Fiveopac runs full advance below the speed of full boost, for the spool and the low-speed torque, then 0° everywhere above it, about 4500 rpm on his car; he found no power with the cam advanced there <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.47, Fiveopac</a>.</li>
+<li>shifty35 expects the same shape, for a reason: once the exhaust pressure exceeds the intake pressure, overlap sends burnt gas back into the intake <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.107, shifty35</a>. This is an expectation, not a measurement.</li>
+</ul>
+<p>The air method does not apply, since the boost changes the load from one run to the next <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.57, shifty35</a>.</p>
+<h2 id="method-flaps"><span class="secno">4</span>Method for the intake flaps<a class="anchor" href="#method-flaps" aria-label="Link to this section">#</a></h2>
+<h3 id="flaps-rom"><span class="secno">4.1</span>What the ROM notes establish<a class="anchor" href="#flaps-rom" aria-label="Link to this section">#</a></h3>
+<p>Little. The control code of the two flap systems is not documented in the notes: four functions with <code>IMRC</code> in their name are known, two of them are named below, and their logic has not been described. What exists is listed here. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Runner-length valve (IMTV).</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Name</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Threshold table by engine speed</td>
+<td><code>IMTV Short Runner Activation A - Min TP Threshold</code></td>
+<td><code>0x000BB9A4</code>, axis <code>0x000BB980</code></td>
+<td>Throttle position 15 from 500 to 3500 rpm, 110 at 4000 and 4500 rpm</td>
+</tr>
+<tr>
+<td>Speed threshold</td>
+<td><code>IMTV Short Runner Activation A - Max RPM Threshold | Not Idle</code></td>
+<td><code>0x000BB970</code></td>
+<td>3150 rpm</td>
+</tr>
+<tr>
+<td>Speed threshold</td>
+<td><code>IMTV Short Runner Activation B - Min RPM Threshold</code></td>
+<td><code>0x000BB978</code></td>
+<td>4750 rpm</td>
+</tr>
+<tr>
+<td>State of the output</td>
+<td><code>g_bIMTV_Switch_Status</code>, <code>IMTV_SW</code>: DID <code>0x160D</code>, bit <code>0x02</code></td>
+<td><code>0xFFFF9FD8</code></td>
+<td>0 or 1</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>Terminal 2J, port bit PE1, written by <code>FUN_000987A8</code> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>call at <code>0x000987B0</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Forced command</td>
+<td>Service <code>0x2F</code>, identifier <code>0xE925</code></td>
+<td>stage at <code>0x0007B3EC</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Fault codes</td>
+<td>P0661, P0662: solenoid circuit low and high; they do not light the warning lamp</td>
+<td>none</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>The workshop manual gives one test for terminal 2J: below 1.0 V under 4750 rpm, battery voltage at 4750 rpm or more <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 2J</a>. This matches the second threshold. The terminal and the forced command are described in <a href="pinout.html">Connector and pinout</a> and <a href="live-control.html">Live control</a>.</p>
+<p><strong>Tumble flaps (IMRC).</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Name</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exit conditions, cold engine</td>
+<td><code>IMRC Cold Exit - ECT Threshold</code>, <code>IMRC Cold Exit - RPM Threshold</code>, <code>IMRC Cold Exit - TP Threshold</code></td>
+<td><code>0x000C8D2C</code>, <code>0x000C8D34</code>, <code>0x000C8D7C</code></td>
+</tr>
+<tr>
+<td>Exit conditions, warm engine</td>
+<td><code>IMRC Warm Exit - RPM Threshold</code>, <code>IMRC Warm Exit - TP Threshold</code>, <code>IMRC Warm Exit - Load Threshold</code></td>
+<td><code>0x000C8D3C</code>, <code>0x000C8E5C</code>, <code>0x000C8F3C</code></td>
+</tr>
+<tr>
+<td>Functions</td>
+<td><code>IMRC_ActiveCondition_Evaluate</code>, <code>IMRC_Output_Update</code></td>
+<td><code>0x00059494</code>, <code>0x000591A8</code></td>
+</tr>
+<tr>
+<td>State of the output</td>
+<td><code>RAM_g_bIMRC_Output</code>, written to a port at <code>0xFFFFF754</code>; <code>IMRC_SW</code>: DID <code>0x1103</code>, bit <code>0x10</code>, assigned by elimination <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>0xFFFF8194</code></td>
+</tr>
+<tr>
+<td>Forced command</td>
+<td>Service <code>0x2F</code>, identifier <code>0xE915</code></td>
+<td>stage at <code>0x0007B708</code></td>
+</tr>
+<tr>
+<td>Tables that have an IMRC variant</td>
+<td>Spark target (four tables), <code>Spark Limit | IMRC</code> (<code>0x000D0BF4</code>), <code>Spark Idle Limit | IMRC</code>, cold advance, <code>Spark EGR Advance | IMRC</code>, <code>EGR Target | IMRC</code> (<code>0x000C9108</code>), heat retard, fuel film, after-start enrichment</td>
+<td>see <a href="spark-timing.html#calibration">Spark timing</a></td>
+</tr>
+<tr>
+<td>Enrichment when the flaps leave their active state</td>
+<td><code>TABLE2D_FuelEnrichment_IMRCExitAmplitude_ECT</code> (<code>0x000CE07C</code>), <code>TABLE2D_FuelEnrichment_IMRCExitDecay_ECT</code> (<code>0x000CE0BC</code>), <code>TABLE2D_FuelEnrichment_IMRCQualifier_Threshold</code> (<code>0x000CE114</code>), <code>TABLE2D_FuelEnrichment_IMRCQualifier_Hysteresis</code> (<code>0x000CE184</code>)</td>
+<td>in the definition</td>
+</tr>
+<tr>
+<td>Fault codes</td>
+<td>P2004 to P2010, in the catalogue</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>The stock values of the six exit tables are not quoted in the notes. Whether the tumble flaps are fitted on the car of this calibration, and which conditions activate the IMRC table variants, is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>No table of the definition has a variant for the runner-length valve. speeps makes the same remark: the valve has an activation logic and an output, and nothing else in the fuel or spark tables is tied to its state <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.5, speeps</a>.</p>
+<h3 id="the-switching-logic-as-the-community-describes-it"><span class="secno">4.2</span>The switching logic, as the community describes it<a class="anchor" href="#the-switching-logic-as-the-community-describes-it" aria-label="Link to this section">#</a></h3>
+<p>The three tables carry two conditions, called A and B. speeps explains them like this <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a>: <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ul>
+<li><strong>Group A</strong>: the throttle position is compared with the threshold table first, then the engine speed with the maximum of group A. With the stock values, a throttle above 15 at less than 3150 rpm selects the short runners. The speed condition has priority over the throttle condition.</li>
+<li><strong>Group B</strong>: without any throttle condition, a speed above 4750 rpm selects the short runners.</li>
+<li>Everything else uses the long runners.</li>
+</ul>
+<p>In an earlier post speeps adds that group A also requires the engine not to be at idle and a timer to expire, that the valve is "guaranteed to be closed between 3150 and 4750", and that this second path had not been tested <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.78, speeps</a>.</p>
+<figure class="fig fig-timing" id="fig-10"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi251" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha251" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr251" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm251" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="148.9" y1="26" x2="148.9" y2="128" stroke="#e3e6ea"/><text x="148.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="186" y1="26" x2="186" y2="128" stroke="#e3e6ea"/><text x="186" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="223.2" y1="26" x2="223.2" y2="128" stroke="#e3e6ea"/><text x="223.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="260.3" y1="26" x2="260.3" y2="128" stroke="#e3e6ea"/><text x="260.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1500</text><line x1="297.4" y1="26" x2="297.4" y2="128" stroke="#e3e6ea"/><text x="297.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="334.6" y1="26" x2="334.6" y2="128" stroke="#e3e6ea"/><text x="334.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="371.7" y1="26" x2="371.7" y2="128" stroke="#e3e6ea"/><text x="371.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="408.9" y1="26" x2="408.9" y2="128" stroke="#e3e6ea"/><text x="408.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3500</text><line x1="446" y1="26" x2="446" y2="128" stroke="#e3e6ea"/><text x="446" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="483.2" y1="26" x2="483.2" y2="128" stroke="#e3e6ea"/><text x="483.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4500</text><line x1="520.3" y1="26" x2="520.3" y2="128" stroke="#e3e6ea"/><text x="520.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="557.4" y1="26" x2="557.4" y2="128" stroke="#e3e6ea"/><text x="557.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5500</text><line x1="594.6" y1="26" x2="594.6" y2="128" stroke="#e3e6ea"/><text x="594.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">6000</text><line x1="631.7" y1="26" x2="631.7" y2="128" stroke="#e3e6ea"/><text x="631.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">6500</text><line x1="668.9" y1="26" x2="668.9" y2="128" stroke="#e3e6ea"/><text x="668.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">7000</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">7500</text><line x1="148.9" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="427.4" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text x="139.9" y="47" font-size="11" text-anchor="end" fill="#1f2328">Stock LFH9EE</text><rect x="148.9" y="30" width="234" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="265.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">short above 15 % throttle</text><rect x="382.9" y="30" width="118.9" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="442.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">long</text><rect x="501.7" y="30" width="204.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="603.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">short</text><text x="139.9" y="81" font-size="11" text-anchor="end" fill="#1f2328">shifty35: 2.5 L, long cams</text><rect x="148.9" y="64" width="204.3" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="251" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">short</text><rect x="353.2" y="64" width="226.6" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="466.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">long</text><rect x="579.7" y="64" width="126.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="642.9" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">short</text><text x="139.9" y="115" font-size="11" text-anchor="end" fill="#1f2328">m1keh: stock 2.0 L</text><rect x="148.9" y="98" width="234" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="265.9" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">short above 15 % throttle</text><rect x="382.9" y="98" width="156" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="460.9" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">long</text><rect x="538.9" y="98" width="167.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="622.4" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">short</text><line x1="501.7" y1="24" x2="501.7" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="501.7" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">stock switch</text></svg></div><figcaption><b>Figure 10.</b> Runner in use against engine speed. First lane: stock thresholds of LFH9EE, with the logic as speeps describes it. Other lanes: two modified examples from the forum. The logic itself is not traced in the ROM notes.</figcaption></figure>
+<p>shifty35 reads the throttle table the other way round. For him it gates the change from the short to the long runners: 15 % of throttle is needed, and above 4000 rpm the value 110 can never be satisfied, so the runners cannot return to the long position there. He sees in it a hysteresis that prevents the flap from opening and closing rapidly <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.89, shifty35</a>. The stock values that he quotes, 15 and 110 from 4000 rpm, are those of the table. The two readings disagree on the sense of the throttle condition, and the notes do not settle it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>Scott02 reports what the flap does on the car: below about 3000 rpm the stock calibration runs with both paths open, and a logged state of 2 means the short path closed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, Scott02</a>. The value 2 agrees with bit <code>0x02</code> of DID <code>0x160D</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="finding-the-switching-speed"><span class="secno">4.3</span>Finding the switching speed<a class="anchor" href="#finding-the-switching-speed" aria-label="Link to this section">#</a></h3>
+<p>The method of the guide is the method of the cam, applied to two positions instead of several angles <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li><strong>Log the state.</strong> <code>g_bIMTV_Switch_Status</code> (<code>0xFFFF9FD8</code>) or <code>IMTV_SW</code>, with the engine speed, the load and the air flow.</li>
+<li><strong>Run with the stock thresholds</strong>, full throttle through the switch.</li>
+<li><strong>Move group B</strong> (<code>IMTV Short Runner Activation B - Min RPM Threshold</code>) and run again. The guide compares 4750 rpm with 5250 rpm.</li>
+<li><strong>Compare</strong> the power curves, or the load: "a higher load means there's more air entering the engine" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a>. The two curves cross at the best switching speed. A dip in the load around the switch means that it comes too early or too late.</li>
+<li><strong>Check the throttle table</strong> after any move of group B. shifty35 found that with the switch raised to 5800 rpm, the stock value 110 from 4000 rpm kept his engine in the short runners after every gear change. He set the throttle threshold to -5 and moved the break of the table, so that the long runners return as soon as the speed falls below the new break <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.89, shifty35</a>.</li>
+<li><strong>Check group A</strong> in the same way if the low-speed switch is to move.</li>
+</ol>
+<p>The cam and the runners both act on the filling in the same speed range. Tuning one after the other, then checking the first again, is the cautious order. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="what-the-community-found-2"><span class="secno">4.4</span>What the community found<a class="anchor" href="#what-the-community-found-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Who, on what</th>
+<th>Change</th>
+<th>Result reported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NyxOne, turbocharged 2.0 L with stock cams</td>
+<td>Group B from 4750 to 5250 rpm</td>
+<td>Shown as a power plot; the dip of the load centred on 5000 rpm is "greatly reduced" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a></td>
+</tr>
+<tr>
+<td>m1keh, stock 2.0 L (NC1)</td>
+<td>Group B from 4750 to 5250 rpm</td>
+<td>A smoother load curve <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.111, m1keh</a></td>
+</tr>
+<tr>
+<td>m1keh, same car</td>
+<td>Group A lowered to 2750 rpm</td>
+<td>No significant effect <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.111, m1keh</a></td>
+</tr>
+<tr>
+<td>shifty35, 2.5 L with long cams</td>
+<td>Group A lowered by 400 rpm</td>
+<td>3 to 4 % more load in that zone <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.78, shifty35</a></td>
+</tr>
+<tr>
+<td>shifty35, same engine</td>
+<td>Group B raised to 5800 rpm</td>
+<td>The long runners flow better up to that speed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.89, shifty35</a></td>
+</tr>
+<tr>
+<td>NyxOne, turbocharged engine</td>
+<td>Group B raised to 6000 rpm</td>
+<td>More power <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.118, NyxOne</a></td>
+</tr>
+<tr>
+<td>Scott02</td>
+<td>Flap forced in each position</td>
+<td>Long runner slightly better from about 3000 to 5750 or 6000 rpm; short path clearly better above; no clear winner below 3000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, Scott02</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>shifty35 also estimated the tuned speed of each path from its length: 50.8 cm and about 3800 rpm for the long path, 41.9 cm and about 4600 rpm for the short one, with the stock cam. Longer cams lower these speeds by 150 to 400 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.78, shifty35</a>. These are his own estimates. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>The trend is a later switch than stock on engines that breathe better at high speed, and little to gain on a stock engine below 3000 rpm.</p>
+<h2 id="limits"><span class="secno">5</span>Limits and risks<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Valves and pistons.</strong> With other cams, full advance can bring the intake valve into the piston. The ROM cannot know. The reports agree on the remedy: measure the clearance, and limit the travel of the phaser mechanically <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, David Ferguson</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, shifty35</a>. A map value is not a mechanical stop: AlexE once logged a constant 35° for 30° asked <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, AlexE</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>A phaser that does not follow.</strong> The load compensation and the spark limit addition are applied from the state of the control, whatever the real angle <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. A target that the phaser cannot reach gives a wrong load without any fault.</li>
+<li><strong>Knock.</strong> More filling and an earlier closing bring knock at low speed and high load, where the stock ROM listens only above 1000 rpm and a load of 0.40. One owner reached HiDet after adding 3° of cam <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, AlexE</a>. A run made in HiDet is not comparable with the others.</li>
+<li><strong>Fixed angles are for the test only.</strong> The guide asks to return to a normal map afterwards: the engine was not designed to run fixed cam values all the time <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>.</li>
+<li><strong>Clipped load.</strong> Where the final load reaches <code>RAM_g_fLoad_Limit</code>, the normalised load no longer tells two angles apart <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>.</li>
+<li><strong>Cold engine.</strong> Below 63 °C of coolant there is no cam control and no load compensation <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. Runs made before the threshold measure the cam at rest.</li>
+<li><strong>The measurement is noisy.</strong> A difference of 1 to 2 % between two angles is smaller than the effect of the intake air temperature or of the wind <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, Symtomatics</a>. Without repeated runs the method finds nothing.</li>
+<li><strong>Blending persists and acts on every active pair.</strong> See the <a href="#blending">precautions</a>.</li>
+<li><strong>Flap chatter.</strong> Thresholds placed so that the flap changes position again and again near a speed that the engine often holds wear the mechanism. The stock values keep 1600 rpm between the two switches. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Flap noise and knock.</strong> On one 2.5 L with long cams, the knock retard fell in the speed range of the long runners, with a rattle from the flaps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.78, shifty35</a>. See <a href="tuning-spark.html">Spark and knock</a>.</li>
+<li><strong>Removing flaps.</strong> The forum reports a rough cold start when the tumble flaps are removed without a change of calibration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.98, germansupercharger</a>. Fault codes of the solenoids are covered in <a href="tuning-driveability.html">Driveability</a>.</li>
+<li><strong>The road.</strong> Full-throttle sweeps to the rev limit mean high speeds; the guide asks for a private road or a dynamometer <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Before you start</a>.</li>
+<li><strong>Untested proposals.</strong> The two cam maps and the order of calibration of the notes are deduced from the mechanism. None has been validated on a car.</li>
+</ul>
+<h2 id="cross-check"><span class="secno">6</span>Cross-check<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The sources are the guide by NyxOne and the forum thread led by speeps. Most reports come from modified cars; the car is named where it matters. The stock values are those of LFH9EE. The reports on the mechanical travel of the phaser, on the zero of the angle and on the control law are compared in <a href="vct.html#cross-check">Variable cam timing</a> and are not repeated here.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shape of the best map at full load</td>
+<td>On a stock 2.0 L, the largest angle is best at low speed and 5° at peak power; the stock full-load values are well placed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a></td>
+<td>25° from 1500 to 4500 rpm, then 20°, 15°, 10°, and 5° at 6500 rpm</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Where the advance should leave</td>
+<td>The factory map serves emissions and economy; the suggestion is the factory maximum from about 1500 rpm, removed entirely by 3000 to 4000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, albuquerquefx</a>. 35° held to 5500 rpm, then 10° or 15° at the rev limit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, vteckiller2000</a></td>
+<td>The stock full-load row already holds its maximum at low speed, up to 4500 rpm, and keeps 5° at 6500 rpm</td>
+<td>Differs on the speed. The stock row lies between the two suggestions; the runs of agolac support it for a stock 2.0 L</td>
+</tr>
+<tr>
+<td>Gain on a stock 2.0 L</td>
+<td>28° instead of 25°: 0 to 2 wheel horsepower <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a>. 10° against 15°: often 1 to 2 % <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, Symtomatics</a></td>
+<td>Stock maximum 25°. No gain can be read from a ROM</td>
+<td>Reported; small</td>
+</tr>
+<tr>
+<td>35° at low speed</td>
+<td>Recommended from 2000 to 5500 rpm as a start <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, vteckiller2000</a>; more torque than 30° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.86, shifty35</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.118, NyxOne</a>. The guide recalls a report by vteckiller2000 of no gain with 35° <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> 2.0L with stock CAMs example</a></td>
+<td>Stock maximum 25°. No limit between 25° and 160° appears in the notes</td>
+<td>The sources differ. The forum posts concern 2.5 L engines; the recollection of the guide stands under the 2.0 L example and was not found in the thread</td>
+</tr>
+<tr>
+<td>Method by fixed angles</td>
+<td>Set one angle over the full-load zone, sweep, repeat, keep the best angle per speed range <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.57, shifty35</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a></td>
+<td>The cam changes the air measured, hence the load: the loop is in the ROM</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Quantity to compare</td>
+<td>The load or the air per revolution <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.57, shifty35</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>; uncorrected load over manifold pressure <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, Symtomatics</a></td>
+<td>The normalised load is capped by <code>Load Limit</code> and contains the cam compensation. The raw load is at <code>0xFFFF6E58</code></td>
+<td>Agrees, more precise: the raw load or the air per revolution is the safer quantity</td>
+</tr>
+<tr>
+<td>Do the "VCT &gt; 5" tables bias the test?</td>
+<td>Asked by NyxOne; shifty35 answers that the load is the metric, so fuel and spark do not matter <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, NyxOne</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a>. The compensation applies only above 5°, "an on / off switch" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.107, shifty35</a></td>
+<td>The compensation and the spark addition follow the control state and the ramp. No test of 5° was found. They apply at a test angle of 0° too</td>
+<td>Agrees that it is a switch; differs on the 5° condition</td>
+</tr>
+<tr>
+<td>Low-speed rows</td>
+<td>35° could not be reached at low speed while the load was below 0.7 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a></td>
+<td>The row is chosen by the filtered normalised load, not by the pedal; the stock limit caps it at 0.848 at 1500 rpm</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Fixed angles and light load</td>
+<td>Not below a load of 0.375; the cruise zone needs a steady-state dynamometer <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a></td>
+<td>The stock map is 0° in the lowest row and 15° to 20° at part load</td>
+<td>Agrees with the caution</td>
+</tr>
+<tr>
+<td>Mixture after a cam change</td>
+<td>No large change expected, the meter follows <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, shifty35</a>. Leaner from 1500 to 4500 rpm after 25° to 28° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, NyxOne</a>. A fuel table acts when the commanded angle exceeds 5° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, albuquerquefx</a></td>
+<td>The meter measures the air. The compensation is fixed by state: 0 below a raw load of 0.5625, up to 0.092 above</td>
+<td>Compatible; the compensation is a load table, not a fuel table, and has no 5° test</td>
+</tr>
+<tr>
+<td>More cam angle and knock</td>
+<td>Knock near 2000 rpm after 25° to 28° on a 2.5 L swap <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, AlexE</a>. Keep the angle of the best air flow and lower the advance <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a></td>
+<td>More load moves the spark cell towards less advance; <code>Spark Limit - VCT Add</code> adds 0 to 4°. An earlier closing raises the pressure <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Agrees on the direction</td>
+</tr>
+<tr>
+<td>Blended tables</td>
+<td><code>VCT Target</code>, <code>[Flex] VCT Target</code>, <code>[Flex] VCT Target Blend</code> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a></td>
+<td>Listed in the definition at <code>0x000BADC4</code>, <code>0x000F0810</code>, <code>0x000F0DB0</code>. The stock image holds no data at the last two</td>
+<td>Feature of a patched ROM</td>
+</tr>
+<tr>
+<td>Blending controls</td>
+<td>Activation, delay (255 is 6.7 s), step size, display format <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling Manual blending</a>; steps of 5 % by default <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a>; delay and step added later <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a></td>
+<td>Four entries of the definition, <code>0x000F3EA4</code> to <code>0x000F3EA7</code>. The stock image holds no data there</td>
+<td>Not found in the stock ROM</td>
+</tr>
+<tr>
+<td>Blend setting kept</td>
+<td>Stored; kept after key-off and after a reflash <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.72, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.108, speeps</a></td>
+<td>Nothing in the stock ROM</td>
+<td>Not found in the stock ROM</td>
+</tr>
+<tr>
+<td>Other cams: what to redo</td>
+<td>Idle, load scaling, then spark, cam map and flaps <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - CAMs</a></td>
+<td>The row of <code>VCT Target</code> depends on <code>Load Scaling</code>; the order of the notes is the same</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Other cams: more advance at low speed</td>
+<td>A large effect of the angle on the low-speed load of a cammed engine <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, shifty35</a></td>
+<td>The notes compute a closing 14.5° later for a 237° intake and propose up to 30°. Not tried</td>
+<td>Same direction; the proposal is a hypothesis</td>
+</tr>
+<tr>
+<td>Other cams: mechanical limit</td>
+<td>Limit the phaser mechanically <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, David Ferguson</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, shifty35</a>; 25° not exceeded on large cams that were not degreed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, shifty35</a></td>
+<td>No knowledge of the clearance. The proposal of the notes reaches 30° with an unknown cam centre</td>
+<td>Not covered by the ROM; the proposal must be read with this warning</td>
+</tr>
+<tr>
+<td>Turbocharged engines</td>
+<td>Full advance until full boost, then 0° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.47, Fiveopac</a>; expected for reasons of exhaust pressure <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.107, shifty35</a></td>
+<td>Not applicable to the stock engine</td>
+<td>Reported, another engine</td>
+</tr>
+<tr>
+<td>Second cam map</td>
+<td>A stock 2.5 L of another Mazda model is said to have one map for closed loop and one for open loop <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Engine Control - VCT</a></td>
+<td>One target map in LFH9EE</td>
+<td>Not found in the ROM; other engine</td>
+</tr>
+<tr>
+<td>Names of the two flap systems</td>
+<td>IMRC is the tumble system, IMTV the runner-length valve, after the workshop manual; another tool exchanges the two names <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.5, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a>. The glossary of the guide expands IMTV as "Tumbler Valve"; speeps corrected himself to "Tuning" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.5, speeps</a></td>
+<td>Two groups in the definition; fault codes P0661 and P0662 for the variable intake solenoid, P2004 to P2010 for the tumble flap</td>
+<td>Agrees with speeps</td>
+</tr>
+<tr>
+<td>Stock switching speeds</td>
+<td>3150 and 4750 rpm on the 1.8 L and 2.0 L manual cars <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, speeps</a>. A quotation in the guide gives the valve closed from 3250 to 5000 rpm <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a></td>
+<td>3150 rpm at <code>0x000BB970</code>, 4750 rpm at <code>0x000BB978</code>. The workshop manual tests the terminal at 4750 rpm</td>
+<td>Agrees with speeps; the quotation of the guide differs by 100 and 250 rpm</td>
+</tr>
+<tr>
+<td>Throttle table</td>
+<td>15 % by default, 110 % above 4000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.89, shifty35</a></td>
+<td>15 from 500 to 3500 rpm, 110 at 4000 and 4500 rpm</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Sense of the throttle condition</td>
+<td>Above the threshold and below the speed of group A: short runners <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a>. The threshold gates the return to the long runners <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.89, shifty35</a></td>
+<td>Not traced in the notes</td>
+<td>Open; the two sources differ</td>
+</tr>
+<tr>
+<td>Number in the example of shifty35</td>
+<td>The guide copies the post with a break at 4999 and 5000 rpm <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a>; the post in the thread says 5299 and 5300 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.89, shifty35</a></td>
+<td>Not applicable</td>
+<td>The guide and the post differ</td>
+</tr>
+<tr>
+<td>Tables tied to the runner valve</td>
+<td>None; perhaps the cam compensation also covers it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.5, speeps</a></td>
+<td>No table variant for the valve. The compensation is gated by the cam control only</td>
+<td>Agrees on the absence; the suggestion is not confirmed</td>
+</tr>
+<tr>
+<td>When the tumble flaps work</td>
+<td>Only on a cold engine <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.98, germansupercharger</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, Symtomatics</a></td>
+<td>The definition has "Cold Exit" and "Warm Exit" thresholds; the logic is not documented</td>
+<td>Compatible; open</td>
+</tr>
+<tr>
+<td>Effect of a later switch</td>
+<td>Dip of the load at 5000 rpm reduced with 5250 rpm <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a>; same on a stock 2.0 L <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.111, m1keh</a>; later still on modified engines <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.89, shifty35</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.118, NyxOne</a></td>
+<td>Nothing to compare</td>
+<td>Reported</td>
+</tr>
+<tr>
+<td>Logged state of the valve</td>
+<td>2 with the short path closed, 0 with it open <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, Scott02</a>; <code>IMTV_SW</code> listed among the logged items <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, NyxOne</a></td>
+<td>DID <code>0x160D</code>, bit <code>0x02</code></td>
+<td>Agrees</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>For the cam, the community and the ROM agree on the shape of the map and on the method; the ROM adds what the method needs to be read correctly: the load is clipped by a limit, the row at low speed is not the top row, and the "VCT &gt; 5" tables follow a state, not an angle. For the flaps the situation is reversed: the community describes a logic that the notes have not traced, and its two main descriptions disagree on the throttle condition. On aftermarket cams the forum gives warnings and the notes give a computation; neither gives a validated map.</p>
+</div>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Logic of the runner-length valve in the code: role of each of the three tables, sense of the throttle condition, idle condition, timer, hysteresis. A log of <code>g_bIMTV_Switch_Status</code> against engine speed and throttle, up and down through both thresholds, settles the behaviour. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Which state of terminal 2J corresponds to which position of the flap. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Tumble flaps: whether they are fitted on the car of this calibration, the content of the exit tables, the logic of <code>IMRC_ActiveCondition_Evaluate</code>, and the conditions that select the IMRC table variants. Bit <code>0x10</code> of DID <code>0x1103</code> is assigned by elimination only, and the terminal list of the workshop manual used for <a href="pinout.html">Connector and pinout</a> has no line for a tumble valve. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether the cam compensation of the load also absorbs the effect of the runner switch, as speeps suggests. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Travel of the phaser, installed cam centres and stock exhaust duration: all three are needed to turn the valve-event figures into exact values. See <a href="vct.html#open-points">Variable cam timing</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Intake duration of the cam set studied: 237° measured from the supplied lift table against 228° advertised. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The two proposed cam maps have not been tried, and the revised one breaks its own 5° rule in a few cells. Whether a step in the map can really make the loop oscillate is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Calibrating <code>Load Scaling</code> with the cam control inactive means a coolant below 58 °C, or a compensation forced to 0. Whether trims logged on an engine that cold are usable for this has not been checked. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Best quantity for the comparison of angles: raw load, air per revolution or normalised load. The preference for the first two follows from the mechanism and has not been tested. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The example maps of the guide exist only as pictures; their values are not compared with the stock map here. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="tuning-spark.html"><span>Previous</span>Spark and knock</a><a class="next" href="tuning-driveability.html"><span>Next</span>Driveability, limiters and protections</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#cam-principle">What the cam angle changes</a></li><li><a href="#stock">The stock strategy</a></li><li><a href="#flaps-principle">Intake runners and flaps</a></li></ul></li><li><a href="#blending">Manual blending as a tool</a><ul><li><a href="#what-it-is">What it is</a></li><li><a href="#set-up">Set-up</a></li><li><a href="#precautions">Precautions</a></li></ul></li><li><a href="#method-cam">Method for the cam timing</a><ul><li><a href="#before-starting">Before starting</a></li><li><a href="#what-to-log">What to log</a></li><li><a href="#runs-at-fixed-angles">Runs at fixed angles</a></li><li><a href="#reading-the-runs-air-or-acceleration">Reading the runs: air or acceleration</a></li><li><a href="#from-the-curves-to-the-map">From the curves to the map</a></li><li><a href="#after-the-map-has-changed">After the map has changed</a></li><li><a href="#what-the-community-found">What the community found</a></li><li><a href="#the-examples-of-the-guide">The examples of the guide</a></li><li><a href="#part-load">Part load</a></li><li><a href="#cams">Aftermarket cams</a></li><li><a href="#turbocharged-engines">Turbocharged engines</a></li></ul></li><li><a href="#method-flaps">Method for the intake flaps</a><ul><li><a href="#flaps-rom">What the ROM notes establish</a></li><li><a href="#the-switching-logic-as-the-community-describes-it">The switching logic, as the community describes it</a></li><li><a href="#finding-the-switching-speed">Finding the switching speed</a></li><li><a href="#what-the-community-found-2">What the community found</a></li></ul></li><li><a href="#limits">Limits and risks</a></li><li><a href="#cross-check">Cross-check</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knock detection and HiDet mode · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/knock.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html" class="cur">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Ignition</div>
+<h1>Knock detection and HiDet mode</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>After each combustion, the <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> listens to the knock sensor during a short angular window and gets one number, the magnitude.</li>
+<li>The magnitude is compared with a threshold that follows the engine: the usual noise of the cylinder (background noise) plus a margin.</li>
+<li>A detection retards the spark by 1.70° per call, up to 8°. This retard is <abbr title="Knock Retard — Spark retard applied after knock is detected.">KR</abbr> <span class="acr">(Knock Retard)</span>. It is given back slowly when the knock stops.</li>
+<li>Repeated retards are added up. At 11.25° the ECU switches to HiDet mode: safer spark and fuel tables, until the next restart or the next warm-up.</li>
+<li>The stock calibration listens between 1000 and 5250 rpm, above a minimum load, with the coolant above 70 °C.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="what-knock-is"><span class="secno">1.1</span>What knock is<a class="anchor" href="#what-knock-is" aria-label="Link to this section">#</a></h3>
+<p>In a petrol engine the spark plug lights the mixture and a flame front crosses the chamber in an orderly way. The pressure rises smoothly and pushes the piston.</p>
+<p>While the flame travels, it compresses and heats the mixture that has not burnt yet (the end gas). If this end gas gets hot enough, it ignites by itself, all at once, before the flame reaches it. The pressure jumps locally and the wave bounces between the cylinder walls. This is knock, also called detonation or pinging.</p>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi136" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha136" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr136" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm136" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp136"><rect x="43.8" y="33" width="640.2" height="254"/></clipPath><rect x="325.5" y="34" width="119.5" height="252" fill="#f3f4f6"/><text x="385.2" y="279" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">listening window</text><line x1="43.8" y1="34" x2="43.8" y2="286" stroke="#e3e6ea"/><text x="43.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-60</text><line x1="171.8" y1="34" x2="171.8" y2="286" stroke="#e3e6ea"/><text x="171.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-30</text><line x1="299.9" y1="34" x2="299.9" y2="286" stroke="#e3e6ea"/><text x="299.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="427.9" y1="34" x2="427.9" y2="286" stroke="#e3e6ea"/><text x="427.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="556" y1="34" x2="556" y2="286" stroke="#e3e6ea"/><text x="556" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="43.8" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="36.8" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="250" x2="684" y2="250" stroke="#e3e6ea"/><text x="36.8" y="253.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="214" x2="684" y2="214" stroke="#e3e6ea"/><text x="36.8" y="217.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="178" x2="684" y2="178" stroke="#e3e6ea"/><text x="36.8" y="181.5" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="142" x2="684" y2="142" stroke="#e3e6ea"/><text x="36.8" y="145.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="43.8" y1="106" x2="684" y2="106" stroke="#e3e6ea"/><text x="36.8" y="109.5" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="43.8" y1="70" x2="684" y2="70" stroke="#e3e6ea"/><text x="36.8" y="73.5" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><path d="M43.8 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle (degrees after top dead centre)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Cylinder pressure (bar)</text><path d="M43.8 271.6 L47.8 271.6 L51.8 271.6 L55.8 271.6 L59.8 271.6 L63.8 271.6 L67.8 271.6 L71.8 271.6 L75.8 271.6 L79.8 271.6 L83.8 271.6 L87.8 271.6 L91.8 271.5 L95.8 271.5 L99.8 271.5 L103.8 271.5 L107.8 271.5 L111.8 271.4 L115.8 271.4 L119.8 271.3 L123.8 271.3 L127.8 271.2 L131.8 271.1 L135.8 271 L139.8 270.8 L143.8 270.6 L147.8 270.4 L151.8 270.2 L155.8 269.9 L159.8 269.6 L163.8 269.2 L167.8 268.7 L171.8 268.2 L175.8 267.5 L179.8 266.8 L183.8 266 L187.8 265 L191.8 263.9 L195.8 262.7 L199.8 261.3 L203.8 259.7 L207.8 257.9 L211.8 255.9 L215.8 253.7 L219.8 251.2 L223.8 248.5 L227.8 245.5 L231.8 242.2 L235.8 238.7 L239.8 234.8 L243.8 230.7 L247.8 226.2 L251.8 221.5 L255.8 216.4 L259.8 211.1 L263.8 205.4 L267.8 199.6 L271.8 193.5 L275.8 187.1 L279.8 180.6 L283.9 174 L287.9 167.2 L291.9 160.4 L295.9 153.5 L299.9 146.7 L303.9 140 L307.9 133.4 L311.9 127.1 L315.9 120.9 L319.9 115.1 L323.9 109.7 L327.9 104.6 L331.9 100 L335.9 96 L339.9 92.5 L343.9 89.6 L347.9 87.3 L351.9 85.7 L355.9 84.7 L359.9 84.4 L363.9 84.8 L367.9 85.8 L371.9 87.6 L375.9 89.9 L379.9 92.9 L383.9 96.5 L387.9 100.6 L391.9 105.3 L395.9 110.4 L399.9 115.9 L403.9 121.7 L407.9 127.9 L411.9 134.3 L415.9 140.9 L419.9 147.6 L423.9 154.5 L427.9 161.3 L431.9 168.1 L435.9 174.9 L439.9 181.5 L443.9 188 L447.9 194.3 L451.9 200.4 L455.9 206.2 L459.9 211.8 L463.9 217.1 L467.9 222.1 L471.9 226.8 L475.9 231.2 L479.9 235.3 L483.9 239.2 L487.9 242.7 L491.9 245.9 L495.9 248.8 L499.9 251.5 L503.9 254 L507.9 256.2 L511.9 258.1 L515.9 259.9 L519.9 261.5 L523.9 262.8 L527.9 264.1 L531.9 265.1 L535.9 266.1 L539.9 266.9 L543.9 267.6 L547.9 268.2 L552 268.8 L556 269.2 L560 269.6 L564 270 L568 270.2 L572 270.5 L576 270.7 L580 270.8 L584 271 L588 271.1 L592 271.2 L596 271.3 L600 271.3 L604 271.4 L608 271.4 L612 271.5 L616 271.5 L620 271.5 L624 271.5 L628 271.5 L632 271.6 L636 271.6 L640 271.6 L644 271.6 L648 271.6 L652 271.6 L656 271.6 L660 271.6 L664 271.6 L668 271.6 L672 271.6 L676 271.6 L680 271.6 L684 271.6" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp136)"/><path d="M43.8 271.6 L47.8 271.6 L51.8 271.6 L55.8 271.6 L59.8 271.6 L63.8 271.6 L67.8 271.6 L71.8 271.6 L75.8 271.6 L79.8 271.6 L83.8 271.6 L87.8 271.6 L91.8 271.5 L95.8 271.5 L99.8 271.5 L103.8 271.5 L107.8 271.5 L111.8 271.4 L115.8 271.4 L119.8 271.3 L123.8 271.3 L127.8 271.2 L131.8 271.1 L135.8 271 L139.8 270.8 L143.8 270.6 L147.8 270.4 L151.8 270.2 L155.8 269.9 L159.8 269.6 L163.8 269.2 L167.8 268.7 L171.8 268.2 L175.8 267.5 L179.8 266.8 L183.8 266 L187.8 265 L191.8 263.9 L195.8 262.7 L199.8 261.3 L203.8 259.7 L207.8 257.9 L211.8 255.9 L215.8 253.7 L219.8 251.2 L223.8 248.5 L227.8 245.5 L231.8 242.2 L235.8 238.7 L239.8 234.8 L243.8 230.7 L247.8 226.2 L251.8 221.5 L255.8 216.4 L259.8 211.1 L263.8 205.4 L267.8 199.6 L271.8 193.5 L275.8 187.1 L279.8 180.6 L283.9 174 L287.9 167.2 L291.9 160.4 L295.9 153.5 L299.9 146.7 L303.9 140 L307.9 133.4 L311.9 127.1 L315.9 120.9 L319.9 115.1 L323.9 109.7 L327.9 104.6 L331.9 100 L335.9 96 L339.9 92.5 L343.9 89.6 L347.9 87.3 L351.9 85.7 L355.9 84.7 L359.9 84.4 L363.9 84.8 L367.9 85.8 L371.9 79.7 L375.9 110.6 L379.9 75.6 L383.9 98.9 L387.9 112.9 L391.9 88.9 L395.9 118.9 L399.9 120 L403.9 109.4 L407.9 138.6 L411.9 132.4 L415.9 133.9 L419.9 157.5 L423.9 149 L427.9 159.1 L431.9 175.4 L435.9 168.2 L439.9 182.9 L443.9 192 L447.9 188.3 L451.9 203.9 L455.9 207.3 L459.9 207.5 L463.9 221.2 L467.9 221.1 L471.9 224.5 L475.9 234.8 L479.9 233.1 L483.9 238.6 L487.9 245.2 L491.9 243.4 L495.9 249.6 L499.9 252.8 L503.9 251.8 L507.9 257.6 L511.9 258.4 L515.9 258.4 L519.9 263 L523.9 262.3 L527.9 263.3 L531.9 266.5 L535.9 265.2 L539.9 266.8 L543.9 268.5 L547.9 267.3 L552 269.1 L556 269.7 L560 268.8 L564 270.5 L568 270.3 L572 270 L576 271.2 L580 270.6 L584 270.7 L588 271.6 L592 270.8 L596 271.3 L600 271.6 L604 271 L608 271.6 L612 271.6 L616 271.2 L620 271.7 L624 271.5 L628 271.4 L632 271.8 L636 271.5 L640 271.5 L644 271.7 L648 271.5 L652 271.6 L656 271.7 L660 271.5 L664 271.7 L668 271.6 L672 271.5 L676 271.7 L680 271.6 L684 271.5" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp136)"/><line x1="299.9" y1="34" x2="299.9" y2="286" stroke="#7a828c" stroke-dasharray="4 3"/><text x="304.9" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">top dead centre</text><text x="487.7" y="120.4" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pressure waves</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Normal combustion</text><line x1="186.7" y1="13" x2="210.7" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="216.7" y="16.5" font-size="10.5" fill="#1f2328">With knock</text></svg></div><figcaption><b>Figure 1.</b> Cylinder pressure around the combustion top dead centre, without and with knock. Illustrative curves, not measured: knock adds a fast oscillation on the falling side of the pressure peak, which is why the ECU listens just after top dead centre.</figcaption></figure>
+<p>Three things make knock more likely: a higher pressure (high load, boost), a higher temperature (hot intake air, hot engine) and more time for the end gas to react (low engine speed). The fuel resists more or less: this is its octane rating.</p>
+<p>The spark advance acts directly on it. More advance moves the pressure peak earlier and higher, which gives torque but heats the end gas. Less advance lowers the peak. Retarding the spark is therefore the fast and cheap way to stop knock, at the price of a little torque.</p>
+<h3 id="how-it-is-heard"><span class="secno">1.2</span>How it is heard<a class="anchor" href="#how-it-is-heard" aria-label="Link to this section">#</a></h3>
+<p>The pressure wave makes the block ring, like a bell, at a frequency set mainly by the bore: about 6.4 kHz for the 87.5 mm bore of the 2.0 L <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>. The knock sensor is a piezoelectric accelerometer bolted to the block. It does not hear sound; it turns the vibration of the metal into a voltage.</p>
+<p>The difficulty is that an engine vibrates all the time: valves closing, injectors, timing chain, pistons. The ECU separates knock from this noise with three ideas.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>In plain words</th>
+<th>In the ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Listen at the right moment</td>
+<td>Knock can only occur just after the combustion top dead centre. The ECU ignores the sensor the rest of the time.</td>
+<td><a href="#window">Listening window</a></td>
+</tr>
+<tr>
+<td>Know the usual noise</td>
+<td>The ECU keeps a running average of what each cylinder normally produces.</td>
+<td><a href="#background">Background noise</a></td>
+</tr>
+<tr>
+<td>Set a threshold above it</td>
+<td>A combustion counts as knock only if it is clearly louder than usual. The margin widens when the signal is irregular.</td>
+<td><a href="#threshold">Adaptive threshold</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The detection is relative. The ECU never asks "is this loud?" but "is this louder than this cylinder usually is, at this speed and load?". This is why a noisier engine (other cams, larger displacement) does not automatically cause false knock, as long as the threshold has room to follow.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The work is split in two. The detection runs at every combustion, in an interrupt. The reaction (spark retard, HiDet mode) runs in the periodic task.</p>
+<figure class="fig fig-flow" id="fig-2"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 928 630" width="928" height="630" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi137" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha137" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr137" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm137" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="6" width="440" height="586" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">EVERY COMBUSTION (INTERRUPT)</text><rect x="482" y="199" width="440" height="393" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="491" y="213" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">PERIODIC TASK</text><path d="M107 72 L107 106" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M107 165 L107 219" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M107 278 L107 312" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M107 371 L107 405" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M107 464 L107 498" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M256 135.5 L196 135.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M256 248.5 L196 248.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M256 341.5 L196 341.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M256 434.5 L196 434.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M196 541 L458 541 Q464 541 464 535 L464 254.5 Q464 248.5 470 248.5 L494 248.5" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#aha137)"/><path d="M583 278 L583 312" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M583 371 L583 405" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M583 464 L583 498" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M672 341.5 L732 341.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><path d="M672 541 L732 541" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi137)"/><rect x="18" y="26" width="178" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="46.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock sensor</text><text x="107" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">vibration of the block</text><rect x="18" y="106" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="126" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Listening window</text><text x="107" y="140" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">KS_ComputeWindowParams</text><text x="107" y="153.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00052A5A</text><rect x="18" y="219" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="239" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Magnitude</text><text x="107" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fKS_Mag</text><text x="107" y="266.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E20</text><rect x="18" y="312" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="332" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Background noise</text><text x="107" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_afKS_Background</text><text x="107" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E24</text><rect x="18" y="405" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="107" y="425" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Threshold</text><text x="107" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fKS_Threshold_Cur</text><text x="107" y="452.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E58</text><rect x="18" y="498" width="178" height="86" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="107" y="518" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock decision</text><text x="107" y="532" font-size="11" text-anchor="middle" fill="#5f6770">magnitude at or above</text><text x="107" y="545.5" font-size="11" text-anchor="middle" fill="#5f6770">threshold</text><text x="107" y="559" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">KS_ISR_KnockDecision</text><text x="107" y="572.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000B32C</text><rect x="256" y="106" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="256" y="106" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="347" y="139.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">KS Capture Start / End</text><rect x="256" y="219" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="256" y="219" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="347" y="252.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">KS Capture to Magnitude</text><rect x="256" y="312" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="256" y="312" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="347" y="337.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">KS Magnitude EMA</text><text x="347" y="353.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Weighting</text><rect x="256" y="405" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="256" y="405" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="347" y="430.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">KS Safe Base, Scaling,</text><text x="347" y="446.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Discrimination</text><rect x="494" y="219" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="583" y="239" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Validation</text><text x="583" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">KR_KnockValid_Update</text><text x="583" y="266.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0004FDDC</text><rect x="494" y="312" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="583" y="332" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock retard KR</text><text x="583" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fKR_Retard</text><text x="583" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7C20</text><rect x="494" y="405" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="583" y="425" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">KR accumulator</text><text x="583" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fHiDet_KRAccum</text><text x="583" y="452.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7C30</text><rect x="494" y="498" width="178" height="86" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="583" y="531.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">HiDet mode</text><text x="583" y="545.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bHiDet_Mode</text><text x="583" y="559" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7C40</text><rect x="732" y="312" width="178" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="821" y="338.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final spark advance</text><text x="821" y="352.8" font-size="11" text-anchor="middle" fill="#5f6770">KR is subtracted</text><rect x="732" y="498" width="178" height="86" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="732" y="498" width="5" height="86" rx="1.5" fill="#9aa2ab"/><text x="823" y="538.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">High Det tables</text><text x="823" y="552.2" font-size="11" text-anchor="middle" fill="#5f6770">spark, open-loop fuel</text><text x="470" y="398.2" font-size="10.5" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">knock flag</text><rect x="8" y="606" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="616" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="606" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="606" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="616" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="606" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="616" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="606" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="616" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="606" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="616" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="606" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="602.1" y="616" font-size="10" fill="#5f6770">key step</text><rect x="659.5" y="606" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="689.5" y="616" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 2.</b> The knock chain. Left: at every combustion, in the interrupt. Right: in the periodic task. The middle column shows the calibration tables that feed each step.</figcaption></figure>
+<h3 id="window"><span class="secno">2.1</span>Listening window<a class="anchor" href="#window" aria-label="Link to this section">#</a></h3>
+<p><code>KS_ComputeWindowParams</code> (<code>0x00052A5A</code>) prepares the window of the next combustion from three inputs: the ignition event index <code>RAM_g_u8Ign_EventIndex</code> (<code>0xFFFF6D82</code>, values 1, 3, 5, 7 on this path), the engine speed <code>g_fRPM_Filtered</code> (<code>0xFFFF6D5C</code>) and the load <code>RAM_g_fLoad_Normalized</code> (<code>0xFFFF6EC8</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Two tables per cylinder give the start of the window and its length. The raw values are in sixteenths of a crank degree.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptors, cylinders 1 to 4</th>
+<th>Data, cylinder 1</th>
+<th>Stock raw values</th>
+<th>In degrees (raw ÷ 16)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KS Capture Start</code></td>
+<td><code>0x00092FDC</code>, <code>0x00092FF0</code>, <code>0x00093004</code>, <code>0x00093018</code></td>
+<td><code>0x000BCCB4</code></td>
+<td>51 to 192</td>
+<td>3° to 12° after top dead centre</td>
+</tr>
+<tr>
+<td><code>KS Capture End</code> (in fact a length)</td>
+<td><code>0x0009302C</code>, <code>0x00093040</code>, <code>0x00093054</code>, <code>0x00093068</code></td>
+<td><code>0x000BD194</code></td>
+<td>448 to 576</td>
+<td>28° to 36°</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-timing" id="fig-3"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi138" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha138" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr138" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm138" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="105" y1="26" x2="105" y2="128" stroke="#e3e6ea"/><text x="105" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">-10</text><line x1="190.8" y1="26" x2="190.8" y2="128" stroke="#e3e6ea"/><text x="190.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="276.7" y1="26" x2="276.7" y2="128" stroke="#e3e6ea"/><text x="276.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="362.6" y1="26" x2="362.6" y2="128" stroke="#e3e6ea"/><text x="362.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="448.4" y1="26" x2="448.4" y2="128" stroke="#e3e6ea"/><text x="448.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="534.3" y1="26" x2="534.3" y2="128" stroke="#e3e6ea"/><text x="534.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="620.1" y1="26" x2="620.1" y2="128" stroke="#e3e6ea"/><text x="620.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="105" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="405.5" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle (degrees after top dead centre)</text><text x="96" y="47" font-size="11" text-anchor="end" fill="#1f2328">Start, range</text><rect x="216.6" y="30" width="77.3" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="255.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">3° to 12°</text><text x="96" y="81" font-size="11" text-anchor="end" fill="#1f2328">Window, example</text><rect x="242.4" y="64" width="240.4" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="362.6" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">listening, 6° to 34°</text><text x="96" y="115" font-size="11" text-anchor="end" fill="#1f2328">End, range</text><rect x="457" y="98" width="146" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="530" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">31° to 48°</text><line x1="190.8" y1="24" x2="190.8" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="190.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">top dead centre</text></svg></div><figcaption><b>Figure 3.</b> Listening window after the combustion top dead centre, stock tables. The end is the start plus the length. The example row is the mid-speed, mid-load case.</figcaption></figure>
+<ul>
+<li>The window is programmed on the timer comparators by <code>KS_ISR_ProgramWindow</code> (<code>0x0000B658</code>). The end is the start plus the length: <code>RAM_g_wKS_HW_WindowStart</code> (<code>0xFFFF4E7A</code>), <code>RAM_g_wKS_HW_WindowLength</code> (<code>0xFFFF4E78</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The conversion to degrees (÷ 16) matches the <code>&gt;&gt; 4</code> shift in the code. The reference angle (after top dead centre) comes from the table definitions, not from the code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The link between the event index and the physical cylinder is not proven. The code pairs the "cylinder 1 to 4" tables with different indices: 3, 1, 5, 7 for the windows and 5, 3, 7, 1 for the threshold. The four cylinders have identical stock tables, so this has no effect on a stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="from-the-sensor-to-the-magnitude"><span class="secno">2.2</span>From the sensor to the magnitude<a class="anchor" href="#from-the-sensor-to-the-magnitude" aria-label="Link to this section">#</a></h3>
+<p>The filtering is analogue and happens outside the microcontroller. An external circuit filters the sensor signal and integrates it during the window. For each combustion the ECU selects the channel, the gain and the window, then reads the integrated value with the analogue-to-digital converter: <code>KS_ISR_SelectChannelGain</code> (<code>0x0000B780</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> No frequency setting was found on this path. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<pre><code class="language-text">RAM_g_fKS_RawVolts = (RAM_g_wKS_ADC_Integ - RAM_g_wKS_ADC_Baseline) x 7.63e-5      end minus start of the integration
+RAM_g_fKS_Mag      = KS_Capture_to_Magnitude(RawVolts)                              0.01 to 2.5 V gives 0 to 255
+                     - 32 x RAM_g_au8KS_GainCode[cyl] + RAM_g_au8KS_MagOffset[cyl]   gain normalisation
+</code></pre>
+<ul>
+<li><code>KS Capture to Magnitude</code> (descriptor <code>0x00092FD0</code>) is a compressive curve: it spreads the small signals and squeezes the large ones.</li>
+<li><code>RAM_g_wKS_ADC_Integ</code> (<code>0xFFFF4E74</code>) is filtered between 500 and 2000 rpm by <code>KS_ISR_FilterIntegrator</code> (<code>0x0000B2DC</code>).</li>
+<li>The gain of the circuit is chosen per cylinder from the expected peak <code>RAM_g_afKS_ExpectedPeak</code> (levels 192, 128, 96, 64 give the gain codes 0, 2, 4, 5, 6). A loud cylinder gets less gain, so the converter does not saturate. The formula then removes the effect of the gain, so the magnitude stays comparable. On each gain change, <code>RAM_g_bKS_GainChanged</code> forces the filtered deviation to 40.</li>
+<li>The magnitude cannot exceed 319: 255 from the curve plus an offset of 64 (<code>0x000BC216</code>) in one input mode. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<h3 id="background"><span class="secno">2.3</span>Background noise<a class="anchor" href="#background" aria-label="Link to this section">#</a></h3>
+<p>The background noise is an exponential moving average of the magnitude, one per cylinder: <code>RAM_g_afKS_Background[4]</code> (<code>0xFFFF4E24</code>), with a copy for the cylinder being processed in <code>RAM_g_fKS_Background_Cur</code> (<code>0xFFFF4E3C</code>). It starts at 10 (<code>KS_ISR_Init</code>).</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>An exponential moving average keeps a fraction of the old value and takes a fraction of the new one: <code>average = average + weight x (new - average)</code>. With a weight of 1/8 the average moves by one eighth of the gap at each combustion: it is slow and smooth. With a weight of 1/2 it follows quickly.</p>
+</div>
+<p><code>KS_EMAWeights_Compute</code> (<code>0x00052F86</code>) chooses the weight from how fast the engine is changing: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">LevelB = clamp(MultA_Numerator(rpm, load) / RPMRate_Abs, 0.08, MultA_Max = 0.4)
+N      = clamp(LevelB x 20 x MultB(LoadDelta), 2, 8)
+weight = 1 / N                      during a knock the weight is held at 1/8
+</code></pre>
+<ul>
+<li><code>RAM_g_fKS_RPMRate_Abs</code> (<code>0xFFFF7EBC</code>) is the absolute change of engine speed over 11 events, limited to 1200 (<code>KS_RPMRate_Update</code>, <code>0x00052ED8</code>).</li>
+<li><code>RAM_g_fKS_LoadDelta</code> (<code>0xFFFF7E68</code>) is the gap between the load and its own slow average (<code>KS_LoadEMA_Update</code>, <code>0x00052F54</code>).</li>
+<li>At steady speed N = 8: the noise estimate moves slowly. In an acceleration or a load change N falls towards 2: the estimate catches up quickly, because the real noise changes quickly too.</li>
+<li>During a knock the weight is held at 1/8, the slowest value. The knock itself therefore raises the noise estimate only a little.</li>
+</ul>
+<h3 id="threshold"><span class="secno">2.4</span>Adaptive threshold<a class="anchor" href="#threshold" aria-label="Link to this section">#</a></h3>
+<p><code>KS_ISR_KnockDecision</code> (<code>0x0000B32C</code>) runs for the cylinder <code>RAM_g_u8KS_CylIndex</code> (<code>0xFFFF4E82</code>). In order: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Computation</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Adaptation step</td>
+<td><code>step = clamp(BaseStepGain x abs(Mag - Noise[cyl]), 0, min(abs(MagDevFilt), 1.0))</code></td>
+<td><code>RAM_g_fKS_BaseStep</code> (<code>0xFFFF4E34</code>)</td>
+</tr>
+<tr>
+<td>2. Adaptive base</td>
+<td>If <code>Mag &gt; Noise</code> or <code>Mag &lt;= Noise - Base</code>: <code>Base += step x 0.125</code>. Otherwise <code>Base -= 2 x step x 0.125</code>. Then limited between <code>KS Safe Base - Min</code> and <code>- Max</code>.</td>
+<td><code>RAM_g_afKS_SafeBase[4]</code> (<code>0xFFFF4E40</code>)</td>
+</tr>
+<tr>
+<td>3. Global average</td>
+<td><code>MagGlobalEMA = EMA(Mag, weight 0.031)</code></td>
+<td><code>RAM_g_fKS_MagGlobalEMA</code> (<code>0xFFFF4E38</code>)</td>
+</tr>
+<tr>
+<td>4. Background noise</td>
+<td><code>Noise[cyl] = EMA(Mag, weight)</code>, never negative</td>
+<td><code>RAM_g_afKS_Background[4]</code> (<code>0xFFFF4E24</code>)</td>
+</tr>
+<tr>
+<td>5. Attenuation</td>
+<td>If <code>Base &gt; AttenThr</code>: <code>Base_eff = max(0, 2 x AttenThr - Base)</code>. Otherwise <code>Base_eff = Base</code>.</td>
+<td><code>RAM_g_fKS_SafeBaseEff_Cur</code> (<code>0xFFFF4E54</code>)</td>
+</tr>
+<tr>
+<td>6. Threshold</td>
+<td><code>Threshold = Noise + Scaling x Base_eff</code>, limited between <code>Discrimination - Min</code> (64) and <code>- Max</code> (319)</td>
+<td><code>RAM_g_fKS_Threshold_Cur</code> (<code>0xFFFF4E58</code>)</td>
+</tr>
+<tr>
+<td>7. Decision</td>
+<td><code>Mag &gt;= Threshold</code> means knock</td>
+<td><code>RAM_g_bKS_KnockDetected_ISR</code> (<code>0xFFFF4E14</code>), copied to <code>RAM_g_bKS_KnockEvent</code> (<code>0xFFFF7E89</code>) by <code>KS_KnockEventFlag_Copy</code> (<code>0x00052A40</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The threshold is therefore made of three layers:</p>
+<ol>
+<li><strong>the background noise</strong>, what the cylinder usually produces;</li>
+<li><strong>the adaptive base</strong>, which behaves like a measure of how irregular the signal is: it grows when the magnitude leaves the band between <code>Noise - Base</code> and <code>Noise</code>, and shrinks when the magnitude stays inside; <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>the scaling</strong>, a calibration factor by engine speed and load that turns the base into a margin.</li>
+</ol>
+<p>The current scaling is in <code>RAM_g_fKS_SafeBaseScaling_Cur</code> (<code>0xFFFF4E18</code>). The two limits of the threshold are copied to <code>RAM_g_fKS_DiscrimMax_Cur</code> (<code>0xFFFF7E70</code>, 319) and <code>RAM_g_fKS_DiscrimMin_Cur</code> (<code>0xFFFF7E74</code>, 64).</p>
+<p><strong>The attenuation folds the base back.</strong> Above the attenuation threshold, the effective base decreases when the base increases. With the stock values, a base of 33 gives an effective base of 17: the margin shrinks while the signal gets more irregular. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi139" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha139" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr139" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm139" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp139"><rect x="43.8" y="33" width="580.2" height="224"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="256" stroke="#e3e6ea"/><text x="43.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="116.3" y1="34" x2="116.3" y2="256" stroke="#e3e6ea"/><text x="116.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="188.8" y1="34" x2="188.8" y2="256" stroke="#e3e6ea"/><text x="188.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="261.4" y1="34" x2="261.4" y2="256" stroke="#e3e6ea"/><text x="261.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="333.9" y1="34" x2="333.9" y2="256" stroke="#e3e6ea"/><text x="333.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="406.4" y1="34" x2="406.4" y2="256" stroke="#e3e6ea"/><text x="406.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">25</text><line x1="478.9" y1="34" x2="478.9" y2="256" stroke="#e3e6ea"/><text x="478.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="551.5" y1="34" x2="551.5" y2="256" stroke="#e3e6ea"/><text x="551.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">35</text><line x1="624" y1="34" x2="624" y2="256" stroke="#e3e6ea"/><text x="624" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="43.8" y1="256" x2="624" y2="256" stroke="#e3e6ea"/><text x="36.8" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="219" x2="624" y2="219" stroke="#e3e6ea"/><text x="36.8" y="222.5" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="43.8" y1="182" x2="624" y2="182" stroke="#e3e6ea"/><text x="36.8" y="185.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="145" x2="624" y2="145" stroke="#e3e6ea"/><text x="36.8" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="43.8" y1="108" x2="624" y2="108" stroke="#e3e6ea"/><text x="36.8" y="111.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="71" x2="624" y2="71" stroke="#e3e6ea"/><text x="36.8" y="74.5" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="43.8" y1="34" x2="624" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><path d="M43.8 34 V256 H624" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="333.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Adaptive base (RAM_g_afKS_SafeBase)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Effective base (RAM_g_fKS_SafeBaseEff_Cur)</text><path d="M116.3 219 L406.4 71 L522.5 130.2" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp139)"/><path d="M116.3 219 L333.9 108 L449.9 167.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp139)"/><line x1="116.3" y1="34" x2="116.3" y2="256" stroke="#7a828c" stroke-dasharray="4 3"/><text x="121.3" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">minimum base 5</text><text x="531.2" y="130.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">17</text><text x="458.6" y="167.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">12</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Up to 4000 rpm: attenuation 25, maximum 33</text><line x1="313.4" y1="13" x2="337.4" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="343.4" y="16.5" font-size="10.5" fill="#1f2328">Above 4000 rpm: attenuation 20, maximum 28</text></svg></div><figcaption><b>Figure 4.</b> Effective base as a function of the adaptive base, stock values. Above the attenuation threshold the effective base folds back, so the knock margin gets smaller.</figcaption></figure>
+<p><strong>Two consequences of the order of the steps.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>The background noise is updated before the threshold, with the magnitude of the same combustion. A loud combustion raises its own threshold a little. The condition is equivalent to <code>Mag - old noise &gt;= margin / (1 - weight)</code>: 1.14 times the margin at weight 1/8, 2 times the margin at weight 1/2. A transient makes the detection less sensitive; a steady speed makes it more sensitive.</li>
+<li>The threshold is never below the noise, unless the upper limit cuts it. With the stock tables the noise cannot exceed 319 either, since it is an average of magnitudes that stop at 319.</li>
+</ul>
+<p>The smallest possible threshold is 64. The largest margin is 3.4 x 25 = 85 above the noise, because the attenuation caps the effective base at 25.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The margin <code>Threshold - Noise</code> is what protects against false knock. It collapses in three cases: the base falls to its minimum of 5 on a very quiet engine (margin about 12); the base exceeds twice the attenuation threshold (margin 0, not reachable with the stock values); the noise approaches 319 and the upper limit cuts the threshold. On a log, a margin under 20 together with detections points to false knock.</p>
+</div>
+<p>A log can show a background noise above the threshold. With the stock tables this cannot be a real state of one cylinder. The likely causes, in order: <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cause</th>
+<th>How to recognise it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The two values come from different cylinders or different combustions: the interrupt can fire between the two reads</td>
+<td>Isolated points without relation to the engine speed; they vanish when the cylinder index is logged too</td>
+</tr>
+<tr>
+<td>Modified tables: <code>Discrimination - Max</code> lowered below the real noise, or the offset raised</td>
+<td>The threshold stays stuck at a constant value while the noise rises</td>
+</tr>
+<tr>
+<td>Another variable is logged under that name</td>
+<td>Check the addresses: <code>0xFFFF4E3C</code> and <code>0xFFFF4E58</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="kr"><span class="secno">2.5</span>From the detection to the spark retard<a class="anchor" href="#kr" aria-label="Link to this section">#</a></h3>
+<p><strong>The knock flag is a level, not a pulse.</strong> <code>KS_KnockEventFlag_Copy</code> copies <code>RAM_g_bKS_KnockDetected_ISR</code> without clearing it, and the interrupt rewrites it only at the next combustion. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Validation.</strong> <code>KR_KnockValid_Update</code> (<code>0x0004FDDC</code>) sets <code>RAM_g_bKR_KnockValid</code> (<code>0xFFFF7C3C</code>) when the flag is 1 and <code>RAM_g_u8KR_ValidCount</code> (<code>0xFFFF7C3A</code>) has reached 24 (<code>0x000BBCA7</code>). This counter is not a count of detections. It goes up by one at each call of <code>FUN_0004FE06</code> and returns to 0 during cranking or a stall (bit <code>0x80</code> of <code>RAM_g_u8FuelSys_Mode</code>, and <code>KR_Timers_Decrement</code>, <code>0x0004F7B8</code>). It is a start-up inhibit of 24 calls. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Listening conditions.</strong> The retard is disabled, and the restore delay cleared, as soon as one of these is true: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Flag</th>
+<th>Calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Load below <code>Knock Listen - Min Load</code> (0.40, hysteresis 0.047)</td>
+<td><code>RAM_g_bKR_ListenLoadOK</code> = 0, from <code>KnockRetard_LoadEnable_Check</code> (<code>0x0004F890</code>)</td>
+<td><code>TABLE2D_KR_ListenMinLoad</code> (<code>0x00092E90</code>)</td>
+</tr>
+<tr>
+<td>Engine speed below <code>Knock Listen - Min RPM</code></td>
+<td><code>RAM_g_bRPM_GE_1000</code> = 0</td>
+<td><code>0x000BBCBC</code> = 1000 rpm</td>
+</tr>
+<tr>
+<td>Engine speed at or above <code>Knock Listen - Max RPM</code> (hysteresis 93.75 rpm)</td>
+<td><code>RAM_g_bRPM_GE_5250</code> = 1</td>
+<td><code>0x000BBCC4</code> = 5250 rpm</td>
+</tr>
+<tr>
+<td>Coolant below 70 °C (hysteresis 5 °C)</td>
+<td><code>RAM_g_bECT_GE_70</code> = 0</td>
+<td><code>0x000BBCCC</code></td>
+</tr>
+<tr>
+<td>Sensor fault</td>
+<td><code>RAM_g_bKS_SensorFault</code> (<code>0xFFFF8592</code>) = 1</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>Above 5250 rpm the stock ROM neither listens nor retards. <code>KR_StepRates_Select</code> (<code>0x0004F734</code>) selects a step of 1.70° when listening is active, and <code>CAL_fKR_IncrStep_ListenOff</code> (<code>0x000BBCB0</code>) = 0 otherwise. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The sensor fault is a diagnostic latch set by <code>FUN_00060F22</code> and cleared with the fault codes. While it is set, the ECU applies a fixed retard, forces HiDet and forbids leaving it. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Integrator.</strong> <code>KR_Retard_Integrator</code> (<code>0x0004F9DC</code>) holds the retard in one variable shared by the four cylinders, <code>RAM_g_fKR_Retard</code> (<code>0xFFFF7C20</code>):</p>
+<pre><code class="language-text">if InGear = 0 and 0xFFFF6FA8 = 0            : KR = 0
+else if sensor fault and 0xFFFF6FA8 = 0     : KR = KR_Max(rpm), halved if load &lt; 0.375      fixed retard
+else if knock validated and IncrWindow != 0 : KR = min(KR + 1.70, KR_Max)                    at EVERY call while the flag stays 1
+else if restore delay = 0                   : KR = max(KR - restore step, 0)
+else                                        : KR is held
+</code></pre>
+<p>Because the flag is a level, one knock event can add several steps: the integrator runs at every cycle of <code>ECU_RunMainTasks_PerCycle</code>, and <code>KR_IncrWindow_Rearm</code> (<code>0x0004FC60</code>) re-arms the increment window to 4 at each call while KR is below its maximum. A sustained knock reaches 8° in 5 calls. The real call rate has not been measured. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi140" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha140" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr140" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm140" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp140"><rect x="43.8" y="33" width="640.2" height="224"/></clipPath><rect x="75.8" y="34" width="256.1" height="222" fill="#f3f4f6"/><text x="203.8" y="249" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">restore delay, 40 calls</text><line x1="43.8" y1="34" x2="43.8" y2="256" stroke="#e3e6ea"/><text x="43.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="107.8" y1="34" x2="107.8" y2="256" stroke="#e3e6ea"/><text x="107.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="171.8" y1="34" x2="171.8" y2="256" stroke="#e3e6ea"/><text x="171.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="235.8" y1="34" x2="235.8" y2="256" stroke="#e3e6ea"/><text x="235.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="299.9" y1="34" x2="299.9" y2="256" stroke="#e3e6ea"/><text x="299.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="363.9" y1="34" x2="363.9" y2="256" stroke="#e3e6ea"/><text x="363.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="427.9" y1="34" x2="427.9" y2="256" stroke="#e3e6ea"/><text x="427.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="491.9" y1="34" x2="491.9" y2="256" stroke="#e3e6ea"/><text x="491.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="556" y1="34" x2="556" y2="256" stroke="#e3e6ea"/><text x="556" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="620" y1="34" x2="620" y2="256" stroke="#e3e6ea"/><text x="620" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="43.8" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="36.8" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="211.6" x2="684" y2="211.6" stroke="#e3e6ea"/><text x="36.8" y="215.1" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="43.8" y1="167.2" x2="684" y2="167.2" stroke="#e3e6ea"/><text x="36.8" y="170.7" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="43.8" y1="122.8" x2="684" y2="122.8" stroke="#e3e6ea"/><text x="36.8" y="126.3" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="43.8" y1="78.4" x2="684" y2="78.4" stroke="#e3e6ea"/><text x="36.8" y="81.9" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><path d="M43.8 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of the periodic task</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">KR (degrees of retard)</text><path d="M43.8 256 L50.2 218.3 L56.6 180.5 L63 142.8 L69.4 105 L75.8 78.4 L331.9 78.4 L632.8 256 L684 256" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp140)"/><line x1="43.8" y1="78.4" x2="684" y2="78.4" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="73.4" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">KR Max = 8°</text><text x="427.9" y="113.9" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0.17° per call</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">KR</text></svg></div><figcaption><b>Figure 5.</b> KR during a sustained knock, then its restoration. Horizontal axis in calls of the periodic task, whose period is not measured. The retard climbs by 1.70° per call to 8°, is held for 40 calls after the last detection, then returns by 0.17° per call.</figcaption></figure>
+<p>KR is subtracted from the final advance by <code>SparkRetard_Sum_And_Limit_Update</code> (<code>0x0004DA9C</code>), described in <a href="spark-timing.html">Spark timing</a>.</p>
+<p>The role of <code>g_bSwitch_InGear</code> (<code>0xFFFF6FBA</code>) and of <code>0xFFFF6FA8</code> in the first line of the integrator is not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="hidet"><span class="secno">2.6</span>HiDet mode<a class="anchor" href="#hidet" aria-label="Link to this section">#</a></h3>
+<p>HiDet (high detonation) is the ECU's answer to knock that keeps coming back, typically a fuel of lower octane. Instead of retarding again and again, it changes tables.</p>
+<p><strong>Entry.</strong> <code>HiDet_Set_Check</code> (<code>0x0004FD64</code>) sets <code>RAM_g_bHiDet_Mode</code> (<code>0xFFFF7C40</code>) when one of three conditions is true: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Calibration</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_fHiDet_KRAccum</code> at or above the accumulation limit</td>
+<td><code>High Det Mode - Min Accum KR Required</code> (<code>0x000BBCE0</code>)</td>
+<td>11.25°: the real path</td>
+</tr>
+<tr>
+<td><code>RAM_g_fKR_Retard</code> at or above the direct limit</td>
+<td><code>High Det Mode - Min KR Required</code> (<code>0x000BBCDC</code>)</td>
+<td>7777: never reached, so disabled</td>
+</tr>
+<tr>
+<td><code>RAM_g_bKS_SensorFault</code> = 1</td>
+<td>diagnostic latch</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>On entry, KR returns to 0: the protection passes from the 8° of retard to the High Det tables.</p>
+<p><strong>The accumulator.</strong> <code>HiDet_KRAccumulate</code> (<code>0x0004FCAC</code>) is called just after the integrator. It works only out of HiDet, out of cranking (<code>RAM_g_bEngine_CrankMode</code>), below the maximum listening speed, above 1000 rpm and above the minimum load. Otherwise its window and its sum return to 0. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">MinKR = &quot;KR Accumulator - Min KR for Accumulation&quot;(rpm)       13 steps, no interpolation
+if KR rose since the last call and KR &gt;= MinKR :
+    window = 50                 &quot;KR Accumulator - Exit Delay&quot;, 0x000BBCA9
+    accum += KR                 the VALUE reached is added, not the 1.70 step
+if window = 0 : accum = 0
+window is decremented by 1 per call (FUN_0004F960)
+HiDet = 1 when accum &gt;= 11.25
+</code></pre>
+<p><code>MinKR</code> by engine speed (axis <code>0x000BBDBC</code>, values <code>0x000BBDF0</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine speed (rpm)</th>
+<th>500</th>
+<th>1000</th>
+<th>1500</th>
+<th>2000</th>
+<th>2500 and above</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MinKR</code> (degrees)</td>
+<td>5.625</td>
+<td>4.57</td>
+<td>3.867</td>
+<td>3.16</td>
+<td>2.8</td>
+</tr>
+</tbody>
+</table></div>
+<p>What follows from these numbers:</p>
+<ul>
+<li>the first step of 1.70° is never counted, since 1.70 is below 2.8;</li>
+<li>four successive steps are enough everywhere: at 3000 rpm, 3.4 + 5.1 + 6.8 = 15.3. At 1500 rpm, 5.1 + 6.8 = 11.9;</li>
+<li>each counted rise re-arms the window of 50 calls. KR starts to come back only after 40 calls, so four detections less than 40 calls apart are enough, even if they are isolated;</li>
+<li>with KR at its maximum of 8° there is no rise, hence no accumulation. If KR drops one step and rises again, each rise adds 8: two rises are enough;</li>
+<li>detections far apart, with KR back under <code>MinKR</code> in between, add nothing.</li>
+</ul>
+<p><strong>Exit.</strong> <code>HiDet_Reset_Check</code> (<code>0x0004F8FC</code>) clears HiDet only when the sensor is healthy and the coolant crosses 80 °C upwards after having been below 75 °C (flag <code>RAM_g_bECT_GE_80</code>, threshold <code>0x000BBCE4</code> = 80, hysteresis <code>0x000BBCE8</code> = 5). A counter at <code>0xFFFF7C38</code>, reloaded to 102 (<code>0x000BBCA8</code>) while the coolant is below 80 °C, repeats the same edge about 102 calls later. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><code>HiDet_Init</code> (<code>0x0004F724</code>) clears HiDet in the initialisation sequence of <code>ECU_Task_10ms_MainGroup</code> (<code>0x000114FC</code>). HiDet lives in <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> and is not kept from one trip to the next. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 198.5" width="708" height="198.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi141" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha141" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr141" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm141" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M206 36.8 L254 36.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi141)"/><path d="M454 36.8 L502 36.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi141)"/><path d="M602 67.5 L602 125 Q602 131 596 131 L454 131" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi141)"/><path d="M254 131 L112 131 Q106 131 106 125 L106 67.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi141)"/><rect x="6" y="6" width="200" height="61.5" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="27.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Low Det</text><text x="106" y="41.2" font-size="11" text-anchor="middle" fill="#5f6770">normal tables</text><text x="106" y="54.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bHiDet_Mode = 0</text><rect x="502" y="6" width="200" height="61.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="602" y="27.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">High Det</text><text x="602" y="41.2" font-size="11" text-anchor="middle" fill="#5f6770">safer tables</text><text x="602" y="54.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bHiDet_Mode = 1</text><polygon points="268,6 440,6 454,36.8 440,67.5 268,67.5 254,36.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">KR sum at or above</text><text x="354" y="42" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">11.25°</text><text x="354" y="56" font-size="11" text-anchor="middle" fill="#5f6770">or sensor fault</text><polygon points="268,101.5 440,101.5 454,131 440,160.5 268,160.5 254,131" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="121.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU restart</text><text x="354" y="135.5" font-size="11" text-anchor="middle" fill="#5f6770">or coolant back above 80 °C</text><text x="354" y="149" font-size="11" text-anchor="middle" fill="#5f6770">after falling below 75 °C</text><polygon points="11,174.5 29,174.5 32,180.5 29,186.5 11,186.5 8,180.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="184.5" font-size="10" fill="#5f6770">condition</text><rect x="97.3" y="174.5" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="127.3" y="184.5" font-size="10" fill="#5f6770">state</text><rect x="168.5" y="174.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="198.5" y="184.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 6.</b> The two detonation modes and their transitions. A hot engine that entered HiDet stays there until the ECU restarts.</figcaption></figure>
+<p><strong>What HiDet changes.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the spark advance tables: <code>SparkTable_Dispatch_*_HiDet</code>;</li>
+<li>the open-loop fuel tables: <code>OLFuel_Dispatch_*_HiDet</code>;</li>
+<li>the thresholds of entry into open loop;</li>
+<li>other users of <code>RAM_g_bHiDet_Mode</code>: exhaust gas recirculation, torque.</li>
+</ul>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values. The four cylinders have identical tables.</p>
+<h3 id="threshold-2"><span class="secno">3.1</span>Threshold<a class="anchor" href="#threshold-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Data, cylinder 1 (cylinders 2 to 4)</th>
+<th>Axes</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KS Safe Base - Scaling</code></td>
+<td><code>0x000BDAA4</code> (<code>0x000BDCBC</code>, <code>0x000BDED4</code>, <code>0x000BE0EC</code>)</td>
+<td>engine speed x load 0.125 to 1.0</td>
+<td>2.35 to 3.4: 3.4 at 2000 to 3000 rpm, 2.35 above 5000 rpm at full load</td>
+</tr>
+<tr>
+<td><code>KS Safe Base - Max</code></td>
+<td><code>0x000BE2F8</code> (<code>0x000BE45C</code>, <code>0x000BE5C0</code>, <code>0x000BE724</code>)</td>
+<td>engine speed x load 0.5 to 1.0</td>
+<td>33 up to 4000 rpm, 28 above</td>
+</tr>
+<tr>
+<td><code>KS Safe Base - Min</code></td>
+<td><code>0x000BE888</code> (<code>0x000BE9EC</code>, <code>0x000BEB50</code>, <code>0x000BECB4</code>)</td>
+<td>same</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>KS Safe Base - Attenuation Threshold</code></td>
+<td><code>0x000BEE18</code> (<code>0x000BEF7C</code>, <code>0x000BF0E0</code>, <code>0x000BF244</code>)</td>
+<td>same</td>
+<td>25 up to 4000 rpm, 20 above</td>
+</tr>
+<tr>
+<td><code>KS Safe Discrimination - Max</code></td>
+<td><code>0x000BC58C</code> (<code>0x000BC5FC</code>, <code>0x000BC66C</code>, <code>0x000BC6DC</code>)</td>
+<td>engine speed</td>
+<td>319: upper limit of the threshold</td>
+</tr>
+<tr>
+<td><code>KS Safe Discrimination - Min</code></td>
+<td><code>0x000BC74C</code> (<code>0x000BC7BC</code>, <code>0x000BC82C</code>, <code>0x000BC89C</code>)</td>
+<td>engine speed</td>
+<td>64: lower limit of the threshold</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="background-noise-weighting"><span class="secno">3.2</span>Background noise weighting<a class="anchor" href="#background-noise-weighting" aria-label="Link to this section">#</a></h3>
+<p>Group "<abbr title="Knock Sensor — Piezo sensor on the block that picks up combustion knock vibrations.">KS</abbr> <span class="acr">(Knock Sensor)</span> Magnitude with Comps <abbr title="Exponential Moving Average — Low-pass filter used for the knock background noise and other smoothed values.">EMA</abbr> <span class="acr">(Exponential Moving Average)</span> Weighting"; "comps" stands for the transient compensations.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Mult A Numerator</code></td>
+<td><code>0x00093090</code> (data <code>0x000BD88C</code>)</td>
+<td>60 to 80</td>
+</tr>
+<tr>
+<td><code>Mult A Max</code></td>
+<td><code>0x00092FAC</code></td>
+<td>0.4</td>
+</tr>
+<tr>
+<td><code>Mult B</code></td>
+<td><code>0x00092FC4</code></td>
+<td>1.0 down to 0.1 as <code>RAM_g_fKS_LoadDelta</code> grows</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="retard-and-hidet"><span class="secno">3.3</span>Retard and HiDet<a class="anchor" href="#retard-and-hidet" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Knock Detected - KR Increment Rate</code></td>
+<td><code>0x000BBCAC</code></td>
+<td>1.70°</td>
+</tr>
+<tr>
+<td><code>Knock Detected - KR Max</code>, to <code>RAM_g_fKR_Max</code> (<code>0xFFFF7C28</code>)</td>
+<td><code>TABLE2D_KR_Max_RPM</code> (<code>0x00092E84</code>)</td>
+<td>8°; halved below 70 °C of coolant, a case where listening is off anyway</td>
+</tr>
+<tr>
+<td>Restore delay after a detection, to <code>RAM_g_u8KR_RestoreDelay</code> (<code>0xFFFF7C34</code>)</td>
+<td><code>TABLE3D_KR_RestoreDelay_AfterDetect</code> (<code>0x00092EA8</code>)</td>
+<td>40 calls</td>
+</tr>
+<tr>
+<td>Restore delay without detection</td>
+<td><code>TABLE3D_KR_RestoreDelay_Normal</code> (<code>0x00092EBC</code>)</td>
+<td>1 call</td>
+</tr>
+<tr>
+<td><code>Timing Restoration - KR Decrement Rate</code>, listening active, to <code>RAM_g_fKR_DecrStep</code> (<code>0xFFFF7C2C</code>)</td>
+<td><code>0x00092ED0</code></td>
+<td>0.17° per call</td>
+</tr>
+<tr>
+<td><code>Timing Restoration - KR Decrement Rate</code>, listening inactive</td>
+<td><code>0x00092EE4</code></td>
+<td>0.352° per call</td>
+</tr>
+<tr>
+<td>Increment window <code>RAM_g_u8KR_IncrWindow</code> (<code>0xFFFF7C35</code>)</td>
+<td><code>CAL_u8KR_IncrWindow</code> (<code>0x000BBCA4</code>)</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Start-up inhibit ("Exceeded Count for Valid Knock Event")</td>
+<td><code>0x000BBCA7</code></td>
+<td>24 calls</td>
+</tr>
+<tr>
+<td><code>Knock Listen - Min RPM</code></td>
+<td><code>0x000BBCBC</code></td>
+<td>1000 rpm</td>
+</tr>
+<tr>
+<td><code>Knock Listen - Max RPM</code></td>
+<td><code>0x000BBCC4</code></td>
+<td>5250 rpm</td>
+</tr>
+<tr>
+<td><code>Knock Listen - Min Load</code></td>
+<td><code>TABLE2D_KR_ListenMinLoad</code> (<code>0x00092E90</code>)</td>
+<td>0.40</td>
+</tr>
+<tr>
+<td><code>High Det Mode - Min Accum KR Required</code></td>
+<td><code>0x000BBCE0</code></td>
+<td>11.25°</td>
+</tr>
+<tr>
+<td><code>High Det Mode - Min KR Required</code></td>
+<td><code>0x000BBCDC</code></td>
+<td>7777 (disabled)</td>
+</tr>
+<tr>
+<td><code>KR Accumulator - Exit Delay</code></td>
+<td><code>0x000BBCA9</code></td>
+<td>50 calls</td>
+</tr>
+<tr>
+<td><code>KR Accumulator - Min KR for Accumulation</code></td>
+<td>axis <code>0x000BBDBC</code>, values <code>0x000BBDF0</code></td>
+<td>5.625° to 2.8°</td>
+</tr>
+<tr>
+<td>HiDet exit temperature and hysteresis</td>
+<td><code>0x000BBCE4</code>, <code>0x000BBCE8</code></td>
+<td>80 °C, 5 °C</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). Floats are 4 bytes, big-endian. The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine speed</td>
+<td><code>g_fRPM_Filtered</code></td>
+<td><code>0xFFFF6D5C</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Load</td>
+<td><code>RAM_g_fLoad_Normalized</code></td>
+<td><code>0xFFFF6EC8</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Magnitude, last combustion</td>
+<td><code>RAM_g_fKS_Mag</code></td>
+<td><code>0xFFFF4E20</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Background noise, current cylinder</td>
+<td><code>RAM_g_fKS_Background_Cur</code></td>
+<td><code>0xFFFF4E3C</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Threshold, current cylinder</td>
+<td><code>RAM_g_fKS_Threshold_Cur</code></td>
+<td><code>0xFFFF4E58</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Cylinder of the last combustion</td>
+<td><code>RAM_g_u8KS_CylIndex</code></td>
+<td><code>0xFFFF4E82</code></td>
+<td>byte, 0 to 3</td>
+</tr>
+<tr>
+<td>Knock detected</td>
+<td><code>RAM_g_bKS_KnockDetected_ISR</code></td>
+<td><code>0xFFFF4E14</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Adaptive base, per cylinder</td>
+<td><code>RAM_g_afKS_SafeBase</code></td>
+<td><code>0xFFFF4E40</code></td>
+<td>4 floats</td>
+</tr>
+<tr>
+<td>Effective base</td>
+<td><code>RAM_g_fKS_SafeBaseEff_Cur</code></td>
+<td><code>0xFFFF4E54</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Scaling in use</td>
+<td><code>RAM_g_fKS_SafeBaseScaling_Cur</code></td>
+<td><code>0xFFFF4E18</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Background noise, per cylinder</td>
+<td><code>RAM_g_afKS_Background</code></td>
+<td><code>0xFFFF4E24</code></td>
+<td>4 floats</td>
+</tr>
+<tr>
+<td>Magnitude per slot (slots 6, 4, 0, 2)</td>
+<td><code>RAM_g_fKS_Mag_Slot6</code> and following</td>
+<td><code>0xFFFF7E3C</code>, <code>0xFFFF7E40</code>, <code>0xFFFF7E44</code>, <code>0xFFFF7E48</code></td>
+<td>float each</td>
+</tr>
+<tr>
+<td>Knock retard</td>
+<td><code>RAM_g_fKR_Retard</code>, or <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1746</code></td>
+<td><code>0xFFFF7C20</code></td>
+<td>float; the DID is one byte x 0.3515625°</td>
+</tr>
+<tr>
+<td>Knock validated</td>
+<td><code>RAM_g_bKR_KnockValid</code></td>
+<td><code>0xFFFF7C3C</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>HiDet accumulator</td>
+<td><code>RAM_g_fHiDet_KRAccum</code></td>
+<td><code>0xFFFF7C30</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>HiDet mode</td>
+<td><code>RAM_g_bHiDet_Mode</code>, or DID <code>0x1706</code> bit <code>0x01</code></td>
+<td><code>0xFFFF7C40</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Spark advance</td>
+<td><abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x0E</code></td>
+<td>none</td>
+<td>one byte</td>
+</tr>
+<tr>
+<td>Actual cam angle, to correlate with valve noise</td>
+<td><code>RAM_g_fVCT_ActualAngle</code></td>
+<td><code>0xFFFF81FC</code></td>
+<td>float</td>
+</tr>
+</tbody>
+</table></div>
+<p>One memory read of 72 bytes starting at <code>0xFFFF4E14</code> returns together: the knock flag, the scaling, the magnitude, the four background noises, the current noise, the four bases, the effective base and the threshold. The values are consistent to within one combustion.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The threshold is recomputed at every combustion: about 200 times per second at 6000 rpm. A log at 20 to 50 samples per second catches a random cylinder at each point. Always log <code>RAM_g_u8KS_CylIndex</code> with the "current" values, and do not compare an element of <code>RAM_g_afKS_Background</code> with <code>RAM_g_fKS_Threshold_Cur</code> without checking that they belong to the same cylinder.</p>
+</div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The knock strategy was first published as a diagram by speeps, then explored on a turbocharged 2.5 L by NyxOne in a dedicated thread, and summarised in the tuning guide. The table compares each statement with what the LFH9EE code shows.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Threshold formula</td>
+<td>"KS Mag EMA + (KS Safe Base x KS Safe Base Scaling) = knock threshold", limited by <code>KS Safe Discrimination</code> Min and Max <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a></td>
+<td>Same formula, step 6. The base used is the effective base, after attenuation.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Main sensitivity control</td>
+<td><code>KS Safe Base - Scaling</code> is the table to tune; higher values mean less sensitive <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock sensor, KS Safe base – Scaling</a></td>
+<td>The scaling multiplies the margin directly.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Attenuation</td>
+<td>The base is attenuated above the threshold, "a sort of soft clipping"; the guide speaks of a discrete value <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Safe base attenuation threshold</a></td>
+<td>Not a fixed amount: the effective base is mirrored, <code>2 x threshold - base</code>. A base of 33 gives 17.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Ceiling of 319</td>
+<td>The magnitude stops at 319 because the capture curve gives at most 255 and the high background noise compensation adds 64 <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 15, speeps</a></td>
+<td>Same two numbers: 255 from the curve, 64 at <code>0x000BC216</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Raising <code>Discrimination - Max</code> to 400</td>
+<td>Recommended on a boosted 2.5 L, where the threshold was clipped at 319 and false knock appeared <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> posts 13, 14, 30, NyxOne</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Safe Discrimination – Min / Max</a></td>
+<td>The clipping is real: near 319 the margin melts. But the magnitude itself cannot exceed 319, so wherever noise plus margin is above 319 no combustion can reach the threshold. The change removes the false knock by switching the detection off in those cells.</td>
+<td>Agrees on the cause; the side effect is not stated in the sources</td>
+</tr>
+<tr>
+<td>Initial value 10</td>
+<td>"KD Base is initialized at 10" <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a></td>
+<td>The value 10 is found as the initial background noise in <code>KS_ISR_Init</code>. The initial value of the base was not traced.</td>
+<td>Differs on the variable</td>
+</tr>
+<tr>
+<td>Window units</td>
+<td>Raw values divided by 16 give crank degrees; "End" is in fact a length added to the start <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> posts 23, 24, NyxOne and speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Window Start, KS Window length</a></td>
+<td>End = start + length in <code>KS_ISR_ProgramWindow</code>; the shift by 4 bits matches the division by 16.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Window example</td>
+<td>Load 1.0 at 6500 rpm: starts at 6° for 28°, hence 6° to 34° <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Window length / duration</a></td>
+<td>Stock tables: start 3° to 12°, length 28° to 36°.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>"Current" variables</td>
+<td>The current-cylinder variables reflect whichever cylinder was being processed when the request arrived; the knock event flag is the reliable indicator <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 4, speeps</a></td>
+<td>Same conclusion. Logging the cylinder index next to them removes part of the ambiguity.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Gain stages</td>
+<td>A three-stage gain amplifier, high gain at low speed and low gain at high speed <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 28, NyxOne</a></td>
+<td>The gain code is chosen per cylinder from the expected peak, with five codes (0, 2, 4, 5, 6), and is then removed from the magnitude.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Background smoothing</td>
+<td>The EMA tables act mostly in transitions such as gear changes <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> posts 1 and 28, NyxOne</a></td>
+<td>The weight goes from 1/8 at steady speed to 1/2 in a transient, and is held at 1/8 during a knock.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>"Exceeded Count for Valid Knock Event"</td>
+<td>Probably a start-up timer, so the name would be wrong <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Safe Discrimination – Exceeded Count</a></td>
+<td>Confirmed: a 24-call inhibit after start, reset by cranking. It does not count detections.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>KR step</td>
+<td>The accumulation goes 1.70, 3.4, 5.1, 6.8 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock Detected – KR Increment rate</a></td>
+<td>1.70° per call while the flag stays at 1.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>KR step, other statement</td>
+<td>"The ECU increments KR by 0.35 and decrements by 0.17", from memory <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock detection strategy – Logging</a></td>
+<td>Increment 1.70°. Decrement 0.17° with listening active, 0.352° with listening inactive. The value 0.35 is also the resolution of DID <code>0x1746</code>.</td>
+<td>Differs on the increment</td>
+</tr>
+<tr>
+<td>KR by identifier or by address</td>
+<td>The memory read gives the real value, the identifier an approximation in multiples of 0.35 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock detection strategy – Logging</a></td>
+<td>DID <code>0x1746</code> is one byte x 0.3515625°; <code>RAM_g_fKR_Retard</code> is a float.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td><code>KR Max</code></td>
+<td>Thought to be the maximum for a single event <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock Detected – KR Max</a></td>
+<td>It is the ceiling of the total retard (8°), not a per-event limit.</td>
+<td>Differs</td>
+</tr>
+<tr>
+<td><code>Min KR for Accumulation</code></td>
+<td>Interpreted, without reading the code, as the KR needed before the accumulation counts <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KR Accumulator – Min KR for Accumulation</a></td>
+<td>Confirmed. In addition, the value added to the sum is the KR reached, not the step.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td><code>Exit Delay</code></td>
+<td>Not understood <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KR accumulator – Exit Delay</a></td>
+<td>A window of 50 calls, re-armed by each counted rise; when it expires the sum returns to 0.</td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td><code>High Det Mode - Min KR Required</code></td>
+<td>Thought to send directly to HiDet on a violent event <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> High Det Mode – Min KR required</a></td>
+<td>The direct path exists, but its stock value of 7777 can never be reached.</td>
+<td>Agrees; disabled in stock form</td>
+</tr>
+<tr>
+<td>HiDet at start</td>
+<td>The ECU always starts with the Low Det tables <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR), HI-DET</a></td>
+<td><code>HiDet_Init</code> clears the flag at every start; it is not stored.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>HiDet reset</td>
+<td>Resets if the coolant drops enough, around 80 °C <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock detection strategy – Reset</a></td>
+<td>Exit on the rise through 80 °C after a fall below 75 °C.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Listening limits</td>
+<td>Minimum 1000 rpm, maximum 5250 rpm, minimum load by engine speed; many owners raise the maximum to 7500 rpm <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock Listen – Min RPM, Max RPM, Min Load</a></td>
+<td>1000 rpm, 5250 rpm with 93.75 rpm of hysteresis, load 0.40 with 0.047 of hysteresis. Above the stock maximum the factory tables were never used, so they were never validated there.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Addresses to log</td>
+<td>The thread publishes addresses for a memory-read log, for instance the scaling at <code>0xFFFF4E14</code> and the magnitude at <code>0xFFFF4E18</code> <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 3, NyxOne</a></td>
+<td>They do not coincide with LFH9EE, where <code>0xFFFF4E14</code> is the knock flag, <code>0xFFFF4E18</code> the scaling and <code>0xFFFF4E20</code> the magnitude.</td>
+<td>Addresses are specific to each calibration</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community description and the code agree on the structure: window, background noise, base, scaling, limits, retard, accumulation, HiDet. The code adds four facts that change how a log is read: the flag is a level, so one event can give several steps; the validation counter is only a start-up delay; the attenuation is a fold-back, not a cut; and a threshold above 319 can never be reached by the magnitude.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method is in <a href="tuning-spark.html">Spark and knock tuning</a>. The points below follow directly from the mechanism.</p>
+<ul>
+<li><strong>Do not blind the sensor.</strong> The goal on a noisier engine is to let the threshold follow, not to remove the detection. The first suspects for false knock are the fold-back of the attenuation and the limit of the adaptive base, then the scaling in the affected cells only.</li>
+<li><strong>Leave the protection alone.</strong> The increment, the maximum, the accumulation limit and the minimum KR for accumulation protect the engine. They do not improve the detection.</li>
+<li><strong>Above the stock listening speed</strong> the valve train is louder, the noise climbs towards 319 and the margin shrinks. If KR appears only above 5250 rpm on a calibration that listens higher, check the margin there first.</li>
+<li><strong>Valve closing inside the window.</strong> With cams that close later and with cam advance, the intake valve of the next cylinder can land near the end of the window. The signature is false knock that follows the cam angle at the same speed and load. The remedy is a shorter window in those cells, not more scaling. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Link between the event index and the physical cylinder. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Real call rate of <code>ECU_RunMainTasks_PerCycle</code>, hence the duration in seconds of the restore delay (40 calls), of the accumulation window (50) and of the counter at <code>0xFFFF7C38</code> (102), and the number of steps per real knock. A timed log of <code>RAM_g_fKR_Retard</code> settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Role of <code>0xFFFF6FA8</code> and of <code>g_bSwitch_InGear</code> in the integrator; exact conditions of the sensor fault latch in <code>FUN_00060F22</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Nature of the external knock circuit: protocol, pass band. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Reference angle of the window tables, taken from the table definitions. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="spark-timing.html"><span>Previous</span>Spark timing</a><a class="next" href="misfire.html"><span>Next</span>Misfire detection</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#what-knock-is">What knock is</a></li><li><a href="#how-it-is-heard">How it is heard</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#window">Listening window</a></li><li><a href="#from-the-sensor-to-the-magnitude">From the sensor to the magnitude</a></li><li><a href="#background">Background noise</a></li><li><a href="#threshold">Adaptive threshold</a></li><li><a href="#kr">From the detection to the spark retard</a></li><li><a href="#hidet">HiDet mode</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#threshold-2">Threshold</a></li><li><a href="#background-noise-weighting">Background noise weighting</a></li><li><a href="#retard-and-hidet">Retard and HiDet</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Driveability, limiters and protections · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/tuning-driveability.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning" open><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html" class="cur">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 6 · Tuning strategy</div>
+<h1>Driveability, limiters and protections</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>Driveability settings do not add power. They change what the driver feels (pedal, limiters, deceleration) and what protects the engine (fans, warnings, fault codes).</li>
+<li>The pedal maps <code>APP to TP Desired</code> decide how far the throttle opens for a pedal position, gear by gear. The stock second-gear map of LFH9EE stops at 50 % of throttle up to 4000 rpm.</li>
+<li>The stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> cuts the fuel at 7000 rpm and gives it back 300 rpm lower. A softer limiter closes the throttle from 6500 rpm, only with the clutch pressed or in neutral.</li>
+<li>The deceleration fuel cut, the exhaust pops and the bang at light re-acceleration share one cause: fuel that leaves the cylinder unburnt and burns in the exhaust, where it overheats the exhaust valves and the catalytic converter.</li>
+<li>Fan thresholds, gear ratios, the consumption multiplier and the fault-code flags are plain values of the stock ROM. Launch control, flat-foot shifting, the temperature warning, the gauge remap and the tyre size exist only in a ROM patched with the community tool.</li>
+<li>Each piece of advice carries its origin and its level: confirmed by the ROM, reported by the community, or hypothesis.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="what-is-being-adjusted"><span class="secno">1.1</span>What is being adjusted<a class="anchor" href="#what-is-being-adjusted" aria-label="Link to this section">#</a></h3>
+<p>An engine calibration has two kinds of settings. The first kind decides how much torque the engine makes: air, fuel, spark, cam timing. They are covered in <a href="tuning-fuel.html">Fuel tuning</a>, <a href="tuning-spark.html">Spark and knock tuning</a> and <a href="tuning-vct.html">Cam timing tuning</a>. The second kind decides how the car behaves around that torque: how the pedal translates into throttle, where the engine speed is limited, what happens when the driver lifts off, when the fans start, what the instrument cluster shows and which faults light the lamp. This chapter covers the second kind.</p>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 371.5" width="940" height="371.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi252" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha252" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr252" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm252" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M104 54 L104 88" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M104 160.5 L104 171.5 Q104 177.5 98 177.5 L83.9 177.5 Q77.9 177.5 77.9 183.5 L77.9 194.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M104 253.5 L104 287.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M348 54 L348 88" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M374.1 160.5 L374.1 171.5 Q374.1 177.5 368.1 177.5 L354 177.5 Q348 177.5 348 183.5 L348 194.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M348 253.5 L348 287.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M592 54 L592 88" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M592 160.5 L592 194.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M592 253.5 L592 287.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M836 54 L836 88" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M836 160.5 L836 194.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M836 253.5 L836 287.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi252)"/><path d="M321.9 160.5 L321.9 171.5 Q321.9 177.5 315.9 177.5 L136.1 177.5 Q130.1 177.5 130.1 183.5 L130.1 194.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi252)"/><rect x="6" y="6" width="196" height="48" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="27.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Accelerator pedal</text><text x="104" y="41.2" font-size="11" text-anchor="middle" fill="#5f6770">two position sensors</text><rect x="250" y="6" width="196" height="48" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="34" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed and load</text><rect x="494" y="6" width="196" height="48" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="34" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Coolant temperature</text><rect x="738" y="6" width="196" height="48" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="836" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Temperature, speed, fuel</text><text x="836" y="42" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">used</text><rect x="6" y="88" width="196" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="88" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="106" y="108" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pedal maps</text><text x="106" y="122" font-size="11" text-anchor="middle" fill="#5f6770">APP to TP Desired, per gear</text><text x="106" y="135.5" font-size="11" text-anchor="middle" fill="#5f6770">TP Delta - Fault Threshold</text><text x="106" y="149" font-size="11" text-anchor="middle" fill="#5f6770">Gear Ratio</text><rect x="250" y="88" width="196" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="250" y="88" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="350" y="108" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Limiters and cut-off</text><text x="350" y="122" font-size="11" text-anchor="middle" fill="#5f6770">RPM Fuel Cut</text><text x="350" y="135.5" font-size="11" text-anchor="middle" fill="#5f6770">RPM Throttle Cut</text><text x="350" y="149" font-size="11" text-anchor="middle" fill="#5f6770">DFCO Multiplier rates</text><rect x="494" y="88" width="196" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="494" y="88" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="594" y="114.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fan thresholds</text><text x="594" y="128.8" font-size="11" text-anchor="middle" fill="#5f6770">Med Speed, High Speed</text><text x="594" y="142.2" font-size="11" text-anchor="middle" fill="#5f6770">Enable and Disable</text><rect x="738" y="88" width="196" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="738" y="88" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="838" y="108" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cluster and codes</text><text x="838" y="122" font-size="11" text-anchor="middle" fill="#5f6770">Fuel Consumption multiplier</text><text x="838" y="135.5" font-size="11" text-anchor="middle" fill="#5f6770">CEL threshold, tyre size</text><text x="838" y="149" font-size="11" text-anchor="middle" fill="#5f6770">DTC - Activation Flags</text><rect x="6" y="194.5" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="214.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque chain</text><text x="104" y="228.5" font-size="11" text-anchor="middle" fill="#5f6770">request, caps, inversion</text><text x="104" y="242" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_TorqueTarget_Arbitrate</text><rect x="250" y="194.5" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="214.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel mode</text><text x="348" y="228.5" font-size="11" text-anchor="middle" fill="#5f6770">limiter cut, deceleration cut</text><text x="348" y="242" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FuelSys_Mode_Arbitrate</text><rect x="494" y="194.5" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="221.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fan stage 0 to 3</text><text x="592" y="235.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Fan_Stage_Select</text><rect x="738" y="194.5" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="836" y="221.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cluster frame and lamp</text><text x="836" y="235.2" font-size="11" text-anchor="middle" fill="#5f6770">CAN frame 0x420</text><rect x="6" y="287.5" width="196" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="104" y="314.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle plate</text><rect x="250" y="287.5" width="196" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="348" y="314.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injectors</text><rect x="494" y="287.5" width="196" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="592" y="314.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fan relays</text><rect x="738" y="287.5" width="196" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="836" y="314.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Instrument cluster</text><text x="226" y="172.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">throttle cut</text><rect x="8" y="347.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="357.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="347.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="347.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="357.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="347.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="256.8" y="357.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="338.2" y="347.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="368.2" y="357.5" font-size="10" fill="#5f6770">actuator / output</text></svg></div><figcaption><b>Figure 1.</b> Where the tunable items of this chapter sit. Each column is one chain: an input, the calibration that shapes it, the function that uses it and the output. The dashed arrow is the throttle limiter, which acts through the torque chain.</figcaption></figure>
+<p>The mechanisms are described in the function chapters: <a href="drive-by-wire.html">Drive-by-wire throttle</a>, <a href="torque.html">Torque model</a>, <a href="dfco.html">Deceleration fuel cut-off</a>, <a href="fan-control.html">Fan control</a>, <a href="mil-dtc.html">Check-engine lamp and fault codes</a> and <a href="can-bus.html">CAN bus</a>. This chapter says what to change, in which order, and what can go wrong.</p>
+<h3 id="why-the-pedal-does-not-feel-linear"><span class="secno">1.2</span>Why the pedal does not feel linear<a class="anchor" href="#why-the-pedal-does-not-feel-linear" aria-label="Link to this section">#</a></h3>
+<p>The throttle is a plate in a pipe. The first degrees of opening free a large share of the air the engine can use at that speed. Beyond that, the plate is no longer the restriction: the engine itself is. The torque therefore rises fast at the start of the opening and hardly at all at the end.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 310" width="700" height="310" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi253" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha253" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr253" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm253" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp253"><rect x="49.6" y="33" width="634.4" height="234"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="266" stroke="#e3e6ea"/><text x="49.6" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="113.1" y1="34" x2="113.1" y2="266" stroke="#e3e6ea"/><text x="113.1" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="176.5" y1="34" x2="176.5" y2="266" stroke="#e3e6ea"/><text x="176.5" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="239.9" y1="34" x2="239.9" y2="266" stroke="#e3e6ea"/><text x="239.9" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="303.4" y1="34" x2="303.4" y2="266" stroke="#e3e6ea"/><text x="303.4" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="366.8" y1="34" x2="366.8" y2="266" stroke="#e3e6ea"/><text x="366.8" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="430.3" y1="34" x2="430.3" y2="266" stroke="#e3e6ea"/><text x="430.3" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="493.7" y1="34" x2="493.7" y2="266" stroke="#e3e6ea"/><text x="493.7" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="557.1" y1="34" x2="557.1" y2="266" stroke="#e3e6ea"/><text x="557.1" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="620.6" y1="34" x2="620.6" y2="266" stroke="#e3e6ea"/><text x="620.6" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="684" y1="34" x2="684" y2="266" stroke="#e3e6ea"/><text x="684" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="49.6" y1="266" x2="684" y2="266" stroke="#e3e6ea"/><text x="42.6" y="269.5" font-size="10.5" text-anchor="end" fill="#5f6770">-40</text><line x1="49.6" y1="227.3" x2="684" y2="227.3" stroke="#e3e6ea"/><text x="42.6" y="230.8" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="188.7" x2="684" y2="188.7" stroke="#e3e6ea"/><text x="42.6" y="192.2" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="150" x2="684" y2="150" stroke="#e3e6ea"/><text x="42.6" y="153.5" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="111.3" x2="684" y2="111.3" stroke="#e3e6ea"/><text x="42.6" y="114.8" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><line x1="49.6" y1="72.7" x2="684" y2="72.7" stroke="#e3e6ea"/><text x="42.6" y="76.2" font-size="10.5" text-anchor="end" fill="#5f6770">160</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><path d="M49.6 34 V266 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="302" font-size="11.5" text-anchor="middle" fill="#1f2328">Throttle opening (%)</text><text transform="translate(13 150) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (N·m)</text><path d="M49.6 252.9 L99.1 223.3 L113.1 205.1 L128.9 184.7 L176.5 127.8 L208.2 99.9 L239.9 86.2 L366.8 65.5 L493.7 63 L620.6 59.1 L684 57.3" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp253)"/><circle cx="49.6" cy="252.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="99.1" cy="223.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="113.1" cy="205.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="128.9" cy="184.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="176.5" cy="127.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="208.2" cy="99.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="239.9" cy="86.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="366.8" cy="65.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="493.7" cy="63" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="620.6" cy="59.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="57.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="49.6" y1="57.3" x2="684" y2="57.3" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="52.3" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">full load, 176 N·m</text><line x1="366.8" y1="34" x2="366.8" y2="266" stroke="#7a828c" stroke-dasharray="4 3"/><text x="371.8" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">half opening: 167 N·m</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="61.6" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Stock table, 3000 rpm</text></svg></div><figcaption><b>Figure 2.</b> Torque against throttle opening at 3000 rpm, from the stock torque request table of LFH9EE. Half of the opening already gives 95 % of the full-load torque.</figcaption></figure>
+<p>A pedal map that opens the throttle one-to-one with the pedal therefore gives most of the torque in the first half of the travel. The car feels strong at the start and flat at the end. A "progressive" pedal map opens the throttle less than the pedal at the start, so that the torque, not the throttle, grows evenly with the pedal.</p>
+<h3 id="hysteresis-why-every-limiter-has-two-values"><span class="secno">1.3</span>Hysteresis: why every limiter has two values<a class="anchor" href="#hysteresis-why-every-limiter-has-two-values" aria-label="Link to this section">#</a></h3>
+<p>A limiter that switched on and off at the same value would chatter: the engine speed crosses the value, the fuel is cut, the speed falls back under it, the fuel returns, and so on many times per second. Every limiter and every threshold of this chapter therefore has two values: one to switch on, a lower one to switch off. The gap between them is the hysteresis. The rev limiter, the fans and the listening conditions of the knock control all work this way.</p>
+<h3 id="how-to-read-the-levels"><span class="secno">1.4</span>How to read the levels<a class="anchor" href="#how-to-read-the-levels" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Meaning</th>
+<th>How it is marked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ROM</td>
+<td>Read in the code or the data of the stock LFH9EE ROM, in the analysis notes</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Community</td>
+<td>Reported in the guide by NyxOne or in the forum thread led by speeps; not verified in the ROM</td>
+<td>a source tag, and <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> when the ROM says nothing</td>
+</tr>
+<tr>
+<td>Hypothesis</td>
+<td>Deduced from the mechanism, not tested on a vehicle</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>The addresses and stock values are those of LFH9EE (MX-5 NC1, 2.0 L, six-speed manual). The guide and many forum posts describe other calibrations, often the later NC2. A value quoted from them is not the LFH9EE value unless the text says so.</p>
+</div>
+<h2 id="method"><span class="secno">2</span>The method, subject by subject<a class="anchor" href="#method" aria-label="Link to this section">#</a></h2>
+<h3 id="general-rules"><span class="secno">2.1</span>General rules<a class="anchor" href="#general-rules" aria-label="Link to this section">#</a></h3>
+<ol>
+<li>Change one thing per flash, and keep the previous file <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The golden rules</a>.</li>
+<li>Before the change, log the behaviour that is about to change. After the change, repeat the same log on the same road.</li>
+<li>If a fault code appears or the throttle stops answering, go back to the previous file before investigating.</li>
+<li>Never remove a protection to hide a symptom. A threshold raised "until the fault disappears" is a protection that no longer protects.</li>
+</ol>
+<h3 id="pedal-map"><span class="secno">2.2</span>The pedal-to-throttle map<a class="anchor" href="#pedal-map" aria-label="Link to this section">#</a></h3>
+<p><strong>What it does.</strong> Five tables named <code>APP to TP Desired</code> give the requested throttle (in percent) from the pedal position (18 points, 0 to 100 %) and the engine speed (10 points, 500 to 7000 rpm). The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> picks one table from the engaged gear. A manual gearbox has no gear sensor: the gear is found by comparing engine speed and vehicle speed with the ratios stored in the ROM (<code>Gear_DetectFromRatioEstimate</code>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Each table has a copy in a separate block, used by the throttle monitor. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> APP to TP Desired</a></th>
+<th>Address</th>
+<th>Copy for the monitor</th>
+<th>Stock shape in LFH9EE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>APP to TP Desired - 1st Gear</code></td>
+<td><code>0x000C7EE4</code></td>
+<td><code>0x000F7C8C</code></td>
+<td>soft at the start: 2 % at 5 % of pedal, 16.3 % at 25 %, then 50 % at 50 % and one-to-one above</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - 2nd Gear</code></td>
+<td><code>0x000C81B4</code></td>
+<td><code>0x000F7F5C</code></td>
+<td>21.3 % at 25 %, 45 % at 45 %, then capped at 50 % up to 4000 rpm</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - 3rd Gear</code></td>
+<td><code>0x000C8484</code></td>
+<td><code>0x000F822C</code></td>
+<td>21.3 % at 25 %, 52.5 % at 50 %, 66 % at 60 %, 99 % at 90 %</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - 4th, 5th, 6th Gear</code></td>
+<td><code>0x000C8754</code></td>
+<td><code>0x000F84FC</code></td>
+<td>the most direct at the start: 5 to 6.5 % at 5 % of pedal, 58 % at 50 %</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - Neutral</code></td>
+<td><code>0x000C8A24</code></td>
+<td><code>0x000F87CC</code></td>
+<td>identical to first gear</td>
+</tr>
+</tbody>
+</table></div>
+<p>The five stock tables are identical to their copies. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> First gear is softer than third at small pedal angles, for traction and comfort; third gear is more direct. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The throttle request then goes through the torque chain. There, the table that turns the request into a torque and the table that turns the torque back into a throttle angle are identical. At steady speed, with no limiter active, the throttle therefore follows the request, like a cable. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Going through a torque only allows the ECU to insert limits and filters. The final angle is the request times 0.85, limited to 85°: 100 % means 85° of opening. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 377" width="700" height="377" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi254" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha254" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr254" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm254" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp254"><rect x="49.6" y="50" width="634.4" height="284"/></clipPath><line x1="49.6" y1="51" x2="49.6" y2="333" stroke="#e3e6ea"/><text x="49.6" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="113.1" y1="51" x2="113.1" y2="333" stroke="#e3e6ea"/><text x="113.1" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="176.5" y1="51" x2="176.5" y2="333" stroke="#e3e6ea"/><text x="176.5" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="239.9" y1="51" x2="239.9" y2="333" stroke="#e3e6ea"/><text x="239.9" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="303.4" y1="51" x2="303.4" y2="333" stroke="#e3e6ea"/><text x="303.4" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="366.8" y1="51" x2="366.8" y2="333" stroke="#e3e6ea"/><text x="366.8" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="430.3" y1="51" x2="430.3" y2="333" stroke="#e3e6ea"/><text x="430.3" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="493.7" y1="51" x2="493.7" y2="333" stroke="#e3e6ea"/><text x="493.7" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="557.1" y1="51" x2="557.1" y2="333" stroke="#e3e6ea"/><text x="557.1" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="620.6" y1="51" x2="620.6" y2="333" stroke="#e3e6ea"/><text x="620.6" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="684" y1="51" x2="684" y2="333" stroke="#e3e6ea"/><text x="684" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="49.6" y1="333" x2="684" y2="333" stroke="#e3e6ea"/><text x="42.6" y="336.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="304.8" x2="684" y2="304.8" stroke="#e3e6ea"/><text x="42.6" y="308.3" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="49.6" y1="276.6" x2="684" y2="276.6" stroke="#e3e6ea"/><text x="42.6" y="280.1" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="248.4" x2="684" y2="248.4" stroke="#e3e6ea"/><text x="42.6" y="251.9" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="49.6" y1="220.2" x2="684" y2="220.2" stroke="#e3e6ea"/><text x="42.6" y="223.7" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="192" x2="684" y2="192" stroke="#e3e6ea"/><text x="42.6" y="195.5" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="49.6" y1="163.8" x2="684" y2="163.8" stroke="#e3e6ea"/><text x="42.6" y="167.3" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="135.6" x2="684" y2="135.6" stroke="#e3e6ea"/><text x="42.6" y="139.1" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><line x1="49.6" y1="107.4" x2="684" y2="107.4" stroke="#e3e6ea"/><text x="42.6" y="110.9" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="79.2" x2="684" y2="79.2" stroke="#e3e6ea"/><text x="42.6" y="82.7" font-size="10.5" text-anchor="end" fill="#5f6770">90</text><line x1="49.6" y1="51" x2="684" y2="51" stroke="#e3e6ea"/><text x="42.6" y="54.5" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><path d="M49.6 51 V333 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="369" font-size="11.5" text-anchor="middle" fill="#1f2328">Accelerator pedal (%)</text><text transform="translate(13 192) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Requested throttle (%)</text><path d="M49.6 333 L59.2 333 L81.4 327.4 L97.2 323.4 L113.1 318.9 L144.8 309.6 L176.5 299.2 L208.2 287 L239.9 273.8 L271.7 254 L303.4 237.1 L335.1 214.6 L366.8 192 L430.3 163.8 L493.7 135.6 L557.1 107.4 L620.6 79.2 L684 51" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp254)"/><path d="M49.6 333 L59.2 333 L81.4 325.9 L97.2 319.2 L113.1 313.3 L144.8 301.1 L176.5 287.9 L208.2 272.9 L239.9 256.9 L271.7 239.1 L303.4 220.2 L335.1 203 L366.8 184.9 L430.3 146.9 L493.7 115.9 L557.1 84.8 L620.6 53.8 L684 51" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp254)"/><path d="M49.6 333 L59.2 333 L81.4 325.9 L97.2 319.2 L113.1 313.3 L144.8 301.1 L176.5 287.9 L208.2 272.9 L239.9 256.9 L271.7 239.1 L303.4 220.2 L335.1 206.1 L366.8 192 L684 192" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp254)"/><path d="M49.6 333 L64.2 328.5 L68.7 327.1 L81.4 322.8 L97.2 316.9 L113.1 310.7 L144.8 298.9 L176.5 290.7 L208.2 285.1 L239.9 280.5 L271.7 275.8 L303.4 270.1 L366.8 257.4 L430.3 241.3 L493.7 215.4 L557.1 189.2 L620.6 135.6 L684 51" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp254)"/><text x="442.9" y="206.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">second-gear cap: 50 %</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Stock, 1st gear and neutral</text><line x1="230.6" y1="13" x2="254.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="260.6" y="16.5" font-size="10.5" fill="#1f2328">Stock, 3rd gear</text><line x1="354.3" y1="13" x2="378.3" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="384.3" y="16.5" font-size="10.5" fill="#1f2328">Stock, 2nd gear up to 4000 rpm</text><line x1="49.6" y1="30" x2="73.6" y2="30" stroke="#8f3a2b" stroke-width="2.0"/><text x="79.6" y="33.5" font-size="10.5" fill="#1f2328">Progressive table (community, 2.0 L)</text></svg></div><figcaption><b>Figure 3.</b> Pedal maps. The three grey and blue curves are the stock LFH9EE tables; they do not depend on the engine speed, except the second-gear cap. The red curve is the progressive table shared by Skyavonee for a 2.0 L, 3000 rpm column, as quoted in the guide: an example from another calibration.</figcaption></figure>
+<p><strong>Method, community way.</strong> The guide describes how Skyavonee built his table: <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - DBW (accelerator feel)</a></p>
+<ol>
+<li>Record full-throttle accelerations in third gear on level ground, at 10 samples per second.</li>
+<li>From the log, model the load as a function of the throttle opening.</li>
+<li>Choose the wanted relation between load and pedal, for example a straight line.</li>
+<li>Deduce the throttle wanted for each pedal position. Use it for the 3000 rpm column.</li>
+<li>Scale the other columns relative to 3000 rpm, to keep the engine-speed slope of the stock table.</li>
+<li>Copy the result into the gears concerned, and into the copies for the monitor (see the caution below).</li>
+</ol>
+<p>The result is the red curve of the figure: 26.8 % of throttle at half pedal instead of 52.5 %. The torque table explains why this feels linear: a pedal strictly proportional to torque would need only 16 % of throttle at half pedal at 3000 rpm. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Method, torque way.</strong> The ROM offers a second lever, which the community sources do not describe: the torque request table itself. Nothing below has been tried on a vehicle. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect on the pedal</th>
+<th>Remark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Change only <code>Request</code> (<code>TABLE3D_TorqueModel_BMEP_RPM_Request</code>, data <code>0x000C5E1C</code>)</td>
+<td>changes the feel: the wanted torque changes, the engine model stays</td>
+<td>the normal way to "drive in N·m"</td>
+</tr>
+<tr>
+<td>Change only <code>InverseReference</code> (<code>TABLE3D_TorqueModel_BMEP_InverseReference</code>, data <code>0x000C6BC8</code>)</td>
+<td>changes the throttle obtained for a torque: corrects the engine model</td>
+<td>suited to an engine whose intake or exhaust has changed</td>
+</tr>
+<tr>
+<td>Change both identically</td>
+<td>no change in feel; only the N·m seen by the caps and the logs change</td>
+<td>rescales the model, not the sensation</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table holds a pressure, not a torque: <code>value (kPa) = torque (N·m) x 6.2893</code>. The throttle obtained is found by reading the inverse table at the same engine speed. Example computed from the stock tables at 3000 rpm, for a torque that grows in a straight line with the pedal: <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pedal (%)</th>
+<th>Stock throttle (%) and torque (N·m)</th>
+<th>Wanted "linear" torque (N·m)</th>
+<th>Throttle needed (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>10, 23</td>
+<td>-6</td>
+<td>6.4</td>
+</tr>
+<tr>
+<td>20</td>
+<td>20, 103</td>
+<td>14</td>
+<td>8.9</td>
+</tr>
+<tr>
+<td>30</td>
+<td>30, 146</td>
+<td>34</td>
+<td>11.3</td>
+</tr>
+<tr>
+<td>50</td>
+<td>50, 167</td>
+<td>75</td>
+<td>16.1</td>
+</tr>
+<tr>
+<td>70</td>
+<td>70, 170</td>
+<td>115</td>
+<td>22.1</td>
+</tr>
+<tr>
+<td>90</td>
+<td>90, 174</td>
+<td>156</td>
+<td>35.2</td>
+</tr>
+<tr>
+<td>100</td>
+<td>100, 176</td>
+<td>176</td>
+<td>100</td>
+</tr>
+</tbody>
+</table></div>
+<p>A strictly linear request is sensitive at the end of the travel: the last 10 % of pedal moves the throttle from 35 % to 100 %. In practice the end of the curve is softened. The real throttle can differ from this static reading by a few points, because the conversion also uses a second model that is not fully traced.</p>
+<p>Constraints of the torque way:</p>
+<ul>
+<li>Never request more than the highest torque of the inverse table at that engine speed: beyond it the throttle goes wide open without any gain. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Keep the zone from 0 to 10 % identical in both tables. The request is computed with the pedal plus the additive opening of the idle control, and a torque "at the additive opening alone" (<code>RAM_g_fDBW_TorqueAtAddTP_Nm</code>) is a floor in the arbitration. A change there moves the idle. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Keep the values rising with the pedal: a falling value makes the throttle go backwards. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The pedal axis goes to 200; the last point is used when pedal plus additive opening exceed 100. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The request is then limited and filtered: <code>request = min(torque at the pedal, cap)</code>, with <code>TABLE3D_TorqueModel_RequestSpeedMultiplier</code>, then transient gains. A modified table is not applied raw. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The caps in N·m (stability control, 300 km/h limiter, throttle limiter at 6500 rpm) stay on the same scale: rescaling the tables changes what these limits mean. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The final throttle stays limited by <code>TP_Commanded_Limit_Max_table_2D</code> and by the 85° stop. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p><strong>How to verify.</strong> Log <code>RAM_g_fDBW_DriverTorqueReq_Nm</code>, <code>RAM_g_fDBW_FinalTorqueTarget</code>, <code>RAM_g_fDBW_FinalBMEP_kPa</code>, <code>RAM_g_fDBW_TPCommand</code> and <code>RAM_g_fTorqueModel_Est_Base_Nm</code> (addresses in <a href="torque.html">Torque model</a>). The final target must follow the value written, the throttle command must match the expected inversion, and the idle must stay stable.</p>
+<p><strong>The risk: the slew-rate watchdog.</strong> The table <code>TP Delta - Fault Threshold</code> (<code>0x000F6080</code>, 29 demand points x 12 engine speeds, category "<abbr title="Drive-By-Wire — Electronic throttle: no cable, the ECU drives the throttle motor from the pedal signals.">DBW</abbr> <span class="acr">(Drive-By-Wire)</span> - Throttle Delta (Data Integrity)") is not a behaviour table. It is the largest change of throttle, from one computation to the next, that the ECU accepts before it declares a fault. <code>DBW_CheckTPDeltaFault</code> (<code>0x000B6182</code>) compares the change with the threshold in both directions; after about 40 computations in excess it latches a throttle fault, and the car falls into a degraded mode. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The stock table depends only on the demand: 5.6 near the closed position, rising to 22 from about 9 % of demand. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>A steeper pedal map makes the throttle move faster for the same pedal movement. In some cells the change exceeds the threshold, which is still sized for the softer stock map. The remedy reported is to raise the table: <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a></p>
+<ul>
+<li>to 22 everywhere, which only raises the cells of small openings;</li>
+<li>or to 44. A modified calibration doubles the whole table: 5.6 becomes 11.2 and 22 becomes 44. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>Whether 44 is the right value for a given map is road experience, not something the code proves. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>This table protects against a throttle that opens by itself. speeps describes it as the safeguard against sudden acceleration and advises against values such as 100, which switch it off <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a>. Raise it only in the cells that fault, and only as far as needed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.138, germansupercharger</a>.</p>
+</div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The sources disagree on the copies for the monitor. The guide says to change them together with the main tables. speeps reports that some calibrations then fault at once with code P0606, and that on one calibration the second-gear copy alone causes it, which he believes to be a factory bug <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a>. A modified LFH9EE calibration changes both second-gear tables. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> If a fault appears with identical copies, return the copies to stock and test again.</p>
+</div>
+<h3 id="second-gear"><span class="secno">2.3</span>The second-gear torque limiter<a class="anchor" href="#second-gear" aria-label="Link to this section">#</a></h3>
+<p><strong>What it does.</strong> In second gear the stock map never asks for more than 50 % of throttle, whatever the pedal, up to 4000 rpm. From 5000 rpm the map opens fully. Between the two columns the ECU interpolates. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Less throttle means less air, hence less torque: the limiter works through the throttle only <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, speeps</a>. Its purpose is not documented; speeps guesses at traction when second gear is engaged at full throttle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>Tables.</strong> <code>APP to TP Desired - 2nd Gear</code> (<code>0x000C81B4</code>) and its copy (<code>0x000F7F5C</code>). The capped cells are the five pedal rows from 60 to 100 % in the seven columns from 500 to 4000 rpm: 35 cells out of 180.</p>
+<p><strong>Method.</strong></p>
+<ol>
+<li>Copy the values of an uncapped column (5000 rpm or above in LFH9EE) into the capped columns <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a>. The 35 cells become 60, 70, 80, 90 and 100 %. A modified calibration does exactly this, in both tables. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Treat the copy for the monitor as described in the caution above.</li>
+<li>Drive in second gear with quick pedal movements at low and medium speed. If the throttle fault appears, raise <code>TP Delta - Fault Threshold</code> in the cells concerned.</li>
+</ol>
+<p><strong>Why a fault can appear.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>The throttle now moves faster per pedal step, at the same speed and demand.</li>
+<li>This larger change is measured continuously by <code>DBW_MonitorTP_DeltaRate</code> (<code>0x000B6064</code>) and <code>DBW_CheckTPDeltaFault</code>.</li>
+<li>The threshold table is still sized for the stock slope.</li>
+<li>In some cells the change exceeds the threshold for about 40 computations, and the fault latches.</li>
+</ol>
+<p><strong>Risk.</strong> More torque in second gear at low speed: wheel spin on a wet road. On a boosted engine the same table is used the other way round, to hold the boost down in the low gears <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Boost by gear for the famished</a>.</p>
+<h3 id="rev-limiter"><span class="secno">2.4</span>The rev limiter<a class="anchor" href="#rev-limiter" aria-label="Link to this section">#</a></h3>
+<p><strong>What it does.</strong> Two limiters exist, as the guide says: one closes the throttle, the other cuts the fuel <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Rev limiter</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limiter</th>
+<th>Table <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Engine Limiter</a></th>
+<th>Address</th>
+<th>Stock LFH9EE</th>
+<th>How it acts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fuel cut</td>
+<td><code>RPM Fuel Cut</code></td>
+<td><code>0x000C487C</code></td>
+<td>7000 rpm</td>
+<td><code>FuelCut_RevLimit_Check</code> (<code>0x0004172A</code>) compares the engine speed with <code>RAM_g_fRPM_FuelCut_ActiveThreshold</code> (<code>0xFFFF72E4</code>); above it the fuel mode becomes "fuel cut" and all injectors stop <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Fuel return</td>
+<td><code>RPM Fuel Cut - Resume Delta | RPM Below Limit, Resume Delay Expired</code></td>
+<td><code>0x000C4884</code></td>
+<td>300 rpm</td>
+<td>the fuel returns when the speed has fallen by this amount, through the hysteresis <code>RAM_g_fRPM_FuelCut_Hyst</code> (<code>0xFFFF72E8</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Fuel return, other state</td>
+<td><code>RPM Fuel Cut - Resume Delta | RPM Below Limit, Resume Delay Active</code></td>
+<td><code>0x000C4880</code></td>
+<td>0 rpm</td>
+<td>same, while a delay runs <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Throttle, clutch pressed or neutral</td>
+<td><code>RPM Throttle Cut | CPP set</code></td>
+<td><code>0x000C53BC</code></td>
+<td>6500 rpm</td>
+<td>a cap in the torque arbitration: above it the torque target is reduced progressively, so the throttle closes <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Throttle, in gear</td>
+<td><code>RPM Throttle Cut | CPP clear</code></td>
+<td><code>0x000C53C0</code></td>
+<td>10,000 rpm</td>
+<td>same cap; the value is out of reach, so this limiter is off <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>"<abbr title="Clutch Pedal Position (switch) — Clutch pedal switch input.">CPP</abbr>" is the clutch pedal position switch. The throttle limiter chooses its value from the state <code>RAM_g_bDrivetrain_Decoupled</code> (<code>0xFFFF6FCC</code>): clutch pressed or gearbox in neutral. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> On the stock LFH9EE the picture is therefore simple. In gear, nothing happens until the fuel cut at 7000 rpm. With the clutch pressed or in neutral, the throttle starts to close at 6500 rpm, which prevents free revving to the limiter.</p>
+<p>The active fuel-cut threshold is chosen by <code>SelectRPM_FuelCutThreshold</code> (<code>0x000413D8</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Which values it chooses between, and on which conditions, is not described in the ROM notes.</p>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi255" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha255" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr255" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm255" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp255"><rect x="55.5" y="33" width="628.5" height="254"/></clipPath><rect x="55.5" y="102.7" width="628.5" height="68.7" fill="#f3f4f6"/><text x="678" y="115.7" font-size="10" text-anchor="end" fill="#5f6770">hysteresis, 300 rpm</text><line x1="55.5" y1="34" x2="55.5" y2="286" stroke="#e3e6ea"/><text x="55.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="118.4" y1="34" x2="118.4" y2="286" stroke="#e3e6ea"/><text x="118.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="181.2" y1="34" x2="181.2" y2="286" stroke="#e3e6ea"/><text x="181.2" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="244.1" y1="34" x2="244.1" y2="286" stroke="#e3e6ea"/><text x="244.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="306.9" y1="34" x2="306.9" y2="286" stroke="#e3e6ea"/><text x="306.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="369.8" y1="34" x2="369.8" y2="286" stroke="#e3e6ea"/><text x="369.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="432.6" y1="34" x2="432.6" y2="286" stroke="#e3e6ea"/><text x="432.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="495.5" y1="34" x2="495.5" y2="286" stroke="#e3e6ea"/><text x="495.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="558.3" y1="34" x2="558.3" y2="286" stroke="#e3e6ea"/><text x="558.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="621.2" y1="34" x2="621.2" y2="286" stroke="#e3e6ea"/><text x="621.2" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="55.5" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="48.5" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">6200</text><line x1="55.5" y1="263.1" x2="684" y2="263.1" stroke="#e3e6ea"/><text x="48.5" y="266.6" font-size="10.5" text-anchor="end" fill="#5f6770">6300</text><line x1="55.5" y1="240.2" x2="684" y2="240.2" stroke="#e3e6ea"/><text x="48.5" y="243.7" font-size="10.5" text-anchor="end" fill="#5f6770">6400</text><line x1="55.5" y1="217.3" x2="684" y2="217.3" stroke="#e3e6ea"/><text x="48.5" y="220.8" font-size="10.5" text-anchor="end" fill="#5f6770">6500</text><line x1="55.5" y1="194.4" x2="684" y2="194.4" stroke="#e3e6ea"/><text x="48.5" y="197.9" font-size="10.5" text-anchor="end" fill="#5f6770">6600</text><line x1="55.5" y1="171.5" x2="684" y2="171.5" stroke="#e3e6ea"/><text x="48.5" y="175" font-size="10.5" text-anchor="end" fill="#5f6770">6700</text><line x1="55.5" y1="148.5" x2="684" y2="148.5" stroke="#e3e6ea"/><text x="48.5" y="152" font-size="10.5" text-anchor="end" fill="#5f6770">6800</text><line x1="55.5" y1="125.6" x2="684" y2="125.6" stroke="#e3e6ea"/><text x="48.5" y="129.1" font-size="10.5" text-anchor="end" fill="#5f6770">6900</text><line x1="55.5" y1="102.7" x2="684" y2="102.7" stroke="#e3e6ea"/><text x="48.5" y="106.2" font-size="10.5" text-anchor="end" fill="#5f6770">7000</text><line x1="55.5" y1="79.8" x2="684" y2="79.8" stroke="#e3e6ea"/><text x="48.5" y="83.3" font-size="10.5" text-anchor="end" fill="#5f6770">7100</text><line x1="55.5" y1="56.9" x2="684" y2="56.9" stroke="#e3e6ea"/><text x="48.5" y="60.4" font-size="10.5" text-anchor="end" fill="#5f6770">7200</text><line x1="55.5" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="48.5" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">7300</text><path d="M55.5 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="369.8" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (arbitrary units)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><path d="M55.5 228.7 L181.2 102.7 L225.2 171.5 L294.3 102.7 L338.3 171.5 L407.5 102.7 L451.5 171.5 L520.6 102.7 L564.6 171.5 L596 148.5 L684 240.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp255)"/><path d="M55.5 274.5 L181.2 274.5 L181.2 256.2 L225.2 256.2 L225.2 274.5 L294.3 274.5 L294.3 256.2 L338.3 256.2 L338.3 274.5 L407.5 274.5 L407.5 256.2 L451.5 256.2 L451.5 274.5 L520.6 274.5 L520.6 256.2 L564.6 256.2 L564.6 274.5 L684 274.5 L684 274.5" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp255)"/><line x1="55.5" y1="102.7" x2="684" y2="102.7" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="97.7" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">RPM Fuel Cut</text><line x1="55.5" y1="171.5" x2="684" y2="171.5" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="166.5" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">fuel returns</text><text x="602.3" y="137.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">driver lifts off</text><line x1="55.5" y1="13" x2="79.5" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="85.5" y="16.5" font-size="10.5" fill="#1f2328">Engine speed</text><line x1="170" y1="13" x2="194" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="200" y="16.5" font-size="10.5" fill="#1f2328">Fuel cut (high = cut)</text></svg></div><figcaption><b>Figure 4.</b> The fuel-cut limiter with its hysteresis, illustrative timing. The engine speed climbs to 7000 rpm, the fuel is cut, the speed falls to 6700 rpm, the fuel returns. The lower trace is the fuel-cut flag.</figcaption></figure>
+<p><strong>Method.</strong></p>
+<ol>
+<li>Decide the new limit from the hardware, not from the wish: valve springs, connecting rods and oil supply set it. The guide reports 7800 and 8000 rpm on an NC2 2.0 L, an engine with a forged crankshaft and stiffer valve springs; the NC1 engine of LFH9EE is not the same <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Rev limiter</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Engines</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Raise <code>RPM Fuel Cut</code>. Leave the resume values unless the limiter is used on purpose (see <a href="#launch">Launch control</a>).</li>
+<li>If the free-revving limit must follow, raise <code>RPM Throttle Cut | CPP set</code> by the same amount. A modified calibration sets 6900 and 6950 rpm in the two throttle entries. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Check every table whose engine-speed axis stops at 7000 rpm: spark, fuel targets, load limits, knock. Above the last point the tables hold their last value. The knock control does not listen above <code>Knock Listen - Max RPM</code> (see <a href="knock.html">Knock detection</a>).</li>
+<li>Log engine speed, the fuel mode and the injector pulse width through the limiter. The speed overshoots the set value: about 200 rpm in the low gears is reported as typical <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, shifty35</a>.</li>
+</ol>
+<p><strong>Cold limiter.</strong> Older versions of the definition listed a lower fuel-cut limit for a cold engine, with a coolant threshold <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a>. One contributor reports a limit set to 3000 rpm below 50 °C with these entries <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, kagiantas</a>. The current LFH9EE definition does not list them, and speeps mentions that the coolant-based limit could be restored to the definition <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.101, speeps</a>. The ROM notes do not describe this path. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>Risk.</strong> Mechanical over-speed is the obvious one. The second is silent: above the stock limit the engine runs on table values that the factory never validated, without knock detection. The hard fuel cut can also be read as a misfire by the monitor (see <a href="misfire.html">Misfire detection</a>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="dfco"><span class="secno">2.5</span>Deceleration fuel cut-off, pops and bangs<a class="anchor" href="#dfco" aria-label="Link to this section">#</a></h3>
+<p><strong>What it does.</strong> When the driver lifts off, the ECU does not switch the injectors off at once. It drives a fuel factor, <code>RAM_g_fDFCO_FuelMultiplier</code> (<code>0xFFFF7560</code>), from 1 down to 0 in small steps. When the pedal comes back, the factor restarts at 0.6875 and climbs back to 1 in small steps. The factor multiplies the whole fuel correction, including the tip-in enrichment. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The complete logic is in <a href="dfco.html">Deceleration fuel cut-off</a>.</p>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi256" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha256" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr256" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm256" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp256"><rect x="46.6" y="33" width="637.4" height="244"/></clipPath><rect x="110.3" y="34" width="321.9" height="242" fill="#f3f4f6"/><text x="271.3" y="269" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">lean phase, in gear</text><line x1="46.6" y1="34" x2="46.6" y2="276" stroke="#e3e6ea"/><text x="46.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="110.3" y1="34" x2="110.3" y2="276" stroke="#e3e6ea"/><text x="110.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="174.1" y1="34" x2="174.1" y2="276" stroke="#e3e6ea"/><text x="174.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="237.8" y1="34" x2="237.8" y2="276" stroke="#e3e6ea"/><text x="237.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="301.6" y1="34" x2="301.6" y2="276" stroke="#e3e6ea"/><text x="301.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="365.3" y1="34" x2="365.3" y2="276" stroke="#e3e6ea"/><text x="365.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="429" y1="34" x2="429" y2="276" stroke="#e3e6ea"/><text x="429" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="492.8" y1="34" x2="492.8" y2="276" stroke="#e3e6ea"/><text x="492.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">140</text><line x1="556.5" y1="34" x2="556.5" y2="276" stroke="#e3e6ea"/><text x="556.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">160</text><line x1="620.3" y1="34" x2="620.3" y2="276" stroke="#e3e6ea"/><text x="620.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="46.6" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="39.6" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="46.6" y1="254" x2="684" y2="254" stroke="#e3e6ea"/><text x="39.6" y="257.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.1</text><line x1="46.6" y1="232" x2="684" y2="232" stroke="#e3e6ea"/><text x="39.6" y="235.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.2</text><line x1="46.6" y1="210" x2="684" y2="210" stroke="#e3e6ea"/><text x="39.6" y="213.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.3</text><line x1="46.6" y1="188" x2="684" y2="188" stroke="#e3e6ea"/><text x="39.6" y="191.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.4</text><line x1="46.6" y1="166" x2="684" y2="166" stroke="#e3e6ea"/><text x="39.6" y="169.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.5</text><line x1="46.6" y1="144" x2="684" y2="144" stroke="#e3e6ea"/><text x="39.6" y="147.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.6</text><line x1="46.6" y1="122" x2="684" y2="122" stroke="#e3e6ea"/><text x="39.6" y="125.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.7</text><line x1="46.6" y1="100" x2="684" y2="100" stroke="#e3e6ea"/><text x="39.6" y="103.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="46.6" y1="78" x2="684" y2="78" stroke="#e3e6ea"/><text x="39.6" y="81.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.9</text><line x1="46.6" y1="56" x2="684" y2="56" stroke="#e3e6ea"/><text x="39.6" y="59.5" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="46.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="39.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.1</text><path d="M46.6 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.3" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of the routine</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Fuel factor</text><path d="M46.6 276 L110.3 276 L110.3 124.8 L432.2 56 L684 56" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp256)"/><path d="M110.3 124.8 L610.7 56 L684 56" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp256)"/><path d="M110.3 276 L110.3 56 L684 56" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="2 3" clip-path="url(#cp256)"/><line x1="46.6" y1="124.8" x2="684" y2="124.8" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="119.8" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">restart value 0.6875</text><line x1="46.6" y1="13" x2="70.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="76.6" y="16.5" font-size="10.5" fill="#1f2328">In gear, 0.0031 per call</text><line x1="207.6" y1="13" x2="231.6" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="237.6" y="16.5" font-size="10.5" fill="#1f2328">Out of gear, 0.002 per call</text><line x1="383.5" y1="13" x2="407.5" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="2 3"/><text x="413.5" y="16.5" font-size="10.5" fill="#1f2328">Clutch pressed or neutral</text></svg></div><figcaption><b>Figure 5.</b> Return of the fuel after a cut, stock values, against the number of calls of the routine (its period is not measured). The fuel restarts at 69 % of the nominal quantity: the mixture is lean for about 100 calls in gear. With the clutch pressed the factor returns to 1 at once.</figcaption></figure>
+<p><strong>What unburnt fuel does in the exhaust.</strong> During the cut the engine is driven by the car and pumps pure air. The exhaust fills with oxygen while the manifold and the catalytic converter stay hot. If fuel then reaches the exhaust without having burnt in the cylinder, it meets air and heat there and burns: this is the pop, or the bang when the quantity is larger. Three things send unburnt fuel to the exhaust: a mixture too lean to light, a spark so late that the flame is still burning when the exhaust valve opens, and fuel kept flowing while the engine is not firing properly.</p>
+<p>This burning is not harmless. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ul>
+<li><strong>Exhaust valves.</strong> A valve sheds its heat mostly through its seat, while it is closed. A flame that passes over the open valve heats the head and the seat at the moment when they cannot cool. Repeated, this erodes the seat and burns the valve. The guide lists the exhaust valves and the whole exhaust system as exposed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Pops and bangs / Crackle and burble</a>.</li>
+<li><strong>Catalytic converter.</strong> The converter is a ceramic or metal honeycomb that works hot, and it burns whatever fuel and oxygen reach it. Raw fuel burning inside it raises its temperature far above normal: the honeycomb melts or cracks, then blocks the exhaust. The guide is blunt: with a catalytic converter, do not do this <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Pops and bangs / Crackle and burble</a>.</li>
+<li><strong>The lamp.</strong> A misfire sends the same unburnt mixture to the exhaust. This is why a flashing check-engine lamp is an order to stop loading the engine (see <a href="mil-dtc.html">Check-engine lamp and fault codes</a>).</li>
+</ul>
+<p><strong>Tables.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Fuel Comp OL - Decel Fuel Cut Off</a></th>
+<th>Address</th>
+<th>Stock LFH9EE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DFCO Multiplier - Enleanment Rate | Not Idle Trans, In-Gear, Brake On</code></td>
+<td><code>0x000CC694</code></td>
+<td>0.007 per call</td>
+</tr>
+<tr>
+<td><code>DFCO Multiplier - Enleanment Rate | Not Idle Trans, In-Gear, Brake Off</code></td>
+<td><code>0x000CC698</code></td>
+<td>0.015</td>
+</tr>
+<tr>
+<td><code>DFCO Multiplier - Enleanment Rate | Not Idle Trans, Not In-Gear, AT Timer Active</code></td>
+<td><code>0x000CC69C</code></td>
+<td>0.001</td>
+</tr>
+<tr>
+<td><code>DFCO Multiplier - Enleanment Rate | Not Idle Trans, Not In-Gear, MT or AT Timer Expired</code></td>
+<td><code>0x000CC6A0</code></td>
+<td>0.007</td>
+</tr>
+<tr>
+<td><code>DFCO Multiplier - Enleanment Rate | Idle, In-Gear, TImer Active</code></td>
+<td><code>0x000CC774</code></td>
+<td>0.007 to 0.05, by engine speed and gear</td>
+</tr>
+<tr>
+<td><code>DFCO Multiplier - Enleanment To Full Fuel Cut Threshold | 73F2 Mode 10</code></td>
+<td><code>0x000CC690</code></td>
+<td>0.6: below it the factor is forced to 0</td>
+</tr>
+<tr>
+<td><code>CAL_fDFCO_ReinstMult_Start</code>, restart value of the fuel return</td>
+<td><code>0x000CC6A4</code></td>
+<td>0.6875</td>
+</tr>
+<tr>
+<td>Return step in gear, brake applied and released</td>
+<td><code>0x000CC6A8</code>, <code>0x000CC6AC</code></td>
+<td>0.0031</td>
+</tr>
+<tr>
+<td>Return step out of gear</td>
+<td><code>0x000CC6B0</code>, <code>0x000CC6B4</code></td>
+<td>0.002</td>
+</tr>
+<tr>
+<td>Return step, other cases out of gear</td>
+<td><code>0x000CC6B8</code></td>
+<td>1.0: immediate return</td>
+</tr>
+<tr>
+<td>Decay step when the factor is above 1</td>
+<td><code>0x000CC6C0</code></td>
+<td>0.01</td>
+</tr>
+<tr>
+<td><code>[Patch] DFCO Disable</code></td>
+<td><code>0x00045976</code></td>
+<td><code>0x8F02</code>, replaced by <code>0x0009</code></td>
+</tr>
+<tr>
+<td><code>[Patch] DFCO CPP Bypass</code></td>
+<td><code>0x0004599E</code></td>
+<td>36616, replaced by 9</td>
+</tr>
+<tr>
+<td><code>OL Decel Transition - Load Threshold (Max Load to Hold Decel Status) | In-Gear</code></td>
+<td><code>0x000C49CC</code></td>
+<td>0.016 to 0.141: 0.094 from 2500 to 3500 rpm</td>
+</tr>
+<tr>
+<td><code>OL Decel Transition - RPM Threshold</code></td>
+<td><code>0x000C47FC</code></td>
+<td>2312.5 rpm; no reader in the code</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two patch entries rewrite one instruction of the routine. <code>DFCO Disable</code> removes the branch that starts the cut: the factor stays at 1. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <code>DFCO CPP Bypass</code> is described by speeps: the stock ECU applies a full cut as soon as the clutch is pressed; the patch keeps the progressive taper instead, with the rate and the threshold left to the tuner <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling Decel Fuel Cut Off (DFCO)</a>. The ROM shows the matching stock rule (factor forced to 0 when the drivetrain is decoupled), but the patched instruction itself is not traced in the notes. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>A patch entry accepts only its two values. A contributor who typed another number broke the routine and the engine no longer ran correctly <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.114, speeps</a>.</p>
+</div>
+<h4 id="the-bang-at-light-re-acceleration">The bang at light re-acceleration<a class="anchor" href="#the-bang-at-light-re-acceleration" aria-label="Link to this section">#</a></h4>
+<p>The symptom, on a modified 2.5 L engine with long-duration camshafts: lift off, touch the pedal lightly, and the exhaust bangs. The values and the logic below are read in the ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The link with the bang is the most likely explanation, not a measured fact. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The sequence, step by step:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What the ROM shows</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>End of the cut</td>
+<td>The deceleration state is held while the load stays under <code>OL Decel Transition - Load Threshold</code> (<code>0x000C49CC</code>)</td>
+<td>a very slight reopening is enough to leave it</td>
+</tr>
+<tr>
+<td>Restart value</td>
+<td>The factor restarts from <code>CAL_fDFCO_ReinstMult_Start</code> (<code>0x000CC6A4</code>)</td>
+<td>0.6875: 69 % of the fuel, a mixture about 1.45 times too lean if the target is stoichiometric <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>; the tip-in enrichment is reduced by the same factor</td>
+</tr>
+<tr>
+<td>Slope</td>
+<td>The step <code>RAM_g_fDFCO_ReinstMult</code> (<code>0xFFFF7568</code>) is 0.0031 in gear, 0.002 out of gear in some cases, 1.0 otherwise</td>
+<td>about 101 or 157 calls; at 10 ms per call, 1 to 1.6 s of lean mixture <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Clutch</td>
+<td>If <code>RAM_g_bDrivetrain_Decoupled</code> is true the factor returns to 1.0 at once</td>
+<td>the bang should vanish if the clutch is pressed before the pedal</td>
+</tr>
+<tr>
+<td>Cam timing</td>
+<td><code>VCT Target</code> (<code>0x000BADC4</code>) goes from 0° to 20° between loads 0.125 and 0.188 at 2500 and 3000 rpm</td>
+<td>the cam advances by 20° just when the mixture is lean</td>
+</tr>
+<tr>
+<td>Spark</td>
+<td>The <code>Spark Target</code> tables give very large advances at low load: 53° to 60° at 3000 rpm for loads 0.19 to 0.12</td>
+<td>tuned for the stock combustion, not for a lean, diluted mixture</td>
+</tr>
+</tbody>
+</table></div>
+<p>Why a 2.5 L with long camshafts makes it worse: <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ol>
+<li><strong>More valve overlap.</strong> At low load the intake is under vacuum; burnt gas flows back and dilutes the fresh mixture, which then burns badly. With the camshafts of the example, the overlap goes from 13° to 38° when the cam advances by 25° (illustrative values, see <a href="tuning-vct.html">Cam timing tuning</a>).</li>
+<li><strong>The cam advances at the worst moment</strong>, as shown in the table.</li>
+<li><strong>A displacement constant left at 1998 cm³</strong> (<code>FLOAT_1998_cm3_ENGINE_DISPLACEMENT</code>, <code>0x000C93D8</code>): the computed load is about 1.245 times the real filling. The exit threshold of 0.094 is reached with an emptier cylinder, and the cam target jumps earlier (see <a href="tuning-displacement.html">Larger displacement</a>).</li>
+<li><strong>More energy in the exhaust</strong>, which makes ignition there easier and louder.</li>
+</ol>
+<p>Other possible causes: an air leak in the exhaust or the intake ahead of the catalytic converter; a real misfire (plugs, coils, plug gap); injectors whose dead time or flow is wrong at very short pulses (see <a href="fuel-trims.html">Fuel trims</a>); a tip-in mixture not suited to the new engine.</p>
+<p><strong>How to confirm.</strong> Log <code>RAM_g_fDFCO_FuelMultiplier</code> (<code>0xFFFF7560</code>) as the main signal, with a time-stamped marker of the noise. Add the fuel trims, the published spark advance (<code>0xFFFF7AA0</code>), the knock retard (<code>0xFFFF7C20</code>), the cam target and angle (<code>RAM_g_fVCT_ActualAngle</code>, <code>0xFFFF81FC</code>) and, if possible, a wideband air-fuel sensor.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Conclusion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The bang occurs during the ramp, factor between 0.69 and 1</td>
+<td>probable main cause: lean mixture when the fuel returns</td>
+</tr>
+<tr>
+<td>The bang occurs after the factor is back at 1</td>
+<td>another cause: spark, injectors, cam timing alone</td>
+</tr>
+<tr>
+<td>The bang vanishes when the clutch is pressed before the pedal</td>
+<td>confirms the role of the ramp</td>
+</tr>
+<tr>
+<td>The bang vanishes with <code>[Patch] DFCO Disable</code></td>
+<td>confirms that the fuel return is the cause</td>
+</tr>
+</tbody>
+</table></div>
+<p>The patch is the decisive test, and also the radical cure: without a cut there is no return, and the exhaust is no longer filled with air. The price is fuel on every deceleration and a little less engine braking. With the patch the factor must stay at 1.0 in the log; if it drops, the patch is not applied or another cut is acting.</p>
+<p><strong>Possible corrections</strong>, one at a time, in this order. The effects are deduced from the logic and must be validated. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Target: no mixture leaner than lambda 1.1 during the return. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li><strong>Confirm</strong> with the clutch test and the log. If the bang is not in the ramp, the next steps will not remove it.</li>
+<li><strong>Raise the restart value</strong> <code>0x000CC6A4</code> from 0.6875 to 0.9, then 1.0. A value above 1 is accepted (the factor then decays by 0.01 per call, <code>0x000CC6C0</code>): 1.05 to 1.10 gives a slight enrichment. Only with a wideband sensor.</li>
+<li><strong>Shorten the ramp</strong> if the restart value stays under 1: step in gear <code>0x000CC6A8</code> and <code>0x000CC6AC</code> from 0.0031 towards 0.02 (about 15 calls instead of 100); step out of gear <code>0x000CC6B0</code> and <code>0x000CC6B4</code> from 0.002 towards 0.02. A step of 1.0 is an instant return, the value of <code>0x000CC6B8</code>.</li>
+<li><strong>Reduce the overlap at low load</strong>: lower <code>VCT Target</code> in the cells from load 0.125 to 0.25 and 2000 to 3500 rpm, from 20° towards 0 to 5°, rising smoothly with the load. Only if the bang persists.</li>
+<li><strong>Check the load of a 2.5 L</strong>: with the constant at 1998 the thresholds of the cut, of the cam and of the spark are all shifted. Changing it is not a small adjustment (see <a href="tuning-displacement.html">Larger displacement</a>).</li>
+<li><strong>Stay in the cut longer</strong> (last, because the pedal then feels soft): raise <code>OL Decel Transition - Load Threshold</code> so that a slight reopening does not end the cut.</li>
+</ol>
+<p>Two more levers. The spark at low load: remove 5 to 10° in the low-load cells of the eight <code>Spark Target</code> tables if the log shows slow combustion. The minimum speed to hold the cut, <code>OL Decel Transition - RPM Threshold</code> (<code>0x000C47FC</code>), has no reader in the code: it is not a lever until proven otherwise. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The expected trade-off is a slight jerk when the pedal returns, since the stock ramp exists to soften it, and a little more fuel. An immediate return to 1.0 is the normal behaviour with the clutch pressed, so it is harmless for the engine.</p>
+<p><strong>If the bang persists with the cut disabled</strong>, the lean ramp is not the main cause.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hypothesis</th>
+<th>What supports it</th>
+<th>Test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cam jump from 0° to 20°</td>
+<td>ruled out in the example: the cam is at 0° at the moment of the bang; the base overlap of the camshafts remains</td>
+<td>none</td>
+</tr>
+<tr>
+<td>No tip-in enrichment when hot, very little for a light pedal press</td>
+<td><code>FuelTransient_LoadDeltaEnrichment_Update</code> (<code>0x00045FA6</code>) and its table by coolant temperature (<code>0x000CCD2C</code>) give zero from 80 °C <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>log the air-fuel ratio in the tip-in; raise the table at 60, 80 and 100 °C (for example from 5, 0, 0 to 8, 5, 5 %) and lower the threshold <code>0x000CCCF8</code> from 0.08 to 0.04 <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Low load at very high advance</td>
+<td>50 to 60° at loads 0.125 to 0.19 around 3000 rpm: slow, diluted combustion</td>
+<td>remove 5 to 10° in these cells; log the knock retard and the idle</td>
+</tr>
+<tr>
+<td>Tip-in spark retard</td>
+<td><code>Tip-In Retard First Gear</code>, base 12° at load 0.25: mixture that finishes burning in the exhaust</td>
+<td>reduce the tip-in retard (see <a href="transients.html">Transients</a>)</td>
+</tr>
+<tr>
+<td>Fuel film</td>
+<td>fuel on the port walls evaporates during the deceleration, then the tip-in changes the filling quickly</td>
+<td>log the air-fuel ratio: is the tip-in lean or rich?</td>
+</tr>
+<tr>
+<td>Displacement constant at 1998</td>
+<td>the load is over-read by about 25 %: fuel, spark and cam maps are read at the wrong point</td>
+<td>see <a href="tuning-displacement.html">Larger displacement</a></td>
+</tr>
+<tr>
+<td>Mechanical</td>
+<td>leaks, plugs, coils, injectors</td>
+<td>inspection</td>
+</tr>
+</tbody>
+</table></div>
+<p>The definition entry <code>Tip-In Fuel Enrichment</code> (<code>0x000F2380</code>) is empty in the stock ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>A log of one deceleration exit on a modified calibration, with a wideband sensor (signal <code>LSU49</code>), shows the sequence: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the exit at 3.207 s (<code>FUELSYS</code> from 4 to 1); the sensor reads 3.4 (pure air), then 1.24, a peak of 1.37 at 3.345 s, 1.09 at 3.7 s and about 1.0 near 4.2 s;</li>
+<li>the spark advance goes 26°, 29.5°, 36°, 51.5° (at 3.409 s), 56.5°; the pulse width <code>PW</code> follows the air flow <code>MAF</code> in steps, late: the air doubles in 0.5 s and the fuel lags behind;</li>
+<li>the short-term trim <code>STFT</code> starts at 3.982 s (+5.5 %) and the closed loop at 4.035 s (<code>FUELSYS</code> 2): no correction for 0.78 s after the exit, which is normal;</li>
+<li>the <code>Lambda</code> value computed by the ECU stays frozen at 1.386 until 3.83 s and is not the real mixture; <code>MAFV</code> is refreshed more slowly than <code>MAF</code>, so a step in one without the other is a logging artefact.</li>
+</ul>
+<h4 id="pops-and-bangs-on-purpose">Pops and bangs on purpose<a class="anchor" href="#pops-and-bangs-on-purpose" aria-label="Link to this section">#</a></h4>
+<p>The guide gives the recipe, with the warning that its author has not run it because his car keeps its catalytic converter: <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Pops and bangs / Crackle and burble</a></p>
+<ol>
+<li>keep the fuel flowing on deceleration (<code>[Patch] DFCO Disable</code>); with a free-flowing exhaust this alone gives a burble;</li>
+<li>move the spark late in the closed-throttle cells, with negative values in the spark tables, so that part of the combustion takes place in the exhaust;</li>
+<li>add fuel in the same zone, most simply through the load scaling.</li>
+</ol>
+<p>These are the levers of the previous section used in the opposite direction. All three are reported by the community only. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> speeps notes that the stock converter swallows most of the noise, and that the noise in turn destroys the converter <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, speeps</a>.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>With a catalytic converter, do not build a calibration that burns fuel in the exhaust. Without one, the exhaust valves still take the heat. The cure for an annoying bang (a correct mixture when the fuel returns) and the recipe for a deliberate one are opposite goals: choose one.</p>
+</div>
+<h3 id="fans"><span class="secno">2.6</span>Fan thresholds<a class="anchor" href="#fans" aria-label="Link to this section">#</a></h3>
+<p><strong>What it does.</strong> The ECU drives three fan relays from one stage, 0 to 3. With the engine running, the coolant temperature requests stage 2 (two relays) and stage 3 (three relays) through two comparators with hysteresis. The air conditioning adds its own request by vehicle speed. Stage 1 alone is never requested by the temperature. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> See <a href="fan-control.html">Fan control</a>.</p>
+<p><strong>Tables.</strong> The thresholds are stored as raw counts of the temperature sensor: a larger count is a colder coolant. The definition converts them to degrees with an approximate formula, good to about 1 °C above 75 °C.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Engine Control - Fan</a></th>
+<th>Address</th>
+<th>Stock LFH9EE</th>
+<th>Example of a modified calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Med Speed Enable - ECT Threshold | AC Off</code></td>
+<td><code>0x000BF9F8</code></td>
+<td>96, 99.8 °C</td>
+<td>127, 89.7 °C</td>
+</tr>
+<tr>
+<td><code>Med Speed Disable - ECT Threshold | AC Off</code></td>
+<td><code>0x000BF9FA</code></td>
+<td>103, 97.1 °C</td>
+<td>149, 84.3 °C</td>
+</tr>
+<tr>
+<td><code>High Speed Enable - ECT Threshold | AC Off</code></td>
+<td><code>0x000BF9FC</code></td>
+<td>77, 108.6 °C</td>
+<td>98, 99.0 °C</td>
+</tr>
+<tr>
+<td><code>High Speed Disable - ECT Threshold | AC Off</code></td>
+<td><code>0x000BF9FE</code></td>
+<td>84, 105.0 °C</td>
+<td>117, 92.5 °C</td>
+</tr>
+<tr>
+<td><code>Med Speed Disable - VSS Threshold</code></td>
+<td><code>0x000BFA14</code></td>
+<td>45 km/h</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td><code>Low Speed Disable - VSS Threshold</code></td>
+<td><code>0x000BFA1C</code></td>
+<td>85 km/h</td>
+<td>unchanged</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-timing" id="fig-6"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 204" width="720" height="204" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi257" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha257" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr257" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm257" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="103.6" y1="10" x2="103.6" y2="162" stroke="#e3e6ea"/><text x="103.6" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="189.6" y1="10" x2="189.6" y2="162" stroke="#e3e6ea"/><text x="189.6" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">85</text><line x1="275.7" y1="10" x2="275.7" y2="162" stroke="#e3e6ea"/><text x="275.7" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="361.7" y1="10" x2="361.7" y2="162" stroke="#e3e6ea"/><text x="361.7" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">95</text><line x1="447.8" y1="10" x2="447.8" y2="162" stroke="#e3e6ea"/><text x="447.8" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="533.9" y1="10" x2="533.9" y2="162" stroke="#e3e6ea"/><text x="533.9" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">105</text><line x1="619.9" y1="10" x2="619.9" y2="162" stroke="#e3e6ea"/><text x="619.9" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="706" y1="10" x2="706" y2="162" stroke="#e3e6ea"/><text x="706" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">115</text><line x1="103.6" y1="162" x2="706" y2="162" stroke="#444c56" stroke-width="1.2"/><text x="404.8" y="196" font-size="11.5" text-anchor="middle" fill="#1f2328">Coolant temperature (°C)</text><text x="94.6" y="31" font-size="11" text-anchor="end" fill="#1f2328">Stock, stage 2</text><rect x="397.9" y="14" width="46.5" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="421.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770">hold</text><rect x="444.4" y="14" width="261.6" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="575.2" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">two relays on</text><text x="94.6" y="65" font-size="11" text-anchor="end" fill="#1f2328">Stock, stage 3</text><rect x="533.9" y="48" width="62" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="564.9" y="64.5" font-size="10.5" text-anchor="middle" fill="#5f6770">hold</text><rect x="595.8" y="48" width="110.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="650.9" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">three relays on</text><text x="94.6" y="115" font-size="11" text-anchor="end" fill="#1f2328">Modified, stage 2</text><rect x="177.6" y="98" width="92.9" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="224" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">hold</text><rect x="270.5" y="98" width="435.5" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="488.3" y="114.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">two relays on</text><text x="94.6" y="149" font-size="11" text-anchor="end" fill="#1f2328">Modified, stage 3</text><rect x="318.7" y="132" width="111.9" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="374.7" y="148.5" font-size="10.5" text-anchor="middle" fill="#5f6770">hold</text><rect x="430.6" y="132" width="275.4" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="568.3" y="148.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">three relays on</text></svg></div><figcaption><b>Figure 6.</b> Fan thresholds against coolant temperature. The pale part of each bar is the hysteresis: the stage switches on at its right end and off at its left end. The modified calibration starts each stage about 10 °C earlier and widens the hysteresis.</figcaption></figure>
+<p>In the modified calibration, only 20 bytes differ from the stock ROM in the whole fan block (<code>0x000BF9F0</code> to <code>0x000BFBFF</code>): the four thresholds above, and the 16 bytes of the third after-cooling step (<code>0x000BFB20</code> to <code>0x000BFB5F</code>, from 139.0 and 130.1 °C to 122.3 and 109.1 °C). The second change has no effect, because the duration of that step is zero. Nothing differs in the code (<code>0x00098000</code> to <code>0x000997FF</code>), the table descriptors (<code>0x000932BC</code> to <code>0x0009332F</code>), the flag tables (<code>0x0008E644</code> to <code>0x0008EFFF</code>) or the fault-code flags of the relays. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Method.</strong></p>
+<ol>
+<li>Lower the four thresholds by the same amount, about 10 °C in the example. The guide recommends it for track use, a 2.5 L engine, a boosted engine or a hot climate <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fan activation (keeping it cool)</a>. A forum member reports the same 10° on a 2.5 L <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.31, Kwheels</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Keep each "disable" count above its "enable" count (a lower temperature), and keep stage 3 hotter than stage 2.</li>
+<li>Keep some hysteresis: the stock gaps are 2.7 and 3.6 °C, the example uses 5.4 and 6.5 °C.</li>
+<li>Verify with a log of the coolant temperature and the fan bits (see <a href="fan-control.html">Fan control</a>).</li>
+</ol>
+<p>Two side effects follow from the code. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> With the air conditioning on, the stage-2 flag brings all three fans in; lowering it to 89.7 °C makes this happen much earlier. And the stage climbs one step at a time with a hold of 120 computations, while it drops at once.</p>
+<p><strong>Risk.</strong> Thresholds below the opening temperature of the thermostat make the fans run all the time without cooling anything. An engine kept too cold stays longer in its warm-up corrections. The after-cooling with the ignition off is a separate logic and is not changed by these four values.</p>
+<h3 id="ect-warning"><span class="secno">2.7</span>The high-coolant-temperature warning<a class="anchor" href="#ect-warning" aria-label="Link to this section">#</a></h3>
+<p><strong>What it does.</strong> The NC temperature gauge stays still over a wide range (see below), so a leak can go unnoticed. A patched ROM can flash the check-engine lamp when the coolant exceeds a threshold. The guide insists on enabling it: its author lost an engine to a coolant leak <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling High ECT warning</a>.</p>
+<p><strong>Tables.</strong> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Instrument Cluster - CEL Warning</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock LFH9EE</th>
+<th>Example of a modified calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CEL Flash Pattern - High ECT Activation Threshold</code></td>
+<td><code>0x000C52B0</code></td>
+<td>999 °C: never reached</td>
+<td>115 °C</td>
+</tr>
+<tr>
+<td><code>CEL Flash Pattern [hex] | High ECT</code></td>
+<td><code>0x000F3E80</code></td>
+<td>empty</td>
+<td><code>0F0F0F0F</code></td>
+</tr>
+<tr>
+<td><code>CEL Flash Pattern [hex] | Flex Fuel Sensor Error</code> (<code>ROM_BlinkPattern_FlexFuelErr</code>)</td>
+<td><code>0x000F3E78</code></td>
+<td>empty</td>
+<td><code>F5555555</code></td>
+</tr>
+<tr>
+<td><code>CEL Flash Pattern - Step Rate</code></td>
+<td><code>0x000F3E76</code></td>
+<td>empty</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>The patterns are stepped by an added routine (<code>CAN_BlinkPattern_Step</code>, <code>0x000FBA90</code>) and act on the warning bits sent to the cluster. They do not change the lamp state reported by diagnostics (<abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1103</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Method.</strong> Set the threshold in degrees Celsius, above the hottest temperature seen in normal use and below the point of damage; the example uses 115 °C, the stock stage-3 fan threshold being 108.6 °C. Test it once by setting it low.</p>
+<p><strong>Risk.</strong> A flashing lamp usually means a misfire. The pattern is different, but the driver must know which is which <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling High ECT warning</a>.</p>
+<h3 id="cluster"><span class="secno">2.8</span>Speedometer, gear ratios, consumption display and coolant gauge<a class="anchor" href="#cluster" aria-label="Link to this section">#</a></h3>
+<p><strong>Speedometer for another tyre size.</strong> The ECU holds a number of wheel revolutions per mile (<code>g_wTireRevPerMile</code>, <code>0xFFFF9224</code>, readable as DID <code>0x16F0</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> In a patched ROM the entry <code>Tire Size Correction</code> of "Instrument Cluster - Speedometer" replaces it. The value is typed in hexadecimal so that its digits spell the size: <code>0x2154517</code> for 215/45R17 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a>. The guide lists the same values in decimal <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Speedometer for different tire size</a>. speeps gives the conversion used (side wall height from width and aspect ratio, then 63,360 inches divided by the circumference) and the size of the effect: +1.46 % for 215/45R17 and +2.92 % for 225/45R17 against the stock 205/45R17 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.138, speeps</a>. A modified calibration reads 807 revolutions per mile for 225/45R17, which matches this formula. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Gear ratios.</strong> The ratios serve the gear detection, hence the choice of the pedal map and of the gear-dependent tables. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Gear Ratio</a></th>
+<th>Address</th>
+<th>Stock LFH9EE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Gear Ratio - Final Drive</code></td>
+<td><code>0x000C1358</code></td>
+<td>3.727</td>
+</tr>
+<tr>
+<td><code>Gear Ratio - 1st</code> to <code>Gear Ratio - 6th</code></td>
+<td><code>0x000C135C</code> to <code>0x000C1370</code></td>
+<td>3.709, 2.190, 1.536, 1.177, 1.000, 0.832</td>
+</tr>
+</tbody>
+</table></div>
+<p>After a change of final drive or gearbox, enter the new ratios <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Gear ratio for a different diff or transmission</a>. For a five-speed box, the fifth ratio is copied into the sixth <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.31, Kwheels</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> A wrong ratio makes the ECU detect the wrong gear: the wrong pedal map, the wrong transient tables.</p>
+<p><strong>Fuel consumption with larger injectors.</strong> The cluster receives a fuel quantity in frame <code>0x420</code>. The ECU computes it from the injection time, a fixed constant and a multiplier: <code>ROM_fFuelConsumption_ScaleA</code> (<code>0x000B87C8</code>) and <code>Fuel_Consumption_Adjustment_Multiplier</code> (<code>0x000B87CC</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> With larger injectors the same injection time delivers more fuel, and the display becomes optimistic. The correction is: <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fuel consumption for larger injectors</a></p>
+<pre><code class="language-text">multiplier = (stock IPW Base x Global Multiplier) / (new IPW Base x Global Multiplier)
+             / (original displacement / new displacement)
+</code></pre>
+<p>Example of the guide: injectors twice as large give 11.18 / 5.59 = 2; on a 2.5 L, 2 x 2488 / 1998 = 2.49. The definition shows the entry relative to its stock value, so the stock ROM reads 1.</p>
+<p><strong>Coolant gauge.</strong> The stock gauge does not move between about 69 and 110 °C. A patched ROM remaps the temperature sent to the cluster through the entry <code>ECT Sensor Remap to ECT Guage Ticks</code> of "Instrument Cluster - <abbr title="Engine Coolant Temperature — Coolant temperature, used by warm-up, VCT and many enable conditions.">ECT</abbr> <span class="acr">(Engine Coolant Temperature)</span>", so that the needle moves across the normal range <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - ECT gauge scaling</a>. The remap changes what is sent on the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus: any device that listens to the same frame reads the altered value. Diagnostic requests are not altered <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - ECT gauge scaling</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="dtc"><span class="secno">2.9</span>Fault codes after removing hardware, and the immobiliser<a class="anchor" href="#dtc" aria-label="Link to this section">#</a></h3>
+<p><strong>What it does.</strong> Each fault code has an activation byte in the ROM, in the table <code>ROM_DTC_ActivationFlags</code> (<code>0x000DD1EF</code> plus the index of the code). All the codes examined are at 1 in the stock ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> At 0 the code is never raised, so the lamp stays off for that fault.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hardware removed</th>
+<th>Entries to clear <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DTC - Activation Flags</a></th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rear oxygen sensor</td>
+<td><code>P0037 - HO2S heater circuit low input</code></td>
+<td><code>0x000DD307</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>P0137 - HO2S circuit low input</code></td>
+<td><code>0x000DD300</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>P0140 - HO2S no activity detected</code></td>
+<td><code>0x000DD303</code></td>
+</tr>
+<tr>
+<td>Exhaust gas recirculation valve</td>
+<td><code>P0401 - EGR flow insufficient detected</code></td>
+<td><code>0x000DD309</code></td>
+</tr>
+<tr>
+<td></td>
+<td><code>P0403 - EGR valve (stepping motor) circuit problem</code></td>
+<td><code>0x000DD340</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The guide gives the two lists <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling EGR DTC (after EGR delete)</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling secondary oxygen sensor DTC</a>. A modified calibration clears the same five bytes, plus P0038 (heater circuit high). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Method.</strong></p>
+<ol>
+<li>Disable the function before the code. For the recirculation valve, zero <code>EGR Target</code> (<code>0x000C91E8</code>, and <code>0x000C9108</code> for the variant with intake runner control), and the matching spark advance <code>Spark EGR Advance</code> (<code>0x000D2AAC</code>, <code>0x000D2848</code>); a modified calibration does both. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Zeroing the target is a software deactivation; removing the valve is a hardware change that also needs the codes cleared <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling EGR</a>.</li>
+<li>For the rear sensor, a modified calibration also zeroes the rear trim <code>RO2S Base Trim</code> (<code>0x000D4024</code>) and the two monitor values at <code>0x000D3F84</code> and <code>0x000D3F88</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Clear only the codes of the removed part.</li>
+<li>Read the codes after a few drives: nothing new must appear.</li>
+</ol>
+<p><strong>Risk.</strong> A disabled code is a fault that will never be seen. Without the rear sensor the ECU no longer watches the catalytic converter. On a road car this also has legal consequences.</p>
+<p><strong>After a misfire code.</strong> A calibration change can produce a misfire code. Before touching a map: <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li>Read active, pending and stored codes, the freeze frame and the state of the monitor.</li>
+<li>Log together: engine speed, load, air flow, both fuel trims, spark advance, cam target and angle, temperatures, battery voltage, loop state, fuel cut. Compare a steady idle, a slightly raised speed and a light load.</li>
+<li>If one cylinder keeps coming back, swap the plug, the coil or the injector with another cylinder and see whether the fault follows the part.</li>
+<li>If the code is random, look at fuel pressure, intake leaks, air meter and injector calibration, crank and cam synchronisation, cam timing, grounds.</li>
+<li>Do not correct a map from a trim alone until the mechanical and electrical causes are ruled out.</li>
+</ol>
+<p>With a clear misfire, avoid long or loaded tests: the unburnt fuel damages the catalytic converter. A deliberate fuel cut must not be counted as a misfire, and a large camshaft makes the idle naturally irregular (see <a href="misfire.html">Misfire detection</a>).</p>
+<p><strong>Immobiliser.</strong> The engine starts only if the key turns, the chip of the key is known to the instrument cluster, and the ECU is paired with the cluster. A patched ROM offers two entries under "Engine Control - Immobilizer": <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling the immobilizer (ECU swap)</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Effect, as described by the guide</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PARTIAL</td>
+<td>the immobiliser keeps working, but the ECU is no longer tied to one cluster</td>
+<td>a replacement or spare ECU</td>
+</tr>
+<tr>
+<td>FULL</td>
+<td>the immobiliser is bypassed; the key warning lamp may stay on</td>
+<td>a replaced cluster, a racing dashboard, a key without a working chip</td>
+</tr>
+</tbody>
+</table></div>
+<p>The guide adds that a spare ECU with the partial bypass is a cheap insurance, and that pairing the parts properly remains the correct repair on a road car. These statements are the guide's; the ROM notes are not used here. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="launch"><span class="secno">2.10</span>Launch control and flat-foot shifting<a class="anchor" href="#launch" aria-label="Link to this section">#</a></h3>
+<p>Both are features of a patched ROM. They are described here at the level of the guide and of the public posts of speeps. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>Launch control.</strong> It holds the engine at a chosen speed before the start, by using the fuel-cut limiter with a lower value.</p>
+<ul>
+<li>Setting: <code>Launch Control Activation - RPM Threshold</code> under "Engine Limiter - Launch". The guide advises more than 3000 rpm, to avoid entering it by accident, for example on a hill start <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Launch control</a>.</li>
+<li>Use: warm engine, car stopped, clutch pressed, first gear, pedal to the floor. Above the threshold the engine speed bounces on the limiter; the cruise-control buttons raise or lower the limit; releasing the clutch starts the car <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Launch control</a>. speeps states the conditions as: stopped, in gear, engine speed above the threshold, and calls it "a glorified rev limiter" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, speeps</a>.</li>
+<li>Bounce: the limiter cuts all four cylinders, and the resume value of the stock limiter (300 rpm) makes the bounce slow. Lowering <code>RPM Fuel Cut - Resume Delta | RPM Below Limit, Resume Delay Expired</code> quickens it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a>.</li>
+<li>Spark: three entries under "Spark Correction - Launch Control Retard" remove advance while the function is active and give it back afterwards: <code>Spark Retard Rate | LC Activated</code>, <code>Spark Retard Limit | LC Activated</code> and <code>Spark Advance Rate to Normal | LC Deactivated</code>. The guide gives the idea (retard to limit wheel spin, restore slowly) but no validated values <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Spark correction - Launch control retard</a>.</li>
+</ul>
+<p><strong>Flat-foot shifting.</strong> The driver keeps the pedal down during the gear change; the patch keeps the engine from running to the limiter while the clutch is pressed. One entry: <code>Flat Shift Activation - APP Threshold</code> under "Engine Limiter - Flat Shift", the pedal position above which it acts. The guide suggests 100 %; a value above 100 switches it off <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Flat foot shifting</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a>.</p>
+<p><strong>Risk.</strong> The guide warns boosted cars off launch control: the gearbox does not survive it <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Launch control</a>. Both functions hold the engine on a fuel cut at high load, with late spark in one case: this sends heat and unburnt mixture to the exhaust, with the consequences described <a href="#dfco">above</a>. An unexpected activation feels like a failing engine: one contributor describes a limp, bouncing throttle on down-shifts until the threshold was raised <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.89, speeps</a>.</p>
+<h2 id="limits"><span class="secno">3</span>Limits and risks<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>What can go wrong</th>
+<th>What to keep</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pedal maps</td>
+<td>throttle fault and degraded mode; a pedal too sharp to drive</td>
+<td>the slew-rate watchdog, raised only where needed</td>
+</tr>
+<tr>
+<td>Second-gear limiter</td>
+<td>wheel spin; a fault when leaving second gear</td>
+<td>a test on a dry, empty road</td>
+</tr>
+<tr>
+<td>Rev limiter</td>
+<td>over-speed; running on tables never validated, without knock detection</td>
+<td>a limit matched to the hardware</td>
+</tr>
+<tr>
+<td>Fuel cut and pops</td>
+<td>overheated exhaust valves, destroyed catalytic converter</td>
+<td>the cut, or at least a correct mixture when the fuel returns</td>
+</tr>
+<tr>
+<td>Fans</td>
+<td>fans always on; engine too cold</td>
+<td>hysteresis; stage 3 above stage 2</td>
+</tr>
+<tr>
+<td>Temperature warning</td>
+<td>none in itself; confusion with a misfire</td>
+<td>a threshold tested once</td>
+</tr>
+<tr>
+<td>Cluster values</td>
+<td>wrong speed, wrong gear detected, wrong consumption</td>
+<td>one change, one check against a satellite speed or a fill-up</td>
+</tr>
+<tr>
+<td>Fault codes</td>
+<td>hidden faults; no catalyst monitoring</td>
+<td>only the codes of removed parts</td>
+</tr>
+<tr>
+<td>Launch, flat shift</td>
+<td>driveline damage, heat in the exhaust</td>
+<td>thresholds that cannot be reached by accident</td>
+</tr>
+</tbody>
+</table></div>
+<p>What this chapter cannot give: the call period of the routines, hence every duration in seconds; the fault code raised by each throttle check; road validation of the values of the modified calibration quoted as an example. None of the ROM-derived proposals has been measured on a vehicle.</p>
+<h2 id="cross-check"><span class="secno">4</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pedal feel</td>
+<td>The stock tables are aggressive: most of the power comes early in the travel. A progressive table for a 2.0 L is given, with the method <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - DBW (accelerator feel)</a></td>
+<td>The LFH9EE maps are close to one-to-one. The torque table explains the feel: 167 of 176 N·m at half throttle, 3000 rpm. A torque-linear pedal would need 16 % of throttle at half pedal; the community table gives 26.8 %</td>
+<td>Agrees on the cause; the values belong to another calibration</td>
+</tr>
+<tr>
+<td>Second-gear limiter</td>
+<td>Throttle limited to 50 % below 6000 rpm; copy the 6000 rpm values into the other columns <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a></td>
+<td>Cap at 50 % in the columns 500 to 4000 rpm; the 5000 rpm column is already open</td>
+<td>Agrees; the engine-speed limit differs with the calibration</td>
+</tr>
+<tr>
+<td>Nature of the limiter</td>
+<td>It is only a torque limit through the throttle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, speeps</a></td>
+<td>Only the pedal map differs between second and third gear up to 45 % of pedal; no other limiter was found on this path</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Copies for the monitor</td>
+<td>Change them with the main tables <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - DBW (accelerator feel)</a>. Some calibrations then fault; leave them stock and raise the delta table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a>. On one calibration the second-gear copy alone faults <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a></td>
+<td>The copies exist and equal the main tables in the stock ROM. What compares them is not traced</td>
+<td>Open: the sources disagree with each other</td>
+</tr>
+<tr>
+<td>Throttle delta table</td>
+<td>Set it to 22 or 44 if code P0601 and limp mode appear <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a>. It is the allowed change of the throttle target between two calls, a safeguard against sudden acceleration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a></td>
+<td>Same role. The test uses the change of the measured throttle, in both directions, with a debounce of about 40 computations. Stock values 5.6 to 22, so "22 everywhere" only raises the small openings</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Code raised</td>
+<td>P0601 for the delta table, P0606 for other throttle checks <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, speeps</a></td>
+<td>The fault is latched in a persistent bit (<code>0xFFFF2126</code>); the code number is not established in the notes</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Two rev limiters</td>
+<td>One cuts the throttle, one cuts the fuel; 7200 and 7500 rpm on an NC2 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Rev limiter</a></td>
+<td>Same two limiters. LFH9EE: fuel cut 7000 rpm; throttle 6500 rpm, clutch pressed only</td>
+<td>Agrees; values of another calibration</td>
+</tr>
+<tr>
+<td>"Set" and "Clear"</td>
+<td>"Set" is the speed where the throttle cut starts, "Clear" where it stops <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Rev limiter</a></td>
+<td>The two entries are two thresholds chosen by the clutch state: <code>CPP set</code> with the clutch pressed or in neutral, <code>CPP clear</code> otherwise. They are not the two ends of one hysteresis</td>
+<td>Differs</td>
+</tr>
+<tr>
+<td>Clutch-dependent limiter</td>
+<td>The limit applies with the clutch pedal pressed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.53, albuquerquefx</a>. On NC1 ROMs the other entry is 10,000 rpm, an out-of-range value that disables it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, Saros</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a></td>
+<td>Same: 6500 and 10,000 rpm</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Throttle cut effect</td>
+<td>It does not seem to act on a manual NC1 ROM <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, AlexE</a>; on an automatic it is soft and slow <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, speeps</a></td>
+<td>The cap reduces the torque target progressively; its slope is not quantified</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Resume value</td>
+<td>The fuel returns a set amount below the limit; a hysteresis, not a time; 300 by default <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a></td>
+<td>300 rpm at <code>0x000C4884</code>, 0 at <code>0x000C4880</code>; hysteresis variable <code>RAM_g_fRPM_FuelCut_Hyst</code>. The choice between the two is not described</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Stock values</td>
+<td>A contributor lists 6500, 10,000, 7000, 0 and 300 for his ROM <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.130, bleunetizen</a></td>
+<td>Same five values in LFH9EE</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Cold limiter</td>
+<td>A coolant-based fuel-cut limit existed in older definitions <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, albuquerquefx</a></td>
+<td>Not described in the ROM notes, not in the current definition</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Fuel-cut rates</td>
+<td>The values are what the ECU subtracts from the fuel factor at each call; the factor is a multiplier of the pulse width <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling Decel Fuel Cut Off (DFCO)</a>. The routine is not timed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, speeps</a></td>
+<td>Same. Period not measured either</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Rate values</td>
+<td>Shown as 0.01 in the definition; the scaling was wrong, the real values are in thousandths <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, speeps</a></td>
+<td>0.007, 0.015, 0.001, 0.007</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Full-cut threshold</td>
+<td>Below it, the factor is forced to 0; 0.60 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, speeps</a></td>
+<td>0.6 at <code>0x000CC690</code>; also forced to 0 when the drivetrain is decoupled</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Restart of the fuel</td>
+<td>Not mentioned</td>
+<td>The fuel returns at 0.6875 and ramps to 1 in about 100 calls</td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Pop on re-acceleration</td>
+<td>It appears when the exhaust is freed; disabling the cut is a test; the clutch bypass patch with default rates stopped the up-shift pop for one user <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.105, speeps</a></td>
+<td>The lean return ramp is a likely cause; the clutch forces an immediate return to 1</td>
+<td>Agrees on the test; the cause is inferred</td>
+</tr>
+<tr>
+<td>Decel recovery table</td>
+<td>Its values are lambda targets when leaving deceleration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, speeps</a></td>
+<td>The table yields a value from 2 to 5 that decays by 3.0 per call: it looks like a percentage of enrichment, not a lambda</td>
+<td>Differs on the unit; inferred</td>
+</tr>
+<tr>
+<td>Fan thresholds</td>
+<td>Raw values 96, 103, 77, 84, converted to about 101, 97, 109 and 105 °C with the sensor table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a>; later entered directly in degrees, within 1 °C <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, speeps</a></td>
+<td>Same raw values in LFH9EE; 99.8, 97.1, 108.6 and 105.0 °C with the formula of the definition</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Fans and air conditioning</td>
+<td>The fan always runs when the air conditioning is on <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fan activation (keeping it cool)</a></td>
+<td>Below 45 km/h stage 2, from 45 to 85 km/h stage 1, above 85 km/h no request from the air conditioning alone; all three fans when the stage-2 flag is also set</td>
+<td>Differs above 85 km/h</td>
+</tr>
+<tr>
+<td>Consumption display</td>
+<td>The ECU converts the pulse width with a quasi injector size of 311 and a multiplier of 1.018, sent in bytes 2 and 3 of frame <code>0x420</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, speeps</a></td>
+<td>Same frame and bytes; the two stock values are 311 and 1.0189 at <code>0x000B87C8</code> and <code>0x000B87CC</code></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Consumption formula</td>
+<td>For a 2.5 L, "1998 / 2488 = 1.25" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fuel consumption for larger injectors</a></td>
+<td>2488 / 1998 = 1.245; the ratio is written upside down in the guide, the result is right</td>
+<td>Agrees after correction</td>
+</tr>
+<tr>
+<td>Tyre code</td>
+<td>205/45R17 = 33899543 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Speedometer for different tire size</a>; <code>0x2054517</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.138, speeps</a></td>
+<td>33899543 is <code>0x2054417</code>, which spells 205/44R17; the other four values of the guide are consistent</td>
+<td>Differs by one digit in the guide</td>
+</tr>
+<tr>
+<td>Gear detection</td>
+<td>A manual car has no gear sensor; the ECU uses the ratios and the vehicle speed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.108, speeps</a></td>
+<td><code>Gear_DetectFromRatioEstimate</code> compares the speed ratio with the stored ratios</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Gear ratios</td>
+<td>3.709, 2.190, 1.536, 1.177, 1.000, 0.832 and 3.727 for the six-speed <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Transmission &amp; Drivetrain</a></td>
+<td>Same seven values</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Coolant gauge</td>
+<td>The remapped temperature is sent to the cluster in frame <code>0x420</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.71, speeps</a></td>
+<td>Byte 0 of frame <code>0x420</code> is the coolant temperature plus 40</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Fault-code flags</td>
+<td>Set the listed entries to 0 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling secondary oxygen sensor DTC</a></td>
+<td>One activation byte per code, 1 in the stock ROM</td>
+<td>Agrees</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The guide and the ROM agree on what each table does. The ROM corrects three readings: "set" and "clear" of the throttle limiter are clutch states, not a hysteresis; the stock LFH9EE has no throttle limiter in gear; and the second-gear cap ends earlier than on the calibration of the guide. It adds one fact the sources do not mention, the lean restart of the fuel at 0.6875, which gives a testable explanation of the bang at light re-acceleration. The question of the copies for the throttle monitor stays open on both sides.</p>
+</div>
+<h2 id="open-points"><span class="secno">5</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Which check raises P0606 when the copies of the pedal maps are changed, and why some calibrations accept identical copies and others do not. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Unit of <code>TP Delta - Fault Threshold</code>, and which signal is compared: measured throttle or target. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Conditions under which <code>SelectRPM_FuelCutThreshold</code> chooses its values; existence and thresholds of a cold limiter in LFH9EE. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Slope of the throttle limiter above 6500 rpm, and why users see little effect of it on manual cars. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Call period of the fuel-cut routine, needed to turn 101 and 157 calls into seconds. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether the bang at light re-acceleration really occurs during the lean ramp: one log of <code>RAM_g_fDFCO_FuelMultiplier</code> with a noise marker settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>In the log quoted above the sensor reads pure air during a deceleration although the cut was thought to be disabled: either another cut acts (<code>0xFFFF7336</code>, the deceleration state) or the log comes from another calibration. The other gates of <code>DFCO_Enable_Conditions</code> (<code>0x00042AAA</code>) are not all qualified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>What the stock code does with the value at <code>0x000C52B0</code>, and the real temperature range where the gauge stands still. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether a memory read is allowed and fast enough to capture these events on a given tool (see <a href="polling.html">Logging throughput</a>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="tuning-vct.html"><span>Previous</span>Cam timing, intake flaps and manual blending</a><a class="next" href="tuning-displacement.html"><span>Next</span>Larger displacement: the 2.5 L case</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#what-is-being-adjusted">What is being adjusted</a></li><li><a href="#why-the-pedal-does-not-feel-linear">Why the pedal does not feel linear</a></li><li><a href="#hysteresis-why-every-limiter-has-two-values">Hysteresis: why every limiter has two values</a></li><li><a href="#how-to-read-the-levels">How to read the levels</a></li></ul></li><li><a href="#method">The method, subject by subject</a><ul><li><a href="#general-rules">General rules</a></li><li><a href="#pedal-map">The pedal-to-throttle map</a></li><li><a href="#second-gear">The second-gear torque limiter</a></li><li><a href="#rev-limiter">The rev limiter</a></li><li><a href="#dfco">Deceleration fuel cut-off, pops and bangs</a></li><li><a href="#fans">Fan thresholds</a></li><li><a href="#ect-warning">The high-coolant-temperature warning</a></li><li><a href="#cluster">Speedometer, gear ratios, consumption display and coolant gauge</a></li><li><a href="#dtc">Fault codes after removing hardware, and the immobiliser</a></li><li><a href="#launch">Launch control and flat-foot shifting</a></li></ul></li><li><a href="#limits">Limits and risks</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

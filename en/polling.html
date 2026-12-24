@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logging throughput · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/polling.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement" open><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html" class="cur">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 5 · Measurements and metrics</div>
+<h1>Logging throughput</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>Polling is question and answer. In modes 01 and 22 one request returns one value, so the sample rate of a variable is the request rate divided by the number of variables.</li>
+<li>The engine produces events much faster than any log: 200 combustions per second at 6000 rpm against 10 to 25 samples per second. A log therefore catches one event out of many.</li>
+<li>The usual 10 samples per second per variable, measured on a reference acquisition program, is a limit of the program (fixed pauses, timeouts), not of the <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> or of the bus. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Mode 23 reads up to 128 bytes in one pass of the diagnostic task. Neighbouring variables read as one block cost one request and belong to the same instant. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>No service makes the ECU push chosen variables by itself. The only real streaming is passive listening to the frames that the ECU and the stability control already send. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The real answer delay of the ECU per request is not measured. The estimates of this chapter are given for several values of it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="question-and-answer"><span class="secno">1.1</span>Question and answer<a class="anchor" href="#question-and-answer" aria-label="Link to this section">#</a></h3>
+<p>A diagnostic tool does not receive the internal values of the ECU by itself. It asks for them, one by one. This is polling: the tool sends a request on the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus, the ECU prepares the answer, the tool reads it, and the tool asks the next question. The services used are mode 01 (standard parameter identifiers), mode 22 (manufacturer data identifiers) and mode 23 (memory read by address). They are described in <a href="diagnostics.html">Diagnostic services</a>; what each one can read is in <a href="logging.html">What can be measured, and how</a>.</p>
+<p>In modes 01 and 22 one request returns one value. The tool goes round its list of variables, and each variable is refreshed once per round.</p>
+<pre><code class="language-text">sample rate of a variable  =  requests answered per second  /  number of variables asked in each round
+</code></pre>
+<div class="callout c-example"><div class="c-label">Example</div><p>With 250 answered requests per second, 10 variables are refreshed 25 times per second each. With 25 variables, each one is refreshed 10 times per second. With 50 variables, 5 times per second.</p>
+</div>
+<figure class="fig fig-timing" id="fig-1"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi212" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha212" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr212" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm212" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="123.2" y1="26" x2="123.2" y2="128" stroke="#e3e6ea"/><text x="123.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="206.5" y1="26" x2="206.5" y2="128" stroke="#e3e6ea"/><text x="206.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="289.8" y1="26" x2="289.8" y2="128" stroke="#e3e6ea"/><text x="289.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="373" y1="26" x2="373" y2="128" stroke="#e3e6ea"/><text x="373" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="456.2" y1="26" x2="456.2" y2="128" stroke="#e3e6ea"/><text x="456.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="539.5" y1="26" x2="539.5" y2="128" stroke="#e3e6ea"/><text x="539.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="622.8" y1="26" x2="622.8" y2="128" stroke="#e3e6ea"/><text x="622.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="123.2" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="414.6" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text x="114.2" y="47" font-size="11" text-anchor="end" fill="#1f2328">Tool asks, 0x7E0</text><rect x="123.2" y="30" width="18.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="132.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">A</text><rect x="206.5" y="30" width="18.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="215.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">B</text><rect x="289.8" y="30" width="18.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="298.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">C</text><rect x="373" y="30" width="18.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="382.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">A</text><rect x="456.2" y="30" width="18.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="465.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">B</text><rect x="539.5" y="30" width="18.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="548.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">C</text><rect x="622.8" y="30" width="18.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="631.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">A</text><text x="114.2" y="81" font-size="11" text-anchor="end" fill="#1f2328">ECU answers, 0x7E8</text><rect x="181.5" y="64" width="18.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="190.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">A</text><rect x="264.8" y="64" width="18.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="273.9" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">B</text><rect x="348" y="64" width="18.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="357.2" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">C</text><rect x="431.3" y="64" width="18.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="440.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">A</text><rect x="514.5" y="64" width="18.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="523.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">B</text><rect x="597.8" y="64" width="18.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="606.9" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">C</text><rect x="681" y="64" width="18.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="690.2" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">A</text><text x="114.2" y="115" font-size="11" text-anchor="end" fill="#1f2328">New value of A</text><line x1="123.2" y1="111" x2="706" y2="111" stroke="#e3e6ea"/><path d="M199.8 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M449.6 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M699.3 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><line x1="373" y1="24" x2="373" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="373" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cycle 2</text><line x1="622.8" y1="24" x2="622.8" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="622.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cycle 3</text></svg></div><figcaption><b>Figure 1.</b> One polling cycle of three variables A, B and C on the bus, one request per variable. Each exchange is drawn as 1 ms: the 0.22 ms of a frame is computed, the answer delay of the ECU is illustrative. Variable A gets a new value once per cycle, here every 3 ms. With 30 variables it would be every 30 ms.</figcaption></figure>
+<p>The rule is known to every user of the community logger. shifty35 states it in one sentence: "the more parameters you log, the lower the resolution on all of them, since it has to request each parameter in sequence". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.92, shifty35</a></p>
+<p>Two numbers therefore decide the quality of a log: how many requests per second the ECU answers, and how many variables share them. This chapter studies the first number. The choice of the variables is the subject of <a href="logging.html">What can be measured, and how</a>.</p>
+<h3 id="the-engine-is-faster-than-any-log"><span class="secno">1.2</span>The engine is faster than any log<a class="anchor" href="#the-engine-is-faster-than-any-log" aria-label="Link to this section">#</a></h3>
+<p>The engine works by events. A four-cylinder, four-stroke engine fires twice per crankshaft revolution.</p>
+<pre><code class="language-text">combustions per second  =  engine speed (rpm) / 60 x 2  =  engine speed / 30
+
+6000 rpm :  6000 / 30 = 200 combustions per second, one every 5 ms
+            each cylinder fires 50 times per second
+</code></pre>
+<p>A log that takes 10 samples per second of a variable sees one combustion out of 20. At 25 samples per second it sees one out of 8. The other combustions leave no trace.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 357" width="700" height="357" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi213" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha213" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr213" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm213" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp213"><rect x="49.6" y="50" width="634.4" height="264"/></clipPath><line x1="49.6" y1="51" x2="49.6" y2="313" stroke="#e3e6ea"/><text x="49.6" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="140.3" y1="51" x2="140.3" y2="313" stroke="#e3e6ea"/><text x="140.3" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="230.9" y1="51" x2="230.9" y2="313" stroke="#e3e6ea"/><text x="230.9" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="321.5" y1="51" x2="321.5" y2="313" stroke="#e3e6ea"/><text x="321.5" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="412.1" y1="51" x2="412.1" y2="313" stroke="#e3e6ea"/><text x="412.1" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="502.8" y1="51" x2="502.8" y2="313" stroke="#e3e6ea"/><text x="502.8" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="593.4" y1="51" x2="593.4" y2="313" stroke="#e3e6ea"/><text x="593.4" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">6000</text><line x1="684" y1="51" x2="684" y2="313" stroke="#e3e6ea"/><text x="684" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">7000</text><line x1="49.6" y1="313" x2="684" y2="313" stroke="#e3e6ea"/><text x="42.6" y="316.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="260.6" x2="684" y2="260.6" stroke="#e3e6ea"/><text x="42.6" y="264.1" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="49.6" y1="208.2" x2="684" y2="208.2" stroke="#e3e6ea"/><text x="42.6" y="211.7" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="155.8" x2="684" y2="155.8" stroke="#e3e6ea"/><text x="42.6" y="159.3" font-size="10.5" text-anchor="end" fill="#5f6770">150</text><line x1="49.6" y1="103.4" x2="684" y2="103.4" stroke="#e3e6ea"/><text x="42.6" y="106.9" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="49.6" y1="51" x2="684" y2="51" stroke="#e3e6ea"/><text x="42.6" y="54.5" font-size="10.5" text-anchor="end" fill="#5f6770">250</text><path d="M49.6 51 V313 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="349" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 182) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Events per second</text><path d="M49.6 313 L53.6 311.5 L57.6 309.9 L61.5 308.4 L65.5 306.9 L69.5 305.4 L73.4 303.8 L77.4 302.3 L81.4 300.8 L85.3 299.2 L89.3 297.7 L93.3 296.2 L97.2 294.7 L101.2 293.1 L105.1 291.6 L109.1 290.1 L113.1 288.5 L117 287 L121 285.5 L125 284 L128.9 282.4 L132.9 280.9 L136.9 279.4 L140.8 277.8 L144.8 276.3 L148.8 274.8 L152.7 273.3 L156.7 271.7 L160.7 270.2 L164.6 268.7 L168.6 267.1 L172.5 265.6 L176.5 264.1 L180.5 262.6 L184.4 261 L188.4 259.5 L192.4 258 L196.3 256.5 L200.3 254.9 L204.3 253.4 L208.2 251.9 L212.2 250.3 L216.2 248.8 L220.1 247.3 L224.1 245.8 L228.1 244.2 L232 242.7 L236 241.2 L239.9 239.6 L243.9 238.1 L247.9 236.6 L251.8 235.1 L255.8 233.5 L259.8 232 L263.7 230.5 L267.7 228.9 L271.7 227.4 L275.6 225.9 L279.6 224.4 L283.6 222.8 L287.5 221.3 L291.5 219.8 L295.5 218.2 L299.4 216.7 L303.4 215.2 L307.3 213.7 L311.3 212.1 L315.3 210.6 L319.2 209.1 L323.2 207.5 L327.2 206 L331.1 204.5 L335.1 203 L339.1 201.4 L343 199.9 L347 198.4 L351 196.8 L354.9 195.3 L358.9 193.8 L362.9 192.3 L366.8 190.7 L370.8 189.2 L374.7 187.7 L378.7 186.1 L382.7 184.6 L386.6 183.1 L390.6 181.6 L394.6 180 L398.5 178.5 L402.5 177 L406.5 175.4 L410.4 173.9 L414.4 172.4 L418.4 170.9 L422.3 169.3 L426.3 167.8 L430.3 166.3 L434.2 164.8 L438.2 163.2 L442.2 161.7 L446.1 160.2 L450.1 158.6 L454 157.1 L458 155.6 L462 154.1 L465.9 152.5 L469.9 151 L473.9 149.5 L477.8 147.9 L481.8 146.4 L485.8 144.9 L489.7 143.4 L493.7 141.8 L497.7 140.3 L501.6 138.8 L505.6 137.2 L509.6 135.7 L513.5 134.2 L517.5 132.7 L521.4 131.1 L525.4 129.6 L529.4 128.1 L533.3 126.5 L537.3 125 L541.3 123.5 L545.2 122 L549.2 120.4 L553.2 118.9 L557.1 117.4 L561.1 115.8 L565.1 114.3 L569 112.8 L573 111.3 L577 109.7 L580.9 108.2 L584.9 106.7 L588.8 105.1 L592.8 103.6 L596.8 102.1 L600.7 100.6 L604.7 99 L608.7 97.5 L612.6 96 L616.6 94.4 L620.6 92.9 L624.5 91.4 L628.5 89.9 L632.5 88.3 L636.4 86.8 L640.4 85.3 L644.4 83.8 L648.3 82.2 L652.3 80.7 L656.2 79.2 L660.2 77.6 L664.2 76.1 L668.1 74.6 L672.1 73.1 L676.1 71.5 L680 70 L684 68.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp213)"/><path d="M49.6 286.8 L684 286.8" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp213)"/><path d="M49.6 302.5 L684 302.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="2 3" clip-path="url(#cp213)"/><circle cx="593.4" cy="103.4" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><text x="584.3" y="90.8" font-size="10.5" text-anchor="end" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6000 rpm: 200 per second</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Combustions per second (engine speed / 30)</text><line x1="315.3" y1="13" x2="339.3" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="345.3" y="16.5" font-size="10.5" fill="#1f2328">Log at 25 samples per second</text><line x1="49.6" y1="30" x2="73.6" y2="30" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="2 3"/><text x="79.6" y="33.5" font-size="10.5" fill="#1f2328">Log at 10 samples per second</text><circle cx="258.7" cy="30" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><text x="276.7" y="33.5" font-size="10.5" fill="#1f2328">6000 rpm</text></svg></div><figcaption><b>Figure 2.</b> Combustions per second of a four-cylinder engine against the engine speed, and two usual sample rates per variable. The gap between the line and the two levels is what a log cannot see.</figcaption></figure>
+<p>Sampling too slowly has a name: aliasing. A signal must be sampled at least twice per period to be followed. Below that, fast changes do not simply vanish. They come back as something else: a random scatter, or a slow false pattern.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>The ECU recomputes the knock magnitude at every combustion, for one cylinder after the other. At 6000 rpm the value changes 200 times per second. Sampled 10 times per second, it is the value of an unpredictable cylinder at each point. speeps shows the effect with the number of the cylinder being fired: a log of it "will contain a sequence of random numbers". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a> The numbers are right; the order is lost.</p>
+</div>
+<p>Three consequences follow, and they organise the rest of the chapter.</p>
+<ul>
+<li>A faster log helps, but it never reaches the rate of the events. Going from 10 to 30 samples per second still leaves 6 combustions out of 7 unseen at 6000 rpm.</li>
+<li>Values that must be compared with each other must be read at the same instant, not one after the other.</li>
+<li>A slow quantity (coolant temperature, battery voltage) does not need the full rate. The requests it saves go to the fast quantities.</li>
+</ul>
+<h3 id="neighbours-travel-together"><span class="secno">1.3</span>Neighbours travel together<a class="anchor" href="#neighbours-travel-together" aria-label="Link to this section">#</a></h3>
+<p>Mode 23 does not ask for a quantity. It asks for a number of bytes starting at an address. If several variables sit next to each other in memory, one request returns all of them. The ECU copies up to 128 bytes in one pass of its diagnostic task. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>A float takes 4 bytes, so one block of 128 bytes can carry 32 neighbouring floats. One request then does the work of 32. The answer is longer and travels in several frames, but the ECU prepares it only once.</p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 448" width="720" height="448" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi214" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha214" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr214" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm214" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp214"><rect x="55.5" y="101" width="648.5" height="304"/></clipPath><line x1="55.5" y1="102" x2="55.5" y2="404" stroke="#e3e6ea"/><text x="55.5" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="136.6" y1="102" x2="136.6" y2="404" stroke="#e3e6ea"/><text x="136.6" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="217.6" y1="102" x2="217.6" y2="404" stroke="#e3e6ea"/><text x="217.6" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="298.7" y1="102" x2="298.7" y2="404" stroke="#e3e6ea"/><text x="298.7" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="379.8" y1="102" x2="379.8" y2="404" stroke="#e3e6ea"/><text x="379.8" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="460.8" y1="102" x2="460.8" y2="404" stroke="#e3e6ea"/><text x="460.8" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="541.9" y1="102" x2="541.9" y2="404" stroke="#e3e6ea"/><text x="541.9" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">24</text><line x1="622.9" y1="102" x2="622.9" y2="404" stroke="#e3e6ea"/><text x="622.9" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">28</text><line x1="704" y1="102" x2="704" y2="404" stroke="#e3e6ea"/><text x="704" y="420" font-size="10.5" text-anchor="middle" fill="#5f6770">32</text><line x1="55.5" y1="404" x2="704" y2="404" stroke="#e3e6ea"/><text x="48.5" y="407.5" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="55.5" y1="303.3" x2="704" y2="303.3" stroke="#e3e6ea"/><text x="48.5" y="306.8" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="55.5" y1="202.7" x2="704" y2="202.7" stroke="#e3e6ea"/><text x="48.5" y="206.2" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="55.5" y1="102" x2="704" y2="102" stroke="#e3e6ea"/><text x="48.5" y="105.5" font-size="10.5" text-anchor="end" fill="#5f6770">1000</text><path d="M55.5 102 V404 H704" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="379.8" y="440" font-size="11.5" text-anchor="middle" fill="#1f2328">Number of variables read in each cycle</text><text transform="translate(13 253) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Samples per second, per variable</text><path d="M75.8 192.9 L79.7 200.7 L83.6 207.2 L87.6 212.9 L91.5 218 L95.4 222.5 L99.3 226.6 L103.3 230.4 L107.2 233.8 L111.1 237 L115 240 L119 242.8 L122.9 245.4 L126.8 247.9 L130.8 250.3 L134.7 252.5 L138.6 254.6 L142.5 256.6 L146.5 258.5 L150.4 260.4 L154.3 262.2 L158.2 263.9 L162.2 265.5 L166.1 267.1 L170 268.6 L173.9 270.1 L177.9 271.5 L181.8 272.9 L185.7 274.2 L189.6 275.5 L193.6 276.8 L197.5 278 L201.4 279.2 L205.4 280.4 L209.3 281.5 L213.2 282.6 L217.1 283.7 L221.1 284.7 L225 285.8 L228.9 286.8 L232.8 287.7 L236.8 288.7 L240.7 289.6 L244.6 290.6 L248.5 291.5 L252.5 292.3 L256.4 293.2 L260.3 294 L264.2 294.9 L268.2 295.7 L272.1 296.5 L276 297.3 L280 298 L283.9 298.8 L287.8 299.5 L291.7 300.3 L295.7 301 L299.6 301.7 L303.5 302.4 L307.4 303.1 L311.4 303.8 L315.3 304.4 L319.2 305.1 L323.1 305.7 L327.1 306.4 L331 307 L334.9 307.6 L338.9 308.2 L342.8 308.8 L346.7 309.4 L350.6 310 L354.6 310.6 L358.5 311.2 L362.4 311.7 L366.3 312.3 L370.3 312.8 L374.2 313.4 L378.1 313.9 L382 314.4 L386 315 L389.9 315.5 L393.8 316 L397.7 316.5 L401.7 317 L405.6 317.5 L409.5 318 L413.5 318.4 L417.4 318.9 L421.3 319.4 L425.2 319.9 L429.2 320.3 L433.1 320.8 L437 321.2 L440.9 321.7 L444.9 322.1 L448.8 322.6 L452.7 323 L456.6 323.4 L460.6 323.9 L464.5 324.3 L468.4 324.7 L472.3 325.1 L476.3 325.5 L480.2 325.9 L484.1 326.3 L488.1 326.7 L492 327.1 L495.9 327.5 L499.8 327.9 L503.8 328.3 L507.7 328.7 L511.6 329 L515.5 329.4 L519.5 329.8 L523.4 330.2 L527.3 330.5 L531.2 330.9 L535.2 331.2 L539.1 331.6 L543 332 L546.9 332.3 L550.9 332.7 L554.8 333 L558.7 333.3 L562.7 333.7 L566.6 334 L570.5 334.4 L574.4 334.7 L578.4 335 L582.3 335.3 L586.2 335.7 L590.1 336 L594.1 336.3 L598 336.6 L601.9 336.9 L605.8 337.3 L609.8 337.6 L613.7 337.9 L617.6 338.2 L621.5 338.5 L625.5 338.8 L629.4 339.1 L633.3 339.4 L637.3 339.7 L641.2 340 L645.1 340.3 L649 340.6 L653 340.8 L656.9 341.1 L660.8 341.4 L664.7 341.7 L668.7 342 L672.6 342.3 L676.5 342.5 L680.4 342.8 L684.4 343.1 L688.3 343.4 L692.2 343.6 L696.1 343.9 L700.1 344.2 L704 344.4" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp214)"/><path d="M75.8 162.6 L79.7 170.3 L83.6 176.9 L87.6 182.6 L91.5 187.7 L95.4 192.2 L99.3 196.3 L103.3 200.1 L107.2 203.5 L111.1 206.7 L115 209.7 L119 212.5 L122.9 215.1 L126.8 217.6 L130.8 220 L134.7 222.2 L138.6 224.3 L142.5 226.3 L146.5 228.2 L150.4 230.1 L154.3 231.9 L158.2 233.6 L162.2 235.2 L166.1 236.8 L170 238.3 L173.9 239.8 L177.9 241.2 L181.8 242.6 L185.7 243.9 L189.6 245.2 L193.6 246.5 L197.5 247.7 L201.4 248.9 L205.4 250.1 L209.3 251.2 L213.2 252.3 L217.1 253.4 L221.1 254.4 L225 255.5 L228.9 256.5 L232.8 257.4 L236.8 258.4 L240.7 259.3 L244.6 260.2 L248.5 261.1 L252.5 262 L256.4 262.9 L260.3 263.7 L264.2 264.6 L268.2 265.4 L272.1 266.2 L276 267 L280 267.7 L283.9 268.5 L287.8 269.2 L291.7 270 L295.7 270.7 L299.6 271.4 L303.5 272.1 L307.4 272.8 L311.4 273.5 L315.3 274.1 L319.2 274.8 L323.1 275.4 L327.1 276.1 L331 276.7 L334.9 277.3 L338.9 277.9 L342.8 278.5 L346.7 279.1 L350.6 279.7 L354.6 280.3 L358.5 280.9 L362.4 281.4 L366.3 282 L370.3 282.5 L374.2 283.1 L378.1 283.6 L382 284.1 L386 284.7 L389.9 285.2 L393.8 285.7 L397.7 286.2 L401.7 286.7 L405.6 287.2 L409.5 287.7 L413.5 288.1 L417.4 288.6 L421.3 289.1 L425.2 289.6 L429.2 290 L433.1 290.5 L437 290.9 L440.9 291.4 L444.9 291.8 L448.8 292.3 L452.7 292.7 L456.6 293.1 L460.6 293.6 L464.5 294 L468.4 294.4 L472.3 294.8 L476.3 295.2 L480.2 295.6 L484.1 296 L488.1 296.4 L492 296.8 L495.9 297.2 L499.8 297.6 L503.8 298 L507.7 298.4 L511.6 298.7 L515.5 299.1 L519.5 299.5 L523.4 299.9 L527.3 300.2 L531.2 300.6 L535.2 300.9 L539.1 301.3 L543 301.7 L546.9 302 L550.9 302.3 L554.8 302.7 L558.7 303 L562.7 303.4 L566.6 303.7 L570.5 304 L574.4 304.4 L578.4 304.7 L582.3 305 L586.2 305.4 L590.1 305.7 L594.1 306 L598 306.3 L601.9 306.6 L605.8 307 L609.8 307.3 L613.7 307.6 L617.6 307.9 L621.5 308.2 L625.5 308.5 L629.4 308.8 L633.3 309.1 L637.3 309.4 L641.2 309.7 L645.1 310 L649 310.3 L653 310.5 L656.9 310.8 L660.8 311.1 L664.7 311.4 L668.7 311.7 L672.6 312 L676.5 312.2 L680.4 312.5 L684.4 312.8 L688.3 313.1 L692.2 313.3 L696.1 313.6 L700.1 313.9 L704 314.1" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp214)"/><path d="M75.8 162.6 L79.7 162.6 L83.6 172.4 L87.6 172.4 L91.5 172.4 L95.4 172.4 L99.3 172.4 L103.3 172.4 L107.2 172.4 L111.1 172.4 L115 172.4 L119 180.3 L122.9 180.3 L126.8 180.3 L130.8 180.3 L134.7 180.3 L138.6 180.3 L142.5 180.3 L146.5 180.3 L150.4 180.3 L154.3 187.1 L158.2 187.1 L162.2 187.1 L166.1 187.1 L170 187.1 L173.9 187.1 L177.9 187.1 L181.8 187.1 L185.7 187.1 L189.6 192.9 L193.6 192.9 L197.5 192.9 L201.4 192.9 L205.4 192.9 L209.3 192.9 L213.2 192.9 L217.1 192.9 L221.1 192.9 L225 198.1 L228.9 198.1 L232.8 198.1 L236.8 198.1 L240.7 198.1 L244.6 198.1 L248.5 198.1 L252.5 198.1 L256.4 198.1 L260.3 202.7 L264.2 202.7 L268.2 202.7 L272.1 202.7 L276 202.7 L280 202.7 L283.9 202.7 L287.8 202.7 L291.7 202.7 L295.7 206.8 L299.6 206.8 L303.5 206.8 L307.4 206.8 L311.4 206.8 L315.3 206.8 L319.2 206.8 L323.1 206.8 L327.1 206.8 L331 210.6 L334.9 210.6 L338.9 210.6 L342.8 210.6 L346.7 210.6 L350.6 210.6 L354.6 210.6 L358.5 210.6 L362.4 210.6 L366.3 214.1 L370.3 214.1 L374.2 214.1 L378.1 214.1 L382 214.1 L386 214.1 L389.9 214.1 L393.8 214.1 L397.7 214.1 L401.7 217.4 L405.6 217.4 L409.5 217.4 L413.5 217.4 L417.4 217.4 L421.3 217.4 L425.2 217.4 L429.2 217.4 L433.1 217.4 L437 220.4 L440.9 220.4 L444.9 220.4 L448.8 220.4 L452.7 220.4 L456.6 220.4 L460.6 220.4 L464.5 220.4 L468.4 220.4 L472.3 223.2 L476.3 223.2 L480.2 223.2 L484.1 223.2 L488.1 223.2 L492 223.2 L495.9 223.2 L499.8 223.2 L503.8 223.2 L507.7 225.9 L511.6 225.9 L515.5 225.9 L519.5 225.9 L523.4 225.9 L527.3 225.9 L531.2 225.9 L535.2 225.9 L539.1 225.9 L543 228.4 L546.9 228.4 L550.9 228.4 L554.8 228.4 L558.7 228.4 L562.7 228.4 L566.6 228.4 L570.5 228.4 L574.4 228.4 L578.4 230.7 L582.3 230.7 L586.2 230.7 L590.1 230.7 L594.1 230.7 L598 230.7 L601.9 230.7 L605.8 230.7 L609.8 230.7 L613.7 233 L617.6 233 L621.5 233 L625.5 233 L629.4 233 L633.3 233 L637.3 233 L641.2 233 L645.1 233 L649 235.1 L653 235.1 L656.9 235.1 L660.8 235.1 L664.7 235.1 L668.7 235.1 L672.6 235.1 L676.5 235.1 L680.4 235.1 L684.4 237.1 L688.3 237.1 L692.2 237.1 L696.1 237.1 L700.1 237.1 L704 237.1" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp214)"/><path d="M75.8 162.6 L79.7 162.6 L83.6 165.3 L87.6 165.3 L91.5 165.3 L95.4 165.3 L99.3 165.3 L103.3 165.3 L107.2 165.3 L111.1 165.3 L115 165.3 L119 167.8 L122.9 167.8 L126.8 167.8 L130.8 167.8 L134.7 167.8 L138.6 167.8 L142.5 167.8 L146.5 167.8 L150.4 167.8 L154.3 170.1 L158.2 170.1 L162.2 170.1 L166.1 170.1 L170 170.1 L173.9 170.1 L177.9 170.1 L181.8 170.1 L185.7 170.1 L189.6 172.4 L193.6 172.4 L197.5 172.4 L201.4 172.4 L205.4 172.4 L209.3 172.4 L213.2 172.4 L217.1 172.4 L221.1 172.4 L225 174.5 L228.9 174.5 L232.8 174.5 L236.8 174.5 L240.7 174.5 L244.6 174.5 L248.5 174.5 L252.5 174.5 L256.4 174.5 L260.3 176.5 L264.2 176.5 L268.2 176.5 L272.1 176.5 L276 176.5 L280 176.5 L283.9 176.5 L287.8 176.5 L291.7 176.5 L295.7 178.5 L299.6 178.5 L303.5 178.5 L307.4 178.5 L311.4 178.5 L315.3 178.5 L319.2 178.5 L323.1 178.5 L327.1 178.5 L331 180.3 L334.9 180.3 L338.9 180.3 L342.8 180.3 L346.7 180.3 L350.6 180.3 L354.6 180.3 L358.5 180.3 L362.4 180.3 L366.3 182.1 L370.3 182.1 L374.2 182.1 L378.1 182.1 L382 182.1 L386 182.1 L389.9 182.1 L393.8 182.1 L397.7 182.1 L401.7 183.8 L405.6 183.8 L409.5 183.8 L413.5 183.8 L417.4 183.8 L421.3 183.8 L425.2 183.8 L429.2 183.8 L433.1 183.8 L437 185.5 L440.9 185.5 L444.9 185.5 L448.8 185.5 L452.7 185.5 L456.6 185.5 L460.6 185.5 L464.5 185.5 L468.4 185.5 L472.3 187.1 L476.3 187.1 L480.2 187.1 L484.1 187.1 L488.1 187.1 L492 187.1 L495.9 187.1 L499.8 187.1 L503.8 187.1 L507.7 188.6 L511.6 188.6 L515.5 188.6 L519.5 188.6 L523.4 188.6 L527.3 188.6 L531.2 188.6 L535.2 188.6 L539.1 188.6 L543 190.1 L546.9 190.1 L550.9 190.1 L554.8 190.1 L558.7 190.1 L562.7 190.1 L566.6 190.1 L570.5 190.1 L574.4 190.1 L578.4 191.5 L582.3 191.5 L586.2 191.5 L590.1 191.5 L594.1 191.5 L598 191.5 L601.9 191.5 L605.8 191.5 L609.8 191.5 L613.7 192.9 L617.6 192.9 L621.5 192.9 L625.5 192.9 L629.4 192.9 L633.3 192.9 L637.3 192.9 L641.2 192.9 L645.1 192.9 L649 194.3 L653 194.3 L656.9 194.3 L660.8 194.3 L664.7 194.3 L668.7 194.3 L672.6 194.3 L676.5 194.3 L680.4 194.3 L684.4 195.6 L688.3 195.6 L692.2 195.6 L696.1 195.6 L700.1 195.6 L704 195.6" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp214)"/><circle cx="616.9" cy="303.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M75.8 233 L704 233" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="2 3" clip-path="url(#cp214)"/><line x1="55.5" y1="13" x2="79.5" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="85.5" y="16.5" font-size="10.5" fill="#1f2328">One request per variable, ROM reading (125 requests per second)</text><line x1="55.5" y1="30" x2="79.5" y2="30" stroke="#1f2328" stroke-width="2.0"/><text x="85.5" y="33.5" font-size="10.5" fill="#1f2328">One request per variable, measured (about 250 requests per second)</text><line x1="436.7" y1="30" x2="460.7" y2="30" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="466.7" y="33.5" font-size="10.5" fill="#1f2328">One block, consecutive frames 1 ms apart</text><line x1="55.5" y1="47" x2="79.5" y2="47" stroke="#1f4e79" stroke-width="2.0"/><text x="85.5" y="50.5" font-size="10.5" fill="#1f2328">One block, consecutive frames 0.25 ms apart</text><circle cx="67.5" cy="64" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="85.5" y="67.5" font-size="10.5" fill="#1f2328">Reference program: 28 answered requests per sweep, 10 samples per second</text><line x1="55.5" y1="81" x2="79.5" y2="81" stroke="#7a828c" stroke-width="2.0" stroke-dasharray="2 3"/><text x="85.5" y="84.5" font-size="10.5" fill="#1f2328">Frame 0x201, listened to: about 50 per second, to be measured</text></svg></div><figcaption><b>Figure 3.</b> Sample rate of each variable against the number of variables read in each cycle, for each method. Computed from the figures of the notes: 125 requests per second is the reading of the ROM, 250 is the middle of the 210 to 280 measured, and the block curves assume the same 4 ms per request plus 1 ms or 0.25 ms per consecutive frame. The block curves suppose that the variables are neighbours in memory (4 bytes each, 32 in a 128-byte block). The answer delay of the ECU is not measured: the curves are a model.</figcaption></figure>
+<p>Reading of the figure:</p>
+<ul>
+<li>with one request per variable the rate falls as 1 / N: at 32 variables, 4 to 8 samples per second each;</li>
+<li>with one block the rate falls only by the time of the extra frames: at 32 neighbouring floats, about 45 to 120 samples per second each, 6 to 15 times more;</li>
+<li>a frame that the ECU broadcasts anyway costs no request at all. Its rate does not depend on the number of variables.</li>
+</ul>
+<p>The gain of a block depends on how dense it is. The 72 bytes that hold the whole state of the knock detection carry 14 useful values (see <a href="knock.html#variables">Knock detection and HiDet mode</a>): a clear win. A block of 100 bytes read for 4 useful values is not faster than 4 single requests; it is only more consistent in time. This second case is that of the reference program, studied <a href="#blocks">below</a>.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>Four levers raise the useful throughput: ask fewer variables, ask the slow ones less often, read neighbours as one block, and listen to what is broadcast instead of asking for it.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>The ECU-side timing model<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The model below is deduced from the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>. It says what a request costs inside the ECU and on the bus. It is then confronted with measurements made with a <a href="#reference">reference acquisition program</a>.</p>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>The functions and addresses are those of the stock LFH9EE ROM. The stock ROM guards mode 23: its dispatcher <code>OBD_Svc23_ReadMemByAddr_Dispatch</code> (<code>0x0007F6B0</code>) refuses the request unless a test passes (see <a href="logging.html">What can be measured, and how</a>). The mode 23 measurements of this chapter therefore imply a ROM that accepts the service. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The timing of the handler itself is the same.</p>
+</div>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 582.5" width="940" height="582.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi215" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha215" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr215" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm215" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M348 52 L348 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M592 52 L592 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M348 158.5 L348 169.5 Q348 175.5 354 175.5 L405.3 175.5 Q411.3 175.5 411.3 181.5 L411.3 192.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M592 158.5 L592 169.5 Q592 175.5 586 175.5 L534.7 175.5 Q528.7 175.5 528.7 181.5 L528.7 192.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M411.3 251.5 L411.3 262.5 Q411.3 268.5 405.3 268.5 L354 268.5 Q348 268.5 348 274.5 L348 285.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M528.7 251.5 L528.7 262.5 Q528.7 268.5 534.7 268.5 L586 268.5 Q592 268.5 592 274.5 L592 285.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M202 328.5 L250 328.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M738 328.5 L690 328.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M348 371.5 L348 382.5 Q348 388.5 354 388.5 L405.3 388.5 Q411.3 388.5 411.3 394.5 L411.3 405.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M592 371.5 L592 382.5 Q592 388.5 586 388.5 L534.7 388.5 Q528.7 388.5 528.7 394.5 L528.7 405.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><path d="M470 464.5 L470 498.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi215)"/><rect x="250" y="6" width="196" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="348" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Logging tool</text><text x="348" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">request on 0x7E0</text><rect x="494" y="6" width="196" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Timer CMT1</text><text x="592" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">2500 counts per interrupt</text><rect x="250" y="86" width="196" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Transport reception</text><text x="348" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ISOTP_FrameType_Dispatcher</text><text x="348" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0008DB78</text><text x="348" y="147" font-size="11" text-anchor="middle" fill="#5f6770">a single context</text><rect x="494" y="86" width="196" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="112.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Diagnostic task</text><text x="592" y="126.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TASK_CAN_Diagnostic</text><text x="592" y="140.2" font-size="11" text-anchor="middle" fill="#5f6770">task 9, priority 2</text><rect x="250" y="192.5" width="440" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="470" y="212.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Dispatcher of the services</text><text x="470" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_CANBus_PeriodicDispatcher</text><text x="470" y="240" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00017552</text><rect x="6" y="285.5" width="196" height="86" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="285.5" width="5" height="86" rx="1.5" fill="#9aa2ab"/><text x="106" y="319" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Identifier table</text><text x="106" y="333" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00083C54</text><text x="106" y="346.5" font-size="11" text-anchor="middle" fill="#5f6770">148 entries, permission mask</text><rect x="250" y="285.5" width="196" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="312.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Modes 01 and 22</text><text x="348" y="326.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_Svc22_ProcessRequest</text><text x="348" y="339.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000812AC</text><text x="348" y="353.2" font-size="11" text-anchor="middle" fill="#5f6770">one identifier per request</text><rect x="494" y="285.5" width="196" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="305.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mode 23</text><text x="592" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_Svc23_ReadMemByAddr_</text><text x="592" y="333" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Handler</text><text x="592" y="346.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0007F74C</text><text x="592" y="360" font-size="11" text-anchor="middle" fill="#5f6770">up to 128 bytes per pass</text><rect x="738" y="285.5" width="196" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="836" y="319" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM</text><text x="836" y="333" font-size="11" text-anchor="middle" fill="#5f6770">any address</text><text x="836" y="346.5" font-size="11" text-anchor="middle" fill="#5f6770">no permission mask</text><rect x="250" y="405.5" width="440" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="470" y="425.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Transport transmission</text><text x="470" y="439.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ISOTP_TX_SendFrame_0x7E8</text><text x="470" y="453" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0008DEC2</text><rect x="250" y="498.5" width="440" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="470" y="518.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Answer on 0x7E8</text><text x="470" y="532.8" font-size="11" text-anchor="middle" fill="#5f6770">one frame, or several with flow control</text><text x="560.3" y="170.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">each pass</text><rect x="8" y="558.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="568.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="558.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="558.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="568.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="558.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="568.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="558.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="568.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="558.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="477.5" y="568.5" font-size="10" fill="#5f6770">other module</text><rect x="555.2" y="558.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="585.2" y="568.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> The path of a diagnostic request inside the ECU. One reception context, one dispatcher called by one task, one handler per service. A request waits until the next pass of the task.</figcaption></figure>
+<h3 id="the-bus"><span class="secno">2.1</span>The bus<a class="anchor" href="#the-bus" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bit rate</td>
+<td>500 kbit/s</td>
+<td>CAN controller registers <code>BCR1 = 0xE320</code>, <code>BCR0 = 1</code>: 20 time quanta per bit with the peripheral clock Pφ = 20 MHz <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Standard frame with 8 data bytes</td>
+<td>about 111 bits = 0.22 ms (about 0.27 ms with worst-case bit stuffing)</td>
+<td>calculation <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Simple round trip: request and one-frame response</td>
+<td>about 0.45 ms of bus time</td>
+<td>2 frames <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The bus alone would allow more than 2000 simple round trips per second. It is not the limit. The frames and the controller are described in <a href="can-bus.html">CAN bus</a>.</p>
+<h3 id="the-diagnostic-task"><span class="secno">2.2</span>The diagnostic task<a class="anchor" href="#the-diagnostic-task" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>The compare-match timer <code>CMT1</code> is loaded with <code>CMCOR1 = 0x9C3</code>, hence 2500 counts per interrupt. With a counter clock of Pφ/8 = 2.5 MHz this is a tick of 1.000 ms. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>CMT1_SubTickScheduler_DispatchRTOSGroup1</code> (<code>0x0000706E</code>) calls <code>callback[0]</code> on every tick. For odd ticks, the first bit set to 1 of the counter selects the next callback. <code>callback[2]</code>, which is task 9 = <code>TASK_CAN_Diagnostic</code>, falls on <code>counter % 8 == 5</code>, that is every 8 ms. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The measurements contradict this reading (see <a href="#paradox">ROM bound against measurement</a>).</li>
+<li>Task 9 (priority 2) runs <code>ECU_CANBus_PeriodicDispatcher</code> (<code>0x00017552</code>). The dispatcher calls the service handlers in this order: timeouts of services 3B, 27, 28 and 32, then Svc24, Svc26, Svc23, Service22_Task, Svc21, Svc3B, Svc2F, Svc12, Svc18, Svc2E. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The handlers are called only from this dispatcher. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The transmit scheduler of the periodic frames, <code>CAN_TaskScheduler</code> (<code>0x00013082</code>), is another matter. It is called from <code>ECU_TaskDispatcher_PeriodicMain</code> (<code>0x0001AA86</code>, parameter 2, pending counter limited to 10). Its exact period is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<div class="callout c-note"><div class="c-label">Note</div><p><a href="architecture.html">Firmware architecture</a> describes the same timer and scheduler and keeps the duration of one timer count, hence the period of the tick, as not established. The 1.000 ms above rests on the clock divider Pφ/8. Neither reading changes the conclusions of this chapter, which rest on the measurements.</p>
+</div>
+<h3 id="the-transport-layer"><span class="secno">2.3</span>The transport layer<a class="anchor" href="#the-transport-layer" aria-label="Link to this section">#</a></h3>
+<p>A diagnostic message longer than one CAN frame is cut into several frames by the transport layer <abbr title="ISO 15765-2 transport protocol — Segmentation of messages longer than 8 bytes over CAN (single, first, consecutive and flow-control frames).">ISO-TP</abbr> <span class="acr">(ISO 15765-2 transport protocol)</span>. Its framing, parsers and timeouts are described in <a href="diagnostics.html">Diagnostic services</a>. Three facts matter for polling: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the ECU has a single reception context (<code>ISOTP_FrameType_Dispatcher</code>, <code>0x0008DB78</code>): it follows one incoming message at a time. It answers through <code>ISOTP_TX_SendFrame_0x7E8</code> (<code>0x0008DEC2</code>);</li>
+<li>a response of up to 7 bytes travels in one frame, called a Single Frame (SF). A longer response starts with a First Frame (FF), which carries 6 bytes, and continues with Consecutive Frames (CF) of 7 bytes each;</li>
+<li>after the First Frame the ECU waits for a Flow Control frame (FC) from the tool. This frame gives a block size (BS: how many frames before the next pause) and a minimum separation time (STmin) between frames. The ECU honours both. The fastest setting is <code>BS = 0</code>, <code>STmin = 0</code>. The ECU waits 75 ms for the flow control, and its own reception allows 150 ms between two consecutive frames.</li>
+</ul>
+<h3 id="modes-01-and-22-one-identifier-per-request"><span class="secno">2.4</span>Modes 01 and 22: one identifier per request<a class="anchor" href="#modes-01-and-22-one-identifier-per-request" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>A single table, <code>ROM_Svc22_DID_DispatchTable</code> (<code>0x00083C54</code>, 148 entries of 16 bytes), serves modes 01 and 22: 40 identifiers below <code>0x0100</code> (the <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PIDs</abbr> <span class="acr">(Parameter Identifier)</span>) and 108 <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DIDs</abbr> <span class="acr">(Data Identifier)</span>. See <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>OBD_Svc22_ProcessRequest</code> (<code>0x000812AC</code>) processes a single identifier per request. The identifier is kept at <code>0xFFFF925A</code>, the state at <code>0xFFFF925C</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Bound deduced from the ROM: about one request per pass of the task, hence about 125 requests per second if the task runs every 8 ms. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The measured 210 to 280 requests per second is the reliable value.</li>
+<li>A mode 01 request with several PIDs (<code>01 0C 0D</code>) or a mode 22 request with several DIDs has not been tested. Judging from the code it is unlikely to work. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h3 id="mode-23-up-to-128-bytes-per-pass"><span class="secno">2.5</span>Mode 23: up to 128 bytes per pass<a class="anchor" href="#mode-23-up-to-128-bytes-per-pass" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><code>OBD_Svc23_ReadMemByAddr_Handler</code> (<code>0x0007F74C</code>) keeps a start address at <code>0xFFFF9240</code> and an end address at <code>0xFFFF9244</code>, both on 32 bits. It copies at most 128 bytes (<code>0x80</code>) per pass of the dispatcher. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>One block of up to 128 bytes therefore costs one pass. A read of 1024 bytes takes about 8 passes. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The duration of a pass is not established.</li>
+<li>Maximum throughput by the ROM: 128 bytes per pass. With 8 ms per pass this is about 16 kB/s <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>, against 2 useful bytes per request at most in modes 01 and 22.</li>
+<li>No permission mask is applied in this handler <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>, unlike mode 22 (see <a href="#permissions">Permissions</a>).</li>
+<li><code>OBD_Svc23_AdjustReadAddress</code> (<code>0x0007F8E0</code>) translates the addresses <code>0x80000080</code> to <code>0x80000100</code>.</li>
+<li>The state of mode 23 (<code>g_bSvc23_Mode</code> at <code>0xFFFF9254</code>, <code>g_bSvc23_Lock</code> at <code>0xFFFF9255</code>) is distinct from that of service 22. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Interleaving requests of modes 22 and 23 may be possible. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h2 id="block-cost"><span class="secno">3</span>Cost of a memory-read block<a class="anchor" href="#block-cost" aria-label="Link to this section">#</a></h2>
+<p>Assumptions: the response is the byte <code>63</code> followed by the N bytes read; frames have 8 data bytes; the tool sends one single-frame request, and one flow control if the response needs several frames. An echo of the address in the response would add 1 to 5 bytes <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>; the reference program receives none. Frames are counted on the bus at 0.222 ms each (calculation).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes read N</th>
+<th>Response frames</th>
+<th>Total frames (request + response + flow control)</th>
+<th>Bus time</th>
+<th>Passes of the task (128 bytes each)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>1 (single frame)</td>
+<td>2</td>
+<td>0.44 ms</td>
+<td>1</td>
+</tr>
+<tr>
+<td>7</td>
+<td>2</td>
+<td>4</td>
+<td>0.89 ms</td>
+<td>1</td>
+</tr>
+<tr>
+<td>20</td>
+<td>4</td>
+<td>6</td>
+<td>1.33 ms</td>
+<td>1</td>
+</tr>
+<tr>
+<td>60</td>
+<td>9</td>
+<td>11</td>
+<td>2.44 ms</td>
+<td>1</td>
+</tr>
+<tr>
+<td>100</td>
+<td>15</td>
+<td>17</td>
+<td>3.8 ms</td>
+<td>1</td>
+</tr>
+<tr>
+<td>128</td>
+<td>19</td>
+<td>21</td>
+<td>4.7 ms</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1024</td>
+<td>147</td>
+<td>149</td>
+<td>33 ms</td>
+<td>8 (about 64 ms)</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-timing" id="fig-5"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi216" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha216" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr216" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm216" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="76.6" y1="26" x2="76.6" y2="128" stroke="#e3e6ea"/><text x="76.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="181.5" y1="26" x2="181.5" y2="128" stroke="#e3e6ea"/><text x="181.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="286.4" y1="26" x2="286.4" y2="128" stroke="#e3e6ea"/><text x="286.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="391.3" y1="26" x2="391.3" y2="128" stroke="#e3e6ea"/><text x="391.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1.5</text><line x1="496.2" y1="26" x2="496.2" y2="128" stroke="#e3e6ea"/><text x="496.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="601.1" y1="26" x2="601.1" y2="128" stroke="#e3e6ea"/><text x="601.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2.5</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="76.6" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="391.3" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text x="67.6" y="47" font-size="11" text-anchor="end" fill="#1f2328">Tool, 0x7E0</text><rect x="76.6" y="30" width="46.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="99.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">request</text><rect x="307.4" y="30" width="46.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="330.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">FC</text><text x="67.6" y="81" font-size="11" text-anchor="end" fill="#1f2328">ECU, 0x7E8</text><rect x="244.4" y="64" width="46.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="267.5" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">FF</text><rect x="391.3" y="64" width="46.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="414.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">CF 1</text><rect x="443.8" y="64" width="46.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="466.8" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">CF 2</text><rect x="496.2" y="64" width="46.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="519.3" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">CF 3</text><text x="67.6" y="115" font-size="11" text-anchor="end" fill="#1f2328">ECU work</text><rect x="122.8" y="98" width="121.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="183.6" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">one pass</text><line x1="542.4" y1="24" x2="542.4" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="542.4" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">20 bytes received</text></svg></div><figcaption><b>Figure 5.</b> A memory read of 20 bytes on the bus: six frames, 1.33 ms of bus time in all. The frame length of 0.22 ms is computed; the gaps between frames are illustrative, since the answer delay of the ECU and the spacing of its consecutive frames are not measured.</figcaption></figure>
+<p>Reading 128 bytes costs about 10 simple round trips on the bus, but only one pass of the ECU. If the bottleneck is the pass of the ECU (the reading of the ROM), the block wins by far. If it is the bus (a load already high), the gain is limited to the requests saved.</p>
+<h2 id="modes"><span class="secno">4</span>Typical values per mode<a class="anchor" href="#modes" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Useful bytes per request</th>
+<th>Bus time per request</th>
+<th>ROM bound <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>, pessimistic</th>
+<th>Observed on the reference log</th>
+<th>Useful bytes per second, observed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01 (PID)</td>
+<td>1 to 4, typically 1 or 2</td>
+<td>about 0.45 ms</td>
+<td>about 125 requests per second</td>
+<td>requests 1.3 ms apart, about 100 % of responses (group 1) <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>up to about 10 per second x 11 variables, limited by the program</td>
+</tr>
+<tr>
+<td>22 (DID)</td>
+<td>1 to 7, typically 2</td>
+<td>about 0.45 ms (single frame)</td>
+<td>same as mode 01: same table</td>
+<td>requests 3 ms apart, about 100 % of responses (group 1) <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>same</td>
+</tr>
+<tr>
+<td>23, 4 bytes</td>
+<td>4</td>
+<td>about 0.45 ms</td>
+<td>1 pass per 8 ms</td>
+<td>bursts at about 0.5 per second (see <a href="#bursts">Bursts in mode 23</a>)</td>
+<td>about 2 bytes per second per variable, instead of 40</td>
+</tr>
+<tr>
+<td>23, block of 64 to 128 bytes</td>
+<td>64 to 128</td>
+<td>2.5 to 4.7 ms</td>
+<td>1 pass per 8 ms</td>
+<td>not measured</td>
+<td>ROM bound 8 to 16 kB/s <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Indicative time of a cycle of N sequential requests, each answer being awaited before the next request:</p>
+<pre><code class="language-text">T = N x t_req
+</code></pre>
+<p>The real answer delay <code>t_req</code> of the ECU is unknown. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> It lies between about 0.5 ms (bus time and immediate processing) and 8 ms (the pessimistic ROM bound). The estimates of the <a href="#gain">block section</a> are given for several values.</p>
+<h2 id="reference"><span class="secno">5</span>A reference acquisition program<a class="anchor" href="#reference" aria-label="Link to this section">#</a></h2>
+<p>The model is confronted with one real client: a reference acquisition program on Linux SocketCAN (the CAN interface of the Linux kernel). It polls 51 variables and writes a log. One log of 1,014 s and 95,794 lines was analysed. <a class="src src-log" href="sources.html#src-log" title="Measurement recorded on the vehicle"><b>Log</b> reference log of 1,014 s</a></p>
+<p>The program is described here for one purpose only. It shows that the usual 10 samples per second per variable is a limit of the client, not of the ECU.</p>
+<h3 id="variable-set"><span class="secno">5.1</span>Variable set<a class="anchor" href="#variable-set" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>18 mode 01 variables</strong>: <abbr title="Revolutions Per Minute — Engine speed.">RPM</abbr> <span class="acr">(Revolutions Per Minute)</span>, <abbr title="Vehicle Speed Sensor/Signal — Vehicle speed; also the per-wheel speeds received over CAN (VSS_RL, VSS_RR).">VSS</abbr> <span class="acr">(Vehicle Speed Sensor/Signal)</span>, <abbr title="Engine Coolant Temperature — Coolant temperature, used by warm-up, VCT and many enable conditions.">ECT</abbr> <span class="acr">(Engine Coolant Temperature)</span>, <abbr title="Intake Air Temperature — Temperature of the air entering the engine.">IAT</abbr> <span class="acr">(Intake Air Temperature)</span>, <abbr title="Manifold Absolute Pressure — Intake manifold pressure.">MAP</abbr> <span class="acr">(Manifold Absolute Pressure)</span>, <abbr title="Catalyst temperature, bank 1 sensor 1 — OBD variable for the estimated catalyst temperature.">CAT11</abbr> <span class="acr">(Catalyst temperature, bank 1 sensor 1)</span>, <abbr title="Ambient Air Temperature — Outside air temperature (OBD PID 0x46); the ROM refuses to answer it.">AAT</abbr> <span class="acr">(Ambient Air Temperature)</span>, <abbr title="Mass Air Flow — Sensor measuring the air mass entering the engine; its voltage is the main input of the air-load model.">MAF</abbr> <span class="acr">(Mass Air Flow)</span>, LOAD_CALC, LOAD_ABS, <abbr title="Fuel system status — OBD PID 0x03 reporting open/closed loop and fuel-system state.">FUELSYS</abbr> <span class="acr">(Fuel system status)</span>, <abbr title="Short-Term Fuel Trim — Fast closed-loop fuel correction driven by the oxygen sensor.">STFT</abbr> <span class="acr">(Short-Term Fuel Trim)</span>, <abbr title="Long-Term Fuel Trim — Slowly learned fuel correction stored per operating cell.">LTFT</abbr> <span class="acr">(Long-Term Fuel Trim)</span>, EQ_RAT11, EQ_RAT_DSD, SPARKADV, <abbr title="Throttle Position — Position of the electronic throttle plate; two redundant sensors (TP1/TP2).">TP</abbr> <span class="acr">(Throttle Position)</span>, <abbr title="ECU supply voltage — Battery voltage seen by the ECU (OBD variable VPWR).">VPWR</abbr> <span class="acr">(ECU supply voltage)</span>.</li>
+<li><strong>19 mode 22 variables</strong>: IDLE, MAFV, FUEL_PW, KNOCKR, ETC_DSD, ETC_ACT, <abbr title="Accelerator Pedal Position — Driver pedal position, read by two redundant sensors (APP1/APP2).">APP</abbr> <span class="acr">(Accelerator Pedal Position)</span>, VT_ACT, VT_ACT_ERR, SCCS_V (DID <code>0xA216</code>), SW1 to SW7, DTC_CNT, DTC_CNTD.</li>
+<li><strong>14 mode 23 variables</strong>, 4 bytes each: LOAD_U, KS_MAG, KS_EMA, KS_BG, KS_THR, VCT_ACT, VCT_DES, <code>VSS_RL</code>, <code>VSS_RR</code>, IPW_TIPIN, TQ_DRIVER, TQ_FINAL, DSC_LIMIT, DSC_REQ.</li>
+<li>Each variable belongs to a sample group: 1, 2, 3 or 8. A variable of group 1 is asked in every sweep, a variable of group 8 in one sweep out of 8.</li>
+<li>Some variables do not come from the diagnostic bus and have no influence on the throughput of the ECU: a wide-band lambda controller (CAN frame <code>0x400</code>, pushed about 50 times per second), a second wide-band sensor on a serial port, a satellite positioning receiver, an inertial measurement unit (serial, about 10 values per second), values computed by the program, and the bits derived from SW1 to SW7.</li>
+<li>The log is written on a regular clock: one line every 10.3 to 10.6 ms, median 10.55 ms, maximum 21.8 ms. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Its rate does not depend on the sources, so it does not disturb the measurement of the refresh rates below.</li>
+</ul>
+<p>The identifiers and addresses behind these names are in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<h3 id="polling-mechanics"><span class="secno">5.2</span>Polling mechanics<a class="anchor" href="#polling-mechanics" aria-label="Link to this section">#</a></h3>
+<p>Behaviour of the program, as read in its code: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transmit loop</td>
+<td>Sweeps all the variables in the order of its table. A counter runs from 0 to 7 (modulo 8, not 24). A variable of group <em>g</em> is sent when <code>counter % g == 0</code>.</td>
+</tr>
+<tr>
+<td>Mode 01</td>
+<td>Frame <code>02 01 PID</code>, sent without waiting for the response, then a fixed pause of 1.3 ms</td>
+</tr>
+<tr>
+<td>Mode 22</td>
+<td>Frame <code>03 22 DID_H DID_L</code>, sent without waiting, then a fixed pause of 3 ms</td>
+</tr>
+<tr>
+<td>Mode 23</td>
+<td>Frame <code>07 23 A3 A2 A1 A0 00 04</code>: address on 32 bits, length 4. A single request in flight: the loop waits for the response, for 100 ms at most, then pauses 3 ms.</td>
+</tr>
+<tr>
+<td>End of sweep</td>
+<td>Pause of 3 ms</td>
+</tr>
+<tr>
+<td>Expected mode 23 response</td>
+<td><code>05 63 d0 d1 d2 d3</code>: a single frame, without echo of the address <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. The response is matched to the request only because one request is pending.</td>
+</tr>
+<tr>
+<td>Mode 23 safeguards</td>
+<td>A pending request expires after 500 ms. Mode 23 is then muted for 250 ms.</td>
+</tr>
+<tr>
+<td>Fault code exchange</td>
+<td>While an exchange of diagnostic trouble codes is active, the variable is skipped and the loop pauses 5 ms.</td>
+</tr>
+<tr>
+<td>Reception</td>
+<td>The CAN receive filter passes <code>0x7E8</code> and the wide-band frame <code>0x400</code> only. A mode 01 or 22 response must fit in a single frame. The computed values are updated on every frame.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The duration of a sweep is the sum of the fixed pauses, plus the wait for the mode 23 responses. The duration of one mode 23 round trip is called <em>r</em>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Counter</th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>Average</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Requests sent</td>
+<td>51</td>
+<td>32</td>
+<td>42</td>
+<td>36</td>
+<td>42</td>
+<td>32</td>
+<td>46</td>
+<td>32</td>
+<td>39.1</td>
+</tr>
+<tr>
+<td>Duration, <em>r</em> = 0</td>
+<td>125 ms</td>
+<td>80</td>
+<td>107</td>
+<td>89</td>
+<td>107</td>
+<td>80</td>
+<td>116</td>
+<td>80</td>
+<td>98 ms</td>
+</tr>
+<tr>
+<td>Duration, <em>r</em> = 1 ms</td>
+<td>139 ms</td>
+<td>91</td>
+<td>120</td>
+<td>101</td>
+<td>120</td>
+<td>91</td>
+<td>130</td>
+<td>91</td>
+<td>110 ms</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-example"><div class="c-label">Example</div><p>Sweep of counter 0, where every variable is asked: 18 x 1.3 ms + 19 x 3 ms + 14 x 3 ms + 3 ms = 125 ms. None of these terms depends on the ECU.</p>
+</div>
+<p>A variable of group 1 is therefore asked 9 to 10 times per second, whatever the answer speed of the ECU. This is the limit of the program. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The log confirms it: 9.7 to 10.7 changes per second for RPM, MAF, lambda and FUEL_PW. A drawing of one full sweep is in <a href="logging.html">What can be measured, and how</a>.</p>
+<h3 id="measurements-on-the-reference-log"><span class="secno">5.3</span>Measurements on the reference log<a class="anchor" href="#measurements-on-the-reference-log" aria-label="Link to this section">#</a></h3>
+<p>The table gives the rate of value changes of each variable, which is a lower bound of its response rate, and the median gap between two changes. <a class="src src-log" href="sources.html#src-log" title="Measurement recorded on the vehicle"><b>Log</b> reference log of 1,014 s</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable (mode, group)</th>
+<th>Changes per second</th>
+<th>Median gap</th>
+<th>Reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RPM (01, group 1)</td>
+<td>9.7</td>
+<td>74 ms</td>
+<td>about 1 response per sweep</td>
+</tr>
+<tr>
+<td>MAF (01, group 1)</td>
+<td>10.4</td>
+<td>74 ms</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Lambda (01, group 1)</td>
+<td>10.7</td>
+<td>74 ms</td>
+<td>same</td>
+</tr>
+<tr>
+<td>FUEL_PW (22, group 1)</td>
+<td>9.2</td>
+<td>74 ms</td>
+<td>same</td>
+</tr>
+<tr>
+<td>VPWR (01, group 3)</td>
+<td>4.1</td>
+<td>211 ms</td>
+<td>about 10 per second / 3, plus drift</td>
+</tr>
+<tr>
+<td>KS_MAG, KS_BG, KS_THR, KS_EMA, TQ_DRIVER, TQ_FINAL (23, group 1)</td>
+<td>0.48</td>
+<td>1.77 s</td>
+<td>see <a href="#bursts">Bursts in mode 23</a></td>
+</tr>
+<tr>
+<td>VCT_ACT / LOAD_U (23, group 1)</td>
+<td>0.42 / 1.13</td>
+<td>1.8 s / 0.8 s</td>
+<td>slowly varying values, same bursts</td>
+</tr>
+<tr>
+<td>DSC_LIMIT = 55534, DSC_REQ = -1000, IPW_TIPIN = 0</td>
+<td>0</td>
+<td>none</td>
+<td>constants. 55534 = 55535 - 1 is the "no limit" value of the stability control <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>ECT / IAT (01, group 8)</td>
+<td>0.08 / 0.05</td>
+<td>8 s</td>
+<td>engine idling, stable values</td>
+</tr>
+<tr>
+<td>AAT (01, group 8)</td>
+<td>never updated</td>
+<td>none</td>
+<td>refused by the ROM (see <a href="#permissions">Permissions</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The histogram of the gaps of RPM, MAF and lambda has two humps: 40 to 100 ms (the short sweeps of 80 to 107 ms), then 120 to 200 ms (about 25 % of the gaps). The long gaps are consistent with the heavy sweeps of the model (125 to 140 ms) and with the 100 ms blockages of the mode 23 wait.</p>
+<h3 id="bursts"><span class="secno">5.4</span>Bursts in mode 23<a class="anchor" href="#bursts" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>KS_MAG, KS_BG, KS_THR, KS_EMA, TQ_DRIVER and TQ_FINAL change at the same instants (0.23 s, 1.22 s, 5.34 s, 8.02 s, 10.7 s, 12.4 s and so on), within 10 to 50 ms of each other. Then nothing changes for 1 to 4 s. Physically independent quantities such as knock and torque cannot change together. It is the polling mechanism that refreshes them in bursts. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The effective rate is about 0.5 per second instead of about 10.</li>
+<li>Probable cause: one mode 23 request stays unanswered. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The wait of 100 ms blocks the transmit loop, which explains the gaps of 120 to 200 ms of the other variables. The request stays pending for up to 500 ms and the following ones are ignored. Then come 250 ms of silence. The notes add this up to about 0.85 s, plus one sweep: about 1 s, which matches the smallest gap observed (1.0 s).</li>
+<li>The lost request is not identified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> Candidates: a mode 23 request that arrives just after a mode 22 request sent 3 ms earlier (the ECU has a single transport reception context <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>), or one particular address. The program can print, in its debug mode, a line naming the variable whose request timed out or was rejected with a negative response code. These lines identify the failing variable (see the <a href="#measurement-plan">measurement plan</a>).</li>
+<li>Consequence: the real mode 23 throughput is about 20 times lower than expected. This is not a limit of the ECU.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-6"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi217" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha217" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr217" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm217" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="103.3" y1="26" x2="103.3" y2="128" stroke="#e3e6ea"/><text x="103.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="149.7" y1="26" x2="149.7" y2="128" stroke="#e3e6ea"/><text x="149.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="196.1" y1="26" x2="196.1" y2="128" stroke="#e3e6ea"/><text x="196.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="242.4" y1="26" x2="242.4" y2="128" stroke="#e3e6ea"/><text x="242.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="288.8" y1="26" x2="288.8" y2="128" stroke="#e3e6ea"/><text x="288.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">400</text><line x1="335.1" y1="26" x2="335.1" y2="128" stroke="#e3e6ea"/><text x="335.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="381.5" y1="26" x2="381.5" y2="128" stroke="#e3e6ea"/><text x="381.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">600</text><line x1="427.8" y1="26" x2="427.8" y2="128" stroke="#e3e6ea"/><text x="427.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">700</text><line x1="474.2" y1="26" x2="474.2" y2="128" stroke="#e3e6ea"/><text x="474.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">800</text><line x1="520.6" y1="26" x2="520.6" y2="128" stroke="#e3e6ea"/><text x="520.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">900</text><line x1="566.9" y1="26" x2="566.9" y2="128" stroke="#e3e6ea"/><text x="566.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="613.3" y1="26" x2="613.3" y2="128" stroke="#e3e6ea"/><text x="613.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1100</text><line x1="659.6" y1="26" x2="659.6" y2="128" stroke="#e3e6ea"/><text x="659.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1200</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1300</text><line x1="103.3" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="404.7" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text x="94.3" y="47" font-size="11" text-anchor="end" fill="#1f2328">Modes 01 and 22</text><rect x="103.3" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="126.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="149.7" y="30" width="46.4" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="172.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">blocked</text><rect x="196.1" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="219.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="242.4" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="265.6" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="288.8" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="312" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="335.1" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="358.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="381.5" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="404.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="427.8" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="451" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="474.2" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="497.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="520.6" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="543.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="566.9" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="590.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="613.3" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="636.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><rect x="659.6" y="30" width="46.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="682.8" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">sweep</text><text x="94.3" y="81" font-size="11" text-anchor="end" fill="#1f2328">Mode 23</text><rect x="103.3" y="64" width="46.4" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="154.7" y="80.5" font-size="10.5" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">refreshed</text><rect x="149.7" y="64" width="394" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="346.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">no refresh: wait 100 ms, pending up to 500 ms, muted 250 ms</text><rect x="543.7" y="64" width="69.5" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="578.5" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">refreshed</text><text x="94.3" y="115" font-size="11" text-anchor="end" fill="#1f2328">Bursts in the log</text><line x1="103.3" y1="111" x2="706" y2="111" stroke="#e3e6ea"/><path d="M131.2 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M580.8 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><line x1="149.7" y1="24" x2="149.7" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="149.7" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">request lost</text></svg></div><figcaption><b>Figure 6.</b> What one lost mode 23 request does, as reconstructed from the notes. The transmit loop is blocked for 100 ms, mode 23 stays silent for about 0.85 s, and the mode 23 variables are refreshed together at the next sweep. The sweeps of modes 01 and 22 continue, with one long gap. Durations rounded; the position of the lost request is illustrative.</figcaption></figure>
+<h3 id="paradox"><span class="secno">5.5</span>ROM bound against measurement<a class="anchor" href="#paradox" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>If all 39 requests of each sweep were answered, the rate would be about 410 requests per second. This is not the case for mode 23. Without mode 23, the program sends about 27.7 mode 01 and 22 requests per sweep of 100 to 130 ms. This is 210 to 280 requests per second that the ECU answers: RPM, MAF, lambda and FUEL_PW are refreshed about 10 times per second, about one response per sweep. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>This is about twice the bound of 125 requests per second deduced from the ROM (one pass of the task every 8 ms). Either the real rate of the diagnostic handlers is higher, or several requests are processed per pass. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The point remains open on the ROM side (see <a href="#open-points">Open points</a>).</li>
+<li>The variables that do not come from the diagnostic bus (wide-band controller, positioning receiver, inertial unit, computed values) take no part in this throughput. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<h3 id="weak-points-of-the-program"><span class="secno">5.6</span>Weak points of the program<a class="anchor" href="#weak-points-of-the-program" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Mode 23: a single failure blocks the transmit loop for 100 ms and cuts all of mode 23 for about 750 ms.</li>
+<li>A mode 23 response of more than 6 bytes starts with a First Frame. The program does not recognise it (it expects a first byte equal to 5) and sends no flow control. This must be added before any <a href="#blocks">block</a> can be read.</li>
+<li>The receive filter accepts <code>0x7E8</code> and <code>0x400</code> only. The frames of <a href="#passive">passive listening</a> are ignored.</li>
+<li>AAT (PID <code>0x46</code>) is never answered. Asking for it is useless.</li>
+<li>Thresholds of the cruise control switch voltage: the program uses 0.55 / 2.10 / 3.65 / 4.60 V; the ROM uses 0.55 / 2.05 / 3.60 / 4.55 V (see <a href="cruise.html">Cruise control</a>). The difference of 50 mV is harmless if the display tolerates it.</li>
+</ul>
+<h2 id="permissions"><span class="secno">6</span>Permissions of services 22 and 01<a class="anchor" href="#permissions" aria-label="Link to this section">#</a></h2>
+<p>Each entry of the identifier table (<code>0x00083C54</code>) carries a 16-bit mask at offset +4. An entry is allowed if <code>mask &amp; g_wOBD_SecurityAccessMask</code> is not zero. The access mask <code>g_wOBD_SecurityAccessMask</code> (<code>0xFFFF958C</code>) is loaded by default from the ROM constant at <code>0x000DE17C</code>, which is <code>0x0100</code>. It becomes <code>0xFFFD</code> if <code>0xFFFF91A6 == 1</code>, through <code>FUN_00085634</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Identifiers refused by default, with the negative response code <code>0x31</code>: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Identifiers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DIDs</td>
+<td><code>0xFF10</code>, <code>0xFF11</code>, <code>0xFF20</code>, <code>0xFF21</code>, <code>0xFF23</code>, <code>0xFF24</code>, <code>0xFF28</code>, <code>0xFF29</code>, <code>0xFF30</code>, <code>0xFF33</code>, <code>0xFF34</code>, <code>0xFF40</code> to <code>0xFF43</code>, <code>0xFF50</code>, <code>0xFF51</code>, <code>0xFF60</code>, <code>0x176B</code>, <code>0x179A</code>, <code>0x17F4</code> to <code>0x17FA</code>, <code>0xC900</code> to <code>0xC90F</code>, <code>0xC912</code>, <code>0xC913</code></td>
+</tr>
+<tr>
+<td>PIDs</td>
+<td><code>0x2F</code> (fuel level) and <code>0x46</code> (ambient temperature)</td>
+</tr>
+</tbody>
+</table></div>
+<p>All the other identifiers of the variable set of the reference program are allowed. Their masks are <code>0xFFF8</code>, <code>0xFFC0</code>, <code>0xFDF8</code>, <code>0xFDC0</code> or <code>0xFD40</code>.</p>
+<p>The fuel level stays available in two other ways: by listening to frame <code>0x430</code> (see <a href="#passive">Passive listening</a>), or in mode 23 at <code>0xFFFF8E44</code> (a float, in percent).</p>
+<h2 id="streaming"><span class="secno">7</span>ECU-side streaming: services 0x26 and 0x3B<a class="anchor" href="#streaming" aria-label="Link to this section">#</a></h2>
+<p>Streaming would mean that the tool asks once and the ECU then sends the chosen values periodically, without further requests. Two services of the ROM were examined for this. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>ROM function</th>
+<th>Finding</th>
+<th>Conclusion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x26</code></td>
+<td><code>OBD_Svc26_Handler</code> (<code>0x0007ECEA</code>)</td>
+<td>Under a lock, it increments a 16-bit counter (<code>0xFFFF921E</code>) as long as the state <code>0xFFFF9220 == 1</code> and the counter is below <code>0xFFFF</code>. It is a timer, not a setting of a transmission rate.</td>
+<td>No streaming</td>
+</tr>
+<tr>
+<td><code>0x3B</code></td>
+<td><code>OBD_Svc3B_ReadDataStream_Handler</code> (<code>0x0007D5B0</code>)</td>
+<td>A state machine driven by a table of 12 bytes per entry (<code>0x000838A0</code>), a lock and timeouts. It responds once, then returns to state 0. In the <abbr title="Keyword Protocol 2000 — Diagnostic protocol (ISO 14230) implemented here over CAN.">KWP2000</abbr> <span class="acr">(Keyword Protocol 2000)</span> protocol, <code>0x3B</code> is normally <em>WriteDataByLocalIdentifier</em>: the name "ReadDataStream" is probably misleading.</td>
+<td>No periodic push demonstrated</td>
+</tr>
+</tbody>
+</table></div>
+<p>What is proven: both handlers exist and are called by the dispatcher; the first one only counts; the second one answers once per request. What is not proven: that no periodic stream can be obtained. The table at <code>0x000838A0</code> has not been analysed, and a definitive conclusion needs it.</p>
+<p>In practice, no service is known that makes the ECU emit a periodic stream of chosen variables. The two possible substitutes are passive listening, and mode 23 requests for large blocks chained as fast as possible.</p>
+<h2 id="passive"><span class="secno">8</span>Passive listening<a class="anchor" href="#passive" aria-label="Link to this section">#</a></h2>
+<p>The ECU sends frames to the other units all the time, and the stability control and the instrument cluster send their own. A logger that only listens gets these values without any request. The byte layouts and the <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> sources of the frames are in <a href="can-bus.html">CAN bus</a>.</p>
+<p>The signal formats below follow the community description file of the bus (a DBC file, the usual format for CAN signal databases), with the most significant byte first. "Periodicity" is the number of calls of the transmit scheduler between two sends (attribute <code>SchedulerCallsPerTx</code> of that file). The period in milliseconds is this number times the call period of the scheduler, which is not proven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> A bus capture with time stamps (<code>candump -ta</code> or equivalent) settles it.</p>
+<h3 id="frames-useful-for-logging"><span class="secno">8.1</span>Frames useful for logging<a class="anchor" href="#frames-useful-for-logging" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Identifier</th>
+<th>Sender</th>
+<th>Periodicity (calls)</th>
+<th>Quantities and encoding</th>
+<th>Matching variables of the reference program</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x201</code></td>
+<td>ECU</td>
+<td>10</td>
+<td>Engine speed (bytes 0 and 1, raw x 0.25); rate of change of the engine speed (bytes 2 and 3, raw x 0.25 - 8000); vehicle speed (bytes 4 and 5, raw x 0.01 - 100 km/h); second throttle sensor or pedal (byte 6, x 0.5 %)</td>
+<td>RPM, VSS, APP or TP (approximate)</td>
+</tr>
+<tr>
+<td><code>0x200</code></td>
+<td>ECU</td>
+<td>10</td>
+<td>3 torque words (raw - 10000; <code>0x8000</code> = invalid); byte 7: throttle request (x 0.5 %)</td>
+<td>TQ_DRIVER, TQ_FINAL (equivalents; formats to validate <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>)</td>
+</tr>
+<tr>
+<td><code>0x215</code></td>
+<td>ECU</td>
+<td>10</td>
+<td>Torques A, B, C (raw - 512); byte 6: throttle request (x 0.5 %); byte 7: status bits (fuel cut-off on deceleration, idle entry, gear engaged...)</td>
+<td>Fuel cut-off state, idle</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>ECU</td>
+<td>100</td>
+<td>Calculated load (PID <code>0x04</code>); coolant temperature (raw - 40); spark advance (raw x 0.5 - 64); absolute position of throttle sensor 1; intake air temperature (raw - 40); faults (fuel cut, intake temperature)</td>
+<td>LOAD_CALC, ECT, SPARKADV, TP, IAT</td>
+</tr>
+<tr>
+<td><code>0x420</code></td>
+<td>ECU</td>
+<td>100</td>
+<td>Coolant temperature (raw - 40, <code>0xFF</code> if fuel cut); odometer pulses; consumption increment; indicators (charge, warning lamps)</td>
+<td>ECT, consumption</td>
+</tr>
+<tr>
+<td><code>0x4EC</code></td>
+<td>ECU</td>
+<td>25</td>
+<td>Status bits (cruise control active <code>0x0400</code>...); pedal equivalent of the cruise control (x 0.5 %); exit threshold of the deceleration fuel cut-off (x 0.25 rpm); filtered engine speed (14 bits x 0.25)</td>
+<td>Cruise control state, filtered engine speed</td>
+</tr>
+<tr>
+<td><code>0x4B0</code></td>
+<td>Stability control</td>
+<td>not stated</td>
+<td>Wheel speeds front left, front right, rear left, rear right (raw x 0.01 - 100 km/h)</td>
+<td><code>VSS_RL</code>, <code>VSS_RR</code> (in km/h, instead of the raw 16-bit word read in mode 23)</td>
+</tr>
+<tr>
+<td><code>0x211</code></td>
+<td>Stability control</td>
+<td>not stated</td>
+<td>Torque limit (raw - 10000) and status bits of the stability control</td>
+<td>DSC_LIMIT (format to validate <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>)</td>
+</tr>
+<tr>
+<td><code>0x21A</code></td>
+<td>Stability control</td>
+<td>not stated</td>
+<td>Torque requests A and B (raw - 10000)</td>
+<td>DSC_REQ</td>
+</tr>
+<tr>
+<td><code>0x430</code></td>
+<td>Instrument cluster</td>
+<td>not stated</td>
+<td>Fuel level (x 0.392 %)</td>
+<td>not polled (PID <code>0x2F</code> is refused)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The other frames carry nothing worth logging: <code>0x231</code> (25 calls, indicators of unknown meaning), <code>0x4F0</code> and <code>0x4F1</code> (static configuration), <code>0x4FF</code> and <code>0x040</code> (immobiliser), <code>0x046</code> (immobiliser key) and <code>0x7E8</code> (the diagnostic responses). Frame <code>0x400</code> is not a frame of the car: it comes from the external wide-band controller of the reference program.</p>
+<h3 id="free-and-requested-quantities"><span class="secno">8.2</span>Free and requested quantities<a class="anchor" href="#free-and-requested-quantities" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Free, by listening</th>
+<th>Needs a request</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine speed, filtered engine speed, vehicle speed, rear wheel speeds, approximate pedal and throttle, coolant temperature, intake air temperature, spark advance, load, torques, fuel cut-off state, cruise control active, fuel level, limit and request of the stability control</td>
+<td>Air flow and its voltage, manifold pressure, lambda of the ECU, short-term and long-term trims, injector pulse width, knock (<abbr title="Knock Sensor — Piezo sensor on the block that picks up combustion knock vibrations.">KS</abbr> <span class="acr">(Knock Sensor)</span> variables, KNOCKR), cam timing, raw voltages (including the cruise switch voltage), detailed switches (SW1 to SW7), fault codes, speed-density load</td>
+</tr>
+</tbody>
+</table></div>
+<p>Removing RPM, VSS, <code>VSS_RL</code> and <code>VSS_RR</code> from the polling list, and ideally ECT, IAT, SPARKADV, LOAD_CALC, TP, DSC_LIMIT and DSC_REQ as well, frees about 10 requests per cycle.</p>
+<p>Two limits apply. Frames <code>0x240</code> and <code>0x420</code> are slow (100 calls). And the precision and the format differ slightly from the identifiers: one byte instead of a float.</p>
+<h3 id="passive-decoding"><span class="secno">8.3</span>Decoding of the broadcast frames<a class="anchor" href="#passive-decoding" aria-label="Link to this section">#</a></h3>
+<p>Formats of the community description file; bytes are numbered from 0 and called <code>d[0]</code> to <code>d[7]</code>.</p>
+<pre><code class="language-text">frame 0x201  (ECU, every 10 scheduler calls)
+    if not (d[0] == 0xFF and d[1] == 0xFF):          0xFFFF marks a vehicle speed fault
+        engine speed (rpm)  = (d[0] x 256 + d[1]) x 0.25
+    vehicle speed (km/h)    = (d[4] x 256 + d[5]) x 0.01 - 100
+
+frame 0x240  (ECU, every 100 scheduler calls)
+    calculated load (%)     = d[0] x 0.392156862745098
+    coolant temperature     = d[1] - 40
+    spark advance (degrees) = d[2] x 0.5 - 64
+    throttle sensor 1 (%)   = d[3] x 0.392156862745098
+    intake air temperature  = d[4] - 40
+
+frame 0x4B0  (stability control)
+    rear left wheel (km/h)  = (d[4] x 256 + d[5]) x 0.01 - 100
+    rear right wheel (km/h) = (d[6] x 256 + d[7]) x 0.01 - 100
+</code></pre>
+<ul>
+<li>The RAM of the ECU holds the same raw wheel speeds. <code>VSS_RL</code> reads 10000 at standstill in the reference log, and 10000 x 0.01 - 100 = 0 km/h. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The real period of <code>0x240</code> is unknown. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> If it exceeds 100 ms, listening is slower than polling for the coolant temperature, the intake temperature, the load and the spark advance. Engine speed and vehicle speed (<code>0x201</code>, 10 calls) are almost surely faster than polling. Measuring comes first (see the <a href="#measurement-plan">measurement plan</a>).</li>
+<li>A side-by-side comparison, polling and listening in the same recording, validates each substitution before the requests are removed.</li>
+</ul>
+<h2 id="improve"><span class="secno">9</span>Improving the throughput without blocks<a class="anchor" href="#improve" aria-label="Link to this section">#</a></h2>
+<p>The gains below are computed with the sweep model of the <a href="#reference">polling mechanics</a>, assuming a mode 23 response time <em>r</em> of about 0.5 ms (to be validated). They assume that the ECU tolerates the shorter spacings. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> This is checked by following the ratio of responses received to requests sent.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Requests per average sweep</th>
+<th>Average sweep duration</th>
+<th>Rate of a group 1 variable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S0: current state</td>
+<td>39</td>
+<td>about 98 to 104 ms</td>
+<td>about 10 per second (mode 23: about 0.5 per second)</td>
+</tr>
+<tr>
+<td>S1: S0 without AAT and without the variables available by listening</td>
+<td>33</td>
+<td>about 94 ms</td>
+<td>about 10.5 per second: almost no gain, because the sweep is bounded by the fixed pauses</td>
+</tr>
+<tr>
+<td>S2: S1 with reduced pauses (item 2 below)</td>
+<td>33</td>
+<td>about 34 ms</td>
+<td>about 29 per second</td>
+</tr>
+<tr>
+<td>S3: S2 with blocks F3, F4 and F1 (see <a href="#blocks">Memory blocks</a>)</td>
+<td>24</td>
+<td>about 31 ms (fast consecutive frames) to about 49 ms (consecutive frames 1 ms apart)</td>
+<td>about 20 to 32 per second</td>
+</tr>
+</tbody>
+</table></div>
+<p>Guidance, in order of return on effort: <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li><strong>Repair mode 23 first</strong> (the bursts of about 1 s).<ul>
+<li>The debug output of the program names the variable whose request timed out or was rejected.</li>
+<li>A normal response arrives within a few milliseconds; today a single loss cuts about 0.85 s of mode 23. An expiry of the pending request of about 30 ms (instead of 500), a mute time of 0 to 10 ms (instead of 250) and a wait of about 20 ms (instead of 100) are sufficient.</li>
+<li>No mode 01 or 22 request should leave while a mode 23 request awaits its response, since the ECU has only one transport reception context (test in the <a href="#measurement-plan">measurement plan</a>).</li>
+</ul>
+</li>
+<li><strong>Remove the fixed pauses</strong> (S1 to S2).<ul>
+<li>Mode 22: 3000 µs down to 1300 µs, the value already used and supported in mode 01 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; to be confirmed in mode 22. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Mode 23: the pause of 3000 µs after a received response is useless, since the response proves that the ECU is ready. It can be 0.</li>
+<li>End of sweep: 3000 µs down to 0, or 1000.</li>
+<li>The steps (3000, 2000, 1300, 1000 µs) are validated by watching the numbers of requests sent and of responses received per second. The program already computes both <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; they have to be recorded in the log. If the ratio of received to sent decreases, the ECU is losing requests and the previous step applies.</li>
+<li>A more robust alternative limits the number of unanswered requests (a window of 2 or 3 requests in flight) instead of pausing for a fixed time. It requires matching the responses to the requests. For modes 01 and 22 this is done by the identifier, and the program already does it. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+</li>
+<li><strong>Remove the useless requests.</strong> AAT is never answered. The quantities of <a href="#passive">passive listening</a> can be taken from the bus: add <code>0x201</code>, <code>0x240</code>, <code>0x4B0</code>, <code>0x4EC</code>, <code>0x211</code>, <code>0x21A</code> and <code>0x430</code> to the receive filter, where only <code>0x7E8</code> and <code>0x400</code> pass today. The decoding is given <a href="#passive-decoding">above</a>.</li>
+<li><strong>Use the slow groups.</strong> DTC_CNT, DTC_CNTD, SW2 to SW5, SW7, CAT11 and VPWR belong in the slow groups.</li>
+</ol>
+<h2 id="blocks"><span class="secno">10</span>Memory blocks for mode 23<a class="anchor" href="#blocks" aria-label="Link to this section">#</a></h2>
+<h3 id="what-blocks-bring"><span class="secno">10.1</span>What blocks bring<a class="anchor" href="#what-blocks-bring" aria-label="Link to this section">#</a></h3>
+<p>With the fixed pauses removed and an ECU that answers in 0.5 to 1 ms, a 4-byte read already costs little. For the scattered variables of the reference program, blocks do not multiply the speed: S3 is about equal to S2. They bring four other things:</p>
+<ol>
+<li><strong>consistency in time</strong>: all the values of a block come from the same pass of the ECU;</li>
+<li>fewer requests in flight, hence fewer chances of a loss (see <a href="#bursts">Bursts in mode 23</a>);</li>
+<li>the neighbouring bytes for free, useful to discover new variables;</li>
+<li>a real gain if the answer delay of the ECU per request is high (see <a href="#gain">Estimated gain</a>).</li>
+</ol>
+<p>A block of more than 6 bytes comes back in several transport frames. The client must recognise the First Frame (<code>1x xx</code>), send the flow control (<code>30 00 00</code> to <code>0x7E0</code>), then assemble the Consecutive Frames (<code>2x</code>). The reference program does not do this; a model is given <a href="#multi-frame">below</a>.</p>
+<p>One grouping needs no flow control, because its response fits a single frame (6 data bytes at most): <code>VSS_RL</code> and <code>VSS_RR</code> at <code>0xFFFF6A8A</code>, length 4, two consecutive 16-bit words. Two requests become one. It is the only immediate grouping.</p>
+<h3 id="principle-of-a-block"><span class="secno">10.2</span>Principle of a block<a class="anchor" href="#principle-of-a-block" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>A read of N bytes, N up to 128, is a single pass of the ECU task. The limit of 128 is proven <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; the duration of the pass is inferred. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The values of a block are copied in that one pass, so they are consistent with each other. This is better than four requests spread over several milliseconds. One reservation: the task has priority 2 and can be pre-empted, so the consistency is to be validated. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The undocumented bytes in between are read for free.</li>
+<li>All the addresses are of the form <code>0xFFFFxxxx</code> (RAM). Floats are IEEE 754 single precision, most significant byte first. Names and formats come from <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</li>
+</ul>
+<figure class="fig fig-memmap" id="fig-7"><div class="fig-body"><svg class="dg dg-memmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 286" width="720" height="286" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><text x="135.4" y="22.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E20..0xFFFF4E23</text><rect x="143.4" y="4" width="195.5" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="241.1" y="23" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">KS_MAG, offset +0x00</text><text x="350.9" y="23" font-size="11" fill="#5f6770">knock magnitude of the last combustion, float</text><text x="135.4" y="52.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E24..0xFFFF4E37</text><rect x="143.4" y="34" width="195.5" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="241.1" y="53" font-size="12" text-anchor="middle" fill="#5f6770">free neighbours</text><text x="350.9" y="53" font-size="11" fill="#5f6770">background noise of each cylinder, adaptation step</text><text x="135.4" y="82.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E38..0xFFFF4E3B</text><rect x="143.4" y="64" width="195.5" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="241.1" y="83" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">KS_EMA, offset +0x18</text><text x="350.9" y="83" font-size="11" fill="#5f6770">moving average of the magnitude, float</text><text x="135.4" y="112.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E3C..0xFFFF4E3F</text><rect x="143.4" y="94" width="195.5" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="241.1" y="113" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">KS_BG, offset +0x1C</text><text x="350.9" y="113" font-size="11" fill="#5f6770">background noise of the current cylinder, float</text><text x="135.4" y="142.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E40..0xFFFF4E57</text><rect x="143.4" y="124" width="195.5" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="241.1" y="143" font-size="12" text-anchor="middle" fill="#5f6770">free neighbours</text><text x="350.9" y="143" font-size="11" fill="#5f6770">adaptive base of each cylinder, effective base</text><text x="135.4" y="172.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E58..0xFFFF4E5B</text><rect x="143.4" y="154" width="195.5" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="241.1" y="173" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">KS_THR, offset +0x38</text><text x="350.9" y="173" font-size="11" fill="#5f6770">knock threshold of the current cylinder, float</text><text x="135.4" y="206.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E5C..0xFFFF4E81</text><rect x="143.4" y="184" width="195.5" height="38" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="241.1" y="207" font-size="12" text-anchor="middle" fill="#5f6770">free neighbours</text><text x="350.9" y="200" font-size="11" fill="#5f6770">among them the converter value and the window settings of the knock</text><text x="350.9" y="214" font-size="11" fill="#5f6770">sensor</text><text x="135.4" y="240.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E82..0xFFFF4E82</text><rect x="143.4" y="222" width="195.5" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="241.1" y="241" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Cylinder index, offset +0x62</text><text x="350.9" y="241" font-size="11" fill="#5f6770">one byte: which cylinder the &quot;current&quot; values belong to</text><text x="135.4" y="270.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E83..0xFFFF4E83</text><rect x="143.4" y="252" width="195.5" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="241.1" y="271" font-size="12" text-anchor="middle" fill="#5f6770">last byte of the block</text></svg></div><figcaption><b>Figure 7.</b> Block F3, a useful memory block: 100 bytes from 0xFFFF4E20, read with one request. It returns the knock magnitude, the background noise, the threshold and the cylinder index of the same pass. The four variables of the reference program are highlighted; the bytes in between come for free.</figcaption></figure>
+<p>The variables of this block are explained in <a href="knock.html">Knock detection and HiDet mode</a>. Read one by one, the magnitude, the noise and the threshold can belong to three different combustions. Read as one block, with the cylinder index, they describe one.</p>
+<h3 id="proposed-blocks"><span class="secno">10.3</span>Proposed blocks<a class="anchor" href="#proposed-blocks" aria-label="Link to this section">#</a></h3>
+<p>Thirteen blocks, 714 bytes in all, cover about 32 of the current variables. The accuracy goal is at least the current 10 samples per second (one every 100 ms) for the fast quantities, and 1 per second or less for the slow ones. The target period of a block is set by its fastest variable.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Address</th>
+<th>Length (bytes)</th>
+<th>Content: offset and variable</th>
+<th>Replaces in the reference program</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td><code>0xFFFF6E34</code></td>
+<td>72 (<code>0x48</code>)</td>
+<td>+0x00 published lambda (PID <code>0x34</code>); +0x0C scaled voltage of the air-flow meter; +0x10 final speed-density load; +0x14 speed-density factor; +0x1C output of the volumetric efficiency table; +0x20 cam timing compensation; +0x24 raw speed-density load (LOAD_U); +0x2C load limit; +0x34 load method; +0x44 air flow (PID <code>0x10</code>)</td>
+<td>LOAD_U, MAF, MAFV (same quantity as DID <code>0x1177</code> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>), EQ_RAT11</td>
+</tr>
+<tr>
+<td>F2</td>
+<td><code>0xFFFF6D00</code></td>
+<td>104 (<code>0x68</code>)</td>
+<td>+0x00 vehicle speed; +0x04 held vehicle speed (PID <code>0x0D</code>); +0x5C filtered engine speed; +0x64 anticipated engine speed of the deceleration fuel cut-off</td>
+<td>RPM, VSS (if not taken by listening)</td>
+</tr>
+<tr>
+<td>F3</td>
+<td><code>0xFFFF4E20</code></td>
+<td>100 (<code>0x64</code>)</td>
+<td>+0x00 KS_MAG; +0x18 KS_EMA; +0x1C KS_BG; +0x38 KS_THR; +0x62 cylinder index (one byte)</td>
+<td>KS_MAG, KS_EMA, KS_BG, KS_THR: 4 requests become 1</td>
+</tr>
+<tr>
+<td>F4</td>
+<td><code>0xFFFF81FC</code></td>
+<td>40 (<code>0x28</code>)</td>
+<td>+0x00 actual cam timing; +0x08 requested cam timing; +0x20 filtered load of the cam timing table; +0x24 cam timing error</td>
+<td>VCT_ACT, VCT_DES, VT_ACT_ERR: 2 or 3 requests become 1; VT_ACT (DID <code>0x16CD</code>, same quantity <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>)</td>
+</tr>
+<tr>
+<td>F5</td>
+<td><code>0xFFFF384C</code></td>
+<td>20 (<code>0x14</code>)</td>
+<td>+0x00 estimated torque of the arbitration; +0x04 final brake mean effective pressure; +0x0C torque requested by the driver (TQ_DRIVER); +0x10 final throttle setpoint</td>
+<td>TQ_DRIVER</td>
+</tr>
+<tr>
+<td>F6</td>
+<td><code>0xFFFF38F4</code></td>
+<td>8</td>
+<td>+0x00 final torque (TQ_FINAL); +0x04 throttle derived from the torque</td>
+<td>TQ_FINAL</td>
+</tr>
+<tr>
+<td>F7</td>
+<td><code>0xFFFF6A3C</code></td>
+<td>82 (<code>0x52</code>)</td>
+<td>+0x00 DSC_REQ; +0x4E <code>VSS_RL</code> (16-bit word); +0x50 <code>VSS_RR</code> (16-bit word)</td>
+<td>DSC_REQ, <code>VSS_RL</code>, <code>VSS_RR</code>: 3 requests become 1</td>
+</tr>
+<tr>
+<td>F8</td>
+<td><code>0xFFFF7024</code></td>
+<td>68 (<code>0x44</code>)</td>
+<td>+0x00 DSC_LIMIT; +0x40 torque reduction of the stability control active (one byte)</td>
+<td>DSC_LIMIT</td>
+</tr>
+<tr>
+<td>F9</td>
+<td><code>0xFFFF710C</code></td>
+<td>20 (<code>0x14</code>)</td>
+<td>16-bit words holding a 10-bit count, right-aligned (V = raw x 5/1024): +0x00 air-flow meter; +0x08 manifold pressure; +0x0C throttle sensor 1; +0x0E throttle sensor 2; +0x10 pedal sensor 1; +0x12 pedal sensor 2</td>
+<td>TP, <abbr title="Electronic Throttle Control — Same function as DBW; also the name of OBD variables ETC_DSD/ETC_ACT.">ETC</abbr> <span class="acr">(Electronic Throttle Control)</span> and APP (partly)</td>
+</tr>
+<tr>
+<td>F10</td>
+<td><code>0xFFFF4CA6</code></td>
+<td>50 (<code>0x32</code>)</td>
+<td>16-bit words, left-aligned (V = raw x 5/65536): +0x00 cruise switch voltage; +0x06 coolant temperature (raw); +0x08 intake air temperature (raw). Floats: +0x1E published intake air temperature; +0x2E published coolant temperature</td>
+<td>SCCS_V (DID <code>0xA216</code>), ECT, IAT</td>
+</tr>
+<tr>
+<td>F11</td>
+<td><code>0xFFFF75A8</code></td>
+<td>76 (<code>0x4C</code>)</td>
+<td>+0x00 IPW_TIPIN; +0x38 short-term trim; +0x40 closed loop (one byte); +0x48 long-term trim</td>
+<td>IPW_TIPIN, STFT, LTFT, FUELSYS (partly)</td>
+</tr>
+<tr>
+<td>F12</td>
+<td><code>0xFFFF7C20</code></td>
+<td>48 (<code>0x30</code>)</td>
+<td>+0x00 current knock retard; +0x08 maximum retard; +0x10 HiDet accumulator; +0x20 HiDet mode (one byte); +0x2C minimum threshold</td>
+<td>KNOCKR (DID <code>0x1746</code> = current retard <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>)</td>
+</tr>
+<tr>
+<td>F13</td>
+<td><code>0xFFFF70EE</code></td>
+<td>26 (<code>0x1A</code>)</td>
+<td>Bytes equal to 0 or 1: +0x00 brake; +0x03 inverted brake pressure; +0x09 air conditioning; +0x12 clutch; +0x16 power steering; +0x18 neutral</td>
+<td>SW1 (DID <code>0x1101</code>), SW6 (DID <code>0xA211</code>)</td>
+</tr>
+<tr>
+<td>Total</td>
+<td></td>
+<td>714</td>
+<td></td>
+<td>about 32 current variables</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Frames</th>
+<th>Target period</th>
+<th>Role in the rate plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>13</td>
+<td>100 ms (10 per second): lambda, air flow and load vary at the rate of the engine</td>
+<td>kept</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>18</td>
+<td>100 ms</td>
+<td>unnecessary if frame <code>0x201</code> is listened to</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>17</td>
+<td>100 ms (10 per second): one measurement per cylinder per engine cycle, about 7 per second at 880 rpm and more under load; 10 per second is the current sampling</td>
+<td>kept; a variant of 60 bytes, <code>0xFFFF4E20</code> to <code>0xFFFF4E5C</code>, is possible</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>8</td>
+<td>100 ms (10 per second): hydraulic actuator, dynamics of about 0.1 to 0.5 s</td>
+<td>kept</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>6</td>
+<td>100 ms (10 per second): follows the pedal</td>
+<td>kept</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>4</td>
+<td>100 ms (10 per second)</td>
+<td>kept; cannot be merged with F5, 156 bytes apart</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>14</td>
+<td>100 ms</td>
+<td>not kept: wheels and stability control by listening (<code>0x4B0</code>, <code>0x21A</code>); otherwise a simple 4-byte read</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>12</td>
+<td>100 ms</td>
+<td>not kept: <code>0x211</code> by listening; otherwise a simple 4-byte read</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>6</td>
+<td>100 ms</td>
+<td>optional (raw voltages)</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>10</td>
+<td>cruise switch voltage 200 ms (5 per second); temperatures 1 to 2 s: periods too different</td>
+<td>not kept: the cruise switch voltage stays in mode 22, the temperatures in slow mode 01</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>14</td>
+<td>100 ms (enrichment transient)</td>
+<td>optional</td>
+</tr>
+<tr>
+<td>F12</td>
+<td>10</td>
+<td>100 ms</td>
+<td>optional</td>
+</tr>
+<tr>
+<td>F13</td>
+<td>6</td>
+<td>200 ms (switches; at least the current rate of SW2 to SW7)</td>
+<td>optional</td>
+</tr>
+<tr>
+<td>Total</td>
+<td>138</td>
+<td></td>
+<td>13 requests + 13 flow controls + 112 response frames</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 13 blocks replace about 32 requests of one variable each. The 138 frames are the CAN frames exchanged when each block is read once (714 bytes). They are the exchange itself, not an additional wait.</p>
+<p>Notes:</p>
+<ul>
+<li><code>VSS_RL</code> and <code>VSS_RR</code> are raw 16-bit words encoded like frame <code>0x4B0</code>: km/h = raw x 0.01 - 100.</li>
+<li>The mode 22 or 01 readings of the same quantities may differ slightly: rounding, saturation, a value forced to 0 at start-up, the getter functions of the ROM. A side-by-side comparison is needed before one replaces the other.</li>
+<li>SW2 to SW5 and SW7 (DIDs <code>0x1103</code>, <code>0x0967</code>, <code>0x1706</code>, <code>0x160D</code>, <code>0x1708</code>) have no RAM address established here. They stay in mode 22 at a low rate. For the switch bits see <a href="switches.html">Switch inputs</a>.</li>
+<li>Request format used by the reference program <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>: <code>07 23 A3 A2 A1 A0 00 LL</code>, with the address on 32 bits. The last two bytes are very probably the length (<code>00 04</code> in the program). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> For a block, the length goes in these bytes; the ROM accepts up to <code>0x80</code> per pass. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Whether the ECU accepts <code>00 80</code> in the request has not been tested. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The response does not repeat the address. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<h3 id="time-to-read-the-13-blocks"><span class="secno">10.4</span>Time to read the 13 blocks<a class="anchor" href="#time-to-read-the-13-blocks" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Floor set by the bus</strong>: 138 frames x 0.222 ms = about 31 ms (about 37 ms with bit stuffing). Nothing faster is possible.</li>
+<li><strong>Real time</strong> = 13 x <em>t</em> + 99 x <em>c</em>. Here <em>t</em> is the delay of the ECU to answer a request (unknown, probably 0.5 to 2 ms) and <em>c</em> the interval between two Consecutive Frames of the ECU: 0.25 ms if they are sent back to back, 1 ms if one is sent per millisecond. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The 99 frames are the Consecutive Frames of the 13 responses.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hypothesis</th>
+<th>Duration of a full read of the 13 blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>t</em> = 0.5 ms, <em>c</em> = 0.25 ms</td>
+<td>about 31 ms</td>
+</tr>
+<tr>
+<td><em>t</em> = 2 ms, <em>c</em> = 0.25 ms</td>
+<td>about 51 ms</td>
+</tr>
+<tr>
+<td><em>t</em> = 0.5 ms, <em>c</em> = 1 ms</td>
+<td>about 105 ms</td>
+</tr>
+<tr>
+<td><em>t</em> = 2 ms, <em>c</em> = 1 ms</td>
+<td>about 125 ms</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>No wait before the next request</strong>: the request of block n+1 can leave as soon as the response of block n is complete, since mode 23 allows one request in flight. The duration of the sweep is the sum of the table.</li>
+<li><strong>Not every block in every cycle</strong>: the rate plan below reads only F1, F3, F4, F5 and F6 every 100 ms. This is 48 frames, about 10.7 ms of bus time, and about 11 to 36 ms of real time depending on <em>c</em>.</li>
+</ul>
+<h3 id="rate-plan"><span class="secno">10.5</span>Rate plan<a class="anchor" href="#rate-plan" aria-label="Link to this section">#</a></h3>
+<p>The plan uses a base clock of 100 ms. Each request has a divider: 1 gives 10 per second, 2 gives 5, 4 gives 2.5, 10 gives 1, 20 gives 0.5 and 40 gives 0.25 per second. The phases of the slow requests are offset so that they never pile up in the same slot.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Period</th>
+<th>Rate (per second)</th>
+<th>Variables</th>
+<th>Proposed source</th>
+<th>Physical reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100 ms</td>
+<td>10</td>
+<td>Lambda of the ECU (EQ_RAT11), MAF, MAFV, LOAD_U</td>
+<td>block F1</td>
+<td>air and mixture transients</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td>10</td>
+<td>KS_MAG, KS_BG, KS_THR, KS_EMA</td>
+<td>block F3</td>
+<td>one knock event per cylinder</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td>10</td>
+<td>VCT_ACT, VCT_DES, VT_ACT_ERR (and VT_ACT)</td>
+<td>block F4</td>
+<td>cam timing actuator</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td>10</td>
+<td>TQ_DRIVER, TQ_FINAL</td>
+<td>blocks F5 and F6</td>
+<td>follows the pedal</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td>10</td>
+<td>MAP, LOAD_ABS, LOAD_CALC, FUELSYS, STFT, EQ_RAT_DSD, SPARKADV, TP</td>
+<td>mode 01, unchanged</td>
+<td>fast quantities already at 10 per second today</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td>10</td>
+<td>FUEL_PW, KNOCKR, ETC_DSD, ETC_ACT, APP, SW1, SW6</td>
+<td>mode 22, unchanged</td>
+<td>same</td>
+</tr>
+<tr>
+<td>100 ms</td>
+<td>10</td>
+<td>DSC_LIMIT, DSC_REQ, IPW_TIPIN</td>
+<td>mode 23 read of 4 bytes, or listening to <code>0x211</code> and <code>0x21A</code> for the stability control</td>
+<td>brief events</td>
+</tr>
+<tr>
+<td>0 (listening)</td>
+<td>about 50 (<code>0x201</code>, to be measured <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>)</td>
+<td>RPM, VSS, <code>VSS_RL</code>, <code>VSS_RR</code> (<code>0x4B0</code>)</td>
+<td>listening</td>
+<td>free</td>
+</tr>
+<tr>
+<td>200 ms</td>
+<td>5</td>
+<td>SCCS_V, SW2, SW3, SW4, SW5, SW7</td>
+<td>mode 22</td>
+<td>current rate (group 2) kept</td>
+</tr>
+<tr>
+<td>400 ms</td>
+<td>2.5</td>
+<td>IDLE, VPWR</td>
+<td>mode 22 and mode 01</td>
+<td>about the current rate (group 3, about 3 per second)</td>
+</tr>
+<tr>
+<td>1 s</td>
+<td>1</td>
+<td>ECT, CAT11</td>
+<td>mode 01</td>
+<td>temperatures, time constants of several seconds</td>
+</tr>
+<tr>
+<td>2 s</td>
+<td>0.5</td>
+<td>IAT</td>
+<td>mode 01</td>
+<td>same</td>
+</tr>
+<tr>
+<td>4 s</td>
+<td>0.25</td>
+<td>DTC_CNT, DTC_CNTD</td>
+<td>mode 22</td>
+<td>counters</td>
+</tr>
+</tbody>
+</table></div>
+<p>Total: 36 periodic requests, 5 of them blocks (plan <strong>B</strong>), against 45 requests without blocks (plan <strong>A</strong>, mode 23 as reads of 4 bytes).</p>
+<p><strong>Budget.</strong> The time that the transmit loop is busy in each second is the sum, over all requests, of the rate times the cost of the request. A mode 01 or 22 request costs 1.3 ms (the existing spacing). A mode 23 request costs <em>t</em> plus the number of Consecutive Frames times <em>c</em>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hypothesis</th>
+<th>Plan A (45 requests, 358 per second)</th>
+<th>Plan B (36 requests, 268 per second)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>t</em> = 0.5 ms, <em>c</em> = 0.25 ms</td>
+<td>37 % busy</td>
+<td>37 %</td>
+</tr>
+<tr>
+<td><em>t</em> = 0.5 ms, <em>c</em> = 1 ms</td>
+<td>37 %</td>
+<td>61 %</td>
+</tr>
+<tr>
+<td><em>t</em> = 2 ms, <em>c</em> = 0.25 ms</td>
+<td>55 %</td>
+<td>49 %</td>
+</tr>
+<tr>
+<td><em>t</em> = 2 ms, <em>c</em> = 1 ms</td>
+<td>55 %</td>
+<td>73 %</td>
+</tr>
+<tr>
+<td><em>t</em> = 4 ms, <em>c</em> = 0.25 ms</td>
+<td>79 %</td>
+<td>65 %</td>
+</tr>
+<tr>
+<td>Bus load caused by the polling</td>
+<td>about 16 % (716 frames per second)</td>
+<td>about 20 % (916 frames per second)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reading:</p>
+<ul>
+<li>The target periods (10 per second for everything fast, 5 to 0.25 per second for the rest) are sustainable in all the cases above, with margin. At <em>t</em> = 0.5 ms the loop is only 37 % busy, so the fast variables could rise to about 25 per second.</li>
+<li>Limit at 100 % busy, where 10 per second is only just held: plan A as long as <em>t</em> stays below about 5.7 ms; plan B as long as <em>t</em> stays below about 8.4 ms with <em>c</em> = 0.25 ms, but only about 5.4 ms with <em>c</em> = 1 ms (linear extrapolation of the rows of the table).</li>
+<li>If the ECU answers in about 1 ms, which the log suggests, plan A is sufficient and far simpler: no reassembly of multi-frame responses. Plan B gains margin only if <em>t</em> is high and the ECU sends its Consecutive Frames quickly. Its permanent advantages are the consistency in time and the smaller number of requests in flight.</li>
+<li>Conservative variants: the stability control read in mode 23 at 10 per second (as counted here) or listened to; the coolant and intake temperatures can also be taken from frame <code>0x240</code>, whose period is unknown. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h3 id="gain"><span class="secno">10.6</span>Estimated gain<a class="anchor" href="#gain" aria-label="Link to this section">#</a></h3>
+<p>These figures come from the sweep model and remain to be validated.</p>
+<p>The average full sweep is given in the <a href="#improve">scenario table</a>: S2 about 34 ms without blocks, S3 about 31 to 49 ms with blocks. The spread of S3 depends on whether the ECU sends its Consecutive Frames back to back (about 0.25 ms each) or one per millisecond. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Fast level alone.</strong> These are the group 1 variables after removal of those available by listening: 5 PIDs of mode 01, 7 DIDs of mode 22 and 7 reads of mode 23. This is 28 requests without blocks, 19 with blocks F1, F3 and F4.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Duration of the fast level</th>
+<th>Rate</th>
+<th>Bus frames</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Current (S0, sweep of group 1)</td>
+<td>about 80 ms</td>
+<td>about 12 per second</td>
+<td>56</td>
+</tr>
+<tr>
+<td>Without blocks, reduced pauses</td>
+<td>about 28 ms</td>
+<td>about 36 per second</td>
+<td>56</td>
+</tr>
+<tr>
+<td>With blocks, fast Consecutive Frames (0.25 ms)</td>
+<td>about 25 ms</td>
+<td>about 40 per second</td>
+<td>64</td>
+</tr>
+<tr>
+<td>With blocks, slow Consecutive Frames (1 ms)</td>
+<td>about 42 ms</td>
+<td>about 24 per second</td>
+<td>64</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>High answer delay of the ECU.</strong> Each response is awaited, one request in flight:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><em>t</em></th>
+<th>28 requests without blocks</th>
+<th>19 requests with blocks (Consecutive Frames 0.25 ms apart)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 ms</td>
+<td>about 28 ms</td>
+<td>about 25 ms</td>
+</tr>
+<tr>
+<td>2 ms</td>
+<td>about 56 ms</td>
+<td>about 44 ms</td>
+</tr>
+<tr>
+<td>4 ms</td>
+<td>about 112 ms</td>
+<td>about 82 ms</td>
+</tr>
+<tr>
+<td>8 ms</td>
+<td>about 224 ms</td>
+<td>about 158 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>The slower the ECU is per request, the more the blocks matter. Measuring <em>t</em> therefore decides whether the reassembly of multi-frame responses is worth implementing. In every case the main gain, a factor of 3, comes from removing the fixed pauses and repairing mode 23.</p>
+<p>Bus load: the fast level represents about 12 to 14 ms of frames per cycle, at about 0.22 ms per frame. At 40 cycles per second this is about 50 % of load caused by the polling. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> It has to be compared with the real load of the bus of the car; the bus must not be saturated.</p>
+<h3 id="block-decoding"><span class="secno">10.7</span>Decoding a block in the client<a class="anchor" href="#block-decoding" aria-label="Link to this section">#</a></h3>
+<p>The principle is simple: request a block, copy the response into a buffer, then extract each field by its offset. <code>b</code> is the data of the block, after the byte <code>63</code>.</p>
+<pre><code class="language-text">float at offset p        : the 4 bytes b[p] to b[p+3], most significant first, read as an IEEE 754 float
+16-bit word at offset p  : b[p] x 256 + b[p+1]
+
+block F1  (0xFFFF6E34, 72 bytes)
+    lambda (PID 0x34)        = float at +0x00
+    air-flow meter voltage   = float at +0x0C
+    raw speed-density load   = float at +0x24
+    air flow (g/s)           = float at +0x44
+
+block F3  (0xFFFF4E20, 100 bytes)
+    KS_MAG = float at +0x00      KS_EMA = float at +0x18
+    KS_BG  = float at +0x1C      KS_THR = float at +0x38
+
+block F4  (0xFFFF81FC, 40 bytes)
+    actual cam timing = float at +0x00     requested cam timing = float at +0x08
+    cam timing error  = float at +0x24
+
+block F10 (0xFFFF4CA6, 50 bytes)
+    cruise switch voltage  = word at +0x00 x 5 / 65536        left-aligned
+
+block F9  (0xFFFF710C, 20 bytes)
+    throttle sensor 1 (V)  = word at +0x0C x 5 / 1024         right-aligned
+</code></pre>
+<p>Rules for a robust client:</p>
+<ul>
+<li>check the length of the response; otherwise ignore the block (no partial decoding);</li>
+<li>keep a table of blocks with address, length, decoding routine and period: the scheduling of the slow level becomes a simple round-robin;</li>
+<li>keep one time stamp per block, not per variable;</li>
+<li>provide a "dump" mode that records the raw bytes of each block: the undocumented bytes allow new variables to be discovered.</li>
+</ul>
+<h3 id="multi-frame"><span class="secno">10.8</span>Receiving a multi-frame response<a class="anchor" href="#multi-frame" aria-label="Link to this section">#</a></h3>
+<p>Only one mode 23 request is in flight. The response, <code>63</code> followed by N bytes without echo of the address, arrives as a First Frame, then Consecutive Frames. The flow control is sent to <code>0x7E0</code>.</p>
+<pre><code class="language-text">buffer of 130 bytes: 0x63 + up to 128 bytes
+
+on each frame d[0..7] received on 0x7E8:
+
+    if d[0] &amp; 0xF0 == 0x10:                          First Frame
+        total = (d[0] &amp; 0x0F) x 256 + d[1]           includes the byte 0x63
+        copy d[2..7] into the buffer; got = 6; next = 1
+        send to 0x7E0: 30 00 00 ...                  flow control, BS = 0, STmin = 0
+
+    else if d[0] &amp; 0xF0 == 0x20 and got &gt; 0:         Consecutive Frame
+        if d[0] &amp; 0x0F != next &amp; 0x0F:               a frame is missing: abandon the block
+        n = min(7, total - got)
+        copy d[1..n] into the buffer; got += n; next += 1
+        if got == total and buffer[0] == 0x63:
+            decode the block (buffer[1..], total - 1 bytes)
+            release the pending mode 23 request
+</code></pre>
+<p>Without an echo of the address, the only guarantee of matching is that a single mode 23 request is pending. Two requests are never sent back to back without a response. The expected total equals the requested length plus 1.</p>
+<h2 id="measurement-plan"><span class="secno">11</span>Measurement plan<a class="anchor" href="#measurement-plan" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><strong>Before anything else</strong>: record in the log the numbers of requests sent and of responses received per second, switch on the debug output of the program and note the variables whose mode 23 requests time out or are rejected. Cause test: disable the mode 01 and 22 requests for a while and check whether the mode 23 bursts disappear. If they do, there is a conflict of transport context on the ECU side.</li>
+<li><strong>Bus capture</strong> with time stamps (<code>candump -ta can0</code> or equivalent) during the current polling. It gives the delay from request to response (<em>t</em>), its regularity, the periods of frames <code>0x201</code>, <code>0x240</code> and <code>0x4EC</code> (hence the call period of the transmit scheduler) and the lost requests (a request without response).</li>
+<li><strong>Multi-identifier test</strong>: <code>01 0C 0D</code> and <code>22 DID1 DID2</code>. Does the ECU respond? The ROM suggests not.</li>
+<li><strong>Chaining test</strong>: send two requests without waiting for the first response. Queue, loss or refusal?</li>
+<li><strong>Mode 23 test</strong>: blocks of 20, 60, 100 and 128 bytes, with the round-trip time of each; then 256 bytes to check the behaviour over several passes.</li>
+<li><strong>Side-by-side comparison</strong>: the existing identifier against the variable read in a block, on the same recording, to validate each replacement.</li>
+<li><strong>Flow control</strong>: <code>BS = 0</code>, <code>STmin = 0</code>; compare with the current values.</li>
+<li>Analyse services <code>0x26</code> and <code>0x3B</code> (table <code>0x000838A0</code>) more thoroughly, to confirm the absence of a periodic stream.</li>
+</ol>
+<p>How the logged values are then turned into numbers that can be compared is the subject of <a href="metrics.html">Metrics and formulas</a>.</p>
+<h2 id="cross-check"><span class="secno">12</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The community logs with one tool: the stand-alone logger of the flashing interface, configured by a text file. Its pace is set by one number, the sample interval (<code>calcsampinterval</code>), and parameters can share a time slot through sample groups (<code>sampgroup</code>). The guide describes both <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample rate</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample groups</a>; the forum thread holds the measurements. These users drive other calibrations, often with another engine, and their logger is not the reference program. The figures are compared with the timing model number by number, as orders of magnitude.</p>
+<p>To compare, a row rate is turned into a request rate: rows per second times the number of time slots per row. A parameter outside any group is one slot; a whole sample group is one slot.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM and the measurements show</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rate divided by the number of parameters</td>
+<td>Each parameter is requested in sequence, so more parameters means less resolution for all <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.92, shifty35</a>. Removing the entries that are not needed gives more samples per second <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.46, albuquerquefx</a>. With only a few parameters the sampling can be very fast <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample rate</a></td>
+<td><code>OBD_Svc22_ProcessRequest</code> handles one identifier per request, for modes 01 and 22.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Engine events against the log</td>
+<td>"150 ignitions event per second" at 4500 rpm <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 5, NyxOne</a>. A log of the cylinder being fired is a sequence of random numbers <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a>. The "current" knock variables reflect whichever cylinder met the request <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 4, speeps</a></td>
+<td>Engine speed / 30: 150 per second at 4500 rpm, 200 at 6000 rpm.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Rate of the community logger, default timing</td>
+<td>About 4 rows per second with 17 identifiers plus a group of 5 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a>; about 4 per second with more than a few parameters <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, Robert C</a>; 15 parameters every 150 ms <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.79, pink-fr3ud</a></td>
+<td>18 slots x 4 = 72 requests per second; 15 / 0.15 s = 100 requests per second. Both are below the ROM reading (125) and below the measured 210 to 280.</td>
+<td>Agrees: that rate was a limit of the logger settings, like the 10 per second of the reference program</td>
+</tr>
+<tr>
+<td>Rate with a tuned interval</td>
+<td>15 parameters every 40 ms at an interval of 2000 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.79, pink-fr3ud</a>. More than 20 parameters at 25 samples per second, one row every 40 ms, at 2100 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample rate</a>. Up to 25 samples per second "without clipping" between 2100 and 3000 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, NyxOne</a></td>
+<td>15 x 25 = 375 requests per second, 2.7 ms per request. With 20 slots, 500 requests per second, 2 ms per request; fewer if groups are used, which the guide's file does. ROM reading: 125 per second (8 ms). Reference log: 210 to 280 (3.6 to 4.7 ms), limited by the program. Hypothesis of the notes: 0.5 to 2 ms.</td>
+<td>Differs from the ROM reading by a factor of 3 to 4. Agrees with the measurements: the bound of 8 ms per request is pessimistic</td>
+</tr>
+<tr>
+<td>Where it breaks</td>
+<td>At an interval of 500, 15 parameters every 20 ms, but the values do not all update; 1500 still gives duplicate values; 2000 is kept <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, shifty35</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.88, NyxOne</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.88, shifty35</a>. The method of the guide: lower the interval until duplicate rows appear, with the engine speed as the witness <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Optimizing performance</a></td>
+<td>20 ms / 15 = 1.3 ms per request. The reference program uses this spacing for its 18 mode 01 requests and gets about 100 % of responses for the group 1 variables, but in a short run followed by slower requests. Scenario S2 assumes about 1 ms per request on average (33 requests in 34 ms).</td>
+<td>Open. The community experience suggests that a sustained 1 to 1.3 ms per request is not answered; S2 is then optimistic. The sources do not say whether the ECU or the logger gives up first</td>
+</tr>
+<tr>
+<td>Table of the sample interval</td>
+<td>100000 gives 1 row per second, 20000 gives 2.5, 10000 gives 5, 5000 gives 10, 1000 gives 32; fastest result 80 samples per second, on an ECU on a bench <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.79, AlexE</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Optimizing performance</a></td>
+<td>From 20000 to 2000 the row rate is about 50,000 divided by the interval (2000 gives 25). At 1000 the table gives 32, not 50: the rate no longer follows the setting. The number of parameters of the bench test is not given, so it cannot be turned into requests per second.</td>
+<td>Not comparable with the model, for lack of the number of parameters</td>
+</tr>
+<tr>
+<td>Mode 23 is slower</td>
+<td>"significantly slower than querying standard PIDS" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a>; "mode 23 PIDs just kills logging performance" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, NyxOne</a>; mode 23 responses are "technically slower" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.26, speeps</a></td>
+<td>Model: a 4-byte read is one request frame, one response frame and one pass, like a mode 22 request. Reference log: mode 23 is 20 times slower than expected, through lost requests and client timeouts.</td>
+<td>Differs from the model; agrees with the observation. The cause is identified on neither side</td>
+</tr>
+<tr>
+<td>Why mode 22 would be faster</td>
+<td>"mode 22 should be faster since it's only one byte vs four bytes" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.27, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock detection strategy – Logging</a></td>
+<td>A response of 1 byte and a response of 4 bytes both fit a single frame: same bus time (0.45 ms per round trip), same single pass.</td>
+<td>Differs on the reason: the number of bytes changes neither the frames nor the passes</td>
+</tr>
+<tr>
+<td>Mode 23 log of the knock thread</td>
+<td>"Was able to get decent 20 entries per second." <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 13, NyxOne</a> The configuration published in the same thread has an interval of 2100, two identifiers at full rate, three in one group and six mode 23 addresses <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 3, NyxOne</a></td>
+<td>If that configuration was used: 9 slots x 20 = 180 requests per second, 5.6 ms per slot, against 2 to 3 ms for the files without mode 23 of the rows above. Five of the six addresses lie within 68 bytes on his calibration (<code>0xFFFF4E14</code> to <code>0xFFFF4E54</code>): one block read would return them in one pass. On LFH9EE the matching variables sit in the same neighbourhood: block F3, or the 72 bytes from <code>0xFFFF4E14</code> described in <a href="knock.html#variables">Knock detection and HiDet mode</a>.</td>
+<td>Agrees with a slower mode 23 in practice. The block read is not used by the sources</td>
+</tr>
+<tr>
+<td>Contiguous addresses</td>
+<td>speeps relays the release notes of the logger: the option that sorts the parameters exists because mode 23 "tries to optimize sequential byte reads" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.15, speeps</a>. Contiguous RAM addresses can be polled "in a single shot" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.50, speeps</a>. On a relatively large contiguous block the logger mixed up the results <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.53, speeps</a>. Sorting gave a lower rate in one test <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.118, NyxOne</a>; the guide leaves the option off <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Optimizing performance</a></td>
+<td>The handler copies up to 128 bytes per pass. The response carries no address, so a tool can only match it to its single pending request.</td>
+<td>Agrees on the principle. The behaviour of the tool is not an ECU matter</td>
+</tr>
+<tr>
+<td>Sample groups</td>
+<td>The parameters of a group share one time slot; each gets the rate divided by the size of the group <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample groups</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.15, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.79, speeps</a></td>
+<td>Not an ECU matter. The reference program uses a divider per variable (1, 2, 3 or 8); the rate plan uses dividers from 1 to 40.</td>
+<td>Agrees in intent (logger feature)</td>
+</tr>
+<tr>
+<td>Format of the mode 23 request</td>
+<td>Address width 4, length width 2, no address in the response <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a> <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 3, NyxOne</a></td>
+<td><code>07 23 A3 A2 A1 A0 00 04</code>; response <code>05 63</code> and 4 bytes, without echo.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Listening instead of asking</td>
+<td>Broadcast frames would allow much faster logging; engine speed, manifold pressure "and others" are said to be already pushed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.76, pink-fr3ud</a>. For high speed, speeps prefers listening to query and response, with a stand-alone logging program <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a></td>
+<td>Engine speed, speeds, temperatures, spark advance, load and torques are broadcast. The manifold pressure is not in the frames listed: it needs a request.</td>
+<td>Agrees; differs on the manifold pressure</td>
+</tr>
+<tr>
+<td>What is not broadcast</td>
+<td>From the factory the ECU does not broadcast the knock retard <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.104, speeps</a>. Of coolant temperature and lambda, only the coolant temperature is broadcast <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.125, speeps</a></td>
+<td>Knock and lambda need a request; the coolant temperature is in frames <code>0x240</code> and <code>0x420</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>A faster client</td>
+<td>A higher rate "would require writing a custom logging app" kept connected to a small computer <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a></td>
+<td>The reference program is such a client. Its 10 samples per second come from its own pauses.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Ambient temperature</td>
+<td>The guide's configuration computes a field from a logged parameter named AAT <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a></td>
+<td>PID <code>0x46</code> is refused by default on LFH9EE; the AAT of the reference program never updates.</td>
+<td>Open: the identifier behind the guide's parameter is not given, and the car has another calibration</td>
+</tr>
+<tr>
+<td>Identifiers refused by default; services <code>0x26</code> and <code>0x3B</code></td>
+<td>Nothing found</td>
+<td>Permission mask; a timer and a one-shot state machine.</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community figures and the reference log tell the same story from two sides. With default settings both loggers are their own limit: 72 to 100 requests per second for the community logger, 210 to 280 for the reference program. Once tuned, the community logger sustains about 375 to 500 requests per second, three to four times the bound read in the ROM, and fails when pushed towards 1.3 ms per request. This supports the measured contradiction of the 8 ms reading, and it warns that the scenario with the shortest pauses is probably optimistic. On mode 23 the two sides agree against the model: single reads are slow in practice, for a reason that neither the sources nor the notes identify, and nobody in the sources uses the block read that the handler allows.</p>
+</div>
+<h2 id="open-points"><span class="secno">13</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Real period of the diagnostic task (8 ms?) and throughput by the ROM (about 125 requests per second) against the 210 to 280 requests per second answered in the log</td>
+<td>The reading of scheduler <code>0x0000706E</code> is contradicted by the measurements; the ROM bound is wrong or pessimistic. To be revisited in the ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Cause of the mode 23 bursts: lost request, conflict of transport context, one specific address</td>
+<td>Timeouts of the program; the faulty variable is unknown. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Call period of the CAN transmit scheduler, hence the periods of <code>0x200</code>, <code>0x201</code>, <code>0x240</code> and the others</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Format of the mode 23 request: address on 4 bytes, length</td>
+<td>Address and a length of 4 are used <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; a length above 4 and a multi-frame response are untested <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>; no echo of the address <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Exact equivalence of MAFV with DID <code>0x1177</code>, and of KNOCKR with DID <code>0x1746</code>, at the proposed RAM addresses</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Conversion of the wheel speeds in RAM to km/h</td>
+<td>Same encoding as frame <code>0x4B0</code>: 10000 is 0 km/h in the log. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Existence of a streaming mode (<code>0x26</code>, <code>0x3B</code>)</td>
+<td>No proof; the names are to be revisited. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Interleaving of mode 22 and mode 23 requests</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Timing of the Consecutive Frames sent by the ECU</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Whether the ECU sustains a spacing of 1 to 1.3 ms between requests</td>
+<td>Answered in short runs by the reference program; the community experience suggests a limit. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<nav class="pager"><a class="prev" href="pid-did.html"><span>Previous</span>PIDs, DIDs and RAM addresses</a><a class="next" href="live-control.html"><span>Next</span>Actuator tests and live calibration</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#question-and-answer">Question and answer</a></li><li><a href="#the-engine-is-faster-than-any-log">The engine is faster than any log</a></li><li><a href="#neighbours-travel-together">Neighbours travel together</a></li></ul></li><li><a href="#implementation">The ECU-side timing model</a><ul><li><a href="#the-bus">The bus</a></li><li><a href="#the-diagnostic-task">The diagnostic task</a></li><li><a href="#the-transport-layer">The transport layer</a></li><li><a href="#modes-01-and-22-one-identifier-per-request">Modes 01 and 22: one identifier per request</a></li><li><a href="#mode-23-up-to-128-bytes-per-pass">Mode 23: up to 128 bytes per pass</a></li></ul></li><li><a href="#block-cost">Cost of a memory-read block</a></li><li><a href="#modes">Typical values per mode</a></li><li><a href="#reference">A reference acquisition program</a><ul><li><a href="#variable-set">Variable set</a></li><li><a href="#polling-mechanics">Polling mechanics</a></li><li><a href="#measurements-on-the-reference-log">Measurements on the reference log</a></li><li><a href="#bursts">Bursts in mode 23</a></li><li><a href="#paradox">ROM bound against measurement</a></li><li><a href="#weak-points-of-the-program">Weak points of the program</a></li></ul></li><li><a href="#permissions">Permissions of services 22 and 01</a></li><li><a href="#streaming">ECU-side streaming: services 0x26 and 0x3B</a></li><li><a href="#passive">Passive listening</a><ul><li><a href="#frames-useful-for-logging">Frames useful for logging</a></li><li><a href="#free-and-requested-quantities">Free and requested quantities</a></li><li><a href="#passive-decoding">Decoding of the broadcast frames</a></li></ul></li><li><a href="#improve">Improving the throughput without blocks</a></li><li><a href="#blocks">Memory blocks for mode 23</a><ul><li><a href="#what-blocks-bring">What blocks bring</a></li><li><a href="#principle-of-a-block">Principle of a block</a></li><li><a href="#proposed-blocks">Proposed blocks</a></li><li><a href="#time-to-read-the-13-blocks">Time to read the 13 blocks</a></li><li><a href="#rate-plan">Rate plan</a></li><li><a href="#gain">Estimated gain</a></li><li><a href="#block-decoding">Decoding a block in the client</a></li><li><a href="#multi-frame">Receiving a multi-frame response</a></li></ul></li><li><a href="#measurement-plan">Measurement plan</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostic protocol: services over CAN · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/diagnostics.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture" open><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html" class="cur">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 3 · Architecture</div>
+<h1>Diagnostic protocol: services over CAN</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>A diagnostic tool, the tester, asks; the <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> answers. Requests arrive on the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> identifier <code>0x7E0</code> (or <code>0x7DF</code>, addressed to every unit) and every answer leaves on <code>0x7E8</code>.</li>
+<li>A request starts with a service number. A positive answer starts with the same number plus <code>0x40</code>. A refusal is three bytes: <code>7F</code>, the service number and a reason code.</li>
+<li>A CAN frame carries 8 bytes. The <abbr title="International Organization for Standardization — Standards body; ISO 14230 (KWP2000), 15765 (CAN diagnostics) and 14229 (UDS) are cited.">ISO</abbr> <span class="acr">(International Organization for Standardization)</span> 15765-2 transport cuts a longer message into a first frame and numbered consecutive frames, paced by a flow-control frame from the receiver.</li>
+<li>The stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> handles a fixed set of services of the <abbr title="Keyword Protocol 2000 — Diagnostic protocol (ISO 14230) implemented here over CAN.">KWP2000</abbr> <span class="acr">(Keyword Protocol 2000)</span> family. The most useful for analysis are <code>0x22</code> (read a value by identifier), <code>0x23</code> (read memory by address) and <code>0x2F</code> (take over an output or a signal).</li>
+<li>On the stock ROM, service <code>0x23</code> is guarded: a request that fails the guard is refused with the code <code>0x33</code>. This matches the community guide, which says that a patched ROM is required.</li>
+<li>None of these services can erase or write the flash.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="a-question-and-an-answer"><span class="secno">1.1</span>A question and an answer<a class="anchor" href="#a-question-and-an-answer" aria-label="Link to this section">#</a></h3>
+<p>Most CAN frames of the car are broadcast: a unit sends its data at a fixed rhythm, whether somebody listens or not (see <a href="can-bus.html">CAN bus</a>). Diagnostics work the other way round. Nothing is sent until a tool asks.</p>
+<p>The tool is called the <strong>tester</strong>. It can be a workshop scan tool, a data logger or a laptop with an interface on the diagnostic connector. The dialogue has two steps.</p>
+<ol>
+<li>The tester sends a <strong>request</strong>. Its first byte is the service identifier (<abbr title="Service Identifier — First byte of a diagnostic request, naming the service.">SID</abbr>): the number of the service that is asked for. The following bytes are the parameters.</li>
+<li>The ECU sends a <strong>response</strong>. It is either positive, with the data, or negative, with the reason of the refusal.</li>
+</ol>
+<p>A concrete example: the tester wants the knock retard, which the ECU publishes under the data identifier (<abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr>) <code>0x1746</code>.</p>
+<pre><code class="language-text">request    22 17 46        service 0x22 &quot;read data by identifier&quot;, identifier 0x1746
+response   62 17 46 0A     0x62 = 0x22 + 0x40: accepted; identifier repeated; one data byte, 0x0A = 10
+value      10 x 0.3515625 = 3.5 degrees of knock retard
+</code></pre>
+<p>The rule <code>positive response = service + 0x40</code> lets the tester match an answer with its question at a glance.</p>
+<h3 id="three-layers"><span class="secno">1.2</span>Three layers<a class="anchor" href="#three-layers" aria-label="Link to this section">#</a></h3>
+<p>The dialogue is built in three layers. Each layer does one job and knows nothing of the others.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Job</th>
+<th>Standard</th>
+<th>Here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service (application)</td>
+<td>What is asked and what is answered: service number, parameters, data</td>
+<td>ISO 14230-3, the KWP2000 services</td>
+<td><a href="#services">Service list</a></td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>Fit a message of any length into frames of 8 bytes</td>
+<td>ISO 15765-2, called <abbr title="ISO 15765-2 transport protocol — Segmentation of messages longer than 8 bytes over CAN (single, first, consecutive and flow-control frames).">ISO-TP</abbr> <span class="acr">(ISO 15765-2 transport protocol)</span></td>
+<td><a href="#transport">Transport in the ROM</a></td>
+</tr>
+<tr>
+<td>Link</td>
+<td>Carry one frame from one unit to another</td>
+<td>CAN, 500 kbit/s</td>
+<td><a href="can-bus.html">CAN bus</a></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916.9 244" width="916.9" height="244" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi59" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha59" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr59" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm59" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M458.4 65 L458.4 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi59)"/><path d="M458.4 158 L458.4 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi59)"/><path d="M576.5 215 L674.9 215" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi59)"/><path d="M792.9 192 L792.9 158" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi59)"/><path d="M792.9 99 L792.9 65" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi59)"/><text x="124" y="32.8" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Service layer</text><text x="124" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">what is asked, what is answered</text><text x="124" y="125.8" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Transport layer</text><text x="124" y="139.8" font-size="11" text-anchor="middle" fill="#5f6770">length, cutting into frames</text><text x="124" y="212.2" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">CAN layer</text><text x="124" y="226.2" font-size="11" text-anchor="middle" fill="#5f6770">one identifier, 8 data bytes</text><rect x="340.4" y="6" width="236" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="458.4" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Request</text><text x="458.4" y="40" font-size="11" text-anchor="middle" fill="#5f6770">22 17 46</text><text x="458.4" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">service 0x22, identifier 0x1746</text><rect x="340.4" y="99" width="236" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="458.4" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Single frame</text><text x="458.4" y="133" font-size="11" text-anchor="middle" fill="#5f6770">03 22 17 46</text><text x="458.4" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">03: three bytes follow</text><rect x="340.4" y="192" width="236" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="458.4" y="212.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN frame to the ECU</text><text x="458.4" y="226.2" font-size="11" text-anchor="middle" fill="#5f6770">identifier 0x7E0</text><rect x="674.9" y="192" width="236" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="792.9" y="212.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN frame to the tester</text><text x="792.9" y="226.2" font-size="11" text-anchor="middle" fill="#5f6770">identifier 0x7E8</text><rect x="674.9" y="99" width="236" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="792.9" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Single frame</text><text x="792.9" y="133" font-size="11" text-anchor="middle" fill="#5f6770">04 62 17 46 0A</text><text x="792.9" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">04: four bytes follow</text><rect x="674.9" y="6" width="236" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="792.9" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Positive response</text><text x="792.9" y="40" font-size="11" text-anchor="middle" fill="#5f6770">62 17 46 0A</text><text x="792.9" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0A is 10, hence 3.5° of retard</text><text x="625.7" y="210" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">the ECU works</text></svg></div><figcaption><b>Figure 1.</b> One request and its answer through the three layers. The service layer writes the message. The transport layer adds one byte that gives its length. The CAN layer carries the result in one frame. The answer goes through the same layers in the other direction.</figcaption></figure>
+<h3 id="addressing"><span class="secno">1.3</span>Who speaks on which identifier<a class="anchor" href="#addressing" aria-label="Link to this section">#</a></h3>
+<p>A CAN frame has no sender and no receiver, only an identifier. The diagnostic identifiers are fixed by convention. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Identifier</th>
+<th>Direction</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x7DF</code></td>
+<td>Tester to all units</td>
+<td><strong>Functional</strong> addressing: the question is for whoever can answer. Generic <abbr title="On-Board Diagnostics — Emission-related diagnostic services every ECU must provide (modes 01, 03, 07, ...).">OBD</abbr> <span class="acr">(On-Board Diagnostics)</span> requests, mode <code>0x01</code> and the like.</td>
+</tr>
+<tr>
+<td><code>0x7E0</code></td>
+<td>Tester to the engine ECU</td>
+<td><strong>Physical</strong> addressing: the question is for this ECU only. Manufacturer diagnostics, modes <code>0x22</code>, <code>0x23</code> and the like.</td>
+</tr>
+<tr>
+<td><code>0x7E8</code></td>
+<td>Engine ECU to tester</td>
+<td>All responses.</td>
+</tr>
+<tr>
+<td><code>0x0FFFFFFE</code> (extended)</td>
+<td>Tester to ECU</td>
+<td>Special channel, probably the entry to reprogramming <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>; see <a href="boot-reflash.html">Boot and reprogramming</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two request identifiers share one receive buffer, <code>RAM_CAN_RX_0x7DF_0x7E0_frame_buf</code> (<code>0xFFFF9F18</code>). The diagnostic code names the same buffer <code>g_CAN_OBD_RxFrame_7E0</code>. The mailboxes and the driver are described in <a href="can-bus.html">CAN bus</a>.</p>
+<h3 id="segmentation"><span class="secno">1.4</span>Why long messages are cut<a class="anchor" href="#segmentation" aria-label="Link to this section">#</a></h3>
+<p>A CAN frame carries at most 8 data bytes. The request of the example needs 3 bytes. The response to a memory read of 72 bytes needs 73. Something must cut the long message on one side and rebuild it on the other. This is the job of the transport layer.</p>
+<p>The idea is that of a text too long for one postcard. A short text goes on one card. A long text is announced first ("73 bytes are coming"); the receiver says when and how fast to send; then the numbered cards follow, and the receiver puts them back in order.</p>
+<p>The transport uses the first byte, sometimes the first two or three, of each CAN frame for this bookkeeping. Its upper half (the high nibble, 4 bits) gives the kind of frame.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind of frame</th>
+<th>First byte</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single frame</td>
+<td><code>0L</code></td>
+<td>The whole message is here. L is its length, 1 to 7 bytes.</td>
+</tr>
+<tr>
+<td>First frame</td>
+<td><code>1L LL</code></td>
+<td>Start of a long message. The 12 bits L LL give the total length, 8 to 4095 bytes. Six bytes of the message follow.</td>
+</tr>
+<tr>
+<td>Flow control</td>
+<td><code>3S BS ST</code></td>
+<td>Answer of the <strong>receiver</strong> to a first frame. S is the status: 0 continue, 1 wait, 2 overflow. BS is the block size: how many frames may follow before the next flow control, 0 meaning no limit. ST is the minimum separation time between two frames.</td>
+</tr>
+<tr>
+<td>Consecutive frame</td>
+<td><code>2N</code></td>
+<td>Next piece. N is a sequence number that counts 1, 2 ... 15, 0, 1 ... Seven bytes of the message follow.</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 188" width="760" height="188" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi60" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha60" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr60" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm60" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="110.6" y1="10" x2="110.6" y2="146" stroke="#e3e6ea"/><text x="110.6" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="190" y1="10" x2="190" y2="146" stroke="#e3e6ea"/><text x="190" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="269.4" y1="10" x2="269.4" y2="146" stroke="#e3e6ea"/><text x="269.4" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="348.9" y1="10" x2="348.9" y2="146" stroke="#e3e6ea"/><text x="348.9" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="428.3" y1="10" x2="428.3" y2="146" stroke="#e3e6ea"/><text x="428.3" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="507.7" y1="10" x2="507.7" y2="146" stroke="#e3e6ea"/><text x="507.7" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="587.1" y1="10" x2="587.1" y2="146" stroke="#e3e6ea"/><text x="587.1" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="666.6" y1="10" x2="666.6" y2="146" stroke="#e3e6ea"/><text x="666.6" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="746" y1="10" x2="746" y2="146" stroke="#e3e6ea"/><text x="746" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="110.6" y1="146" x2="746" y2="146" stroke="#444c56" stroke-width="1.2"/><text x="428.3" y="180" font-size="11.5" text-anchor="middle" fill="#1f2328">Byte position in the CAN frame</text><text x="101.6" y="31" font-size="11" text-anchor="end" fill="#1f2328">Single frame</text><rect x="110.6" y="14" width="79.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="150.3" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0L</text><rect x="190" y="14" width="556" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="468" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">message, 1 to 7 bytes</text><text x="101.6" y="65" font-size="11" text-anchor="end" fill="#1f2328">First frame</text><rect x="110.6" y="48" width="158.9" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="190" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1L LL</text><rect x="269.4" y="48" width="476.6" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="507.7" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">first 6 bytes of the message</text><text x="101.6" y="99" font-size="11" text-anchor="end" fill="#1f2328">Flow control</text><rect x="110.6" y="82" width="79.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="150.3" y="98.5" font-size="10.5" text-anchor="middle" fill="#1f2328">3S</text><rect x="190" y="82" width="79.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="229.7" y="98.5" font-size="10.5" text-anchor="middle" fill="#1f2328">BS</text><rect x="269.4" y="82" width="79.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="309.2" y="98.5" font-size="10.5" text-anchor="middle" fill="#1f2328">ST</text><rect x="348.9" y="82" width="397.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="547.4" y="98.5" font-size="10.5" text-anchor="middle" fill="#5f6770">not used</text><text x="101.6" y="133" font-size="11" text-anchor="end" fill="#1f2328">Consecutive frame</text><rect x="110.6" y="116" width="79.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="150.3" y="132.5" font-size="10.5" text-anchor="middle" fill="#1f2328">2N</text><rect x="190" y="116" width="556" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="468" y="132.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">next 7 bytes of the message</text></svg></div><figcaption><b>Figure 2.</b> Layout of the four kinds of transport frame inside the 8 data bytes of a CAN frame. The transport bookkeeping is on the left, the bytes of the message in blue.</figcaption></figure>
+<p>Two numbers follow from this layout.</p>
+<ul>
+<li>A message of 7 bytes or less costs one frame. A read by identifier fits as long as the value has 4 bytes or less: <code>22</code> and two bytes one way, <code>62</code>, two bytes and the data the other way. Nearly all identifiers are in this case.</li>
+<li>A message of N bytes, with N above 7, costs one first frame and as many consecutive frames as needed for the N - 6 remaining bytes, 7 per frame. The 73 bytes of the example give 1 + 10 = 11 frames, plus one flow control from the tester.</li>
+</ul>
+<h3 id="kwp2000-uds-and-modes"><span class="secno">1.5</span>KWP2000, UDS and "modes"<a class="anchor" href="#kwp2000-uds-and-modes" aria-label="Link to this section">#</a></h3>
+<p>Three vocabularies describe the same thing.</p>
+<ul>
+<li><strong>KWP2000</strong> (Keyword Protocol 2000, ISO 14230-3) is the family of services this ECU implements. It was first defined for a single-wire serial line, the K-line (ISO 14230). On the NC it is carried over CAN.</li>
+<li><strong><abbr title="Unified Diagnostic Services — Successor of KWP2000 (ISO 14229).">UDS</abbr> <span class="acr">(Unified Diagnostic Services)</span></strong> (Unified Diagnostic Services, ISO 14229) is its successor. Both share the same logic (service number, <code>+ 0x40</code>, <code>7F</code>) and many service numbers. Some services differ: KWP2000 reads and writes by local identifier with <code>0x21</code> and <code>0x3B</code>, where UDS is limited to <code>0x22</code> and <code>0x2E</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>OBD "modes"</strong> (<abbr title="Society of Automotive Engineers — Standards body; defines J1979 (OBD-II modes) and J2534.">SAE</abbr> <span class="acr">(Society of Automotive Engineers)</span> <abbr title="SAE J1979 — The OBD-II diagnostic services standard (modes 01-0A, PIDs).">J1979</abbr> <span class="acr">(SAE J1979)</span>) are the services <code>0x01</code> to <code>0x0A</code> that every car must answer for emission checks. The community extends the word to the manufacturer services: "mode 22" and "mode 23" are the services <code>0x22</code> and <code>0x23</code>.</li>
+</ul>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>Everything below describes the stock LFH9EE ROM. The protocol is expected to be the same on the other NC calibrations, but the addresses of the functions and of the <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> variables differ.</p>
+</div>
+<h2 id="messages"><span class="secno">2</span>Message format<a class="anchor" href="#messages" aria-label="Link to this section">#</a></h2>
+<h3 id="request-and-responses"><span class="secno">2.1</span>Request and responses<a class="anchor" href="#request-and-responses" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>First byte</th>
+<th>Then</th>
+<th>Example: reading DID <code>0x1746</code>, the knock retard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request</td>
+<td><strong>SID</strong></td>
+<td>parameters</td>
+<td><code>22 17 46</code></td>
+</tr>
+<tr>
+<td>Positive response</td>
+<td><strong>SID + 0x40</strong></td>
+<td>data</td>
+<td><code>62 17 46 0A</code>, hence <abbr title="Knock Retard — Spark retard applied after knock is detected.">KR</abbr> = 10 x 0.3516° = 3.5°</td>
+</tr>
+<tr>
+<td>Negative response</td>
+<td><strong><code>0x7F</code></strong></td>
+<td>SID, then the negative response code (<abbr title="Negative Response Code — Third byte of a 7F negative response, giving the refusal reason.">NRC</abbr>)</td>
+<td><code>7F 22 31</code>: request out of range</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the ROM: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the positive response is the service number plus <code>0x40</code>. <code>OBD_Svc23_ReadMemByAddr_Handler</code> (<code>0x0007F74C</code>) builds its response with <code>0x63</code> (<code>0x23</code> + <code>0x40</code>); <code>OBD_Svc2E_WriteDID_Handler</code> (<code>0x000832E8</code>) builds its own with <code>0x6E</code> (<code>0x2E</code> + <code>0x40</code>);</li>
+<li>the negative response is built by <code>OBD_SendNRC</code> (<code>0x00079F7A</code>): <code>7F</code>, the service number, the code. Three bytes.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-3"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 154" width="760" height="154" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi61" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha61" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr61" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm61" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="121.5" y1="10" x2="121.5" y2="112" stroke="#e3e6ea"/><text x="121.5" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="329.7" y1="10" x2="329.7" y2="112" stroke="#e3e6ea"/><text x="329.7" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="537.8" y1="10" x2="537.8" y2="112" stroke="#e3e6ea"/><text x="537.8" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="746" y1="10" x2="746" y2="112" stroke="#e3e6ea"/><text x="746" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="121.5" y1="112" x2="746" y2="112" stroke="#444c56" stroke-width="1.2"/><text x="433.7" y="146" font-size="11.5" text-anchor="middle" fill="#1f2328">Steps, in order (not to scale)</text><text x="112.5" y="31" font-size="11" text-anchor="end" fill="#1f2328">Tester, on 0x7E0</text><rect x="121.5" y="14" width="208.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="225.6" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">03 22 17 46</text><text x="112.5" y="65" font-size="11" text-anchor="end" fill="#1f2328">ECU, diagnostic task</text><rect x="329.7" y="48" width="208.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="433.7" y="64.5" font-size="10.5" text-anchor="middle" fill="#5f6770">finds 0x1746, scales the value</text><text x="112.5" y="99" font-size="11" text-anchor="end" fill="#1f2328">ECU, on 0x7E8</text><rect x="537.8" y="82" width="208.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="641.9" y="98.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">04 62 17 46 0A</text></svg></div><figcaption><b>Figure 3.</b> A simple request: each message fits in one CAN frame. The order is exact; the durations are not to scale. The timing of a round trip is discussed in the chapter on logging throughput.</figcaption></figure>
+<h3 id="nrc"><span class="secno">2.2</span>Negative response codes<a class="anchor" href="#nrc" aria-label="Link to this section">#</a></h3>
+<p>A negative response is not a failure of the link. It is an answer: the ECU understood the frame and says why it will not comply. The meanings below are those of the standard; the table as a whole was not read in the ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>NRC</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x10</code></td>
+<td>General reject</td>
+</tr>
+<tr>
+<td><code>0x11</code></td>
+<td>Service not supported</td>
+</tr>
+<tr>
+<td><code>0x12</code></td>
+<td>Sub-function not supported, or invalid format</td>
+</tr>
+<tr>
+<td><code>0x22</code></td>
+<td>Conditions not correct (engine running, vehicle speed and the like)</td>
+</tr>
+<tr>
+<td><code>0x31</code></td>
+<td>Request out of range (unknown identifier or address)</td>
+</tr>
+<tr>
+<td><code>0x33</code></td>
+<td>Security access denied (service <code>0x27</code> not unlocked)</td>
+</tr>
+<tr>
+<td><code>0x35</code></td>
+<td>Invalid key</td>
+</tr>
+<tr>
+<td><code>0x78</code></td>
+<td>Response pending: the ECU asks for more time</td>
+</tr>
+</tbody>
+</table></div>
+<p>Four of these codes are met in the ROM notes. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Where the ROM sends it</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x31</code></td>
+<td>Service <code>0x22</code> or <code>0x01</code>, for an identifier that is absent from the table: <code>7F 22 31</code>. The same code refuses an identifier that the access mask <code>g_wOBD_SecurityAccessMask</code> (<code>0xFFFF958C</code>) does not allow.</td>
+<td><a href="pid-did.html">PIDs, DIDs and RAM addresses</a>, <a href="polling.html">Logging throughput</a></td>
+</tr>
+<tr>
+<td><code>0x22</code></td>
+<td>Service <code>0x2F</code>, when the permission mask does not allow the item in the present situation of the car.</td>
+<td><a href="live-control.html">Actuator tests and live calibration</a></td>
+</tr>
+<tr>
+<td><code>0x33</code></td>
+<td>Service <code>0x23</code> on the stock ROM, see <a href="#svc23">below</a>.</td>
+<td><a href="logging.html">What can be measured, and how</a></td>
+</tr>
+<tr>
+<td><code>0x78</code></td>
+<td>The pending responses are managed by <code>OBD_Session_Timeout_Manager</code> (<code>0x00091BA0</code>).</td>
+<td><a href="#sessions">Sessions and time-outs</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="transport"><span class="secno">3</span>Transport in the ROM<a class="anchor" href="#transport" aria-label="Link to this section">#</a></h2>
+<h3 id="the-four-parsers"><span class="secno">3.1</span>The four parsers<a class="anchor" href="#the-four-parsers" aria-label="Link to this section">#</a></h3>
+<p>The ROM implements the four kinds of frame described in <a href="#segmentation">the principle</a>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>First byte</th>
+<th>Content</th>
+<th>Parser in the ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Single frame</strong> (SF)</td>
+<td><code>0x0L</code></td>
+<td>L = length (1 to 7), then the data</td>
+<td><code>ISOTP_SingleFrame_Parse</code> (<code>0x0008DC94</code>)</td>
+</tr>
+<tr>
+<td><strong>First frame</strong> (FF)</td>
+<td><code>0x1L LL</code></td>
+<td>length on 12 bits (8 to 4095), then 6 bytes; the receiver answers with a flow control</td>
+<td><code>ISOTP_FirstFrame_Parse</code> (<code>0x0008DCEA</code>)</td>
+</tr>
+<tr>
+<td><strong>Consecutive frame</strong> (CF)</td>
+<td><code>0x2N</code></td>
+<td>N = sequence number (0 to 15), then 7 bytes</td>
+<td><code>ISOTP_ConsecutiveFrame_Parse</code> (<code>0x0008DD6C</code>); its state check is <code>ISOTP_CF_CheckState</code> (<code>0x0008DE78</code>)</td>
+</tr>
+<tr>
+<td><strong>Flow control</strong> (FC)</td>
+<td><code>0x3S BS ST</code></td>
+<td>S = status (0 continue, 1 wait, 2 overflow), BS = block size, ST = minimum separation time between frames (STmin)</td>
+<td><code>ISOTP_FlowControl_Parse</code> (<code>0x0008DDD4</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>ISOTP_GetFrameType</code> (<code>0x0008DB20</code>) reads the high nibble of the first byte of the received frame <code>g_CAN_OBD_RxFrame_7E0</code> (<code>0xFFFF9F18</code>).</li>
+<li><code>ISOTP_FrameType_Dispatcher</code> (<code>0x0008DB78</code>) calls the matching parser, after the state has been checked by <code>ISOTP_SF_CheckState</code>, <code>ISOTP_FF_CheckState</code>, <code>ISOTP_CF_CheckState</code> or <code>ISOTP_FC_CheckState</code>. A consecutive frame that arrives when no long message is in progress, for instance, is not accepted.</li>
+<li><strong>The longest message the ECU can receive is 4095 bytes</strong> (<code>0x0FFF</code>). A first frame that announces 7 bytes or less is rejected: such a message must be a single frame.</li>
+<li>After a first frame, the ECU arms time-outs: <code>ISOTP_Timer_Start</code> (<code>0x0008E312</code>), stopped by <code>ISOTP_Timer_Stop</code> (<code>0x0008E3A4</code>). The wait between two consecutive frames is limited to <strong>150 ms</strong>. The standard calls this limit N_Cr.</li>
+<li>Responses are sent on <code>0x7E8</code> by <code>ISOTP_TX_SendFrame_0x7E8</code> (<code>0x0008DEC2</code>). It builds the single, first, consecutive or flow-control frame and transmits it with <code>HCAN_TX_WriteMailbox</code>.</li>
+<li>For a long response, the ECU respects the STmin and the block size received in the flow control of the tester. A flow control with the status "wait" arms a time-out of 75 ms. The fastest setting is therefore a block size of 0 and an STmin of 0: <code>30 00 00</code>.</li>
+<li>The ECU has a <strong>single reception context</strong>: it rebuilds one message at a time. What this implies for a logger that mixes requests is discussed in <a href="polling.html">Logging throughput</a>.</li>
+</ul>
+<h3 id="example"><span class="secno">3.2</span>Worked example: a segmented response<a class="anchor" href="#example" aria-label="Link to this section">#</a></h3>
+<p>The tester reads 16 bytes of RAM starting at <code>0xFFFF4E20</code>, the knock magnitude, with service <code>0x23</code>. The request has 7 bytes and fits in a single frame. The response has 17 bytes, <code>63</code> and the 16 bytes read: it does not fit.</p>
+<pre><code class="language-text">Tester -&gt; 0x7E0 : 07 23 FF FF 4E 20 00 10     single frame, 7 bytes: service 23, address FFFF4E20, length 0010
+ECU    -&gt; 0x7E8 : 10 11 63 xx xx xx xx xx     first frame: 0x011 = 17 bytes announced, then 63 and 5 data bytes
+Tester -&gt; 0x7E0 : 30 00 00                    flow control: continue, no block limit, STmin 0
+ECU    -&gt; 0x7E8 : 21 xx xx xx xx xx xx xx     consecutive frame 1: 7 data bytes
+ECU    -&gt; 0x7E8 : 22 xx xx xx xx              consecutive frame 2: the last 4 data bytes
+</code></pre>
+<figure class="fig fig-timing" id="fig-4"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 188" width="800" height="188" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi62" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha62" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr62" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm62" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="103" y1="10" x2="103" y2="146" stroke="#e3e6ea"/><text x="103" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="239.6" y1="10" x2="239.6" y2="146" stroke="#e3e6ea"/><text x="239.6" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="376.2" y1="10" x2="376.2" y2="146" stroke="#e3e6ea"/><text x="376.2" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="512.8" y1="10" x2="512.8" y2="146" stroke="#e3e6ea"/><text x="512.8" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="649.4" y1="10" x2="649.4" y2="146" stroke="#e3e6ea"/><text x="649.4" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="786" y1="10" x2="786" y2="146" stroke="#e3e6ea"/><text x="786" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="103" y1="146" x2="786" y2="146" stroke="#444c56" stroke-width="1.2"/><text x="444.5" y="180" font-size="11.5" text-anchor="middle" fill="#1f2328">Frames on the bus, in order (not to scale)</text><text x="94" y="31" font-size="11" text-anchor="end" fill="#1f2328">Tester, on 0x7E0</text><rect x="103" y="14" width="136.6" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="171.3" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">07 23 FF FF 4E 20 00 10</text><rect x="376.2" y="14" width="136.6" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="444.5" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">30 00 00</text><text x="94" y="65" font-size="11" text-anchor="end" fill="#1f2328">ECU, on 0x7E8</text><rect x="239.6" y="48" width="136.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="307.9" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">10 11 63 + 5 bytes</text><rect x="512.8" y="48" width="136.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="581.1" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">21 + 7 bytes</text><rect x="649.4" y="48" width="136.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="717.7" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">22 + 4 bytes</text><text x="94" y="99" font-size="11" text-anchor="end" fill="#1f2328">Kind of frame</text><rect x="103" y="82" width="136.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="171.3" y="98.5" font-size="10.5" text-anchor="middle" fill="#5f6770">single</text><rect x="239.6" y="82" width="136.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="307.9" y="98.5" font-size="10.5" text-anchor="middle" fill="#5f6770">first</text><rect x="376.2" y="82" width="136.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="444.5" y="98.5" font-size="10.5" text-anchor="middle" fill="#5f6770">flow control</text><rect x="512.8" y="82" width="136.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="581.1" y="98.5" font-size="10.5" text-anchor="middle" fill="#5f6770">consecutive 1</text><rect x="649.4" y="82" width="136.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="717.7" y="98.5" font-size="10.5" text-anchor="middle" fill="#5f6770">consecutive 2</text><text x="94" y="133" font-size="11" text-anchor="end" fill="#1f2328">Data received</text><rect x="239.6" y="116" width="136.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="307.9" y="132.5" font-size="10.5" text-anchor="middle" fill="#5f6770">5 of 16</text><rect x="512.8" y="116" width="136.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="581.1" y="132.5" font-size="10.5" text-anchor="middle" fill="#5f6770">12 of 16</text><rect x="649.4" y="116" width="136.6" height="26" rx="2" fill="#59616b" stroke="#59616b"/><text x="717.7" y="132.5" font-size="10.5" text-anchor="middle" fill="#ffffff">16 of 16</text></svg></div><figcaption><b>Figure 4.</b> The same exchange, frame by frame. The ECU sends nothing after its first frame until the tester's flow control arrives. The last lane counts the 16 data bytes as they reach the tester. Order exact, durations not to scale.</figcaption></figure>
+<p>Three remarks.</p>
+<ul>
+<li>A tester that does not send the flow control never gets the rest. A logger that only understands single frames is therefore limited to reads of 6 data bytes: <code>63</code> and 6 bytes fill a single frame.</li>
+<li>The request format shown here, a 4-byte address followed by a 2-byte length, is the one of the logging client described in the notes, which reads 4 bytes at a time and gets a single frame <code>05 63</code> and 4 data bytes, without an echo of the address. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> That the last two bytes are the length is very probable. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> An older form of this example writes the request with a one-byte length (<code>23 FF FF 4E 20 10</code>). The code itself reads a 32-bit start address and a 32-bit end address; the request format it accepts is not established from the code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>On the stock ROM this request is refused with <code>7F 23 33</code> unless the guard of the service is satisfied, see <a href="#svc23">service <code>0x23</code></a>.</li>
+</ul>
+<h2 id="implementation"><span class="secno">4</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<h3 id="request-flow"><span class="secno">4.1</span>Request flow<a class="anchor" href="#request-flow" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 918.3 715.5" width="918.3" height="715.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M94 52 L94 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M94 145 L94 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M182 295.3 L209.7 295.3 Q215.7 295.3 215.7 289.3 L215.7 214.5 Q215.7 208.5 221.7 208.5 L249.4 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M182 361.8 L209.7 361.8 Q215.7 361.8 215.7 355.8 L215.7 314.2 Q215.7 308.2 221.7 308.2 L249.4 308.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M182 428.2 L209.7 428.2 Q215.7 428.2 215.7 422.2 L215.7 420.8 Q215.7 414.8 221.7 414.8 L249.4 414.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M182 494.7 L209.7 494.7 Q215.7 494.7 215.7 500.7 L215.7 522 Q215.7 528 221.7 528 L249.4 528" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M182 561.2 L209.7 561.2 Q215.7 561.2 215.7 567.2 L215.7 635.2 Q215.7 641.2 221.7 641.2 L249.4 641.2" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi63)"/><path d="M425.4 208.5 L453.1 208.5 Q459.1 208.5 459.1 214.5 L459.1 274.9 Q459.1 280.9 465.1 280.9 L492.9 280.9" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M425.4 308.2 L453.1 308.2 Q459.1 308.2 459.1 314.2 L459.1 337.6 Q459.1 343.6 465.1 343.6 L492.9 343.6" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M425.4 414.8 L454.9 414.8 Q459.1 414.8 459.1 410.6 L459.1 410.6 Q459.1 406.4 463.3 406.4 L492.9 406.4" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M425.4 528 L453.1 528 Q459.1 528 459.1 522 L459.1 475.1 Q459.1 469.1 465.1 469.1 L492.9 469.1" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M425.4 641.2 L492.9 641.2" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi63)"/><path d="M668.9 375 L696.6 375 Q702.6 375 702.6 369 L702.6 367.8 Q702.6 361.8 708.6 361.8 L736.3 361.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M668.9 641.2 L696.6 641.2 Q702.6 641.2 702.6 635.2 L702.6 500.7 Q702.6 494.7 708.6 494.7 L736.3 494.7" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><path d="M824.3 179 L824.3 52" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi63)"/><rect x="6" y="6" width="176" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="94" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Tester</text><text x="94" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">sends a request</text><rect x="6" y="86" width="176" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="94" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Transport, receive</text><text x="94" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ISOTP_FrameType_Dispatcher</text><text x="94" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0008DB78</text><rect x="6" y="179" width="176" height="498.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="94" y="404" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Service handlers, called</text><text x="94" y="420" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">at every cycle</text><text x="94" y="434" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_CANBus_</text><text x="94" y="447.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">PeriodicDispatcher</text><text x="94" y="461" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00017552</text><rect x="249.4" y="179" width="176" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="337.4" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x22: read by identifier</text><text x="337.4" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_Svc22_ProcessRequest</text><text x="337.4" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000812AC</text><rect x="249.4" y="272" width="176" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="337.4" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x23: read memory</text><text x="337.4" y="306" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_Svc23_ReadMemByAddr_</text><text x="337.4" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Handler</text><text x="337.4" y="333" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0007F74C</text><rect x="249.4" y="378.5" width="176" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="337.4" y="398.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x2F: override</text><text x="337.4" y="412.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_Svc2F_IOControl_</text><text x="337.4" y="426" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Execute</text><text x="337.4" y="439.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0007AE2C</text><rect x="249.4" y="485" width="176" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="337.4" y="505" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Other services</text><text x="337.4" y="519" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x01 to 0x0A, 0x12, 0x18,</text><text x="337.4" y="532.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x21, 0x24, 0x26, 0x27,</text><text x="337.4" y="546" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x28, 0x2E, 0x32, 0x33,</text><text x="337.4" y="559.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x3B</text><rect x="249.4" y="605" width="176" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="337.4" y="638.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Service not in the list</text><text x="337.4" y="652.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x34, 0x36 and others</text><rect x="492.9" y="179" width="176" height="392" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="580.9" y="345.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Positive response</text><text x="580.9" y="359.2" font-size="11" text-anchor="middle" fill="#5f6770">service number + 0x40</text><text x="580.9" y="372.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_ServiceDispatcher</text><text x="580.9" y="386.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0008D870</text><text x="580.9" y="399.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_TxRingBuf_Write</text><text x="580.9" y="413.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0008D568</text><rect x="492.9" y="605" width="176" height="72.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="580.9" y="625" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Negative response</text><text x="580.9" y="639" font-size="11" text-anchor="middle" fill="#5f6770">7F, service, code</text><text x="580.9" y="652.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_SendNRC</text><text x="580.9" y="666" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00079F7A</text><rect x="736.3" y="179" width="176" height="498.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="824.3" y="418.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Transport, transmit</text><text x="824.3" y="432.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ISOTP_TX_SendFrame_0x7E8</text><text x="824.3" y="446.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0008DEC2</text><rect x="736.3" y="6" width="176" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="824.3" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Tester</text><text x="824.3" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">receives the answer</text><text x="100" y="72.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0x7E0 or 0x7DF</text><text x="459.1" y="636.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">expected</text><text x="830.3" y="119" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0x7E8</text><rect x="8" y="691.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="701.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="691.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="135.4" y="701.5" font-size="10" fill="#5f6770">other module</text><rect x="213.1" y="691.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="243.1" y="701.5" font-size="10" fill="#5f6770">key step</text><rect x="300.5" y="691.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="330.5" y="701.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 5.</b> Path of a request. The transport layer rebuilds the message; the diagnostic task calls the service handlers at every cycle; the answer, positive or negative, goes back through the transport layer. A handler that refuses a request also answers through OBD_SendNRC; this is not drawn. The answer to a service that is not in the list is the expected behaviour, not a traced one.</figcaption></figure>
+<p>The chain has four stages.</p>
+<ol>
+<li><strong>Reception.</strong> The frame arrives in <code>RAM_CAN_RX_0x7DF_0x7E0_frame_buf</code> (<code>0xFFFF9F18</code>). <code>ISOTP_FrameType_Dispatcher</code> (<code>0x0008DB78</code>) rebuilds the message.</li>
+<li><strong>Dispatch.</strong> <code>ECU_CANBus_PeriodicDispatcher</code> (<code>0x00017552</code>) runs in the diagnostic task, <code>TASK_CAN_Diagnostic</code> (see <a href="architecture.html">Firmware architecture</a>). At every cycle it calls the handlers of all the services, one after the other; each handler does something only if a request for it is waiting. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The notes give the order: first the time-outs of <code>0x3B</code>, <code>0x27</code>, <code>0x28</code> and <code>0x32</code>, then the handlers of <code>0x24</code>, <code>0x26</code>, <code>0x23</code>, <code>0x22</code>, <code>0x21</code>, <code>0x3B</code>, <code>0x2F</code>, <code>0x12</code>, <code>0x18</code> and <code>0x2E</code>. The handlers are called only from this dispatcher. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Response.</strong> <code>OBD_ServiceDispatcher</code> (<code>0x0008D870</code>) formats the responses and places them in the transmit buffer through <code>OBD_TxRingBuf_Write</code> (<code>0x0008D568</code>). A refusal goes through <code>OBD_SendNRC</code> (<code>0x00079F7A</code>).</li>
+<li><strong>Transmission.</strong> <code>ISOTP_TX_SendFrame_0x7E8</code> (<code>0x0008DEC2</code>) cuts the response if needed and sends it on <code>0x7E8</code>.</li>
+</ol>
+<p>Because the handlers run in a periodic task, the ECU answers at the rhythm of that task, not at the speed of the bus. The consequences for a logger are in <a href="polling.html">Logging throughput</a>.</p>
+<h3 id="services"><span class="secno">4.2</span>Service list<a class="anchor" href="#services" aria-label="Link to this section">#</a></h3>
+<p>These are the handlers called by <code>ECU_CANBus_PeriodicDispatcher</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The notes present the list as complete; three facts that qualify this are given <a href="#absent">below</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>SID</th>
+<th>KWP2000 name</th>
+<th>Handler</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x01</code> to <code>0x0A</code></td>
+<td>Generic OBD-II services (SAE J1979)</td>
+<td><code>OBD_PID_01_*</code> and following</td>
+<td>Standard parameter identifiers (<abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PIDs</abbr>): mode <code>0x01</code> PID <code>0x0E</code> spark advance, PID <code>0x34</code> lambda and so on</td>
+</tr>
+<tr>
+<td><code>0x12</code></td>
+<td>ReadFreezeFrameData</td>
+<td><code>OBD_Svc12_ReadDTC_Handler</code> (<code>0x0007E790</code>)</td>
+<td>Data frozen at the time of a fault</td>
+</tr>
+<tr>
+<td><code>0x18</code></td>
+<td>ReadDiagnosticTroubleCodesByStatus</td>
+<td><code>OBD_Svc18_ReadDTC_ByStatus</code> (<code>0x0007E368</code>)</td>
+<td>Reading the fault codes (<abbr title="Diagnostic Trouble Code — A stored fault code such as P0300.">DTCs</abbr>)</td>
+</tr>
+<tr>
+<td><code>0x21</code></td>
+<td>ReadDataByLocalIdentifier</td>
+<td><code>OBD_Svc21_ReadEcuId_Handler</code> (<code>0x0007A430</code>)</td>
+<td>ECU identification, local data with a one-byte identifier</td>
+</tr>
+<tr>
+<td><code>0x22</code></td>
+<td>ReadDataByCommonIdentifier</td>
+<td><code>OBD_Svc22_ProcessRequest</code> (<code>0x000812AC</code>)</td>
+<td><strong>Manufacturer DIDs</strong>: <code>0x1746</code> knock retard, <code>0x1706</code> HiDet, <code>0x174E</code> lambda and so on</td>
+</tr>
+<tr>
+<td><code>0x23</code></td>
+<td><strong>ReadMemoryByAddress</strong></td>
+<td><code>OBD_Svc23_ReadMemByAddr_Handler</code> (<code>0x0007F74C</code>)</td>
+<td><strong>Logging of any RAM variable</strong> and dump of the ROM, up to 1024 bytes per request</td>
+</tr>
+<tr>
+<td><code>0x24</code></td>
+<td>ReadScalingDataByCommonIdentifier</td>
+<td><code>OBD_Svc24_ReadScalingData_Handler</code> (<code>0x0007F290</code>)</td>
+<td>Description of the scaling of a DID</td>
+</tr>
+<tr>
+<td><code>0x26</code></td>
+<td>SetDataRates <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td><code>OBD_Svc26_Handler</code> (<code>0x0007ECEA</code>)</td>
+<td>Setting of data rates, by its standard name; see the <a href="#svc26-3b">remark</a></td>
+</tr>
+<tr>
+<td><code>0x27</code></td>
+<td>SecurityAccess</td>
+<td><code>OBD_Svc27_Timeout_*</code> (<code>0x0007AB48</code> and following)</td>
+<td>Unlock by seed and key, with a time-out <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x28</code></td>
+<td>DisableNormalMessageTransmission</td>
+<td><code>OBD_Svc28_Timeout_*</code> (<code>0x0007C29E</code> and following)</td>
+<td>Stops the normal CAN frames, with a time-out</td>
+</tr>
+<tr>
+<td><code>0x2E</code></td>
+<td>WriteDataByCommonIdentifier</td>
+<td><code>OBD_Svc2E_WriteDID_Handler</code> (<code>0x000832E8</code>)</td>
+<td>Writing of stored data (long-term fuel trims and the like)</td>
+</tr>
+<tr>
+<td><code>0x2F</code></td>
+<td>InputOutputControlByCommonIdentifier</td>
+<td><code>OBD_Svc2F_IOControl_Execute</code> (<code>0x0007AE2C</code>)</td>
+<td><strong>Forcing of actuators or signals</strong>: lambda source of the air-fuel sensor, spark advance, CAN signals</td>
+</tr>
+<tr>
+<td><code>0x32</code></td>
+<td>StopRoutineByLocalIdentifier <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td><code>OBD_Svc32_Timeout_*</code> (<code>0x0007DA30</code> and following)</td>
+<td>Stopping a test routine</td>
+</tr>
+<tr>
+<td><code>0x33</code></td>
+<td>RequestRoutineResultsByLocalIdentifier <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td><code>OBD_Svc33_ReportDTC_Handler</code> (<code>0x0007C6A0</code>)</td>
+<td>Result of a routine; used here for a report of fault codes <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x3B</code></td>
+<td>WriteDataByLocalIdentifier</td>
+<td><code>OBD_Svc3B_ReadDataStream_Handler</code> (<code>0x0007D5B0</code>)</td>
+<td>Used here for a data stream <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>; see the <a href="#svc26-3b">remark</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>What each service returns is described elsewhere, and not repeated here:</p>
+<ul>
+<li>the PIDs of service <code>0x01</code>, the DIDs of service <code>0x22</code> and the RAM addresses worth reading with <code>0x23</code>: <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>;</li>
+<li>how fast they can be polled: <a href="polling.html">Logging throughput</a>;</li>
+<li>the items of service <code>0x2F</code> and their conditions: <a href="live-control.html">Actuator tests and live calibration</a>;</li>
+<li>the fault codes read by <code>0x18</code> and <code>0x12</code>, and how they are cleared: <a href="mil-dtc.html">Fault codes and the warning lamp</a>.</li>
+</ul>
+<h3 id="absent"><span class="secno">4.3</span>Services that are absent<a class="anchor" href="#absent" aria-label="Link to this section">#</a></h3>
+<p>No handler exists in this list for <code>0x10</code> (session control), <code>0x11</code> (reset), <code>0x31</code> (routines), nor for <code>0x34</code>, <code>0x36</code> and <code>0x37</code> (download). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Reprogramming does not go through these handlers, and none of the implemented services can erase or write the flash. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The principle of a reprogramming is in <a href="boot-reflash.html">Boot and reprogramming</a>.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>"Not in the list" does not prove "not answered". Three facts show that the list of handlers is not the whole diagnostic behaviour of the ECU. The notes on fault codes name a handler for a service that the list does not contain: <code>OBD_Svc14_ClearDTC_Handler</code> (<code>0x00077182</code>), service <code>0x14</code>, ClearDiagnosticInformation (see <a href="mil-dtc.html">Fault codes and the warning lamp</a>). The notes on live control describe a session index and a table of session types (see <a href="#sessions">Sessions and time-outs</a>). And logs published on the forum show an NC ECU answering a tester-present request and a session request (see the <a href="#cross-check">cross-check</a>). Which code answers them is not identified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+</div>
+<h3 id="svc23"><span class="secno">4.4</span>Service 0x23: read memory by address<a class="anchor" href="#svc23" aria-label="Link to this section">#</a></h3>
+<p><code>OBD_Svc23_ReadMemByAddr_Handler</code> (<code>0x0007F74C</code>) reads memory by blocks and returns it through the transport layer. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">address = g_pSvc23_ReadAddr_Start (0xFFFF9240)            32-bit pointer taken from the request
+while address &lt; g_pSvc23_ReadAddr_End (0xFFFF9244) and size &lt; 0x400 :
+    next byte of the response = byte at address
+    address = address + 1
+</code></pre>
+<ul>
+<li><strong>It can read any address</strong>: the whole flash and the whole RAM. It is the basic mechanism of a ROM dump, and the same service carries the "mode 23" logging requests.</li>
+<li>One request returns at most 1024 bytes (<code>0x400</code>). The handler copies at most 128 bytes at each pass of the dispatcher (see <a href="polling.html">Logging throughput</a>).</li>
+<li>The exact format of the address and length parameters depends on the tester (3-byte or 4-byte address). The code reads a 32-bit start address and a 32-bit end address. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The format met in practice is in the <a href="#example">worked example</a>.</li>
+<li><code>OBD_Svc23_AdjustReadAddress</code> (<code>0x0007F8E0</code>) applies a special translation to the range <strong><code>0x80000080</code> to <code>0x80000100</code></strong>. It is thought to be the "virtual" addressing of the ECU maker. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Other addresses are read as they are.</li>
+</ul>
+<p><strong>The guard of the stock ROM.</strong> The handler above is not reached freely. A later note describes the entry of the service, <code>OBD_Svc23_ReadMemByAddr_Dispatch</code> (<code>0x0007F6B0</code>): for a request of 6 bytes it calls <code>FUN_0007F79C</code>, and a result that is not zero triggers the negative response <code>0x33</code>, security access denied. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> In the stock ROM the flag word of this service in the service table (<code>0x00084BAC</code>) is <code>0x00000006</code>, where the neighbouring services carry <code>0x1000000F</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> On a ROM patched for logging the refusal is no longer sent, which is what the guide means by a required patch. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a> What <code>FUN_0007F79C</code> tests, and what the flag word means, is not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The service therefore exists in the stock ROM, but a tester that has not satisfied the guard gets <code>7F 23 33</code>. The older notes describe the handler without this restriction. The two descriptions concern two different functions and do not contradict each other; the comparison with the community guide is in the <a href="#cross-check">cross-check</a>.</p>
+<h3 id="svc27"><span class="secno">4.5</span>Service 0x27: security access<a class="anchor" href="#svc27" aria-label="Link to this section">#</a></h3>
+<p>Security access is a challenge. The tester asks for a number, the seed. It must answer with the matching number, the key, computed by a rule that only an authorised tool knows. Until then, the protected services answer <code>0x33</code>.</p>
+<ul>
+<li>The service is a state machine with a time-out: <code>OBD_Svc27_Timeout_SetState</code> (<code>0x0007AAC6</code>), the flag <code>g_bSvc27_Timeout_Flag</code> (<code>0xFFFF90DC</code>) and the counter <code>g_wSvc27_Timeout_Counter</code> (<code>0xFFFF90DA</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>It <strong>probably unlocks</strong> the writing of service <code>0x2E</code> and the control of service <code>0x2F</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The seed and key functions found in this ROM, <code>Immo_GenerateSeed</code> (<code>0x0008FF08</code>) and the <code>Immo_SeedToKey_*</code> family, belong to the <strong>immobiliser</strong>, not to a reprogramming unlock. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The unlock that precedes a reprogramming is outside the scope of this chapter; see <a href="boot-reflash.html">Boot and reprogramming</a>.</li>
+</ul>
+<h3 id="svc2e"><span class="secno">4.6</span>Service 0x2E: write data by identifier<a class="anchor" href="#svc2e" aria-label="Link to this section">#</a></h3>
+<p><code>OBD_Svc2E_WriteDID_Handler</code> (<code>0x000832E8</code>) and <code>OBD_Svc2E_WriteData_Execute</code> (<code>0x000834E4</code>) write a limited set of <strong>stored data</strong>, for example the long-term fuel trims through <code>OBD_Svc2E_LTFT_Write_Handler</code> (<code>0x000831FC</code>). They do not write the program flash. The write goes through an actuator dispatcher, <code>HW_Actuator_Dispatch</code>, not through a flash controller. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="svc2f"><span class="secno">4.7</span>Service 0x2F: input and output control<a class="anchor" href="#svc2f" aria-label="Link to this section">#</a></h3>
+<p><code>OBD_Svc2F_IOControl_Execute</code> (<code>0x0007AE2C</code>) forces outputs and CAN signals. A request is accepted only if the permission computed by <code>OBD_Svc2F_IOControl_PermissionCalc</code> (<code>0x0007BF54</code>) allows it. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It is used, for example, to force the alternative lambda source of the air-fuel sensor (DID <code>0x174E</code>) or the final spark advance. It is not a path to the flash. The list of items, the control states and the permission rules are in <a href="live-control.html">Actuator tests and live calibration</a>.</p>
+<h3 id="svc26-3b"><span class="secno">4.8</span>Remark on services 0x26 and 0x3B<a class="anchor" href="#svc26-3b" aria-label="Link to this section">#</a></h3>
+<p>The names in the table are those of the standard. The notes on logging looked at what the two handlers really do. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ul>
+<li><code>OBD_Svc26_Handler</code> (<code>0x0007ECEA</code>) behaves like a timer, not like a rate setting.</li>
+<li><code>OBD_Svc3B_ReadDataStream_Handler</code> (<code>0x0007D5B0</code>) is a state machine that answers once and returns to rest. Its name "ReadDataStream" is probably misleading: in KWP2000, <code>0x3B</code> is a write by local identifier.</li>
+</ul>
+<p>No service makes the ECU send a periodic stream of chosen values. The details are in <a href="polling.html">Logging throughput</a>.</p>
+<h2 id="sessions"><span class="secno">5</span>Sessions and time-outs<a class="anchor" href="#sessions" aria-label="Link to this section">#</a></h2>
+<h3 id="why-time-outs-exist"><span class="secno">5.1</span>Why time-outs exist<a class="anchor" href="#why-time-outs-exist" aria-label="Link to this section">#</a></h3>
+<p>Some services change the behaviour of the ECU: stopping the normal CAN frames, forcing an output, opening an access. If the tester is unplugged in the middle, the car must not stay in that state. The protection is a time-out: the state is armed by a request and falls back by itself when no new request comes.</p>
+<p>In the ROM, the services <code>0x27</code>, <code>0x28</code>, <code>0x32</code> and <code>0x3B</code> each have a set of three functions, <code>SetState</code>, <code>Tick</code> and <code>Fire</code>. The state is armed by the request, counted down at every cycle, then expires. It is a <strong>time-out per service</strong>: without a new request, the ECU returns to its normal state. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-timing" id="fig-6"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 170" width="760" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi64" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha64" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr64" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm64" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="116.4" y1="26" x2="116.4" y2="128" stroke="#e3e6ea"/><text x="116.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="179.4" y1="26" x2="179.4" y2="128" stroke="#e3e6ea"/><text x="179.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="242.3" y1="26" x2="242.3" y2="128" stroke="#e3e6ea"/><text x="242.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="305.3" y1="26" x2="305.3" y2="128" stroke="#e3e6ea"/><text x="305.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="368.3" y1="26" x2="368.3" y2="128" stroke="#e3e6ea"/><text x="368.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="431.2" y1="26" x2="431.2" y2="128" stroke="#e3e6ea"/><text x="431.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="494.2" y1="26" x2="494.2" y2="128" stroke="#e3e6ea"/><text x="494.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="557.1" y1="26" x2="557.1" y2="128" stroke="#e3e6ea"/><text x="557.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="620.1" y1="26" x2="620.1" y2="128" stroke="#e3e6ea"/><text x="620.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="683" y1="26" x2="683" y2="128" stroke="#e3e6ea"/><text x="683" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="746" y1="26" x2="746" y2="128" stroke="#e3e6ea"/><text x="746" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="116.4" y1="128" x2="746" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="431.2" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of the diagnostic dispatcher (illustrative)</text><text x="107.4" y="47" font-size="11" text-anchor="end" fill="#1f2328">Requests</text><line x1="116.4" y1="43" x2="746" y2="43" stroke="#e3e6ea"/><path d="M179.4 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="184.4" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">request</text><path d="M368.3 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="373.3" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">repeated</text><text x="107.4" y="81" font-size="11" text-anchor="end" fill="#1f2328">Countdown</text><rect x="179.4" y="64" width="188.9" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="273.8" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">counting down</text><rect x="368.3" y="64" width="314.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="525.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">reloaded, counting down</text><text x="107.4" y="115" font-size="11" text-anchor="end" fill="#1f2328">State of the service</text><rect x="116.4" y="98" width="63" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="147.9" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">normal</text><rect x="179.4" y="98" width="503.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="431.2" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">armed</text><rect x="683" y="98" width="63" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="714.5" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">normal</text><line x1="683" y1="24" x2="683" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="683" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">time-out</text></svg></div><figcaption><b>Figure 6.</b> Life of a per-service time-out. Illustrative: the reload values are not given in the notes. A request arms the state and loads a countdown; every cycle of the dispatcher decrements it; a repeated request reloads it; at zero the ECU returns to its normal state.</figcaption></figure>
+<h3 id="what-the-notes-establish"><span class="secno">5.2</span>What the notes establish<a class="anchor" href="#what-the-notes-establish" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><code>OBD_Session_Timeout_Manager</code> (<code>0x00091BA0</code>) manages the session state <code>g_bOBD_Session_Status</code> (<code>0xFFFF9258</code>) and the pending responses. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>There is <strong>no handler for service <code>0x10</code></strong> in the list. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The older notes conclude that the "extended" session of KWP2000 and UDS does not exist in this ECU, and that the sensitive services (<code>0x2F</code>, <code>0x28</code> and the like) each manage their own time-out.</li>
+<li>The later notes on live control are more detailed and qualify both points. A session index exists, <code>g_bOBD_DiagSessionIndex</code> (<code>0xFFFF91A7</code>), with a table of session types in the ROM, <code>ROM_OBD_DiagSessionType_Table</code> (<code>0x00083B10</code>): <code>0x81</code>, <code>0x85</code>, <code>0x87</code>, <code>0xF0</code> and <code>0xFA</code>. In a session other than the default one, the time-out of service <code>0x3B</code> counts 625 calls of the dispatcher, then returns the ECU to the default session and clears every override. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> No countdown specific to a <code>0x2F</code> override was found. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The details are in <a href="live-control.html">Actuator tests and live calibration</a>.</li>
+<li>To keep a <code>0x2F</code> override active, the tester repeats its request at regular intervals, as it would send a "tester present". <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> This costs nothing and is safe under either description.</li>
+</ul>
+<div class="callout c-open"><div class="c-label">Open point</div><p>The two descriptions agree on the mechanism (a state armed by a request and released by a time-out) and differ on what a session is in this ECU. How a tester enters a session other than the default one is not analysed.</p>
+</div>
+<h2 id="practical"><span class="secno">6</span>Practical use<a class="anchor" href="#practical" aria-label="Link to this section">#</a></h2>
+<h3 id="logging-a-ram-variable-service-0x23"><span class="secno">6.1</span>Logging a RAM variable (service 0x23)<a class="anchor" href="#logging-a-ram-variable-service-0x23" aria-label="Link to this section">#</a></h3>
+<ol>
+<li>Find the address and the format of the variable in the lists of <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>. Example: the knock magnitude, <code>0xFFFF4E20</code>, a float stored most significant byte first.</li>
+<li>Send a request <code>23</code> with the address and the length (4 bytes for a float).</li>
+<li>Decode the response <code>63</code> and the following bytes: the 4 bytes, most significant first, are the IEEE 754 float.</li>
+<li>For several neighbouring variables, read <strong>one block</strong>: for example 72 bytes starting at <code>0xFFFF4E14</code> for the whole knock detection (see <a href="knock.html#variables">Knock detection</a>). It is faster, and the values belong to the same instant.</li>
+</ol>
+<p>On a stock ROM the guard of the service must be satisfied first, see <a href="#svc23">service <code>0x23</code></a>.</p>
+<h3 id="reading-a-did-service-0x22"><span class="secno">6.2</span>Reading a DID (service 0x22)<a class="anchor" href="#reading-a-did-service-0x22" aria-label="Link to this section">#</a></h3>
+<p><code>22 17 46</code> gives <code>62 17 46 XX</code>, and the knock retard is XX x 0.3515625°. The identifiers are found by <code>OBD_Service22_PIDLookup</code> (<code>0x00083216</code>) in one table. The older notes count 147 entries in it; the chapter on identifiers counts 148, from the number stored in the ROM. The list is in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<h3 id="forcing-an-actuator-service-0x2f"><span class="secno">6.3</span>Forcing an actuator (service 0x2F)<a class="anchor" href="#forcing-an-actuator-service-0x2f" aria-label="Link to this section">#</a></h3>
+<p>Service <code>0x2F</code> forces values: spark advance, lambda source, CAN signals. The forcing is subject to the permission computed by <code>OBD_Svc2F_IOControl_PermissionCalc</code> (<code>0x0007BF54</code>). The method and the frames are in <a href="live-control.html">Actuator tests and live calibration</a>.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>Service <code>0x2F</code> is for an engine that is stopped, or a car on a bench or a dynamometer. Forcing the spark advance or a signal while driving can be dangerous.</p>
+</div>
+<h3 id="reading-and-clearing-fault-codes"><span class="secno">6.4</span>Reading and clearing fault codes<a class="anchor" href="#reading-and-clearing-fault-codes" aria-label="Link to this section">#</a></h3>
+<p>A scan tool reads the stored codes with service <code>0x18</code> and the frozen data with service <code>0x12</code>, or with the generic OBD services. What the codes mean, when the lamp lights and what a clear does inside the ECU are described in <a href="mil-dtc.html">Fault codes and the warning lamp</a>.</p>
+<h2 id="variables"><span class="secno">7</span>Variables and functions<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<h3 id="ram-variables"><span class="secno">7.1</span>RAM variables<a class="anchor" href="#ram-variables" aria-label="Link to this section">#</a></h3>
+<p>All of them can be read by address with service <code>0x23</code>. The receive buffer changes at every frame, so a read catches whatever was last received, including the read request itself.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Address</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_CAN_RX_0x7DF_0x7E0_frame_buf</code>, also <code>g_CAN_OBD_RxFrame_7E0</code></td>
+<td><code>0xFFFF9F18</code></td>
+<td>Last diagnostic frame received, 8 bytes</td>
+</tr>
+<tr>
+<td><code>g_pSvc23_ReadAddr_Start</code></td>
+<td><code>0xFFFF9240</code></td>
+<td>Service <code>0x23</code>: next address to read, 32 bits</td>
+</tr>
+<tr>
+<td><code>g_pSvc23_ReadAddr_End</code></td>
+<td><code>0xFFFF9244</code></td>
+<td>Service <code>0x23</code>: end address, 32 bits</td>
+</tr>
+<tr>
+<td><code>g_bOBD_Session_Status</code></td>
+<td><code>0xFFFF9258</code></td>
+<td>Session state managed by <code>OBD_Session_Timeout_Manager</code></td>
+</tr>
+<tr>
+<td><code>g_wSvc27_Timeout_Counter</code></td>
+<td><code>0xFFFF90DA</code></td>
+<td>Service <code>0x27</code>: countdown of the time-out</td>
+</tr>
+<tr>
+<td><code>g_bSvc27_Timeout_Flag</code></td>
+<td><code>0xFFFF90DC</code></td>
+<td>Service <code>0x27</code>: time-out flag</td>
+</tr>
+<tr>
+<td><code>g_wOBD_SecurityAccessMask</code></td>
+<td><code>0xFFFF958C</code></td>
+<td>Access mask applied to the identifiers of services <code>0x01</code> and <code>0x22</code></td>
+</tr>
+<tr>
+<td><code>g_bOBD_DiagSessionIndex</code></td>
+<td><code>0xFFFF91A7</code></td>
+<td>Session index, 0 in the default session (see <a href="live-control.html">Actuator tests and live calibration</a>); the session types are in <code>ROM_OBD_DiagSessionType_Table</code> (<code>0x00083B10</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="functions"><span class="secno">7.2</span>Functions<a class="anchor" href="#functions" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Address</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ECU_CANBus_PeriodicDispatcher</code></td>
+<td><code>0x00017552</code></td>
+<td>Calls the service handlers at every cycle of the diagnostic task</td>
+</tr>
+<tr>
+<td><code>ISOTP_GetFrameType</code></td>
+<td><code>0x0008DB20</code></td>
+<td>Reads the kind of a received transport frame</td>
+</tr>
+<tr>
+<td><code>ISOTP_FrameType_Dispatcher</code></td>
+<td><code>0x0008DB78</code></td>
+<td>Calls the parser of that kind</td>
+</tr>
+<tr>
+<td><code>ISOTP_SingleFrame_Parse</code></td>
+<td><code>0x0008DC94</code></td>
+<td>Single frame</td>
+</tr>
+<tr>
+<td><code>ISOTP_FirstFrame_Parse</code></td>
+<td><code>0x0008DCEA</code></td>
+<td>First frame</td>
+</tr>
+<tr>
+<td><code>ISOTP_ConsecutiveFrame_Parse</code></td>
+<td><code>0x0008DD6C</code></td>
+<td>Consecutive frame</td>
+</tr>
+<tr>
+<td><code>ISOTP_FlowControl_Parse</code></td>
+<td><code>0x0008DDD4</code></td>
+<td>Flow control</td>
+</tr>
+<tr>
+<td><code>ISOTP_CF_CheckState</code></td>
+<td><code>0x0008DE78</code></td>
+<td>State check before a consecutive frame</td>
+</tr>
+<tr>
+<td><code>ISOTP_TX_SendFrame_0x7E8</code></td>
+<td><code>0x0008DEC2</code></td>
+<td>Builds and sends a transport frame on <code>0x7E8</code></td>
+</tr>
+<tr>
+<td><code>ISOTP_Timer_Start</code>, <code>ISOTP_Timer_Stop</code></td>
+<td><code>0x0008E312</code>, <code>0x0008E3A4</code></td>
+<td>Transport time-outs</td>
+</tr>
+<tr>
+<td><code>OBD_ServiceDispatcher</code></td>
+<td><code>0x0008D870</code></td>
+<td>Formats the responses</td>
+</tr>
+<tr>
+<td><code>OBD_TxRingBuf_Write</code></td>
+<td><code>0x0008D568</code></td>
+<td>Places a response in the transmit buffer</td>
+</tr>
+<tr>
+<td><code>OBD_SendNRC</code></td>
+<td><code>0x00079F7A</code></td>
+<td>Builds a negative response</td>
+</tr>
+<tr>
+<td><code>OBD_Session_Timeout_Manager</code></td>
+<td><code>0x00091BA0</code></td>
+<td>Session state and pending responses</td>
+</tr>
+<tr>
+<td><code>OBD_Svc12_ReadDTC_Handler</code></td>
+<td><code>0x0007E790</code></td>
+<td>Service <code>0x12</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc18_ReadDTC_ByStatus</code></td>
+<td><code>0x0007E368</code></td>
+<td>Service <code>0x18</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc21_ReadEcuId_Handler</code></td>
+<td><code>0x0007A430</code></td>
+<td>Service <code>0x21</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc22_ProcessRequest</code></td>
+<td><code>0x000812AC</code></td>
+<td>Service <code>0x22</code></td>
+</tr>
+<tr>
+<td><code>OBD_Service22_PIDLookup</code></td>
+<td><code>0x00083216</code></td>
+<td>Search of an identifier in the table</td>
+</tr>
+<tr>
+<td><code>OBD_Svc23_ReadMemByAddr_Dispatch</code></td>
+<td><code>0x0007F6B0</code></td>
+<td>Service <code>0x23</code>: entry and guard</td>
+</tr>
+<tr>
+<td><code>OBD_Svc23_ReadMemByAddr_Handler</code></td>
+<td><code>0x0007F74C</code></td>
+<td>Service <code>0x23</code>: copy of the memory</td>
+</tr>
+<tr>
+<td><code>OBD_Svc23_AdjustReadAddress</code></td>
+<td><code>0x0007F8E0</code></td>
+<td>Service <code>0x23</code>: translation of the range <code>0x80000080</code> to <code>0x80000100</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc24_ReadScalingData_Handler</code></td>
+<td><code>0x0007F290</code></td>
+<td>Service <code>0x24</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc26_Handler</code></td>
+<td><code>0x0007ECEA</code></td>
+<td>Service <code>0x26</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc27_Timeout_SetState</code></td>
+<td><code>0x0007AAC6</code></td>
+<td>Service <code>0x27</code>: arms the state</td>
+</tr>
+<tr>
+<td><code>OBD_Svc27_Timeout_*</code></td>
+<td><code>0x0007AB48</code> and following</td>
+<td>Service <code>0x27</code>: time-out functions</td>
+</tr>
+<tr>
+<td><code>OBD_Svc28_Timeout_*</code></td>
+<td><code>0x0007C29E</code> and following</td>
+<td>Service <code>0x28</code>: time-out functions</td>
+</tr>
+<tr>
+<td><code>OBD_Svc2E_WriteDID_Handler</code></td>
+<td><code>0x000832E8</code></td>
+<td>Service <code>0x2E</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc2E_WriteData_Execute</code></td>
+<td><code>0x000834E4</code></td>
+<td>Service <code>0x2E</code>: execution of the write</td>
+</tr>
+<tr>
+<td><code>OBD_Svc2E_LTFT_Write_Handler</code></td>
+<td><code>0x000831FC</code></td>
+<td>Service <code>0x2E</code>: long-term fuel trims</td>
+</tr>
+<tr>
+<td><code>OBD_Svc2F_IOControl_Execute</code></td>
+<td><code>0x0007AE2C</code></td>
+<td>Service <code>0x2F</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc2F_IOControl_PermissionCalc</code></td>
+<td><code>0x0007BF54</code></td>
+<td>Service <code>0x2F</code>: permission</td>
+</tr>
+<tr>
+<td><code>OBD_Svc32_Timeout_*</code></td>
+<td><code>0x0007DA30</code> and following</td>
+<td>Service <code>0x32</code>: time-out functions</td>
+</tr>
+<tr>
+<td><code>OBD_Svc33_ReportDTC_Handler</code></td>
+<td><code>0x0007C6A0</code></td>
+<td>Service <code>0x33</code></td>
+</tr>
+<tr>
+<td><code>OBD_Svc3B_ReadDataStream_Handler</code></td>
+<td><code>0x0007D5B0</code></td>
+<td>Service <code>0x3B</code></td>
+</tr>
+<tr>
+<td><code>Immo_GenerateSeed</code></td>
+<td><code>0x0008FF08</code></td>
+<td>Seed of the immobiliser, not of the diagnostic unlock</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cross-check"><span class="secno">8</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The community sources describe the protocol from the outside: what a logger must send, what a flashing tool shows on its screen. The guide treats it in its logging part; the forum thread contains explanations by speeps and logs of real dialogues posted by users. The table compares each statement with the service table of the ROM notes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vocabulary</td>
+<td>The services are called modes: "Mode 1", "Mode 22", "Mode 23" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, Jim Boemler</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>The same numbers are the services <code>0x01</code>, <code>0x22</code> and <code>0x23</code> of the list.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>The logger channel is declared as "ISO15765" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Optimizing performance</a></td>
+<td>Single, first, consecutive and flow-control frames of ISO 15765-2, with their four parsers.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Name of the protocol</td>
+<td>speeps speaks of "UDS mode 23" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a> and the guide's configuration of "uds setup" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a>. The flashing tool reports refusals as "ISO-14230 Error" in the logs posted by users <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.36, HoneyBadgerRy</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.98, tom.nc</a></td>
+<td>The service set is that of KWP2000 (ISO 14230-3): <code>0x12</code>, <code>0x18</code>, <code>0x21</code> and <code>0x3B</code> have no equivalent under these numbers in UDS.</td>
+<td>Differs on the name only: the community says UDS; the ROM, and the tool's own messages, point to KWP2000</td>
+</tr>
+<tr>
+<td>Addressing</td>
+<td>A phone logging application is set with the header "7e0" for the manufacturer requests <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, albuquerquefx</a>; the posted logs show requests on <code>07 E0</code> and answers on <code>07 E8</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, Slider</a></td>
+<td>Physical requests on <code>0x7E0</code>, all responses on <code>0x7E8</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Mode 22 against mode 23</td>
+<td>A standard or manufacturer identifier is converted to an integer of 8 or 16 bits, while mode 23 "can pull values directly with no conversions" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a>. Addresses belong to one ECU revision; hiding that difference "is precisely why Mode 22 exists" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, Jim Boemler</a></td>
+<td>Service <code>0x22</code> goes through a table of identifiers and scaling handlers. Service <code>0x23</code> copies memory as it is, from a 32-bit address.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Does the stock ROM have the memory read?</td>
+<td>The guide: mode 23 reads "raw data by address from the ECU memory"; its configuration carries the comment "rom patch REQUIRED for mode 0x23 functionality" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a>. speeps: enabling it on a calibration requires a patch <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a>; later the patch is applied automatically and the community calibrations come patched <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.49, speeps</a></td>
+<td>The handler of service <code>0x23</code> is in the stock ROM and in the dispatcher list. The stock entry of the service answers <code>0x33</code>, security access denied, when its guard fails.</td>
+<td>Agrees, more precise: the service exists in the stock ROM but is guarded; the patch opens the guard, it does not add the service</td>
+</tr>
+<tr>
+<td>Nature of the patch</td>
+<td>A car with a commercial tune already had "the necessary security patch to allow Mode 23 queries" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, albuquerquefx</a></td>
+<td>The refusal sent by the stock ROM is a security-access refusal.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Format of the memory-read request</td>
+<td>speeps first describes the ISO 14229 form, with a format byte <code>24</code> before a 4-byte address and a 2-byte size <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, speeps</a>; albuquerquefx then reports that the <code>24</code> must be dropped <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, albuquerquefx</a>. The guide's configuration: address width 4, length width 2, no address in the response <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a></td>
+<td>Request <code>23</code>, a 4-byte address and two more bytes, without a format byte; response <code>63</code> and the bytes, without an echo of the address. The code reads 32-bit start and end addresses.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>A refusal seen by a user</td>
+<td>A malformed memory-read request on another calibration is answered <code>7F2312</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, Ted928</a>; speeps decodes it as service 23, "subfunction not supported" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a></td>
+<td><code>OBD_SendNRC</code> builds <code>7F</code>, the service and the code; <code>0x12</code> is the standard code for an invalid format. The test that returns it is not traced.</td>
+<td>Agrees on the format of the refusal; another calibration</td>
+</tr>
+<tr>
+<td>Tester present</td>
+<td>The request <code>3E 01</code> on <code>0x7E0</code> should be answered <code>7E</code> on <code>0x7E8</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a>; posted logs show exactly that <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, Slider</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.98, tom.nc</a></td>
+<td>No handler for service <code>0x3E</code> is in the list.</td>
+<td>Differs: the ECU answers a service that the list of the notes does not contain</td>
+</tr>
+<tr>
+<td>Session request</td>
+<td>Posted logs show the request <code>10 85</code> answered <code>50 85</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, Slider</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.98, tom.nc</a>, or refused with <code>7F 10 22</code>, "Conditions not correct", on cars that carry a commercial tune <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.36, HoneyBadgerRy</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, feuerradder</a></td>
+<td>No handler for service <code>0x10</code> is in the list. The notes on live control nevertheless describe a session index and a ROM table of session types that contains <code>0x85</code>.</td>
+<td>Differs: the ECU answers a session request; the code that does so is not identified</td>
+</tr>
+<tr>
+<td>Security access</td>
+<td>Posted logs show <code>27 01</code> answered <code>67 01</code> and three seed bytes, then <code>27 02</code> with three key bytes answered <code>67 02</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, Slider</a>, or <code>7F 27 35</code>, "Invalid security key" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.98, tom.nc</a>. speeps worked out the seed and key rule <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>Service <code>0x27</code> exists as a state machine with a time-out. The seed and key functions identified in the ROM are those of the immobiliser.</td>
+<td>Agrees on the existence and on the code <code>0x35</code>; the rule is not in the notes</td>
+</tr>
+<tr>
+<td>Reading the ROM</td>
+<td>"Read ROM from ECU" is a function of the flashing tool <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Functions</a>. speeps: "fire up a diagnostic session, pass the security access challenge/response requirements, and dump the rom to disk" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>Service <code>0x23</code> can read the whole flash by address, and its stock entry is guarded by a security-access refusal.</td>
+<td>Consistent; the sources do not name the service used for the read</td>
+</tr>
+<tr>
+<td>Reading and clearing fault codes</td>
+<td>"Clear Diagnostic Trouble Codes" is a function of the flashing tool <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Functions</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a>. Permanent codes need a different request from pending ones <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.125, speeps</a>; one user saw a clear refused with "Conditions not correct" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, SMNMiata</a></td>
+<td>Codes are read by <code>0x18</code>, <code>0x12</code> and the generic services <code>0x01</code> to <code>0x0A</code>; the clear is described with the fault codes.</td>
+<td>Agrees; see <a href="mil-dtc.html#cross-check">Fault codes and the warning lamp</a></td>
+</tr>
+<tr>
+<td>Speed of mode 23</td>
+<td>Mode 23 is "significantly slower than querying standard PIDS" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a></td>
+<td>One request can return up to 1024 bytes, 128 per pass of the dispatcher, against one identifier per request for <code>0x22</code>.</td>
+<td>Differs in appearance; discussed in <a href="polling.html">Logging throughput</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The sources say nothing of the transport details (flow control, 150 ms and 75 ms time-outs, single reception context), of service <code>0x2F</code>, nor of the services <code>0x21</code>, <code>0x24</code>, <code>0x26</code>, <code>0x28</code>, <code>0x2E</code>, <code>0x32</code>, <code>0x33</code> and <code>0x3B</code>.</p>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community and the ROM agree on what a logger needs: identifiers <code>0x7E0</code> and <code>0x7E8</code>, the ISO 15765 transport, a memory read with a 4-byte address and a 2-byte length. The comparison settles one question precisely: the memory-read service is present in the stock ROM, and the patch required by the guide removes a security refusal rather than adding a service. It also shows the limit of the service list: real ECUs answer a tester-present request and a session request, which the list does not contain. The notes and the forum cannot both be complete on this point, and the code that gives these answers remains to be found.</p>
+</div>
+<h2 id="open-points"><span class="secno">9</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Code path that answers a service outside the list. The expected answer is <code>7F</code>, the service and <code>11</code>, the normal behaviour of KWP2000; the exit of <code>OBD_ServiceDispatcher</code> (<code>0x0008D870</code>) has not been traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Code that answers the tester-present request (<code>0x3E</code>) and the session request (<code>0x10</code>) seen in the forum logs, and its link with the session index and the table of session types. The kernel loop described in <a href="architecture.html">Firmware architecture</a> dispatches on byte values that include <code>0x10</code>, <code>0x27</code>, <code>0x3E</code> and <code>0x85</code>; whether that is a coincidence is not known. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact format of the address and of the length accepted by service <code>0x23</code> (3-byte or 4-byte address, one or two length bytes), to be tested with a tool and compared with <code>OBD_Svc23_ReadMemByAddr_Handler</code>. The notes also do not say whether the "6 bytes" tested by the entry of the service include the service byte. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>What <code>FUN_0007F79C</code> tests before a memory read, and whether the security access of service <code>0x27</code> satisfies it on a stock ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Seed and key rule and lock conditions of service <code>0x27</code>, and which writes (<code>0x2E</code>, <code>0x2F</code>) it unlocks. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact use of services <code>0x33</code> (report of fault codes) and <code>0x3B</code> (data stream), and of service <code>0x14</code>, whose handler is named in other notes but is not in the list. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Address of <code>ECU_CANBus_PeriodicDispatcher</code>: <code>0x00017552</code> in most notes and in the memory map, <code>0x00017574</code> in one older note. The first value is used here. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Number of entries of the identifier table: 147 in the older notes, 148 in the chapter on identifiers. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="can-bus.html"><span>Previous</span>CAN bus: frames, identifiers and signals</a><a class="next" href="functions-overview.html"><span>Next</span>Overview of the functions</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#a-question-and-an-answer">A question and an answer</a></li><li><a href="#three-layers">Three layers</a></li><li><a href="#addressing">Who speaks on which identifier</a></li><li><a href="#segmentation">Why long messages are cut</a></li><li><a href="#kwp2000-uds-and-modes">KWP2000, UDS and &quot;modes&quot;</a></li></ul></li><li><a href="#messages">Message format</a><ul><li><a href="#request-and-responses">Request and responses</a></li><li><a href="#nrc">Negative response codes</a></li></ul></li><li><a href="#transport">Transport in the ROM</a><ul><li><a href="#the-four-parsers">The four parsers</a></li><li><a href="#example">Worked example: a segmented response</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#request-flow">Request flow</a></li><li><a href="#services">Service list</a></li><li><a href="#absent">Services that are absent</a></li><li><a href="#svc23">Service 0x23: read memory by address</a></li><li><a href="#svc27">Service 0x27: security access</a></li><li><a href="#svc2e">Service 0x2E: write data by identifier</a></li><li><a href="#svc2f">Service 0x2F: input and output control</a></li><li><a href="#svc26-3b">Remark on services 0x26 and 0x3B</a></li></ul></li><li><a href="#sessions">Sessions and time-outs</a><ul><li><a href="#why-time-outs-exist">Why time-outs exist</a></li><li><a href="#what-the-notes-establish">What the notes establish</a></li></ul></li><li><a href="#practical">Practical use</a><ul><li><a href="#logging-a-ram-variable-service-0x23">Logging a RAM variable (service 0x23)</a></li><li><a href="#reading-a-did-service-0x22">Reading a DID (service 0x22)</a></li><li><a href="#forcing-an-actuator-service-0x2f">Forcing an actuator (service 0x2F)</a></li><li><a href="#reading-and-clearing-fault-codes">Reading and clearing fault codes</a></li></ul></li><li><a href="#variables">Variables and functions</a><ul><li><a href="#ram-variables">RAM variables</a></li><li><a href="#functions">Functions</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

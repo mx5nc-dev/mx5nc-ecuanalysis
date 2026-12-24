@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spark timing · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/spark-timing.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html" class="cur">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Ignition</div>
+<h1>Spark timing</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The spark fires before the piston reaches the top, because the burn takes time. This angle is the spark advance, in crank degrees before top dead centre.</li>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> reads a base advance in one of eight speed × load maps, keeps the lower of this target and a limit, subtracts the retards (knock, tip-in) and adds a trim per cylinder.</li>
+<li>A retard applies at once. The advance comes back in steps of at most 5.0 per update.</li>
+<li>At idle a separate limit takes over and the advance becomes the fast speed corrector: about 0.13° per rpm of speed error, without deadband. This is why the idle advance never stays still.</li>
+<li>Reference point of this chapter, stock values: load 0.25 at 3000 rpm gives a target of 48.8° and a limit of 41.3°.</li>
+<li>The community sources add three corrections that are not yet traced in the code: a heat retard before the limit, and a cold advance and an <abbr title="Exhaust Gas Recirculation — Recirculating part of the exhaust into the intake to reduce emissions and knock.">EGR</abbr> <span class="acr">(Exhaust Gas Recirculation)</span> advance after it.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="why-the-spark-comes-before-top-dead-centre"><span class="secno">1.1</span>Why the spark comes before top dead centre<a class="anchor" href="#why-the-spark-comes-before-top-dead-centre" aria-label="Link to this section">#</a></h3>
+<p>The mixture does not burn at once. The flame starts at the spark plug and takes a few milliseconds to cross the chamber. The pressure must reach its peak just after top dead centre (<abbr title="Top Dead Centre — Piston at the top of its stroke; reference of spark and injection angles.">TDC</abbr>), when the piston starts to go down. The spark must therefore fire before TDC.</p>
+<p>The angle between the spark and TDC is the spark advance. It is counted in degrees of crankshaft rotation before TDC: 48.8° <abbr title="Before Top Dead Centre — Crank angle before TDC, the usual unit of spark advance.">BTDC</abbr> <span class="acr">(Before Top Dead Centre)</span> means that the spark fires 48.8° before the piston reaches the top. A negative value means a spark after top dead centre.</p>
+<p>The burn lasts a time; the ECU must give an angle. The conversion depends on the engine speed: the crankshaft turns 6° per millisecond for each 1000 rpm.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine speed</th>
+<th>Crank rotation in 1 ms</th>
+<th>Angle covered by a 2 ms burn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1000 rpm</td>
+<td>6°</td>
+<td>12°</td>
+</tr>
+<tr>
+<td>3000 rpm</td>
+<td>18°</td>
+<td>36°</td>
+</tr>
+<tr>
+<td>6000 rpm</td>
+<td>36°</td>
+<td>72°</td>
+</tr>
+</tbody>
+</table></div>
+<p>In a real engine the flame also gets faster with speed, because the mixture is more turbulent. The advance needed therefore grows with speed, but less than this table suggests.</p>
+<h3 id="the-best-advance-and-the-knock-limit"><span class="secno">1.2</span>The best advance and the knock limit<a class="anchor" href="#the-best-advance-and-the-knock-limit" aria-label="Link to this section">#</a></h3>
+<p>For one speed and one load there is one advance that gives the most torque. It is called <abbr title="Maximum Brake Torque — Spark timing that gives the most torque.">MBT</abbr> (maximum brake torque).</p>
+<ul>
+<li><strong>Too little advance.</strong> The burn is late. The pressure pushes a piston that is already far down. The engine loses torque and the heat goes into the exhaust.</li>
+<li><strong>Too much advance.</strong> The pressure rises while the piston still goes up, and works against it. The end gas can also ignite by itself: this is knock, which damages pistons and spark plugs (see <a href="knock.html#principle">Knock detection</a>).</li>
+</ul>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340" width="700" height="340" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi127" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha127" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr127" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm127" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp127"><rect x="49.6" y="33" width="634.4" height="264"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="296" stroke="#e3e6ea"/><text x="49.6" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">-10</text><line x1="140.3" y1="34" x2="140.3" y2="296" stroke="#e3e6ea"/><text x="140.3" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="230.9" y1="34" x2="230.9" y2="296" stroke="#e3e6ea"/><text x="230.9" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="321.5" y1="34" x2="321.5" y2="296" stroke="#e3e6ea"/><text x="321.5" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="412.1" y1="34" x2="412.1" y2="296" stroke="#e3e6ea"/><text x="412.1" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="502.8" y1="34" x2="502.8" y2="296" stroke="#e3e6ea"/><text x="502.8" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="593.4" y1="34" x2="593.4" y2="296" stroke="#e3e6ea"/><text x="593.4" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="684" y1="34" x2="684" y2="296" stroke="#e3e6ea"/><text x="684" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="49.6" y1="296" x2="684" y2="296" stroke="#e3e6ea"/><text x="42.6" y="299.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="252.3" x2="684" y2="252.3" stroke="#e3e6ea"/><text x="42.6" y="255.8" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="208.7" x2="684" y2="208.7" stroke="#e3e6ea"/><text x="42.6" y="212.2" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="165" x2="684" y2="165" stroke="#e3e6ea"/><text x="42.6" y="168.5" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="121.3" x2="684" y2="121.3" stroke="#e3e6ea"/><text x="42.6" y="124.8" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="77.7" x2="684" y2="77.7" stroke="#e3e6ea"/><text x="42.6" y="81.2" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><path d="M49.6 34 V296 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="332" font-size="11.5" text-anchor="middle" fill="#1f2328">Spark advance (degrees before top dead centre)</text><text transform="translate(13 165) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (per cent of the best torque at that load)</text><path d="M49.6 234.2 L51.2 232.5 L52.7 230.9 L54.2 229.3 L55.8 227.6 L57.3 226 L58.8 224.4 L60.3 222.8 L61.9 221.2 L63.4 219.7 L64.9 218.1 L66.5 216.5 L68 215 L69.5 213.4 L71 211.9 L72.6 210.4 L74.1 208.9 L75.6 207.4 L77.2 205.9 L78.7 204.4 L80.2 202.9 L81.8 201.4 L83.3 200 L84.8 198.5 L86.3 197.1 L87.9 195.6 L89.4 194.2 L90.9 192.8 L92.5 191.4 L94 190 L95.5 188.6 L97 187.2 L98.6 185.8 L100.1 184.4 L101.6 183.1 L103.2 181.7 L104.7 180.4 L106.2 179.1 L107.8 177.7 L109.3 176.4 L110.8 175.1 L112.3 173.8 L113.9 172.5 L115.4 171.2 L116.9 170 L118.5 168.7 L120 167.4 L121.5 166.2 L123 165 L124.6 163.7 L126.1 162.5 L127.6 161.3 L129.2 160.1 L130.7 158.9 L132.2 157.7 L133.7 156.6 L135.3 155.4 L136.8 154.2 L138.3 153.1 L139.9 151.9 L141.4 150.8 L142.9 149.7 L144.5 148.6 L146 147.5 L147.5 146.4 L149 145.3 L150.6 144.2 L152.1 143.1 L153.6 142.1 L155.2 141 L156.7 140 L158.2 138.9 L159.7 137.9 L161.3 136.9 L162.8 135.9 L164.3 134.9 L165.9 133.9 L167.4 132.9 L168.9 131.9 L170.5 130.9 L172 130 L173.5 129 L175 128.1 L176.6 127.2 L178.1 126.2 L179.6 125.3 L181.2 124.4 L182.7 123.5 L184.2 122.6 L185.7 121.7 L187.3 120.9 L188.8 120 L190.3 119.1 L191.9 118.3 L193.4 117.5 L194.9 116.6 L196.4 115.8 L198 115 L199.5 114.2 L201 113.4 L202.6 112.6 L204.1 111.9 L205.6 111.1 L207.2 110.3 L208.7 109.6 L210.2 108.8 L211.7 108.1 L213.3 107.4 L214.8 106.7 L216.3 106 L217.9 105.3 L219.4 104.6 L220.9 103.9 L222.4 103.2 L224 102.6 L225.5 101.9 L227 101.3 L228.6 100.6 L230.1 100 L231.6 99.4 L233.2 98.8 L234.7 98.2 L236.2 97.6 L237.7 97 L239.3 96.4 L240.8 95.8 L242.3 95.3 L243.9 94.7 L245.4 94.2 L246.9 93.7 L248.4 93.1 L250 92.6 L251.5 92.1 L253 91.6 L254.6 91.1 L256.1 90.7 L257.6 90.2 L259.1 89.7 L260.7 89.3 L262.2 88.8 L263.7 88.4 L265.3 88 L266.8 87.5 L268.3 87.1 L269.9 86.7 L271.4 86.3 L272.9 86 L274.4 85.6 L276 85.2 L277.5 84.9 L279 84.5 L280.6 84.2 L282.1 83.8 L283.6 83.5 L285.1 83.2 L286.7 82.9 L288.2 82.6 L289.7 82.3 L291.3 82 L292.8 81.7 L294.3 81.5" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp127)"/><path d="M294.3 81.5 L295.9 81.2 L297.5 81 L299.1 80.7 L300.7 80.5 L302.3 80.3 L303.8 80.1 L305.4 79.8 L307 79.6 L308.6 79.5 L310.2 79.3 L311.8 79.1 L313.4 79 L314.9 78.8 L316.5 78.7 L318.1 78.5 L319.7 78.4 L321.3 78.3 L322.9 78.2 L324.5 78.1 L326 78 L327.6 77.9 L329.2 77.9 L330.8 77.8 L332.4 77.8 L334 77.7 L335.6 77.7 L337.1 77.7 L338.7 77.7 L340.3 77.7 L341.9 77.7 L343.5 77.7 L345.1 77.7 L346.7 77.8 L348.2 77.8 L349.8 77.9 L351.4 77.9 L353 78 L354.6 78.1 L356.2 78.2 L357.8 78.3 L359.3 78.4 L360.9 78.5 L362.5 78.6 L364.1 78.8 L365.7 78.9 L367.3 79.1 L368.9 79.3 L370.4 79.4 L372 79.6 L373.6 79.8 L375.2 80 L376.8 80.2 L378.4 80.5 L380 80.7 L381.5 80.9 L383.1 81.2 L384.7 81.4 L386.3 81.7 L387.9 82 L389.5 82.3 L391.1 82.6 L392.6 82.9 L394.2 83.2 L395.8 83.5 L397.4 83.9 L399 84.2 L400.6 84.6 L402.2 84.9 L403.7 85.3 L405.3 85.7 L406.9 86.1 L408.5 86.5 L410.1 86.9 L411.7 87.3 L413.3 87.8 L414.9 88.2 L416.4 88.6 L418 89.1 L419.6 89.6 L421.2 90 L422.8 90.5 L424.4 91 L426 91.5 L427.5 92 L429.1 92.6 L430.7 93.1 L432.3 93.6 L433.9 94.2 L435.5 94.8 L437.1 95.3 L438.6 95.9 L440.2 96.5 L441.8 97.1 L443.4 97.7 L445 98.3 L446.6 98.9 L448.2 99.6 L449.7 100.2 L451.3 100.9 L452.9 101.5 L454.5 102.2 L456.1 102.9 L457.7 103.6 L459.3 104.3 L460.8 105 L462.4 105.7 L464 106.5 L465.6 107.2 L467.2 107.9 L468.8 108.7 L470.4 109.5 L471.9 110.2 L473.5 111 L475.1 111.8 L476.7 112.6 L478.3 113.4 L479.9 114.3 L481.5 115.1 L483 115.9 L484.6 116.8 L486.2 117.7 L487.8 118.5 L489.4 119.4 L491 120.3 L492.6 121.2 L494.1 122.1 L495.7 123 L497.3 123.9 L498.9 124.9 L500.5 125.8 L502.1 126.8 L503.7 127.7 L505.2 128.7 L506.8 129.7 L508.4 130.7 L510 131.7 L511.6 132.7 L513.2 133.7 L514.8 134.7 L516.3 135.8 L517.9 136.8 L519.5 137.9 L521.1 139 L522.7 140 L524.3 141.1 L525.9 142.2 L527.4 143.3 L529 144.4 L530.6 145.5 L532.2 146.7 L533.8 147.8 L535.4 149 L537 150.1 L538.6 151.3 L540.1 152.5 L541.7 153.7 L543.3 154.9 L544.9 156.1 L546.5 157.3 L548.1 158.5" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp127)"/><path d="M140.3 239.4 L143.7 236.7 L147.1 234.1 L150.5 231.6 L153.9 229 L157.3 226.5 L160.7 223.9 L164.1 221.4 L167.4 219 L170.8 216.5 L174.2 214.1 L177.6 211.7 L181 209.3 L184.4 206.9 L187.8 204.6 L191.2 202.2 L194.6 199.9 L198 197.7 L201.4 195.4 L204.8 193.2 L208.2 190.9 L211.6 188.7 L215 186.6 L218.4 184.4 L221.8 182.3 L225.2 180.2 L228.6 178.1 L232 176 L235.4 174 L238.8 171.9 L242.2 169.9 L245.6 168 L249 166 L252.4 164.1 L255.8 162.2 L259.2 160.3 L262.6 158.4 L266 156.5 L269.4 154.7 L272.8 152.9 L276.2 151.1 L279.6 149.3 L283 147.6 L286.4 145.9 L289.8 144.2 L293.2 142.5 L296.6 140.8 L300 139.2 L303.4 137.6 L306.8 136 L310.2 134.4 L313.6 132.9 L317 131.3 L320.4 129.8 L323.8 128.3 L327.2 126.9 L330.6 125.4 L334 124 L337.4 122.6 L340.8 121.2 L344.2 119.9 L347.6 118.5 L351 117.2 L354.4 115.9 L357.8 114.7 L361.2 113.4 L364.6 112.2 L368 111 L371.4 109.8 L374.7 108.6 L378.1 107.5 L381.5 106.4 L384.9 105.3 L388.3 104.2 L391.7 103.1 L395.1 102.1 L398.5 101.1 L401.9 100.1 L405.3 99.1 L408.7 98.2 L412.1 97.2 L415.5 96.3 L418.9 95.4 L422.3 94.6 L425.7 93.7 L429.1 92.9 L432.5 92.1 L435.9 91.3 L439.3 90.6 L442.7 89.8 L446.1 89.1 L449.5 88.4 L452.9 87.8 L456.3 87.1 L459.7 86.5 L463.1 85.9 L466.5 85.3 L469.9 84.7 L473.3 84.2 L476.7 83.7 L480.1 83.2 L483.5 82.7 L486.9 82.3 L490.3 81.8 L493.7 81.4 L497.1 81 L500.5 80.7 L503.9 80.3 L507.3 80 L510.7 79.7 L514.1 79.4 L517.5 79.1 L520.9 78.9 L524.3 78.7 L527.7 78.5 L531.1 78.3 L534.5 78.1 L537.9 78 L541.3 77.9 L544.7 77.8 L548.1 77.7 L551.5 77.7 L554.9 77.7 L558.3 77.7 L561.7 77.7 L565.1 77.7 L568.5 77.8 L571.9 77.9 L575.3 78 L578.7 78.1 L582 78.2 L585.4 78.4 L588.8 78.6 L592.2 78.8 L595.6 79 L599 79.3 L602.4 79.6 L605.8 79.9 L609.2 80.2 L612.6 80.5 L616 80.9 L619.4 81.3 L622.8 81.7 L626.2 82.1 L629.6 82.6 L633 83 L636.4 83.5 L639.8 84 L643.2 84.6 L646.6 85.1 L650 85.7 L653.4 86.3 L656.8 86.9 L660.2 87.6 L663.6 88.2 L667 88.9 L670.4 89.6 L673.8 90.3 L677.2 91.1 L680.6 91.9 L684 92.6" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp127)"/><line x1="294.3" y1="34" x2="294.3" y2="296" stroke="#8f3a2b" stroke-dasharray="4 3"/><text x="299.3" y="46" font-size="10" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">knock limit at full load</text><text x="339.6" y="66.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">MBT, full load</text><text x="557.1" y="66.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">MBT, light load</text><line x1="267.1" y1="265.4" x2="140.3" y2="265.4" stroke="#444c56" stroke-width="1.2" marker-end="url(#ahi127)"/><text x="271.1" y="260.4" font-size="10.5" fill="#444c56" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">retard: less torque, at once</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Full load, usable</text><line x1="179.1" y1="13" x2="203.1" y2="13" stroke="#8f3a2b" stroke-width="2.0" stroke-dasharray="6 4"/><text x="209.1" y="16.5" font-size="10.5" fill="#1f2328">Full load, knocking</text><line x1="319.9" y1="13" x2="343.9" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="349.9" y="16.5" font-size="10.5" fill="#1f2328">Light load</text></svg></div><figcaption><b>Figure 1.</b> Torque against spark advance at one speed, illustrative curves. Each curve is a parabola around its best advance (MBT). At full load the knock limit comes before MBT, so the usable part stops there. At light load the best advance is much larger.</figcaption></figure>
+<p>The curve is flat near MBT and steep far from it. Two or three degrees short of MBT cost almost nothing. Fifteen degrees of retard cost far more: the loss grows with the square of the distance to MBT.</p>
+<p>The ECU itself uses this shape. Its torque model computes the torque as a parabola of the advance, <code>Peak - Curvature x (Vertex - advance)²</code> (see <a href="torque.html">Torque model</a>). In the stock tables the best advance (<code>Vertex</code>) is 10° to 24° at full load and 35° to 57° at low load, and 10° of retard at full load cost about 10 to 15 N·m. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>With pump petrol, most engines knock before they reach MBT at high load. They are said to be knock limited: the calibration stops a few degrees before the knock limit, not at MBT.</p>
+<h3 id="why-the-advance-changes-with-speed-and-load"><span class="secno">1.3</span>Why the advance changes with speed and load<a class="anchor" href="#why-the-advance-changes-with-speed-and-load" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>What happens in the cylinder</th>
+<th>Advance needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Higher engine speed</td>
+<td>The same burn time covers more crank degrees</td>
+<td>More</td>
+</tr>
+<tr>
+<td>Light load</td>
+<td>Little fresh mixture, diluted by burnt gas left in the cylinder: slow burn</td>
+<td>Much more</td>
+</tr>
+<tr>
+<td>Full load</td>
+<td>Dense mixture: fast burn, and a high knock risk</td>
+<td>Less</td>
+</tr>
+<tr>
+<td>Recirculated exhaust gas (EGR)</td>
+<td>The mixture is diluted on purpose: slower burn</td>
+<td>More</td>
+</tr>
+<tr>
+<td>Cold engine</td>
+<td>Slower burn, no knock risk</td>
+<td>More</td>
+</tr>
+<tr>
+<td>Hot intake air, hot engine</td>
+<td>The end gas is closer to self-ignition</td>
+<td>Less</td>
+</tr>
+</tbody>
+</table></div>
+<p>The stock base map shows the effect of load. At 3000 rpm the advance goes from <strong>59.9°</strong> at load 0.125 to <strong>14.6°</strong> at full load. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="retard-as-a-fast-torque-control"><span class="secno">1.4</span>Retard as a fast torque control<a class="anchor" href="#retard-as-a-fast-torque-control" aria-label="Link to this section">#</a></h3>
+<p>The ECU has two ways to change the torque. The air path (throttle) is powerful but slow: the manifold must fill or empty, which takes several engine cycles. The spark is immediate: a retard reduces the torque of the very next combustion.</p>
+<p>The ECU therefore removes advance on purpose whenever the torque must drop quickly:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Why the torque must drop</th>
+<th>Where it is described</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle</td>
+<td>To hold the speed against small disturbances</td>
+<td><a href="#idle">Idle spark advance</a></td>
+</tr>
+<tr>
+<td>Tip-in (sudden throttle press)</td>
+<td>To soften the shock in the driveline and the knock risk</td>
+<td><a href="transients.html">Transients</a></td>
+</tr>
+<tr>
+<td>Gear change, clutch pressed</td>
+<td>The engine is unloaded and its speed would flare</td>
+<td><a href="#idle">Idle spark advance</a></td>
+</tr>
+<tr>
+<td>Stability control request</td>
+<td>The stability control unit (<abbr title="Dynamic Stability Control — Mazda&#x27;s stability control; it also requests engine torque reductions over CAN.">DSC</abbr>) asks for less torque</td>
+<td><a href="torque.html">Torque model</a></td>
+</tr>
+<tr>
+<td>Knock detected</td>
+<td>To stop the knock at once</td>
+<td><a href="knock.html#kr">Knock detection</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The price of a retard is heat: the energy that does not push the piston leaves through the exhaust. A retard is a short-term tool, not a steady state.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The chain is asymmetric on purpose. A retard is applied at once, because it protects the engine or the driveline. The advance comes back in steps, because a sudden gain of torque would be felt as a jerk.</p>
+</div>
+<h3 id="cycle"><span class="secno">1.5</span>One engine cycle in crank angle<a class="anchor" href="#cycle" aria-label="Link to this section">#</a></h3>
+<p>A four-stroke cycle takes 720° of crankshaft rotation: two revolutions. With four cylinders, one cylinder reaches its compression TDC every 180°. The figure places the four cylinders on this axis, with the sparks of the reference point (base target 48.8°).</p>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 288" width="720" height="288" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi128" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha128" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr128" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm128" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="66.8" y1="26" x2="66.8" y2="246" stroke="#e3e6ea"/><text x="66.8" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="146.7" y1="26" x2="146.7" y2="246" stroke="#e3e6ea"/><text x="146.7" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="226.6" y1="26" x2="226.6" y2="246" stroke="#e3e6ea"/><text x="226.6" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="306.5" y1="26" x2="306.5" y2="246" stroke="#e3e6ea"/><text x="306.5" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">270</text><line x1="386.4" y1="26" x2="386.4" y2="246" stroke="#e3e6ea"/><text x="386.4" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">360</text><line x1="466.3" y1="26" x2="466.3" y2="246" stroke="#e3e6ea"/><text x="466.3" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">450</text><line x1="546.2" y1="26" x2="546.2" y2="246" stroke="#e3e6ea"/><text x="546.2" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">540</text><line x1="626.1" y1="26" x2="626.1" y2="246" stroke="#e3e6ea"/><text x="626.1" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">630</text><line x1="706" y1="26" x2="706" y2="246" stroke="#e3e6ea"/><text x="706" y="261" font-size="10.5" text-anchor="middle" fill="#5f6770">720</text><line x1="66.8" y1="246" x2="706" y2="246" stroke="#444c56" stroke-width="1.2"/><text x="386.4" y="280" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle (degrees)</text><text x="57.8" y="47" font-size="11" text-anchor="end" fill="#1f2328">Cylinder 1</text><rect x="66.8" y="30" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="146.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Power</text><rect x="226.6" y="30" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="306.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Exhaust</text><rect x="386.4" y="30" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="466.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Intake</text><rect x="546.2" y="30" width="159.8" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="626.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">Compression</text><text x="57.8" y="81" font-size="11" text-anchor="end" fill="#1f2328">Cylinder 3</text><rect x="66.8" y="64" width="159.8" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="146.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">Compression</text><rect x="226.6" y="64" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="306.5" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Power</text><rect x="386.4" y="64" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="466.3" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Exhaust</text><rect x="546.2" y="64" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="626.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Intake</text><text x="57.8" y="115" font-size="11" text-anchor="end" fill="#1f2328">Cylinder 4</text><rect x="66.8" y="98" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="146.7" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Intake</text><rect x="226.6" y="98" width="159.8" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="306.5" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">Compression</text><rect x="386.4" y="98" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="466.3" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Power</text><rect x="546.2" y="98" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="626.1" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Exhaust</text><text x="57.8" y="149" font-size="11" text-anchor="end" fill="#1f2328">Cylinder 2</text><rect x="66.8" y="132" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="146.7" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Exhaust</text><rect x="226.6" y="132" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="306.5" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Intake</text><rect x="386.4" y="132" width="159.8" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="466.3" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">Compression</text><rect x="546.2" y="132" width="159.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="626.1" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Power</text><text x="57.8" y="199" font-size="11" text-anchor="end" fill="#1f2328">Spark</text><line x1="66.8" y1="195" x2="706" y2="195" stroke="#e3e6ea"/><path d="M183.3 186 V204" stroke="#8f3a2b" stroke-width="2.2"/><text x="188.3" y="198.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cyl. 3</text><path d="M343.1 186 V204" stroke="#8f3a2b" stroke-width="2.2"/><text x="348.1" y="198.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cyl. 4</text><path d="M502.9 186 V204" stroke="#8f3a2b" stroke-width="2.2"/><text x="507.9" y="198.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cyl. 2</text><path d="M662.7 186 V204" stroke="#8f3a2b" stroke-width="2.2"/><text x="667.7" y="198.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cyl. 1</text><text x="57.8" y="233" font-size="11" text-anchor="end" fill="#1f2328">Advance</text><rect x="183.3" y="216" width="43.3" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><rect x="343.1" y="216" width="43.3" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><rect x="502.9" y="216" width="43.3" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><rect x="662.7" y="216" width="43.3" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><line x1="66.8" y1="24" x2="66.8" y2="246" stroke="#7a828c" stroke-dasharray="4 3"/><text x="66.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TDC 1</text><line x1="226.6" y1="24" x2="226.6" y2="246" stroke="#7a828c" stroke-dasharray="4 3"/><text x="226.6" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TDC 3</text><line x1="386.4" y1="24" x2="386.4" y2="246" stroke="#7a828c" stroke-dasharray="4 3"/><text x="386.4" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TDC 4</text><line x1="546.2" y1="24" x2="546.2" y2="246" stroke="#7a828c" stroke-dasharray="4 3"/><text x="546.2" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TDC 2</text><line x1="706" y1="24" x2="706" y2="246" stroke="#7a828c" stroke-dasharray="4 3"/><text x="706" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TDC 1</text></svg></div><figcaption><b>Figure 2.</b> One cycle of 720° for the four cylinders, with the base target of 48.8° at load 0.25 and 3000 rpm. Each spark falls at the end of the compression stroke of its cylinder, 48.8° before the top dead centre. The firing order 1-3-4-2 is a display assumption.</figcaption></figure>
+<p>The spark positions follow by subtraction: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">cylinder 3: 180 - 48.8 = 131.2°
+cylinder 4: 360 - 48.8 = 311.2°
+cylinder 2: 540 - 48.8 = 491.2°
+cylinder 1: 720 - 48.8 = 671.2°
+</code></pre>
+<p>The spark of cylinder 1 for the TDC at 0° would sit at -48.8°, outside the figure. It is the same physical event as the one at 671.2°.</p>
+<p>Three remarks on this view.</p>
+<ul>
+<li>The firing order 1-3-4-2 only serves to spread the events over 720°. No symbol such as <code>Firing_Order</code> exists in the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> names, and the link between the software channels and the physical cylinders is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The injection is not drawn. The ROM has an injection phase table, <code>TABLE3D_InjectionPhase_Base_RPM_Load</code>, read by speed and load, but its angles and their reference have not been established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The ECU does not compute the advance as a continuous function of the crank angle. It computes one value per update and applies it at the next ignition point. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Two axes must therefore not be mixed: the crank angle says where the spark falls in the cycle; the event index says how the value changes from one spark to the next (see <a href="#final">the rate limiter</a>).</li>
+</ul>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The chain has four stages: a base target, a limit, the retards, a final shaping. In one formula:</p>
+<pre><code class="language-text">limit    = idle limit + blend x (normal limit - idle limit)       blend 1 = normal, blend 0 = idle
+advance  = min(smoothed target, limit) - sum of the retards
+final    = min(advance, previous value + Max Advance Rate(rpm))   acts on increases only
+cylinder = final + trim of the cylinder
+</code></pre>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 868 1132" width="868" height="1132" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi129" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha129" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr129" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm129" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="446" y="328" width="416" height="322.5" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="455" y="342" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">LIMIT</text><rect x="6" y="441" width="196" height="340" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="455" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">RETARDS</text><path d="M324 65 L324 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M190 135.2 L238 135.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M324 171.5 L324 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M324 294 L324 348" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M324 407 L324 461" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M324 549.5 L324 583.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M324 642.5 L324 684.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M324 773 L324 815" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M324 887.5 L324 921.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M324 994 L324 1028" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M678 377.5 L630 377.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M544 407 L544 461" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M678 505.2 L630 505.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M544 583.5 L544 549.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M458 505.2 L410 505.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M104 549.5 L104 583.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M104 684.5 L104 642.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M190 613 L238 613" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M458 728.8 L410 728.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M190 851.2 L238 851.2" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi129)"/><path d="M458 851.2 L410 851.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><path d="M190 957.8 L238 957.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi129)"/><rect x="238" y="6" width="172" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed and load</text><text x="324" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fRPM_Filtered</text><text x="324" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Normalized</text><rect x="18" y="99" width="172" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="99" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="106" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Target</text><text x="106" y="139.8" font-size="11" text-anchor="middle" fill="#5f6770">8 base maps, speed x load</text><text x="106" y="153.2" font-size="11" text-anchor="middle" fill="#5f6770">lambda threshold 0x000CE390</text><rect x="238" y="99" width="172" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Base map lookup</text><text x="324" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTarget_CondSelect_</text><text x="324" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Interp</text><text x="324" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000B14F8</text><rect x="238" y="205.5" width="172" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="225.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Blend between two</text><text x="324" y="241.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">maps</text><text x="324" y="255.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTarget_BlendFactor_</text><text x="324" y="269" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="324" y="282.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000B1D78</text><rect x="238" y="348" width="172" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="374.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Smoothed target</text><text x="324" y="388.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0004E062, FUN_0004E214</text><rect x="238" y="461" width="172" height="88.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="324" y="481" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lowest of target and</text><text x="324" y="497" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">limit</text><text x="324" y="511" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkRetard_Sum_And_Limit_</text><text x="324" y="524.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Update</text><text x="324" y="538" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0004DA9C</text><rect x="238" y="583.5" width="172" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="603.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Minus the retards</text><text x="324" y="617.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkRetard_</text><text x="324" y="631" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">MinLimited</text><rect x="238" y="684.5" width="172" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="704.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Rate limiter, increases</text><text x="324" y="720.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">only</text><text x="324" y="734.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkFinal_RateLimit_And_</text><text x="324" y="748" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CylinderTrim_Apply</text><text x="324" y="761.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0004D84E</text><rect x="238" y="815" width="172" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="324" y="835" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Published advance</text><text x="324" y="849" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkFinal_</text><text x="324" y="862.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Published</text><text x="324" y="876" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7AA0</text><rect x="238" y="921.5" width="172" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="324" y="941.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Advance per cylinder</text><text x="324" y="955.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_afSparkFinal_</text><text x="324" y="969" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">PerCylinder</text><text x="324" y="982.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7AC8</text><rect x="238" y="1028" width="172" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="324" y="1048.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ignition coils</text><text x="324" y="1062.2" font-size="11" text-anchor="middle" fill="#5f6770">one per cylinder</text><rect x="458" y="348" width="172" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="544" y="368" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normal limit</text><text x="544" y="382" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkLimit_Select_Compute</text><text x="544" y="395.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0004E418</text><rect x="678" y="348" width="172" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="678" y="348" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="766" y="368" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Limit</text><text x="766" y="382" font-size="11" text-anchor="middle" fill="#5f6770">OL, CL, IMRC</text><text x="766" y="395.5" font-size="11" text-anchor="middle" fill="#5f6770">plus VCT Add, 0 to 4°</text><rect x="458" y="461" width="172" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="544" y="489" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Limit in use</text><text x="544" y="503" font-size="11" text-anchor="middle" fill="#5f6770">blend idle / normal</text><text x="544" y="516.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkIdleLimit_</text><text x="544" y="530" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Blend</text><rect x="678" y="461" width="172" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="764" y="495.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle limit</text><text x="764" y="509.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIdle_SparkLimit</text><text x="764" y="523.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7D38</text><rect x="458" y="583.5" width="172" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="544" y="603.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark mode</text><text x="544" y="617.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_u8SparkMode</text><text x="544" y="631" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7A94</text><rect x="18" y="461" width="172" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="104" y="502.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Transient retards</text><text x="104" y="516.5" font-size="11" text-anchor="middle" fill="#5f6770">largest of three requests</text><rect x="18" y="583.5" width="172" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="603.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sum of the retards</text><text x="104" y="617.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkRetard_</text><text x="104" y="631" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TotalSum</text><rect x="18" y="684.5" width="172" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="104" y="719.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock retard</text><text x="104" y="733.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fKR_Retard</text><text x="104" y="746.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7C20</text><rect x="458" y="684.5" width="172" height="88.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="458" y="684.5" width="5" height="88.5" rx="1.5" fill="#9aa2ab"/><text x="546" y="718" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Final - Max</text><text x="546" y="734" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Advance Rate</text><text x="546" y="748" font-size="11" text-anchor="middle" fill="#5f6770">5.0 per update</text><rect x="18" y="815" width="172" height="72.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="104" y="848.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Start or stall</text><text x="104" y="862.5" font-size="11" text-anchor="middle" fill="#5f6770">fixed 9.86°, mode 0x80</text><rect x="458" y="815" width="172" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="544" y="848.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Diagnostic override</text><text x="544" y="862.5" font-size="11" text-anchor="middle" fill="#5f6770">service 0x2F</text><rect x="18" y="921.5" width="172" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="18" y="921.5" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="106" y="955" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Final Trim</text><text x="106" y="969" font-size="11" text-anchor="middle" fill="#5f6770">Cylinder 1 to 4</text><rect x="8" y="1088" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="1098" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="1088" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="1088" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="1098" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="1088" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="1098" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="1088" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="1098" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="1088" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="1098" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="1088" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="602.1" y="1098" font-size="10" fill="#5f6770">other module</text><rect x="679.8" y="1088" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="709.8" y="1098" font-size="10" fill="#5f6770">state</text><rect x="751" y="1088" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="781" y="1098" font-size="10" fill="#5f6770">key step</text><rect x="8" y="1108" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="38" y="1118" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 3.</b> The spark chain of the stock ROM, from the base maps to the coils. Centre: the main path. Left: the retards and the trims. Right: the limit, the rate table and the diagnostic override. The idle limit is detailed in a later figure.</figcaption></figure>
+<p>The table lists the blocks with their functions.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Function</th>
+<th>Address</th>
+<th>Role</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target selection</td>
+<td><code>SparkTarget_CondSelect_Interp</code></td>
+<td><code>0x000B14F8</code></td>
+<td>Bilinear speed × load interpolation in the candidate tables <code>Spark_Target_*_Fuel_Demand_*_Det[_IMRC]</code>, with a conditional selection against a threshold read in a table</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Target selection, second form</td>
+<td><code>SparkTarget_CondSelect_InterpB</code></td>
+<td><code>0x000B0C60</code></td>
+<td>Same role</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Transition between maps</td>
+<td><code>SparkTarget_BlendFactor_Update</code></td>
+<td><code>0x000B1D78</code></td>
+<td>Blend factor moved by plus or minus 1, limited to the range 0 to 1, then a linear blend between two candidates</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Shaping</td>
+<td><code>SparkTarget_Limit_Update</code></td>
+<td><code>0x000B0A12</code></td>
+<td>Generic minimum, maximum and clamp helpers</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Shaping</td>
+<td><code>SparkTarget_Scale_Compute</code></td>
+<td><code>0x000B0AAC</code></td>
+<td>Same family</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Shaping</td>
+<td><code>SparkTarget_1D_Lookup</code></td>
+<td><code>0x000B1E34</code></td>
+<td>Same family</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Smoothed target</td>
+<td><code>FUN_0004E062</code>, <code>FUN_0004E214</code></td>
+<td><code>0x0004E062</code>, <code>0x0004E214</code></td>
+<td>Smoothed target, floors, Fuel Demand and Det selection; exact roles open</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Normal limit</td>
+<td><code>SparkLimit_Select_Compute</code></td>
+<td><code>0x0004E418</code></td>
+<td>Selects the normal spark limit</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Limit increase with cam phasing</td>
+<td><code>Spark_Limit_VCTAdd_Compute</code></td>
+<td><code>0x0004E744</code></td>
+<td>Adds 0 to 4° to the limit when the cam phasing is active</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Spark mode</td>
+<td><code>SparkMode_Byte_Update</code></td>
+<td><code>0x0004D6EC</code></td>
+<td>Writes the mode byte: normal, idle, start</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Limit blend</td>
+<td><code>SparkIdleLimit_BlendFactor_Update</code></td>
+<td><code>0x0004DB98</code></td>
+<td>Ramps the blend factor between the idle limit and the normal limit</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Transient request</td>
+<td><code>SparkTransient_TipIn_RequestFinal_Update</code></td>
+<td><code>0x0004D488</code></td>
+<td>One of the three tip-in retard requests</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Knock retard</td>
+<td><code>KR_Retard_Integrator</code></td>
+<td><code>0x0004F9DC</code></td>
+<td>Integrator limited between 0 and <code>RAM_g_fKR_Max</code>, shared by the four cylinders</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Knock retard window</td>
+<td><code>KR_IncrWindow_Rearm</code></td>
+<td><code>0x0004FC60</code></td>
+<td>Re-arms the increment window while <code>RAM_g_fKR_Retard</code> is below <code>RAM_g_fKR_Max</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Limit, then retards</td>
+<td><code>SparkRetard_Sum_And_Limit_Update</code></td>
+<td><code>0x0004DA9C</code></td>
+<td>Blends the two limits, keeps the lower of target and limit, sums the retards and subtracts them</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Rate limiter and trims</td>
+<td><code>SparkFinal_RateLimit_And_CylinderTrim_Apply</code></td>
+<td><code>0x0004D84E</code></td>
+<td>Limits increases, publishes the value, adds the cylinder trims</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The last three stages are called in this order from <code>ECU_RunMainTasks_PerCycle</code>: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call site</th>
+<th>Stage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00017EC0</code></td>
+<td>Attenuation of the counter-based tip-in request</td>
+</tr>
+<tr>
+<td><code>0x00017EC6</code></td>
+<td>Final tip-in request</td>
+</tr>
+<tr>
+<td><code>0x00017F32</code></td>
+<td>Limit, sum of the retards</td>
+</tr>
+<tr>
+<td><code>0x00017F44</code></td>
+<td>Rate limiter and cylinder trims</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="target"><span class="secno">2.1</span>Stage 1: the base target and its eight maps<a class="anchor" href="#target" aria-label="Link to this section">#</a></h3>
+<p>The ECU reads the advance in a table by engine speed and load, as it does for the fuel. The load is <code>RAM_g_fLoad_Normalized</code> (<code>0xFFFF6EC8</code>), the speed is <code>g_fRPM_Filtered</code> (<code>0xFFFF6D5C</code>).</p>
+<p>There is not one map but eight, plus the limits. One map could not describe all the kinds of combustion. The meaning of each choice is inferred from the names of the table definition. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Choice in the name</th>
+<th>Probable meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low or High <strong>Fuel Demand</strong></td>
+<td>Normal mixture or enriched mixture. A threshold on the requested richness, <code>Spark Target - High Fuel Demand Lambda Threshold</code> (<code>0x000CE390</code>), does the switching.</td>
+</tr>
+<tr>
+<td>Low or High <strong>Det</strong></td>
+<td>Normal map, or cautious map used when the knock risk is judged high (HiDet mode, see <a href="knock.html#hidet">Knock detection</a>)</td>
+</tr>
+<tr>
+<td><strong><abbr title="Intake Manifold Runner Control — Swirl/runner flaps in the intake manifold.">IMRC</abbr> <span class="acr">(Intake Manifold Runner Control)</span></strong></td>
+<td>Intake runner flaps closed or open: the flow in the cylinder changes, so does the burn</td>
+</tr>
+<tr>
+<td><strong>[Flex]</strong></td>
+<td>A second set of the same tables, for another fuel. In the stock image this area is empty (bytes <code>FF</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>When the engine crosses the boundary between two maps, the ECU does not jump. <code>SparkTarget_BlendFactor_Update</code> moves a blend factor step by step and mixes the two candidates. This avoids a step of advance.</p>
+<p>Two unnamed functions then prepare the value that enters the comparison with the limit. <code>FUN_0004E062</code> produces the smoothed target. It puts a floor of 9.86° (constant at <code>0x000CE204</code>) under the target when the input <code>g_bLTFT_WarmupCounterInput</code> is 0, and a floor equal to <code>RAM_g_fIdle_SparkLimit</code> in mode <code>0x20</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <code>FUN_0004E214</code> takes part in the Fuel Demand and Det selection. Their exact roles are open.</p>
+<h3 id="limit"><span class="secno">2.2</span>Stage 2: the limit<a class="anchor" href="#limit" aria-label="Link to this section">#</a></h3>
+<p>The limit is a ceiling. The advance before the retards is the lower of the smoothed target and the limit.</p>
+<p><strong>Normal limit.</strong> <code>SparkLimit_Select_Compute</code> selects one of the <code>Spark Limit</code> tables: <code>OL</code> (open loop), <code>CL</code> (closed loop) or <code>IMRC</code>. Each has a <code>[Flex]</code> twin, empty in the stock image.</p>
+<p><strong>Cam phasing allows more advance.</strong> When the variable cam timing is active, <code>Spark_Limit_VCTAdd_Compute</code> adds 0 to 4° to the limit, from the table <code>Spark Limit - VCT Add</code> (<code>0x000D0E44</code>). The table is read by speed and load, mostly between 1500 and 3000 rpm, with the same enabling conditions and the same ramp as the cam target (see <a href="vct.html">Variable cam timing</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>In the stock ROM the limit is often the active value.</strong> At light load the limit sits 5° to 7.5° below the target. At 3000 rpm and load 0.125 the limit is 54.9° and the target 59.9°; at load 0.25 they are 41.3° and 48.8°. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> At high load the order reverses and the target is the lower one. The plot in <a href="#calibration">Calibration data</a> shows both along the load axis.</p>
+<p><strong>Idle limit.</strong> At idle another limit replaces the normal one, through a blend factor. This is the subject of <a href="#idle">Idle spark advance</a>.</p>
+<h3 id="retards"><span class="secno">2.3</span>Stage 3: the retards<a class="anchor" href="#retards" aria-label="Link to this section">#</a></h3>
+<p><code>SparkRetard_Sum_And_Limit_Update</code> builds one number from all the retard requests, in two steps: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>it keeps the largest of the competing transient requests (they are not added);</li>
+<li>it adds the other retards, among them the knock retard <code>RAM_g_fKR_Retard</code>.</li>
+</ol>
+<p>The sum is <code>RAM_g_fSparkRetard_TotalSum</code>. A chain of limits then gives <code>RAM_g_fSparkRetard_MinLimited</code>. Nothing slows a retard down: the sum is a plain maximum and addition.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Retard</th>
+<th>Source</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Knock retard (<abbr title="Knock Retard — Spark retard applied after knock is detected.">KR</abbr>)</td>
+<td><code>RAM_g_fKR_Retard</code> (<code>0xFFFF7C20</code>)</td>
+<td>Up to 8°, common to the four cylinders. It rises by <code>RAM_g_fKR_IncrStep</code> per detection and returns by <code>RAM_g_fKR_DecrStep</code>. See <a href="knock.html#kr">Knock detection</a>.</td>
+</tr>
+<tr>
+<td>Tip-in "from stop"</td>
+<td><code>RAM_g_fSparkFromStop_RetardRequest</code> (<code>0xFFFF7DA0</code>)</td>
+<td>Base 11.0° without <abbr title="Air Conditioning — Cabin air-conditioning compressor system.">A/C</abbr> <span class="acr">(Air Conditioning)</span>, 6.5° with A/C, scaled by a ramp and two multipliers</td>
+</tr>
+<tr>
+<td>Tip-in by excess load</td>
+<td><code>RAM_g_fSparkTransient_LoadRequestHeld</code> (<code>0xFFFF7C9C</code>), the held request of the "first gear" tables</td>
+<td>Base 12.0° at load 0.25, scaled by throttle, speed and intake temperature multipliers</td>
+</tr>
+<tr>
+<td>Tip-in, counter based</td>
+<td><code>RAM_g_fSparkTransient_RequestFinal</code> (<code>0xFFFF7984</code>)</td>
+<td>Written when <code>CAL_SparkTransient_EventCountThreshold</code> is below <code>RAM_g_u8_TransientEventCounter</code>: the tapered request, limited by a ceiling by speed, times a coolant multiplier; otherwise 0</td>
+</tr>
+<tr>
+<td>Torque reduction</td>
+<td>Stability control active (<code>RAM_g_bDSC_TorqueReductionActive</code>)</td>
+<td>Spark retard with a lower floor, -14.04° instead of -13.5°, together with the cut of 1 to 4 injections. See <a href="torque.html">Torque model</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The three tip-in paths, their gates and their tables are described in <a href="transients.html">Transients</a>.</p>
+<h3 id="final"><span class="secno">2.4</span>Stage 4: rate limiter, override, cylinder trims<a class="anchor" href="#final" aria-label="Link to this section">#</a></h3>
+<p><code>SparkFinal_RateLimit_And_CylinderTrim_Apply</code> does four things in order. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li><strong>Rate limiter.</strong> The output is <code>min(input, previous + rate)</code>, stored in <code>RAM_g_fSparkFinal_RateLimited</code>. The rate comes from <code>Spark Final - Max Advance Rate</code> (descriptor <code>TABLE2D_XML_Spark_Final_Max_Advance_Rate_93FB0</code>), read by engine speed: 5.0 in the stock table. A decrease passes untouched.</li>
+<li><strong>Diagnostic override.</strong> The limited value goes through <code>OBD_Svc2F_CANSignal_WriteScaled</code>, the input and output control service <code>0x2F</code>. A diagnostic tool can replace the final advance (modes 5 and 7 of that function). The replaced value is the one that feeds the trims.</li>
+<li><strong>Publication.</strong> The result is <code>RAM_g_fSparkFinal_Published</code> (<code>0xFFFF7AA0</code>). It is the value of <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x0E</code>.</li>
+<li><strong>Cylinder trims.</strong> The published value is copied into <code>RAM_afSparkFinal_PerCylinder[0..3]</code> (<code>0xFFFF7AC8</code>, four floats), each with its own offset <code>Spark_Final_Trim_Cylinder_1..4</code>.</li>
+</ol>
+<p><strong>Bypass.</strong> If bit <code>0x80</code> of <code>RAM_g_u8SparkMode</code> (<code>0xFFFF7A94</code>) is set, the whole limiter is skipped and the advance takes the constant at <code>0x000CE204</code>, 9.86°. This is the start and stall case. The byte has 32 cross-references. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>A subtle point.</strong> The "previous value" kept in <code>RAM_g_fSparkFinal_RateLimit_PrevInput</code> is the raw input, not the limited output. Read literally, the ramp would relax at the next update. This is not confirmed on a running engine and must be checked before any conclusion is drawn from it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The plot shows the limiter at work at the reference point, after a retard of 11.0° (the "from stop" tip-in value without A/C).</p>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi130" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha130" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr130" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm130" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp130"><rect x="43.8" y="33" width="640.2" height="244"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="276" stroke="#e3e6ea"/><text x="43.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-3</text><line x1="114.9" y1="34" x2="114.9" y2="276" stroke="#e3e6ea"/><text x="114.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-2</text><line x1="186" y1="34" x2="186" y2="276" stroke="#e3e6ea"/><text x="186" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-1</text><line x1="257.2" y1="34" x2="257.2" y2="276" stroke="#e3e6ea"/><text x="257.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="328.3" y1="34" x2="328.3" y2="276" stroke="#e3e6ea"/><text x="328.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="399.4" y1="34" x2="399.4" y2="276" stroke="#e3e6ea"/><text x="399.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="470.6" y1="34" x2="470.6" y2="276" stroke="#e3e6ea"/><text x="470.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="541.7" y1="34" x2="541.7" y2="276" stroke="#e3e6ea"/><text x="541.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="612.9" y1="34" x2="612.9" y2="276" stroke="#e3e6ea"/><text x="612.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="43.8" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="36.8" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="241.4" x2="684" y2="241.4" stroke="#e3e6ea"/><text x="36.8" y="244.9" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="43.8" y1="206.9" x2="684" y2="206.9" stroke="#e3e6ea"/><text x="36.8" y="210.4" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="172.3" x2="684" y2="172.3" stroke="#e3e6ea"/><text x="36.8" y="175.8" font-size="10.5" text-anchor="end" fill="#5f6770">35</text><line x1="43.8" y1="137.7" x2="684" y2="137.7" stroke="#e3e6ea"/><text x="36.8" y="141.2" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="43.8" y1="103.1" x2="684" y2="103.1" stroke="#e3e6ea"/><text x="36.8" y="106.6" font-size="10.5" text-anchor="end" fill="#5f6770">45</text><line x1="43.8" y1="68.6" x2="684" y2="68.6" stroke="#e3e6ea"/><text x="36.8" y="72.1" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">55</text><path d="M43.8 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Update index (0 = tip-in)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Advance (degrees before top dead centre)</text><path d="M43.8 76.9 L684 76.9" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp130)"/><path d="M43.8 76.9 L114.9 76.9 L186 76.9 L257.2 152.9 L328.3 118.4 L399.4 83.8 L470.6 76.9 L541.7 76.9 L612.9 76.9 L684 76.9" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp130)"/><circle cx="43.8" cy="76.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="114.9" cy="76.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="186" cy="76.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="257.2" cy="152.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="328.3" cy="118.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="399.4" cy="83.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="470.6" cy="76.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="541.7" cy="76.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="612.9" cy="76.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="76.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M43.8 234.5 L684 234.5" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="2 3" clip-path="url(#cp130)"/><text x="271.4" y="165.4" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">48.8 - 11.0 = 37.8</text><text x="342.5" y="129.4" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+5.0</text><text x="413.7" y="94.8" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+5.0</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#7a828c" stroke-width="2.0" stroke-dasharray="6 4"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Target 48.8°</text><line x1="152.9" y1="13" x2="176.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="164.9" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="182.9" y="16.5" font-size="10.5" fill="#1f2328">Applied advance</text><line x1="281.5" y1="13" x2="305.5" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="2 3"/><text x="311.5" y="16.5" font-size="10.5" fill="#1f2328">IMRC branch 26.0°</text></svg></div><figcaption><b>Figure 4.</b> Applied advance after a tip-in retard of 11.0°, then the recovery limited to 5.0 per update, at 3000 rpm. Computed from the stock values, not measured. The retard is immediate; the return takes three updates.</figcaption></figure>
+<ol>
+<li><strong>Updates -3 to -1.</strong> Steady on the target, 48.8°.</li>
+<li><strong>Update 0, tip-in.</strong> The retard applies at once: 37.8°. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Updates 1 to 3.</strong> The return is capped at 5.0 per update: 42.8°, 47.8°, then 48.8° (held at the target).</li>
+</ol>
+<p>The unit of the rate is one update of the function. Its duration is not measured. If one update is one ignition event, which comes every 180° of crank, hence every 10 ms at 3000 rpm, the return lasts about 30 ms. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="untraced"><span class="secno">2.5</span>Corrections not yet traced in the code<a class="anchor" href="#untraced" aria-label="Link to this section">#</a></h3>
+<p>The table definition lists four more groups of spark tables. Their readers have not been located in the code, so their place in the chain above is not established from the ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The community sources give them a place: see the <a href="#cross-check">cross-check</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group in the definition</th>
+<th>Tables</th>
+<th>Idea</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Spark Comp - System Heat</code></td>
+<td><code>System Heat Retard Base</code> (<code>0x000D00C4</code>), its <code>IMRC</code> (<code>0x000CFF38</code>) and <code>Power</code> (<code>0x000D0250</code>) variants, <code>System Heat Retard Multiplier</code> (<code>0x000CFD68</code>)</td>
+<td>Less advance when the intake air and the coolant are hot</td>
+</tr>
+<tr>
+<td><code>Spark Correction - Cold Advance</code></td>
+<td><code>Spark Cold Advance</code>, four tables: idle (<code>0x000D1584</code>), idle with IMRC (<code>0x000D154C</code>), not idle (<code>0x000D1AAC</code>), not idle with IMRC (<code>0x000D1E98</code>)</td>
+<td>More advance on a cold engine</td>
+</tr>
+<tr>
+<td><code>Spark Correction - EGR Advance</code></td>
+<td><code>Spark EGR Advance</code> (<code>0x000D2AAC</code>), its IMRC variant (<code>0x000D2848</code>), <code>Spark EGR Advance Actual to Target Ratio Multiplier</code> (<code>0x000D2770</code>)</td>
+<td>More advance when exhaust gas is recirculated</td>
+</tr>
+<tr>
+<td><code>Spark Correction - Stumble Recovery Retard</code></td>
+<td>One table (<code>0x000CE2C8</code>), for the manual gearbox, out of gear, at idle, coolant above 70 °C</td>
+<td>A retard linked to the recovery from an idle stumble</td>
+</tr>
+</tbody>
+</table></div>
+<p>The definition also has two <code>Ignition Coil Dwell</code> tables (<code>0x000BBAD0</code>, <code>0x000BB9FC</code>). The dwell is the time during which the coil is charged before the spark. It is not traced either.</p>
+<h3 id="idle"><span class="secno">2.6</span>Idle spark advance<a class="anchor" href="#idle" aria-label="Link to this section">#</a></h3>
+<p><strong>Why the advance moves at idle.</strong> At idle the engine must hold a fixed speed, about 720 rpm when warm, with very little torque. The ECU has two actuators for this. The air (throttle) is powerful but slow. The spark advance is immediate: a little more advance gives a little more torque and the speed rises; a little less and it falls. The ECU uses the advance as the fast speed corrector. If the engine runs too fast it retards; too slow, it advances. The idle advance is therefore never fixed. This is normal behaviour, not a fault.</p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 489" width="708" height="489" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi131" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha131" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr131" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm131" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 65 L106 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M354 65 L354 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M602 65 L602 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M106 171.5 L106 182.5 Q106 188.5 112 188.5 L208.8 188.5 Q214.8 188.5 214.8 194.5 L214.8 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M354 171.5 L354 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M602 171.5 L602 182.5 Q602 188.5 596 188.5 L499.2 188.5 Q493.2 188.5 493.2 194.5 L493.2 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M354 264.5 L354 298.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M206 334.8 L254 334.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M502 334.8 L454 334.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><path d="M354 371 L354 405" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi131)"/><rect x="6" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Speed error</text><text x="106" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fRPM_Filtered minus</text><text x="106" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fIdle_Speed_Target</text><rect x="254" y="6" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle load</text><text x="354" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Idle_LoadAxis_Compute</text><text x="354" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00051632</text><rect x="502" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Power steering, A/C</text><text x="602" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">a load is about to change</text><rect x="6" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Speed correction</text><text x="106" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Idle_SparkCorrection_RPMError_</text><text x="106" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Compute</text><text x="106" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000516B0</text><rect x="254" y="99" width="200" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="254" y="99" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="356" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Idle Limit</text><text x="356" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">target speed x idle load</text><rect x="502" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load anticipation</text><text x="602" y="139.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Idle_SparkAnticipation_Combine</text><text x="602" y="153.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005035E</text><rect x="6" y="205.5" width="696" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="354" y="225.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle limit = table + correction + anticipation</text><text x="354" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Idle_SparkLimit_Compute 0x000515BC</text><text x="354" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIdle_SparkLimit 0xFFFF7D38</text><rect x="6" y="298.5" width="200" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="298.5" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="108" y="332" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normal limit</text><text x="108" y="346" font-size="11" text-anchor="middle" fill="#5f6770">Spark Limit, VCT Add</text><rect x="254" y="298.5" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="325.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Limit in use</text><text x="354" y="339.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSparkIdleLimit_Blend</text><text x="354" y="352.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7AB4</text><rect x="502" y="298.5" width="200" height="72.5" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="318.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark mode</text><text x="602" y="332.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_u8SparkMode</text><text x="602" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x10 normal, 0x20 idle, 0x80</text><text x="602" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">start</text><rect x="254" y="405" width="200" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="425.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lowest of target and limit</text><text x="354" y="439.2" font-size="11" text-anchor="middle" fill="#5f6770">then minus the retards</text><rect x="8" y="465" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="475" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="465" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="465" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="475" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="465" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="256.8" y="475" font-size="10" fill="#5f6770">sensor / input</text><rect x="338.2" y="465" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="368.2" y="475" font-size="10" fill="#5f6770">state</text><rect x="409.4" y="465" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="439.4" y="475" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 5.</b> The idle limit and how it replaces the normal limit. Three terms are added: a table value, a correction from the speed error and an anticipation of accessory loads. The spark mode then decides how much of the idle limit is used.</figcaption></figure>
+<p><strong>Idle target speed.</strong> <code>Idle_Speed_Target_Calculate</code> (<code>0x0003E54E</code>) reads a table by coolant temperature, in gear or out of gear according to <code>g_bSwitch_InGear</code>. It adds an offset (<code>g_fIdle_SVT_BaseAdv_Max</code>) and limits the result with <code>Idle Speed Max</code> (<code>0x0003E724</code>, 2000 rpm). The result is <code>g_fIdle_Speed_Target</code> (<code>0xFFFF7130</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Coolant (°C)</th>
+<th>-40</th>
+<th>-20</th>
+<th>0</th>
+<th>20</th>
+<th>40</th>
+<th>60</th>
+<th>80</th>
+<th>100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Idle Speed | In-Gear</code> (<code>0x000D6C9C</code>), rpm</td>
+<td>1150</td>
+<td>1150</td>
+<td>1100</td>
+<td>1000</td>
+<td>850</td>
+<td>800</td>
+<td>720</td>
+<td>720</td>
+</tr>
+<tr>
+<td><code>Idle Speed | Not In-Gear</code> (<code>0x000D6CDC</code>), rpm</td>
+<td>1750</td>
+<td>1750</td>
+<td>1500</td>
+<td>1250</td>
+<td>1000</td>
+<td>850</td>
+<td>720</td>
+<td>720</td>
+</tr>
+</tbody>
+</table></div>
+<p>When warm the target is 720 rpm in both cases. The difference only matters when cold. The speed at which the fuel returns at the end of a deceleration is computed from this target (<code>DFCO_ExitRPM_Compute</code>, <code>0x00041ACA</code>: target plus an offset), see <a href="dfco.html">Deceleration fuel cut-off</a>. The target chain and the way to drive it from a tool are in <a href="idle.html">Idle control</a> and <a href="live-control.html">Live control</a>.</p>
+<p><strong>Spark mode.</strong> <code>SparkMode_Byte_Update</code> writes the byte <code>RAM_g_u8SparkMode</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Condition</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x80</code></td>
+<td>Engine stalled, speed below 500 rpm, fuel adaptation fault, or <code>0xFFFF7CE8</code> = 0</td>
+<td>Fixed advance of 9.86° (<code>0x000CE204</code>): start</td>
+</tr>
+<tr>
+<td><code>0x20</code></td>
+<td>Speed not "above target + 4000", and flag <code>0xFFFF7337</code> = 1</td>
+<td>The idle limit takes over</td>
+</tr>
+<tr>
+<td><code>0x40</code></td>
+<td>Calibration byte <code>0x000BFC04</code> not zero (stock value 0)</td>
+<td>Same as <code>0x20</code></td>
+</tr>
+<tr>
+<td><code>0x10</code></td>
+<td>Otherwise</td>
+<td>Normal operation: the normal <code>Spark Limit</code> applies</td>
+</tr>
+</tbody>
+</table></div>
+<p>The thresholds of <code>Idle_RPMRange_Check</code> (<code>0x000BFC38</code> and <code>0x000BFC08</code>) are 4000 and 4500 rpm above the target, at every temperature. In practice the "speed in range" flag stays at 0, so the flag <code>0xFFFF7337</code> chooses between <code>0x20</code> and <code>0x10</code>. This flag looks like a confirmed request with an elapsed timer, perhaps the request that inhibits the cam phasing at idle; its physical meaning is not proven. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Blend factor.</strong> When the mode leaves <code>0x10</code>, <code>RAM_g_fSparkIdleLimit_Blend</code> falls towards 0 by 0.02 per call (or by the value of <code>TABLE2D_93FD4</code>, read by speed). It rises back towards 1 by 0.03 per call (<code>0x000CE224</code>). In mode <code>0x80</code> it is 0 at once. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">limit in use            = RAM_g_fIdle_SparkLimit + blend x (RAM_g_fSparkLimit_Smoothed - RAM_g_fIdle_SparkLimit)
+advance before retards  = min(smoothed Spark Target, limit in use)
+advance                 = advance before retards - sum of the retards
+</code></pre>
+<p>With the blend at 0, the idle limit replaces the normal <code>Spark Limit</code>. The target is much higher and no longer limits anything.</p>
+<p><strong>Idle limit.</strong> <code>Idle_SparkLimit_Compute</code> adds three terms: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fIdle_SparkLimit = Spark Idle Limit(target speed, idle load)                        table, also in RAM_g_fIdle_SparkLimit_TableOut
+                       + RAM_g_fIdle_SparkCorrection                                      speed correction
+                       + RAM_g_fIdle_SparkAnticip_Pos - RAM_g_fIdle_SparkAnticip_Neg      load anticipation
+</code></pre>
+<p>The table <code>Spark Idle Limit</code> (<code>0x000D6428</code>; IMRC version <code>0x000D6604</code>) has 9 load rows and 11 speed columns. The definition lists it with the axes swapped; only the orientation below gives a smooth table. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-map" id="fig-6"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Idle load</span><span class="xl">Idle target speed (rpm)</span></th><th>500</th><th>600</th><th>700</th><th>800</th><th>900</th><th>1000</th><th>1100</th><th>1200</th><th>1300</th><th>1400</th><th>1500</th></tr></thead><tbody><tr><th>0.125</th><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.265)">12</td><td style="background:rgba(31,78,121,0.309)">14</td><td style="background:rgba(31,78,121,0.354)">16</td><td style="background:rgba(31,78,121,0.398)">18</td><td style="background:rgba(31,78,121,0.409)">18.5</td><td style="background:rgba(31,78,121,0.420)">19</td></tr><tr><th>0.1875</th><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.265)">12</td><td style="background:rgba(31,78,121,0.309)">14</td><td style="background:rgba(31,78,121,0.354)">16</td><td style="background:rgba(31,78,121,0.398)">18</td><td style="background:rgba(31,78,121,0.409)">18.5</td><td style="background:rgba(31,78,121,0.420)">19</td></tr><tr><th>0.25</th><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.265)">12</td><td style="background:rgba(31,78,121,0.287)">13</td><td style="background:rgba(31,78,121,0.309)">14</td><td style="background:rgba(31,78,121,0.332)">15</td><td style="background:rgba(31,78,121,0.343)">15.5</td><td style="background:rgba(31,78,121,0.354)">16</td></tr><tr><th>0.3125</th><td style="background:rgba(31,78,121,0.088)">4</td><td style="background:rgba(31,78,121,0.111)">5</td><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.155)">7</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.199)">9</td><td style="background:rgba(31,78,121,0.221)">10</td><td style="background:rgba(31,78,121,0.243)">11</td><td style="background:rgba(31,78,121,0.265)">12</td><td style="background:rgba(31,78,121,0.287)">13</td><td style="background:rgba(31,78,121,0.309)">14</td></tr><tr><th>0.375</th><td style="background:rgba(143,58,43,0.033)">-1.5</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.022)">1</td><td style="background:rgba(31,78,121,0.044)">2</td><td style="background:rgba(31,78,121,0.077)">3.5</td><td style="background:rgba(31,78,121,0.111)">5</td><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.221)">10</td><td style="background:rgba(31,78,121,0.243)">11</td><td style="background:rgba(31,78,121,0.254)">11.5</td><td style="background:rgba(31,78,121,0.265)">12</td></tr><tr><th>0.4375</th><td style="background:rgba(143,58,43,0.133)">-6</td><td style="background:rgba(143,58,43,0.111)">-5</td><td style="background:rgba(143,58,43,0.044)">-2</td><td style="background:rgba(31,78,121,0.022)">1</td><td style="background:rgba(31,78,121,0.044)">2</td><td style="background:rgba(31,78,121,0.066)">3</td><td style="background:rgba(31,78,121,0.088)">4</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.199)">9</td><td style="background:rgba(31,78,121,0.210)">9.5</td><td style="background:rgba(31,78,121,0.221)">10</td></tr><tr><th>0.5</th><td style="background:rgba(143,58,43,0.166)">-7.5</td><td style="background:rgba(143,58,43,0.133)">-6</td><td style="background:rgba(143,58,43,0.088)">-4</td><td style="background:rgba(143,58,43,0.044)">-2</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.022)">1</td><td style="background:rgba(31,78,121,0.044)">2</td><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.155)">7</td><td style="background:rgba(31,78,121,0.177)">8</td><td style="background:rgba(31,78,121,0.199)">9</td></tr><tr><th>0.5625</th><td style="background:rgba(143,58,43,0.232)">-10.5</td><td style="background:rgba(143,58,43,0.199)">-9</td><td style="background:rgba(143,58,43,0.166)">-7.5</td><td style="background:rgba(143,58,43,0.133)">-6</td><td style="background:rgba(143,58,43,0.066)">-3</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.022)">1</td><td style="background:rgba(31,78,121,0.111)">5</td><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.155)">7</td><td style="background:rgba(31,78,121,0.177)">8</td></tr><tr><th>0.625</th><td style="background:rgba(143,58,43,0.312)">-14.1</td><td style="background:rgba(143,58,43,0.276)">-12.5</td><td style="background:rgba(143,58,43,0.243)">-11</td><td style="background:rgba(143,58,43,0.210)">-9.5</td><td style="background:rgba(143,58,43,0.133)">-6</td><td style="background:rgba(143,58,43,0.044)">-2</td><td style="background:rgba(143,58,43,0.022)">-1</td><td style="background:rgba(31,78,121,0.077)">3.5</td><td style="background:rgba(31,78,121,0.111)">5</td><td style="background:rgba(31,78,121,0.133)">6</td><td style="background:rgba(31,78,121,0.155)">7</td></tr></tbody></table><div class="map-unit">Values in degrees before top dead centre</div></div></div><figcaption><b>Figure 6.</b> Stock table Spark Idle Limit. Around the warm idle (700 to 900 rpm, load up to 0.25) it gives 8°. It gives more advance at a higher idle speed and less, down to negative values, at a higher idle load.</figcaption></figure>
+<p>The IMRC version is very close at 700 to 900 rpm: 6° for loads 0.125 to 0.31. The idle load <code>RAM_g_fIdle_LoadAxis</code> (<code>0xFFFF7D3C</code>) is the sum of six terms, one of them the filtered cam position, written by <code>Idle_LoadAxis_Compute</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The nature of each term is not identified in the ROM. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Speed correction.</strong> This is the term that makes the advance move. <code>Idle_SparkCorrection_RPMError_Compute</code> reads a correction in degrees from the error "speed minus target". <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-7"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi132" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha132" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr132" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm132" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp132"><rect x="47.4" y="33" width="636.6" height="254"/></clipPath><line x1="47.4" y1="34" x2="47.4" y2="286" stroke="#e3e6ea"/><text x="47.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-150</text><line x1="153.5" y1="34" x2="153.5" y2="286" stroke="#e3e6ea"/><text x="153.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-100</text><line x1="259.6" y1="34" x2="259.6" y2="286" stroke="#e3e6ea"/><text x="259.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-50</text><line x1="365.7" y1="34" x2="365.7" y2="286" stroke="#e3e6ea"/><text x="365.7" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="471.8" y1="34" x2="471.8" y2="286" stroke="#e3e6ea"/><text x="471.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="577.9" y1="34" x2="577.9" y2="286" stroke="#e3e6ea"/><text x="577.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">150</text><line x1="47.4" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="40.4" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">-25</text><line x1="47.4" y1="258" x2="684" y2="258" stroke="#e3e6ea"/><text x="40.4" y="261.5" font-size="10.5" text-anchor="end" fill="#5f6770">-20</text><line x1="47.4" y1="230" x2="684" y2="230" stroke="#e3e6ea"/><text x="40.4" y="233.5" font-size="10.5" text-anchor="end" fill="#5f6770">-15</text><line x1="47.4" y1="202" x2="684" y2="202" stroke="#e3e6ea"/><text x="40.4" y="205.5" font-size="10.5" text-anchor="end" fill="#5f6770">-10</text><line x1="47.4" y1="174" x2="684" y2="174" stroke="#e3e6ea"/><text x="40.4" y="177.5" font-size="10.5" text-anchor="end" fill="#5f6770">-5</text><line x1="47.4" y1="146" x2="684" y2="146" stroke="#e3e6ea"/><text x="40.4" y="149.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="47.4" y1="118" x2="684" y2="118" stroke="#e3e6ea"/><text x="40.4" y="121.5" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="47.4" y1="90" x2="684" y2="90" stroke="#e3e6ea"/><text x="40.4" y="93.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="47.4" y1="62" x2="684" y2="62" stroke="#e3e6ea"/><text x="40.4" y="65.5" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="47.4" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="40.4" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><path d="M47.4 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.7" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Speed error, actual minus target (rpm)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Correction (degrees)</text><path d="M47.4 101.2 L153.5 101.2 L259.6 118 L365.7 146 L471.8 190.8 L577.9 230 L684 272" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp132)"/><circle cx="47.4" cy="101.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="153.5" cy="101.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="259.6" cy="118" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="365.7" cy="146" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="471.8" cy="190.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="577.9" cy="230" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="272" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M47.4 62 L153.5 90 L259.6 114.6 L365.7 146 L471.8 190.8 L577.9 230 L684 272" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp132)"/><circle cx="47.4" cy="62" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="153.5" cy="90" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="259.6" cy="114.6" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="365.7" cy="146" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="471.8" cy="190.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="577.9" cy="230" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="684" cy="272" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><path d="M47.4 62 L153.5 66.5 L259.6 73.2 L365.7 146 L471.8 209 L577.9 258 L684 258" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp132)"/><circle cx="47.4" cy="62" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="153.5" cy="66.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="259.6" cy="73.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="365.7" cy="146" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="471.8" cy="209" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="577.9" cy="258" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="258" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M47.4 118.3 L153.5 127.5 L259.6 136.8 L365.7 146 L471.8 155.2 L577.9 164.5 L684 173.7" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp132)"/><line x1="47.4" y1="13" x2="71.4" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="59.4" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="77.4" y="16.5" font-size="10.5" fill="#1f2328">In gear, clutch released</text><line x1="210.2" y1="13" x2="234.2" y2="13" stroke="#1f2328" stroke-width="2.0"/><circle cx="222.2" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="240.2" y="16.5" font-size="10.5" fill="#1f2328">Neutral or clutch pressed</text><line x1="381.6" y1="13" x2="405.6" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><circle cx="393.6" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="411.6" y="16.5" font-size="10.5" fill="#1f2328">Power steering loaded</text><line x1="539.7" y1="13" x2="563.7" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="569.7" y="16.5" font-size="10.5" fill="#1f2328">Soft table</text></svg></div><figcaption><b>Figure 7.</b> Idle spark correction against the speed error, stock tables. A speed below the target (negative error) adds advance; a speed above removes it. There is no flat zone around zero.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error (rpm)</th>
+<th>-150</th>
+<th>-100</th>
+<th>-50</th>
+<th>0</th>
+<th>+50</th>
+<th>+100</th>
+<th>+150</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In gear, clutch released (<code>0x000D680C</code>)</td>
+<td>+8</td>
+<td>+8</td>
+<td>+5</td>
+<td>0</td>
+<td>-8</td>
+<td>-15</td>
+<td>-22.5</td>
+</tr>
+<tr>
+<td>Neutral or clutch pressed (<code>0x000D6914</code>)</td>
+<td>+15</td>
+<td>+10</td>
+<td>+5.6</td>
+<td>0</td>
+<td>-8</td>
+<td>-15</td>
+<td>-22.5</td>
+</tr>
+<tr>
+<td>Power steering loaded (<code>0x000D68BC</code>)</td>
+<td>+15</td>
+<td>+14.2</td>
+<td>+13</td>
+<td>0</td>
+<td>-11.25</td>
+<td>-20</td>
+<td>-20</td>
+</tr>
+<tr>
+<td>Soft table (<code>0x000D6864</code>)</td>
+<td>+4.95</td>
+<td>+3.3</td>
+<td>+1.65</td>
+<td>0</td>
+<td>-1.65</td>
+<td>-3.3</td>
+<td>-4.95</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Gain.</strong> Around zero the slope is about 0.13° per rpm (13° per 100 rpm) for the three mode tables, and 0.033° per rpm for the soft table.</li>
+<li><strong>No deadband.</strong> The threshold <code>ROM_Idle_SparkCorr_Deadband_RPM</code> (<code>0x000D679C</code>) is 0.0. The correction reacts to the smallest change of speed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Floor.</strong> The correction cannot go below <code>RAM_g_fIdle_SparkCorrection_Floor</code> (<code>0xFFFF7D48</code>), which <code>Idle_SparkCorrection_FloorRamp_Update</code> (<code>0x000517E4</code>) moves slowly towards a value read by coolant temperature. In gear: 0° below 60 °C, -5° at 60 °C, -10° from 80 °C. In neutral: -10° when cold, -20° from 20 °C. The floor moves by 0.3° per call in gear and 1.0° per call out of gear; in some cases it rises by 0.1° per call up to -7.5°. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Enable.</strong> The correction is forced to 0° if <code>RAM_g_bIdle_SparkCorr_Enable</code> (<code>0xFFFF7D5A</code>, written by <code>Idle_SparkCorrection_EnableGate_Update</code>, <code>0x00051AAE</code>) is 0, or if <code>0xFFFF6FA8</code> is 1.</li>
+<li><strong>Blend towards the soft table.</strong> A ramp <code>RAM_g_fIdle_SparkCorr_BlendRamp</code> (<code>0xFFFF7D54</code>, <code>Idle_SparkCorrection_BlendRamp_Update</code>, <code>0x000517A0</code>) mixes the mode table with the soft table. It rises by 0.0125 per call and returns at once. The flag <code>0xFFFF7208</code> that drives it is not identified. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Choice of the mode table.</strong> It depends first on <code>RAM_g_bSwitchIn_FuelMode08Req</code> (<code>0xFFFF6FB8</code>, "clutch released and in gear"), then on the power steering switch <code>g_bSwitch_PSP</code>.</li>
+</ul>
+<p><strong>Load anticipation.</strong> <code>Idle_SparkAnticipation_PSP_Update</code> (<code>0x0004FFDE</code>) and <code>Idle_SparkAnticipation_AC_Update</code> (<code>0x000501C8</code>), merged by <code>Idle_SparkAnticipation_Combine</code> (<code>0x0005035E</code>), add a temporary advance when the power steering loads the engine or when the A/C compressor starts. The aim is to answer the load before the speed drops. The constants read are 0, 4, 5, 8, 15 and 20 degrees depending on the case (in gear or not, A/C allowed or not), with a decay at each call. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The detailed sequence is not fully decoded. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Typical values.</strong> They are computed from the stock calibration, not measured on a car.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Idle advance</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start (mode <code>0x80</code>)</td>
+<td>9.86° BTDC</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Settled idle (mode <code>0x20</code>), target 720 rpm, load 0.19 to 0.31</td>
+<td>Table value of 6° to 8° (4° to 8° at load 0.31), plus the speed correction: -10° to +8° in gear, -20° to +15° in neutral</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Normal mode (<code>0x10</code>), 750 rpm, load 0.19 to 0.25</td>
+<td><code>Spark Target</code> about 20.4° to 20.9° and <code>Spark Limit</code> about 15.4° to 15.9°: the limit caps the advance near 15° to 16°</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> computed; which limit applies is <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The advance read at one instant depends on the speed at that instant. Exact values cannot be rebuilt without a log of the <a href="#variables">variables</a>.</p>
+<p><strong>Why the idle advance oscillates.</strong> Several causes add up. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ol>
+<li><strong>A high gain.</strong> At 0.13° per rpm without deadband, a speed change of ±30 rpm moves the advance by about ±4°, hence 8° between the extremes.</li>
+<li><strong>The speed itself fluctuates.</strong> Little vacuum, combustion that varies from cycle to cycle and a filling that changes with the cam phasing and the throttle give small random changes. The correction copies them.</li>
+<li><strong>A loop with a delay.</strong> Advance acts on torque, torque on speed, speed on advance, through the combustion cycle and the speed filter of <code>g_fRPM_Filtered</code>. A high gain and a delay give a sustained oscillation, called hunting, which looks random once mixed with noise.</li>
+<li><strong>Other loads.</strong> Alternator, A/C, power steering and fan add steps.</li>
+<li><strong>The idle air moves at the same time.</strong> The idle control and the cam phasing move the idle load and the cell read in <code>Spark Idle Limit</code>.</li>
+</ol>
+<p><strong>Why the advance changes when the clutch is pressed.</strong> Several mechanisms act together. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> unless noted.</p>
+<ol>
+<li><strong>The correction table changes.</strong> With the clutch pressed, or in neutral, <code>RAM_g_bDrivetrain_Decoupled</code> becomes 1 and <code>RAM_g_bSwitchIn_FuelMode08Req</code> becomes 0. The ECU leaves the "in gear" table for the "neutral" table (<code>0x000D6914</code>), which is stronger when the speed is too low (+15° instead of +8°), or for the "power steering" table (<code>0x000D68BC</code>).</li>
+<li><strong>The load disappears.</strong> With the clutch pressed the engine no longer drives the gearbox and its speed rises by a few tens of rpm. The error becomes positive and the correction negative: -8° at +50 rpm, -15° at +100 rpm. The advance drops by 8° to 15° at once. When the clutch is released the speed dips and the advance rises by 5° to 15°. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>The other tables follow <code>g_bSwitch_InGear</code>.</strong> If this state goes to 0, the target speed (same when warm, higher when cold), the floor of the correction (-20° instead of -10°), the rate of the floor and the anticipation constants change too. See <a href="switches.html">Switch inputs</a>.</li>
+<li>Whether <code>g_bSwitch_InGear</code> really falls to 0 when the clutch is only pressed while driving is not proven: its computation has an alternative state, <code>RAM_g_bInGear_AltCond</code>, with a timer. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ol>
+<h3 id="interactions"><span class="secno">2.7</span>Interactions with other functions<a class="anchor" href="#interactions" aria-label="Link to this section">#</a></h3>
+<p>The advance maps are read by load. Anything that moves the load moves the cell that is read.</p>
+<figure class="fig fig-flow" id="fig-8"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 678 449" width="678" height="449" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi133" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha133" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr133" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm133" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M339 52 L339 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi133)"/><path d="M339 145 L339 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi133)"/><path d="M339 238 L339 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi133)"/><path d="M244 208.5 L107 208.5 Q101 208.5 101 214.5 L101 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi133)"/><path d="M434 208.5 L571 208.5 Q577 208.5 577 214.5 L577 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi133)"/><path d="M577 318 L577 352" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi133)"/><path d="M482 381.5 L434 381.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi133)"/><path d="M339 352 L339 318" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi133)"/><rect x="244" y="6" width="190" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="339" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air flow meter, air model</text><rect x="244" y="86" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="339" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load scaling</text><text x="339" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Load_Scaling, cam</text><text x="339" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">compensation</text><rect x="244" y="179" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="339" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normalised load</text><text x="339" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Normalized</text><text x="339" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6EC8</text><rect x="6" y="272" width="190" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="272" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="103" y="292.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Target</text><text x="103" y="306.2" font-size="11" text-anchor="middle" fill="#5f6770">8 maps, speed x load</text><rect x="244" y="272" width="190" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="244" y="272" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="341" y="292.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Limit</text><text x="341" y="306.2" font-size="11" text-anchor="middle" fill="#5f6770">OL, CL, IMRC</text><rect x="482" y="272" width="190" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="292.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cam target</text><text x="577" y="306.2" font-size="11" text-anchor="middle" fill="#5f6770">by speed and load</text><rect x="244" y="352" width="190" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="244" y="352" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="341" y="378.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Limit - VCT Add</text><text x="341" y="392.8" font-size="11" text-anchor="middle" fill="#5f6770">0 to 4°</text><rect x="482" y="352" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="577" y="372" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cam position</text><text x="577" y="386" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fVCT_ActualAngle</text><text x="577" y="399.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF81FC</text><rect x="8" y="425" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="435" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="425" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="425" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="435" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="425" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="435" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="425" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="435" font-size="10" fill="#5f6770">sensor / input</text></svg></div><figcaption><b>Figure 8.</b> What moves the cell read in the spark maps. The load comes from the air model; the cam phasing changes the air taken in, hence the load, and also raises the limit.</figcaption></figure>
+<ul>
+<li><strong>Load.</strong> A change of <code>Load_Scaling</code> or of the displacement constant shifts the lookup. A lower load reads a row with more advance, hence a knock risk. See <a href="load-scaling.html">Load scaling</a> and <a href="load-model.html">Load model</a>.</li>
+<li><strong>Cam phasing.</strong> A change of the cam target changes the air taken in, hence the load and the cell read. It also changes the limit through <code>Spark Limit - VCT Add</code>. See <a href="vct.html">Variable cam timing</a>.</li>
+<li><strong>Order of calibration.</strong> It follows from the chain: air model first, then the cam target, then the advance maps and limits, then the transient retards.</li>
+<li><strong>Knock.</strong> KR is subtracted in the sum of the retards, and HiDet mode selects the High-Det maps. See <a href="knock.html">Knock detection</a>.</li>
+<li><strong>Tip-in.</strong> The transient retards come from three separate paths. See <a href="transients.html">Transients</a>.</li>
+<li><strong>Deceleration.</strong> The advance at very light load is read in the first load rows of the maps. The fuel cut, its exit speed (which follows the idle target) and the bangs on a light throttle press share this region. See <a href="dfco.html">Deceleration fuel cut-off</a>.</li>
+<li><strong>Switch inputs.</strong> The in-gear and clutch states select the idle correction tables. See <a href="switches.html">Switch inputs</a>.</li>
+<li><strong>Throttle.</strong> The behaviour of the throttle on deceleration belongs to the <a href="drive-by-wire.html">Electronic throttle</a>.</li>
+<li><strong>Torque model.</strong> It reads the advance in <code>RAM_g_fTorqueModel_SparkInput_deg</code> (<code>0xFFFF7AB0</code>) to estimate the torque produced. See <a href="torque.html">Torque model</a>.</li>
+<li><strong>Diagnostic service <code>0x2F</code>.</strong> A tool can replace the final advance. See <a href="diagnostics.html">Diagnostics</a>.</li>
+<li><strong>Misfire monitor.</strong> The per-cylinder trims are established; the firing order and the channel to cylinder mapping are not. See <a href="misfire.html">Misfire detection</a>.</li>
+</ul>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>All values are stock. Tables are 32-bit floats, big-endian, without scaling.</p>
+<h3 id="reference-operating-point"><span class="secno">3.1</span>Reference operating point<a class="anchor" href="#reference-operating-point" aria-label="Link to this section">#</a></h3>
+<p>The reference point is the Low-Det region at load 0.25 and 3000 rpm. Both coordinates lie on the axes of the base table, so the value is a grid point, not an interpolation.</p>
+<pre><code class="language-text">load axis : 0.1875 -&gt; 0.25, t = 1.0
+rpm axis  : 2500 -&gt; 3000, t = 1.0
+corners   : 51.0, 46.2, 53.1, 48.8
+selected  : 48.8
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Table</th>
+<th>Address</th>
+<th>Value at load 0.25, 3000 rpm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base target</td>
+<td><code>Spark Target | Low Fuel Demand, Low-Det</code></td>
+<td><code>0x000CF9CC</code> (axes <code>0x000CF990</code>, <code>0x000CF958</code>)</td>
+<td>48.8° BTDC <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Target, IMRC branch</td>
+<td><code>Spark Target | Low Fuel Demand, Low-Det, IMRC</code></td>
+<td><code>0x000CF778</code> (axes <code>0x000CF73C</code>, <code>0x000CF71C</code>)</td>
+<td>26.0° BTDC <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Normal limit</td>
+<td><code>Spark Limit | OL</code></td>
+<td><code>0x000D0494</code></td>
+<td>41.3° <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Largest increase per update</td>
+<td><code>Spark Final - Max Advance Rate</code></td>
+<td><code>0x000CE26C</code> (axis <code>0x000CE238</code>)</td>
+<td>5.0 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; the unit, degrees per update, is not formally proven <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Tip-in retard "from stop", A/C off</td>
+<td><code>Tip-In Retard From Stop - Base Retard | AC Off</code></td>
+<td><code>0x000D7FEC</code></td>
+<td>11.0° <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Tip-in retard "from stop", A/C on</td>
+<td><code>Tip-In Retard From Stop - Base Retard | AC On</code></td>
+<td><code>0x000D7FE8</code></td>
+<td>6.5° <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Tip-in retard "first gear", base</td>
+<td><code>Tip-In Retard First Gear - Base Retard | MT</code></td>
+<td><code>0x000BFFDC</code> (axis <code>0x000BFFB4</code>)</td>
+<td>12.0° at load 0.25 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Its throttle multiplier</td>
+<td><code>Tip-In Retard First Gear - TP Multiplier | MT</code></td>
+<td><code>0x000C00C8</code></td>
+<td>0.0 at throttle 25 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Its speed multiplier</td>
+<td><code>Tip-In Retard First Gear - RPM Multiplier | MT</code></td>
+<td><code>0x000C01A8</code></td>
+<td>0.0 at 3000 rpm <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Its intake temperature multiplier</td>
+<td><code>Tip-In Retard First Gear - IAT Multiplier | MT, AT</code></td>
+<td><code>0x000C02A0</code></td>
+<td>about 0.9961 at 20 °C <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>At this exact point the "first gear" branch gives <code>12.0 x 0.0 x 0.0 x 0.9961 = 0.0°</code>: it does not contribute at 3000 rpm. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The tip-in retard used in the figures is therefore the "from stop" value without A/C, 11.0°, shown as a possible event and not as a steady state. Whether the IMRC branch is active at this point is not claimed: it depends on the state logic of the runner flaps. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>Four angles are used in the figures of this chapter.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Angle</th>
+<th>Value</th>
+<th>Origin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base target</td>
+<td>48.8° BTDC</td>
+<td>Read in the table <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Rate-limited value, example</td>
+<td>45.0° BTDC</td>
+<td>Example: previous value 40.0 plus the largest step 5.0. The previous value cannot be known without a running engine. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Tip-in event</td>
+<td>37.8° BTDC</td>
+<td>48.8 - 11.0 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>IMRC branch</td>
+<td>26.0° BTDC</td>
+<td>Read in the table; activation not claimed <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-timing" id="fig-9"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 204" width="720" height="204" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi134" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha134" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr134" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm134" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="126.1" y1="26" x2="126.1" y2="162" stroke="#e3e6ea"/><text x="126.1" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">-60</text><line x1="209" y1="26" x2="209" y2="162" stroke="#e3e6ea"/><text x="209" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">-50</text><line x1="291.8" y1="26" x2="291.8" y2="162" stroke="#e3e6ea"/><text x="291.8" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">-40</text><line x1="374.6" y1="26" x2="374.6" y2="162" stroke="#e3e6ea"/><text x="374.6" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">-30</text><line x1="457.5" y1="26" x2="457.5" y2="162" stroke="#e3e6ea"/><text x="457.5" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">-20</text><line x1="540.3" y1="26" x2="540.3" y2="162" stroke="#e3e6ea"/><text x="540.3" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">-10</text><line x1="623.2" y1="26" x2="623.2" y2="162" stroke="#e3e6ea"/><text x="623.2" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="706" y1="26" x2="706" y2="162" stroke="#e3e6ea"/><text x="706" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="126.1" y1="162" x2="706" y2="162" stroke="#444c56" stroke-width="1.2"/><text x="416.1" y="196" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle relative to top dead centre (degrees, negative = before)</text><text x="117.1" y="47" font-size="11" text-anchor="end" fill="#1f2328">Base target</text><rect x="218.9" y="30" width="404.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="421" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">48.8°</text><text x="117.1" y="81" font-size="11" text-anchor="end" fill="#1f2328">Rate-limited, example</text><rect x="250.4" y="64" width="372.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="436.8" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">45.0°</text><text x="117.1" y="115" font-size="11" text-anchor="end" fill="#1f2328">Tip-in event</text><rect x="310" y="98" width="313.1" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="466.6" y="114.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">37.8°</text><text x="117.1" y="149" font-size="11" text-anchor="end" fill="#1f2328">IMRC branch</text><rect x="407.8" y="132" width="215.4" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="515.5" y="148.5" font-size="10.5" text-anchor="middle" fill="#5f6770">26.0°</text><line x1="623.2" y1="24" x2="623.2" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="623.2" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">top dead centre</text></svg></div><figcaption><b>Figure 9.</b> The four angles of the reference point, drawn to scale before one compression top dead centre. Each bar starts at the spark and ends at top dead centre: its length is the advance. The base target and the IMRC branch differ by 22.8°.</figcaption></figure>
+<h3 id="base-target-maps"><span class="secno">3.2</span>Base target maps<a class="anchor" href="#base-target-maps" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Spark Target | Low Fuel Demand, Low-Det</code></td>
+<td><code>0x000CF9CC</code></td>
+</tr>
+<tr>
+<td><code>Spark Target | Low Fuel Demand, Low-Det, IMRC</code></td>
+<td><code>0x000CF778</code></td>
+</tr>
+<tr>
+<td><code>Spark Target | Low Fuel Demand, High-Det</code></td>
+<td><code>0x000CEDDC</code></td>
+</tr>
+<tr>
+<td><code>Spark Target | Low Fuel Demand, High-Det, IMRC</code></td>
+<td><code>0x000CEB88</code></td>
+</tr>
+<tr>
+<td><code>Spark Target | High Fuel Demand, Low-Det</code></td>
+<td><code>0x000CF3D4</code></td>
+</tr>
+<tr>
+<td><code>Spark Target | High Fuel Demand, Low-Det, IMRC</code></td>
+<td><code>0x000CF180</code></td>
+</tr>
+<tr>
+<td><code>Spark Target | High Fuel Demand, High-Det</code></td>
+<td><code>0x000CE7E4</code></td>
+</tr>
+<tr>
+<td><code>Spark Target | High Fuel Demand, High-Det, IMRC</code></td>
+<td><code>0x000CE590</code></td>
+</tr>
+<tr>
+<td><code>Spark Target - High Fuel Demand Lambda Threshold</code></td>
+<td><code>0x000CE390</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The non-IMRC maps have 15 load points (0.125 to 1.0) and 14 speed points (500 to 7000 rpm), 210 cells. The map below is the one of the reference point.</p>
+<figure class="fig fig-map" id="fig-10"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Engine speed (rpm)</span><span class="xl">Load</span></th><th>0.125</th><th>0.188</th><th>0.25</th><th>0.313</th><th>0.375</th><th>0.438</th><th>0.5</th><th>0.563</th><th>0.625</th><th>0.688</th><th>0.75</th><th>0.813</th><th>0.875</th><th>0.938</th><th>1.0</th></tr></thead><tbody><tr><th>500</th><td style="background:rgba(31,78,121,0.116)">16.5</td><td style="background:rgba(31,78,121,0.116)">16.5</td><td style="background:rgba(31,78,121,0.115)">16.4</td><td style="background:rgba(31,78,121,0.112)">16</td><td style="background:rgba(31,78,121,0.109)">15.5</td><td style="background:rgba(31,78,121,0.105)">15</td><td style="background:rgba(31,78,121,0.084)">12</td><td style="background:rgba(31,78,121,0.039)">5.6</td><td style="background:rgba(31,78,121,0.007)">1</td><td style="background:rgba(143,58,43,0.028)">-4</td><td style="background:rgba(143,58,43,0.058)">-8.3</td><td style="background:rgba(143,58,43,0.067)">-9.5</td><td style="background:rgba(143,58,43,0.070)">-10</td><td style="background:rgba(143,58,43,0.077)">-11</td><td style="background:rgba(143,58,43,0.084)">-12</td></tr><tr><th>1000</th><td style="background:rgba(31,78,121,0.177)">25.2</td><td style="background:rgba(31,78,121,0.177)">25.2</td><td style="background:rgba(31,78,121,0.170)">24.3</td><td style="background:rgba(31,78,121,0.163)">23.3</td><td style="background:rgba(31,78,121,0.137)">19.5</td><td style="background:rgba(31,78,121,0.109)">15.6</td><td style="background:rgba(31,78,121,0.077)">11</td><td style="background:rgba(31,78,121,0.066)">9.4</td><td style="background:rgba(31,78,121,0.025)">3.5</td><td style="background:rgba(31,78,121,0.013)">1.8</td><td style="background:rgba(143,58,43,0.021)">-3</td><td style="background:rgba(143,58,43,0.028)">-4</td><td style="background:rgba(143,58,43,0.035)">-5</td><td style="background:rgba(143,58,43,0.042)">-6</td><td style="background:rgba(143,58,43,0.049)">-7</td></tr><tr><th>1500</th><td style="background:rgba(31,78,121,0.257)">36.7</td><td style="background:rgba(31,78,121,0.257)">36.7</td><td style="background:rgba(31,78,121,0.252)">36</td><td style="background:rgba(31,78,121,0.245)">35</td><td style="background:rgba(31,78,121,0.208)">29.7</td><td style="background:rgba(31,78,121,0.151)">21.6</td><td style="background:rgba(31,78,121,0.112)">16</td><td style="background:rgba(31,78,121,0.098)">14</td><td style="background:rgba(31,78,121,0.079)">11.3</td><td style="background:rgba(31,78,121,0.060)">8.5</td><td style="background:rgba(31,78,121,0.039)">5.5</td><td style="background:rgba(31,78,121,0.032)">4.5</td><td style="background:rgba(31,78,121,0.025)">3.5</td><td style="background:rgba(31,78,121,0.018)">2.5</td><td style="background:rgba(31,78,121,0.011)">1.5</td></tr><tr><th>2000</th><td style="background:rgba(31,78,121,0.316)">45</td><td style="background:rgba(31,78,121,0.306)">43.6</td><td style="background:rgba(31,78,121,0.306)">43.6</td><td style="background:rgba(31,78,121,0.281)">40.1</td><td style="background:rgba(31,78,121,0.248)">35.3</td><td style="background:rgba(31,78,121,0.205)">29.2</td><td style="background:rgba(31,78,121,0.160)">22.8</td><td style="background:rgba(31,78,121,0.124)">17.7</td><td style="background:rgba(31,78,121,0.100)">14.3</td><td style="background:rgba(31,78,121,0.083)">11.8</td><td style="background:rgba(31,78,121,0.070)">10</td><td style="background:rgba(31,78,121,0.053)">7.5</td><td style="background:rgba(31,78,121,0.046)">6.5</td><td style="background:rgba(31,78,121,0.039)">5.5</td><td style="background:rgba(31,78,121,0.032)">4.5</td></tr><tr><th>2500</th><td style="background:rgba(31,78,121,0.404)">57.6</td><td style="background:rgba(31,78,121,0.358)">51</td><td style="background:rgba(31,78,121,0.324)">46.2</td><td style="background:rgba(31,78,121,0.297)">42.4</td><td style="background:rgba(31,78,121,0.294)">42</td><td style="background:rgba(31,78,121,0.226)">32.3</td><td style="background:rgba(31,78,121,0.168)">24</td><td style="background:rgba(31,78,121,0.154)">22</td><td style="background:rgba(31,78,121,0.147)">21</td><td style="background:rgba(31,78,121,0.124)">17.7</td><td style="background:rgba(31,78,121,0.105)">15</td><td style="background:rgba(31,78,121,0.091)">13</td><td style="background:rgba(31,78,121,0.070)">10</td><td style="background:rgba(31,78,121,0.063)">9</td><td style="background:rgba(31,78,121,0.056)">8</td></tr><tr><th>3000</th><td style="background:rgba(31,78,121,0.420)">59.9</td><td style="background:rgba(31,78,121,0.372)">53.1</td><td style="background:rgba(31,78,121,0.342)">48.8</td><td style="background:rgba(31,78,121,0.315)">44.9</td><td style="background:rgba(31,78,121,0.287)">40.9</td><td style="background:rgba(31,78,121,0.278)">39.6</td><td style="background:rgba(31,78,121,0.245)">35</td><td style="background:rgba(31,78,121,0.203)">28.9</td><td style="background:rgba(31,78,121,0.168)">23.9</td><td style="background:rgba(31,78,121,0.151)">21.5</td><td style="background:rgba(31,78,121,0.130)">18.5</td><td style="background:rgba(31,78,121,0.121)">17.2</td><td style="background:rgba(31,78,121,0.116)">16.6</td><td style="background:rgba(31,78,121,0.109)">15.6</td><td style="background:rgba(31,78,121,0.102)">14.6</td></tr><tr><th>3500</th><td style="background:rgba(31,78,121,0.326)">46.5</td><td style="background:rgba(31,78,121,0.326)">46.5</td><td style="background:rgba(31,78,121,0.309)">44.1</td><td style="background:rgba(31,78,121,0.292)">41.6</td><td style="background:rgba(31,78,121,0.257)">36.6</td><td style="background:rgba(31,78,121,0.247)">35.2</td><td style="background:rgba(31,78,121,0.237)">33.8</td><td style="background:rgba(31,78,121,0.218)">31.1</td><td style="background:rgba(31,78,121,0.175)">24.9</td><td style="background:rgba(31,78,121,0.160)">22.8</td><td style="background:rgba(31,78,121,0.151)">21.5</td><td style="background:rgba(31,78,121,0.140)">20</td><td style="background:rgba(31,78,121,0.126)">18</td><td style="background:rgba(31,78,121,0.119)">17</td><td style="background:rgba(31,78,121,0.112)">16</td></tr><tr><th>4000</th><td style="background:rgba(31,78,121,0.316)">45.1</td><td style="background:rgba(31,78,121,0.316)">45.1</td><td style="background:rgba(31,78,121,0.298)">42.5</td><td style="background:rgba(31,78,121,0.279)">39.8</td><td style="background:rgba(31,78,121,0.261)">37.2</td><td style="background:rgba(31,78,121,0.247)">35.2</td><td style="background:rgba(31,78,121,0.233)">33.3</td><td style="background:rgba(31,78,121,0.210)">29.9</td><td style="background:rgba(31,78,121,0.186)">26.5</td><td style="background:rgba(31,78,121,0.170)">24.3</td><td style="background:rgba(31,78,121,0.154)">22</td><td style="background:rgba(31,78,121,0.139)">19.8</td><td style="background:rgba(31,78,121,0.123)">17.5</td><td style="background:rgba(31,78,121,0.116)">16.5</td><td style="background:rgba(31,78,121,0.112)">16</td></tr><tr><th>4500</th><td style="background:rgba(31,78,121,0.337)">48</td><td style="background:rgba(31,78,121,0.333)">47.5</td><td style="background:rgba(31,78,121,0.285)">40.6</td><td style="background:rgba(31,78,121,0.271)">38.6</td><td style="background:rgba(31,78,121,0.257)">36.6</td><td style="background:rgba(31,78,121,0.245)">35</td><td style="background:rgba(31,78,121,0.234)">33.4</td><td style="background:rgba(31,78,121,0.227)">32.4</td><td style="background:rgba(31,78,121,0.217)">31</td><td style="background:rgba(31,78,121,0.207)">29.5</td><td style="background:rgba(31,78,121,0.161)">23</td><td style="background:rgba(31,78,121,0.146)">20.8</td><td style="background:rgba(31,78,121,0.130)">18.5</td><td style="background:rgba(31,78,121,0.123)">17.5</td><td style="background:rgba(31,78,121,0.119)">17</td></tr><tr><th>5000</th><td style="background:rgba(31,78,121,0.290)">41.4</td><td style="background:rgba(31,78,121,0.290)">41.4</td><td style="background:rgba(31,78,121,0.273)">38.9</td><td style="background:rgba(31,78,121,0.255)">36.3</td><td style="background:rgba(31,78,121,0.248)">35.3</td><td style="background:rgba(31,78,121,0.243)">34.6</td><td style="background:rgba(31,78,121,0.235)">33.5</td><td style="background:rgba(31,78,121,0.217)">31</td><td style="background:rgba(31,78,121,0.200)">28.5</td><td style="background:rgba(31,78,121,0.172)">24.5</td><td style="background:rgba(31,78,121,0.161)">23</td><td style="background:rgba(31,78,121,0.147)">21</td><td style="background:rgba(31,78,121,0.130)">18.5</td><td style="background:rgba(31,78,121,0.126)">18</td><td style="background:rgba(31,78,121,0.124)">17.7</td></tr><tr><th>5500</th><td style="background:rgba(31,78,121,0.281)">40.1</td><td style="background:rgba(31,78,121,0.281)">40.1</td><td style="background:rgba(31,78,121,0.264)">37.7</td><td style="background:rgba(31,78,121,0.248)">35.4</td><td style="background:rgba(31,78,121,0.241)">34.3</td><td style="background:rgba(31,78,121,0.233)">33.2</td><td style="background:rgba(31,78,121,0.220)">31.4</td><td style="background:rgba(31,78,121,0.214)">30.5</td><td style="background:rgba(31,78,121,0.208)">29.7</td><td style="background:rgba(31,78,121,0.188)">26.8</td><td style="background:rgba(31,78,121,0.175)">25</td><td style="background:rgba(31,78,121,0.161)">23</td><td style="background:rgba(31,78,121,0.147)">21</td><td style="background:rgba(31,78,121,0.140)">20</td><td style="background:rgba(31,78,121,0.133)">19</td></tr><tr><th>6000</th><td style="background:rgba(31,78,121,0.275)">39.2</td><td style="background:rgba(31,78,121,0.275)">39.2</td><td style="background:rgba(31,78,121,0.263)">37.5</td><td style="background:rgba(31,78,121,0.250)">35.7</td><td style="background:rgba(31,78,121,0.236)">33.7</td><td style="background:rgba(31,78,121,0.224)">31.9</td><td style="background:rgba(31,78,121,0.217)">31</td><td style="background:rgba(31,78,121,0.202)">28.8</td><td style="background:rgba(31,78,121,0.186)">26.5</td><td style="background:rgba(31,78,121,0.158)">22.5</td><td style="background:rgba(31,78,121,0.147)">21</td><td style="background:rgba(31,78,121,0.133)">19</td><td style="background:rgba(31,78,121,0.119)">17</td><td style="background:rgba(31,78,121,0.116)">16.5</td><td style="background:rgba(31,78,121,0.114)">16.3</td></tr><tr><th>6500</th><td style="background:rgba(31,78,121,0.293)">41.8</td><td style="background:rgba(31,78,121,0.293)">41.8</td><td style="background:rgba(31,78,121,0.273)">38.9</td><td style="background:rgba(31,78,121,0.253)">36.1</td><td style="background:rgba(31,78,121,0.239)">34.1</td><td style="background:rgba(31,78,121,0.232)">33.1</td><td style="background:rgba(31,78,121,0.212)">30.3</td><td style="background:rgba(31,78,121,0.193)">27.5</td><td style="background:rgba(31,78,121,0.168)">24</td><td style="background:rgba(31,78,121,0.154)">22</td><td style="background:rgba(31,78,121,0.140)">20</td><td style="background:rgba(31,78,121,0.130)">18.5</td><td style="background:rgba(31,78,121,0.123)">17.5</td><td style="background:rgba(31,78,121,0.123)">17.5</td><td style="background:rgba(31,78,121,0.121)">17.3</td></tr><tr><th>7000</th><td style="background:rgba(31,78,121,0.293)">41.8</td><td style="background:rgba(31,78,121,0.293)">41.8</td><td style="background:rgba(31,78,121,0.273)">38.9</td><td style="background:rgba(31,78,121,0.253)">36.1</td><td style="background:rgba(31,78,121,0.239)">34.1</td><td style="background:rgba(31,78,121,0.232)">33.1</td><td style="background:rgba(31,78,121,0.212)">30.3</td><td style="background:rgba(31,78,121,0.193)">27.5</td><td style="background:rgba(31,78,121,0.168)">24</td><td style="background:rgba(31,78,121,0.154)">22</td><td style="background:rgba(31,78,121,0.140)">20</td><td style="background:rgba(31,78,121,0.130)">18.5</td><td style="background:rgba(31,78,121,0.123)">17.5</td><td style="background:rgba(31,78,121,0.123)">17.5</td><td style="background:rgba(31,78,121,0.121)">17.3</td></tr></tbody></table><div class="map-unit">Values in degrees before top dead centre</div></div></div><figcaption><b>Figure 10.</b> Stock table Spark Target, Low Fuel Demand, Low-Det. The advance falls as the load rises, and it is highest at light load around 3000 rpm. The cell at load 0.25 and 3000 rpm is the reference point, 48.8°. Negative values (after top dead centre) appear at low speed and high load.</figcaption></figure>
+<p>The <code>[Flex]</code> twins of the target and limit tables, and the two blend tables <code>[Flex] Spark Target Blend</code> and <code>[Flex] Spark Limit Blend</code>, sit in an area that is empty in the stock image.</p>
+<h3 id="limits"><span class="secno">3.3</span>Limits<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Spark Limit | OL</code></td>
+<td><code>0x000D0494</code></td>
+<td>54.9° at 3000 rpm and load 0.125; 41.3° at load 0.25; 11.5° at 500 rpm and 20.2° at 1000 rpm for loads 0.125 to 0.19</td>
+</tr>
+<tr>
+<td><code>Spark Limit | CL</code></td>
+<td><code>0x000D0850</code></td>
+<td>Same values as the <code>OL</code> table in the stock image <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Spark Limit | IMRC</code></td>
+<td><code>0x000D0BF4</code></td>
+<td>Not quoted</td>
+</tr>
+<tr>
+<td><code>Spark Limit - VCT Add | VCT &gt; 5</code></td>
+<td><code>0x000D0E44</code></td>
+<td>0 to 4°, mostly from 1500 to 3000 rpm</td>
+</tr>
+<tr>
+<td><code>Spark Idle Limit</code></td>
+<td><code>0x000D6428</code></td>
+<td>-14.1° to 19°, see the map in <a href="#idle">Idle spark advance</a></td>
+</tr>
+<tr>
+<td><code>Spark Idle Limit | IMRC</code></td>
+<td><code>0x000D6604</code></td>
+<td>6° at 700 to 900 rpm for loads 0.125 to 0.31</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-11"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340" width="700" height="340" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi135" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha135" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr135" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm135" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp135"><rect x="43.8" y="33" width="640.2" height="264"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="296" stroke="#e3e6ea"/><text x="43.8" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.1</text><line x1="114.9" y1="34" x2="114.9" y2="296" stroke="#e3e6ea"/><text x="114.9" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.2</text><line x1="186" y1="34" x2="186" y2="296" stroke="#e3e6ea"/><text x="186" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.3</text><line x1="257.2" y1="34" x2="257.2" y2="296" stroke="#e3e6ea"/><text x="257.2" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.4</text><line x1="328.3" y1="34" x2="328.3" y2="296" stroke="#e3e6ea"/><text x="328.3" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="399.4" y1="34" x2="399.4" y2="296" stroke="#e3e6ea"/><text x="399.4" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.6</text><line x1="470.6" y1="34" x2="470.6" y2="296" stroke="#e3e6ea"/><text x="470.6" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.7</text><line x1="541.7" y1="34" x2="541.7" y2="296" stroke="#e3e6ea"/><text x="541.7" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.8</text><line x1="612.9" y1="34" x2="612.9" y2="296" stroke="#e3e6ea"/><text x="612.9" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0.9</text><line x1="684" y1="34" x2="684" y2="296" stroke="#e3e6ea"/><text x="684" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="43.8" y1="296" x2="684" y2="296" stroke="#e3e6ea"/><text x="36.8" y="299.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="258.6" x2="684" y2="258.6" stroke="#e3e6ea"/><text x="36.8" y="262.1" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="221.1" x2="684" y2="221.1" stroke="#e3e6ea"/><text x="36.8" y="224.6" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="183.7" x2="684" y2="183.7" stroke="#e3e6ea"/><text x="36.8" y="187.2" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="146.3" x2="684" y2="146.3" stroke="#e3e6ea"/><text x="36.8" y="149.8" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="43.8" y1="108.9" x2="684" y2="108.9" stroke="#e3e6ea"/><text x="36.8" y="112.4" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="43.8" y1="71.4" x2="684" y2="71.4" stroke="#e3e6ea"/><text x="36.8" y="74.9" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><path d="M43.8 34 V296 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="332" font-size="11.5" text-anchor="middle" fill="#1f2328">Load</text><text transform="translate(13 165) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Advance (degrees before top dead centre)</text><path d="M61.5 71.8 L106 97.3 L150.5 113.3 L194.9 127.9 L239.4 142.9 L283.9 147.8 L328.3 165 L372.8 187.8 L417.2 206.5 L461.7 215.5 L506.2 226.8 L550.6 231.6 L595.1 233.9 L639.5 237.6 L684 241.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp135)"/><path d="M61.5 90.5 L106 116 L150.5 141.4 L194.9 153.4 L239.4 165.4 L283.9 171.4 L328.3 177.7 L372.8 180.7 L417.2 184.1 L461.7 189.3 L506.2 195.7 L550.6 201.7 L595.1 205.4 L639.5 209.2 L684 212.9" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp135)"/><path d="M61.5 191.2 L106 194.9 L150.5 198.7 L194.9 202.4 L239.4 211.8 L283.9 221.1 L328.3 236.9 L372.8 253 L417.2 257.8 L461.7 263.1 L506.2 268.7 L550.6 272.4 L595.1 276.2 L639.5 279.9 L684 283.6" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="2 3" clip-path="url(#cp135)"/><line x1="150.5" y1="34" x2="150.5" y2="296" stroke="#7a828c" stroke-dasharray="4 3"/><text x="155.5" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">reference point</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Target, Low Fuel Demand, Low-Det</text><line x1="268.7" y1="13" x2="292.7" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="298.7" y="16.5" font-size="10.5" fill="#1f2328">Limit, OL</text><line x1="364.5" y1="13" x2="388.5" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="2 3"/><text x="394.5" y="16.5" font-size="10.5" fill="#1f2328">Target, IMRC branch</text></svg></div><figcaption><b>Figure 11.</b> Target and limit along the load axis at 3000 rpm, stock tables. Up to a load of about 0.5 the limit is the lower of the two and sets the advance; above, the target is lower. The IMRC target is far below both.</figcaption></figure>
+<h3 id="final-shaping"><span class="secno">3.4</span>Final shaping<a class="anchor" href="#final-shaping" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Spark Final - Max Advance Rate</code></td>
+<td><code>0x000CE26C</code> (axis <code>0x000CE238</code>, 13 speeds)</td>
+<td>5.0 at every speed</td>
+</tr>
+<tr>
+<td><code>Spark Final Trim | Cylinder 1</code></td>
+<td><code>0x000CE1F4</code></td>
+<td>Offset added to cylinder 1; 0.0 in the stock image</td>
+</tr>
+<tr>
+<td><code>Spark Final Trim | Cylinder 2</code></td>
+<td><code>0x000CE1F8</code></td>
+<td>Offset added to cylinder 2; 0.0</td>
+</tr>
+<tr>
+<td><code>Spark Final Trim | Cylinder 3</code></td>
+<td><code>0x000CE1FC</code></td>
+<td>Offset added to cylinder 3; 0.0</td>
+</tr>
+<tr>
+<td><code>Spark Final Trim | Cylinder 4</code></td>
+<td><code>0x000CE200</code></td>
+<td>Offset added to cylinder 4; 0.0</td>
+</tr>
+<tr>
+<td>Fixed advance at start, and floor of the target</td>
+<td><code>0x000CE204</code></td>
+<td>9.86°</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="idle-2"><span class="secno">3.5</span>Idle<a class="anchor" href="#idle-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Idle Speed | In-Gear</code></td>
+<td><code>0x000D6C9C</code></td>
+<td>1150 to 720 rpm by coolant temperature</td>
+</tr>
+<tr>
+<td><code>Idle Speed | Not In-Gear</code></td>
+<td><code>0x000D6CDC</code></td>
+<td>1750 to 720 rpm</td>
+</tr>
+<tr>
+<td><code>Idle Speed Max</code></td>
+<td><code>0x0003E724</code></td>
+<td>2000 rpm</td>
+</tr>
+<tr>
+<td>Speed correction, in gear</td>
+<td><code>0x000D680C</code></td>
+<td>+8° to -22.5°</td>
+</tr>
+<tr>
+<td>Speed correction, soft table</td>
+<td><code>0x000D6864</code></td>
+<td>+4.95° to -4.95°</td>
+</tr>
+<tr>
+<td>Speed correction, power steering</td>
+<td><code>0x000D68BC</code></td>
+<td>+15° to -20°</td>
+</tr>
+<tr>
+<td>Speed correction, neutral</td>
+<td><code>0x000D6914</code></td>
+<td>+15° to -22.5°</td>
+</tr>
+<tr>
+<td><code>ROM_Idle_SparkCorr_Deadband_RPM</code></td>
+<td><code>0x000D679C</code></td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>Thresholds of <code>Idle_RPMRange_Check</code></td>
+<td><code>0x000BFC38</code>, <code>0x000BFC08</code></td>
+<td>Target + 4000, target + 4500 rpm</td>
+</tr>
+<tr>
+<td>Mode <code>0x40</code> enable byte</td>
+<td><code>0x000BFC04</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>Blend factor, rise step</td>
+<td><code>0x000CE224</code></td>
+<td>0.03 per call</td>
+</tr>
+<tr>
+<td>Blend factor, fall step</td>
+<td>constant, or <code>TABLE2D_93FD4</code> by speed</td>
+<td>0.02 per call</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>Floats are 4 bytes, big-endian, read by address with the memory-read service (see <a href="polling.html">Logging throughput</a> and <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format and role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine speed</td>
+<td><code>g_fRPM_Filtered</code></td>
+<td><code>0xFFFF6D5C</code></td>
+<td>float; map axis and input of the idle speed error</td>
+</tr>
+<tr>
+<td>Load</td>
+<td><code>RAM_g_fLoad_Normalized</code></td>
+<td><code>0xFFFF6EC8</code></td>
+<td>float; map axis</td>
+</tr>
+<tr>
+<td>Published advance</td>
+<td><code>RAM_g_fSparkFinal_Published</code></td>
+<td><code>0xFFFF7AA0</code></td>
+<td>float, degrees; advance requested before the cylinder trims. Also PID <code>0x0E</code> (one byte, A/2 - 64) and byte 2 of <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frame <code>0x240</code>.</td>
+</tr>
+<tr>
+<td>Advance per cylinder</td>
+<td><code>RAM_afSparkFinal_PerCylinder</code></td>
+<td><code>0xFFFF7AC8</code></td>
+<td>4 floats; advance after the trims</td>
+</tr>
+<tr>
+<td>Advance seen by the torque model</td>
+<td><code>RAM_g_fTorqueModel_SparkInput_deg</code></td>
+<td><code>0xFFFF7AB0</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Knock retard</td>
+<td><code>RAM_g_fKR_Retard</code></td>
+<td><code>0xFFFF7C20</code></td>
+<td>float, degrees; also <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1746</code>, one byte × 0.3515625°</td>
+</tr>
+<tr>
+<td>Knocking cylinder</td>
+<td><code>RAM_g_u8KS_CylIndex</code></td>
+<td><code>0xFFFF4E82</code></td>
+<td>byte; KR is common to the four cylinders, the knock is not</td>
+</tr>
+<tr>
+<td>Transient retard, counter based</td>
+<td><code>RAM_g_fSparkTransient_RequestFinal</code></td>
+<td><code>0xFFFF7984</code></td>
+<td>float, degrees; a request, not the advance applied</td>
+</tr>
+<tr>
+<td>Transient retard, from stop</td>
+<td><code>RAM_g_fSparkFromStop_RetardRequest</code></td>
+<td><code>0xFFFF7DA0</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Sum of retards</td>
+<td><code>g_fOL_FuelTarget_Combined</code></td>
+<td><code>0xFFFF7AC0</code></td>
+<td>float. The name is misleading: the variable holds a sum of spark retards.</td>
+</tr>
+<tr>
+<td>Cam angle</td>
+<td><code>RAM_g_fVCT_ActualAngle</code></td>
+<td><code>0xFFFF81FC</code></td>
+<td>float; the limit depends on an active cam phasing</td>
+</tr>
+<tr>
+<td>Spark mode</td>
+<td><code>RAM_g_u8SparkMode</code></td>
+<td><code>0xFFFF7A94</code></td>
+<td>byte: <code>0x10</code>, <code>0x20</code>, <code>0x40</code>, <code>0x80</code></td>
+</tr>
+<tr>
+<td>Idle blend factor</td>
+<td><code>RAM_g_fSparkIdleLimit_Blend</code></td>
+<td><code>0xFFFF7AB4</code></td>
+<td>float, 0 = idle limit, 1 = normal limit</td>
+</tr>
+<tr>
+<td>Idle target speed</td>
+<td><code>g_fIdle_Speed_Target</code></td>
+<td><code>0xFFFF7130</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Idle limit, total</td>
+<td><code>RAM_g_fIdle_SparkLimit</code></td>
+<td><code>0xFFFF7D38</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Idle limit, table only</td>
+<td><code>RAM_g_fIdle_SparkLimit_TableOut</code></td>
+<td><code>0xFFFF7D40</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Idle load</td>
+<td><code>RAM_g_fIdle_LoadAxis</code></td>
+<td><code>0xFFFF7D3C</code></td>
+<td>float; axis of the idle table</td>
+</tr>
+<tr>
+<td>Idle speed correction</td>
+<td><code>RAM_g_fIdle_SparkCorrection</code></td>
+<td><code>0xFFFF7D44</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Floor of the correction</td>
+<td><code>RAM_g_fIdle_SparkCorrection_Floor</code></td>
+<td><code>0xFFFF7D48</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Idle anticipation, positive and negative</td>
+<td><code>RAM_g_fIdle_SparkAnticip_Pos</code>, <code>RAM_g_fIdle_SparkAnticip_Neg</code></td>
+<td><code>0xFFFF7C60</code>, <code>0xFFFF7C6C</code></td>
+<td>floats, degrees</td>
+</tr>
+<tr>
+<td>"In gear" correction table selected</td>
+<td><code>RAM_g_bSwitchIn_FuelMode08Req</code></td>
+<td><code>0xFFFF6FB8</code></td>
+<td>byte; 1 = clutch released and in gear</td>
+</tr>
+</tbody>
+</table></div>
+<p>The mixture, measured with a wideband sensor, is needed too: knock depends on it.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>The service <code>0x2F</code> entry <code>0xE911</code> drives the spark advance directly. It is a dangerous output: it is described in <a href="live-control.html">Live control</a> and must not be used on a running engine without analysis.</p>
+</div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The order of the spark computation was described several times by speeps on the forum, and the tuning guide reproduces his seven steps. The chain read in the LFH9EE code is the same, with gaps.</p>
+<h3 id="the-order-of-the-computation"><span class="secno">5.1</span>The order of the computation<a class="anchor" href="#the-order-of-the-computation" aria-label="Link to this section">#</a></h3>
+<p>In the first post of the thread, speeps gives the order of the calls as the main difficulty, with this example: "thinking base spark limiting is applied after the EGR spark compensation yields a completely different result than applying base limiting before". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a> He later states the order plainly: the categories of the definition are sorted to follow the flow, and "stuff like the EGR Compensation which is part of 'Spark Comp' is not impacted by the Spark Base Limit". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, speeps</a></p>
+<p>His short form of the whole computation is: <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.114, speeps</a></p>
+<pre><code class="language-text">a     = Spark Target Base + System Heat Retard
+b     = Spark Limit + VCT Add
+spark = min(a, b) - LC_Retard - Knock_Retard - Tip-In_Retard - Stumble_Retard + Cold_Advance + EGR_Advance
+</code></pre>
+<p>The table compares his seven steps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to calculate Spark or ignition timing</a> with the chain traced in the ROM.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What speeps and the guide say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Base</td>
+<td>One of the "Spark Base" maps, chosen by the requested lambda against a threshold, by the detonation mode and by the runner flaps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sparks maps</a></td>
+<td><code>SparkTarget_CondSelect_Interp</code>: interpolation in the candidate tables, with a conditional selection against a threshold read in a table, then a blend between two candidates</td>
+<td>Agrees. The meaning of the selection comes from the sources.</td>
+</tr>
+<tr>
+<td>2. Heat compensation</td>
+<td>The combined intake air and coolant compensation, times a multiplier, is subtracted from the base before the limit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a>. It "is retard added to the spark base" and the result "is then fed to the Spark Base Limiter" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a></td>
+<td>Not traced. The definition has the four <code>System Heat Retard</code> tables. The smoothed target stage (<code>FUN_0004E062</code>, <code>FUN_0004E214</code>) sits at this place and its content is open.</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>3. Limit</td>
+<td>Outside idle: limit table + <abbr title="Variable Cam Timing — Hydraulic phaser that advances or retards the intake camshaft.">VCT</abbr> <span class="acr">(Variable Cam Timing)</span> compensation × multiplier + power compensation. At idle: the idle limit instead <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a></td>
+<td><code>SparkLimit_Select_Compute</code>; <code>Spark_Limit_VCTAdd_Compute</code> adds 0 to 4° with the ramp of the cam target; the idle limit replaces the normal one through a blend factor (0.02 down, 0.03 up per call)</td>
+<td>Agrees, more precise: the switch is a ramp. The power compensation is not traced.</td>
+</tr>
+<tr>
+<td>4. Limiting</td>
+<td><code>min</code> of the compensated base and the limit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a></td>
+<td><code>min(smoothed Spark Target, limit in use)</code> in <code>SparkRetard_Sum_And_Limit_Update</code></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>5. Corrections</td>
+<td>A sum of additive corrections (transition from deceleration, from fuel cut, from in gear to idle, high speed and coolant, knock retard, throttle sensor fault) plus the largest of the conditional ones (tip-in from stop, anti lug, first gear, stumble recovery); the total is subtracted <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a></td>
+<td>The largest of the competing transient requests, then an additive sum that includes <code>RAM_g_fKR_Retard</code>; the total is subtracted</td>
+<td>Agrees on the structure: a maximum group and an additive group. Three tip-in paths and KR are identified in the code; the other terms are not.</td>
+</tr>
+<tr>
+<td>6. Emission compensations</td>
+<td>Cold advance and EGR advance are added after the limit and the corrections <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a>. The cold advance is "not subject to spark base limiting" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a></td>
+<td>No additive term after the retards in the formula traced so far. The tables <code>Spark Cold Advance</code> and <code>Spark EGR Advance</code> exist in the definition.</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>7. Final</td>
+<td>"min (current spark, previous spark w/ cylinder trims + limiter)", with a stock limiter of 5 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, speeps</a>; the cylinder trims are the last adjustment <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a>; minimum and maximum limits exist but are hidden in the definition <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, speeps</a></td>
+<td><code>min(input, previous + rate)</code>, rate 5.0 at every speed; then the diagnostic override, the publication and the trims. The previous value appears to be the raw input, before limiting.</td>
+<td>Agrees. The detail of the previous value differs and is open.</td>
+</tr>
+</tbody>
+</table></div>
+<p>On the point that speeps stresses, the two descriptions agree: the limit is applied to the base before the retards, in one function. They differ on what comes after. If the cold advance and the EGR advance are added after the limit, the published advance can exceed the limit table by their amount; the formula traced in the ROM has no such term.</p>
+<h3 id="other-subjects"><span class="secno">5.2</span>Other subjects<a class="anchor" href="#other-subjects" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Threshold between Low and High Fuel Demand</td>
+<td>A raw value "around 6", a percentage of fuel change from stoichiometry, hence a lambda of 0.943 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a>; 0.94 is a good value to keep <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sparks maps</a></td>
+<td><code>Spark Target - High Fuel Demand Lambda Threshold</code> at <code>0x000CE390</code>. The stock raw value is 6.25, which the scaling of the definition turns into a lambda of 0.94. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>What is compared with the threshold</td>
+<td>The base fuel target with its base compensations, not the load and not the open or closed loop state <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, speeps</a></td>
+<td>A conditional selection against a threshold; the compared quantity is not identified</td>
+<td>Agrees, more precise in the sources</td>
+</tr>
+<tr>
+<td>Limit tables <code>OL</code> and <code>CL</code></td>
+<td>They are selected by the open-loop transition parameters (pedal and load), not by the lambda threshold; their two names were swapped in an earlier definition <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend Spark / Ignition timing</a></td>
+<td><code>SparkLimit_Select_Compute</code> selects the limit; the criterion is not detailed. The two stock tables hold the same values, so the question has no effect on a stock ROM.</td>
+<td>Agrees; no effect in stock form</td>
+</tr>
+<tr>
+<td>Limit raised by the cam phasing</td>
+<td>The "VCT add" table is conditional and can raise the limit, which is why some base values are above the limit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, speeps</a></td>
+<td>0 to 4° added under the enabling conditions of the cam target</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Base above the limit</td>
+<td>Normal: the limit is dynamic <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, speeps</a></td>
+<td>In the stock tables the target is 5° to 7.5° above the limit at light load</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Idle advance</td>
+<td>Controlled by the idle limit table, not the base tables; "normally between 8-12" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a>; idle limit corrections let the timing "slide around" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, speeps</a></td>
+<td>Table of 6° to 8° at the warm idle, 12° at 1000 rpm, plus a speed correction of 0.13° per rpm</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Entry into the idle tables</td>
+<td>After a deceleration, below 5220 rpm when warm, with the idle validation flag (pedal released; out of gear, or in gear with its timer expired) <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a>; normal limit above 4500 rpm, idle limit below 4000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, speeps</a></td>
+<td>Thresholds at target + 4000 and target + 4500 rpm: 720 + 4500 = 5220. The mode is chosen by the flag <code>0xFFFF7337</code>, whose meaning is not proven.</td>
+<td>Agrees on the numbers. The sources give the flag a meaning that the code reading has not established.</td>
+</tr>
+<tr>
+<td>Idle load</td>
+<td>Tables "Spark Idle Load": a base and compensations for A/C, power steering, alternator, vehicle speed and one unnamed term; they are shared with the throttle strategy <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a></td>
+<td><code>RAM_g_fIdle_LoadAxis</code> is a sum of six terms of unknown nature</td>
+<td>Agrees, more precise in the sources: six terms on both sides</td>
+</tr>
+<tr>
+<td>Idle corrections</td>
+<td>"Idle Error", "AC Cycle Transition", "PS Cycle Transition" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>Speed error correction; anticipation for A/C and power steering</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Rate of the final limiter</td>
+<td>"Per call to the routine requesting spark", call rate unknown <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, speeps</a></td>
+<td>Per update of the function; duration not measured</td>
+<td>Agrees; open on both sides</td>
+</tr>
+<tr>
+<td>Hidden limits</td>
+<td>A list of "Spark Limits": default timing on fault, maximum advance, several maximum retards, one of them for the stability control <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, speeps</a>. A user reports a stock maximum advance of 50° in another tool <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, Scott02</a></td>
+<td>A fixed 9.86° at start or stall; a retard floor of -14.04° under a stability control request instead of -13.5°. No maximum advance has been identified.</td>
+<td>Partly found; the maximum advance is not found in the ROM</td>
+</tr>
+<tr>
+<td>Detonation modes</td>
+<td>Low Det and High Det differ mainly in the ignition maps, not in the fuel maps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a>; a third "special" mode is mentioned, with unknown triggers <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sparks maps</a></td>
+<td>Low-Det and High-Det target maps; no third set in the definition used here</td>
+<td>Agrees; third mode not found in the ROM</td>
+</tr>
+<tr>
+<td>EGR advance</td>
+<td>It makes the cruise advance "aggressive" and may be a little too strong with poor fuel <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.96, speeps</a>; one tuner sets it to zero because it brings knock at low speed and high load <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.100, vteckiller2000</a></td>
+<td>Not traced</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>MBT and knock limit</td>
+<td>Pump petrol engines are usually knock limited; advance until knock or until the power stops rising, then remove 2° <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Timing limits (Knock and MBT)</a></td>
+<td>The torque model holds the best advance: 10° to 24° at full load</td>
+<td>Agrees with the principle</td>
+</tr>
+<tr>
+<td>MBT of a stock 2.5 L at full load</td>
+<td>Around 24° to 25° <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Spark base - High fuel request - Low det</a>. This is another engine.</td>
+<td>Stock 2.0 L target at full load: 14.6° at 3000 rpm, 17.3° at 7000 rpm</td>
+<td>Not comparable: another engine</td>
+</tr>
+<tr>
+<td>Sign convention</td>
+<td>Values are before top dead centre; a negative value is after it <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Spark / ignition timing</a></td>
+<td>Same; the stock maps hold values down to -12°</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Launch control retard</td>
+<td>A patch of the flashing tool adds a retard rate, a retard limit and a return rate while launch control is active <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Spark correction - Launch control retard</a></td>
+<td>Not part of the stock chain</td>
+<td>Not covered: modified calibration only</td>
+</tr>
+<tr>
+<td><code>[Flex]</code> tables</td>
+<td>Used as the second table of a manual blend <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend Spark / Ignition timing</a></td>
+<td>The area is empty in the stock image</td>
+<td>Agrees: not active in stock form</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community order and the ROM chain agree on the core: base, limit applied first, retards subtracted, a rate limiter and cylinder trims at the end. The sources add three terms that have not been located in the code: the heat retard before the limit, and the cold and EGR advances after it. Until they are traced, the formula of this chapter is the proven part of the chain, not the whole of it. The idle thresholds (target + 4000 and + 4500 rpm) match the forum numbers exactly.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method, the step-by-step procedure and the worked examples are in <a href="tuning-spark.html">Spark and knock tuning</a>; idle and deceleration behaviour is in <a href="tuning-driveability.html">Driveability tuning</a>. The points below follow directly from the mechanism. Nothing here has been tried on a car. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ul>
+<li><strong>Fix the load and the mixture first.</strong> The maps are read by load: a wrong load reads the wrong cell. A lean or rich mixture is a fuel problem, not a spark problem.</li>
+<li><strong>Check which value is in command.</strong> In the stock ROM the limit, not the target, sets the advance at light and medium load. A change of the target alone may have no effect. <code>RAM_g_fSparkFinal_Published</code> tells which one is followed. Raise or lower the limits together with the targets.</li>
+<li><strong>Example at the reference point.</strong> Target 48.8°, limit 41.3°. With 1.7° of KR and a margin of 1°: if the published advance follows the limit, the limit goes to 41.3 - 1.7 - 1 = 38.6°; if it follows the target, the target goes to 48.8 - 1.7 - 1 = 46.1°, which changes nothing while the limit stays below it.</li>
+<li><strong>KR is a safety net, not a strategy.</strong> Its maximum is 8°. A cell that receives KR is over the limit of the fuel in use.</li>
+<li><strong>Keep the High-Det maps more cautious</strong> than the Low-Det ones, and keep neighbouring cells within 2° to 3°: the blend between maps smooths a transition but does not repair a step in the calibration.</li>
+<li><strong>One cylinder that knocks more</strong> can be treated with its own trim (<code>0x000CE1F4</code> to <code>0x000CE200</code>) instead of removing advance everywhere.</li>
+<li><strong>Longer cams</strong> may make the stock tip-in retards too strong or useless: tune them after the base maps.</li>
+</ul>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>A deliberate bang on deceleration is unburnt fuel that ignites in the exhaust. It overheats and can destroy the catalyst, can damage the exhaust line and can start a fire. It is illegal on the road in many countries.</p>
+</div>
+<p><strong>Bangs on deceleration.</strong> Three things are needed in the exhaust: air, unburnt fuel and heat or a late spark. The fuel cut normally sends air only. The spark side of this is the advance at very light load, read in the load rows 0.125 and 0.19 of the eight <code>Spark Target</code> tables and of the <code>Spark Limit</code> tables (40° to 60° at 2500 to 3500 rpm in stock form). The row 0.125 also serves light cruising, so a retard there is felt in steady driving too. Among the fuel-side levers, <code>[Patch] DFCO CPP Bypass</code> (<code>0x0004599E</code>, <code>0x8F08</code> changed to <code>0x0009</code>) makes the cut ignore the clutch. The other levers, the tables <code>Decel Recovery Fuel Target</code> (<code>0x000D3F9C</code>, <code>0x000D3FBC</code>) and the way to remove an unwanted bang are in <a href="dfco.html">Deceleration fuel cut-off</a>.</p>
+<p><strong>Idle hunting.</strong> With long-duration cams on a larger engine the idle advance can wander, for instance between 18° and 26°. This fits a table value of 6° to 8°, a correction of +10° to +15° (speed 100 to 150 rpm under the target) and an anticipation term. The levers are: flatter correction tables around zero (<code>0x000D680C</code>, <code>0x000D6864</code>, <code>0x000D68BC</code>, <code>0x000D6914</code>, for example +5.6 changed to +3 and -8 to -5); a deadband (<code>0x000D679C</code>, 10 to 20 rpm), which makes the correction jump by 1° to 3° at the threshold; a higher idle target; a correct load. A correction that is too weak lets the engine stall when the power steering or the A/C comes in.</p>
+<p><strong>Idle at 1000 rpm.</strong> Raising the target (<code>0x000D6C9C</code> and <code>0x000D6CDC</code>; both, since they are equal when warm) is the usual remedy with big cams. On the ECU side the idle table gives 12° at 1000 rpm against 8° at 800 rpm, and the normal limit goes from 11.5° at 500 rpm to 20.2° at 1000 rpm; the gain of the speed correction does not change. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The fuel return speed after a deceleration follows the target and rises by about 280 rpm. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The target cannot exceed <code>Idle Speed Max</code>, 2000 rpm.</p>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Place in the code of the heat retard, the cold advance, the EGR advance, the stumble recovery retard and the coil dwell tables. The community sources give an order; the code has not been traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Roles of <code>FUN_0004E062</code> and <code>FUN_0004E214</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The lowest advance that the whole chain accepts. The tables already hold negative values, down to -12°. Only two floors are known: 9.86° under the target when <code>g_bLTFT_WarmupCounterInput</code> is 0, and the idle limit in mode <code>0x20</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Unit of <code>Spark Final - Max Advance Rate</code> and the "previous value" used by the limiter. A timed log of the published advance over successive updates settles both. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Physical meaning of <code>0xFFFF7337</code>, <code>0xFFFF7208</code>, <code>0xFFFF6FA8</code>, <code>0xFFFF7CE8</code> and <code>0xFFFF7D5A</code>; nature of the six terms of <code>RAM_g_fIdle_LoadAxis</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact sequence of the power steering and A/C anticipation. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Activation of the IMRC branch at a given operating point. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Firing order and cylinder numbering. The order 1-3-4-2 is a display assumption. The output table <code>ROM_IgnChannel_ATU_Table</code> (<code>0x00010CDC</code>) drives four coil channels whose order against the cylinders is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Behaviour of the throttle command on deceleration, which would change the air flow during a bang. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The entry of <code>Idle_Speed_Target_Calculate</code> is taken as <code>0x0003E54E</code>. The value <code>0x0003E590</code> is also quoted for it and is probably a point inside the same function. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>No idle value has been checked against a log of a running car. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="transients.html"><span>Previous</span>Tip-in and transients</a><a class="next" href="knock.html"><span>Next</span>Knock detection and HiDet mode</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#why-the-spark-comes-before-top-dead-centre">Why the spark comes before top dead centre</a></li><li><a href="#the-best-advance-and-the-knock-limit">The best advance and the knock limit</a></li><li><a href="#why-the-advance-changes-with-speed-and-load">Why the advance changes with speed and load</a></li><li><a href="#retard-as-a-fast-torque-control">Retard as a fast torque control</a></li><li><a href="#cycle">One engine cycle in crank angle</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#target">Stage 1: the base target and its eight maps</a></li><li><a href="#limit">Stage 2: the limit</a></li><li><a href="#retards">Stage 3: the retards</a></li><li><a href="#final">Stage 4: rate limiter, override, cylinder trims</a></li><li><a href="#untraced">Corrections not yet traced in the code</a></li><li><a href="#idle">Idle spark advance</a></li><li><a href="#interactions">Interactions with other functions</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#reference-operating-point">Reference operating point</a></li><li><a href="#base-target-maps">Base target maps</a></li><li><a href="#limits">Limits</a></li><li><a href="#final-shaping">Final shaping</a></li><li><a href="#idle-2">Idle</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a><ul><li><a href="#the-order-of-the-computation">The order of the computation</a></li><li><a href="#other-subjects">Other subjects</a></li></ul></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

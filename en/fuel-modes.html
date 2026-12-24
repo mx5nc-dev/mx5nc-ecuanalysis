@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuel modes: open loop and closed loop · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/fuel-modes.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html" class="cur">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Fuel</div>
+<h1>Fuel modes: open loop and closed loop</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>A petrol engine burns cleanly with 14.7 parts of air for 1 part of fuel (lambda 1). The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> holds this ratio with the oxygen sensor: this is closed loop. When the sensor cannot help, the ECU follows a table without checking the result: this is open loop.</li>
+<li>One byte holds the fuel mode, <code>RAM_g_u8FuelSys_Mode</code> (<code>0xFFFF7346</code>). It has seven values, one bit each, chosen in priority order by <code>FuelSys_Mode_Arbitrate</code> (<code>0x00041204</code>): cranking, limiter cut, maximum-speed cut, deceleration cut, deceleration without cut, high load, normal.</li>
+<li>Closed loop is a separate flag, <code>RAM_g_bFuelSys_ClosedLoopActive</code> (<code>0xFFFF75E8</code>). It needs the normal mode, a warm engine, an active sensor, the end of the fuel return after a cut, no torque reduction, and a delay.</li>
+<li>The <abbr title="On-Board Diagnostics — Emission-related diagnostic services every ECU must provide (modes 01, 03, 07, ...).">OBD</abbr> <span class="acr">(On-Board Diagnostics)</span> fuel-system status (<abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x03</code>) combines both: <code>0x02</code> closed loop, <code>0x04</code> open loop because of the driving conditions, <code>0x01</code> normal mode but closed loop not yet active.</li>
+<li>Stock thresholds: open loop above 75 % of pedal, or above a load of 1.0 up to 3000 rpm that falls to 0 at 6000 rpm.</li>
+<li><code>RAM_g_u8Pwr_EngineState</code> (<code>0xFFFF72C6</code>) looks like a fuel status but is the power state of the ECU: ignition off, engine stopped, engine running.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="stoichiometry-and-lambda"><span class="secno">1.1</span>Stoichiometry and lambda<a class="anchor" href="#stoichiometry-and-lambda" aria-label="Link to this section">#</a></h3>
+<p>Petrol burns with the oxygen of the air. Chemistry fixes the proportions: about 14.7 kg of air are needed to burn 1 kg of petrol completely. With exactly this ratio, nothing is left over: no unburnt fuel, no unused oxygen. It is called the stoichiometric ratio.</p>
+<p>Lambda compares the real mixture with this ideal:</p>
+<pre><code class="language-text">lambda = (air mass / fuel mass) / 14.7
+</code></pre>
+<ul>
+<li>lambda = 1: stoichiometric, 14.7:1;</li>
+<li>lambda below 1: rich, more fuel than the air can burn. Example: 12.5:1 gives lambda 0.85;</li>
+<li>lambda above 1: lean, more air than the fuel needs. Example: 16:1 gives lambda 1.09.</li>
+</ul>
+<p>The mixture changes three things at once.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>Rich (lambda below 1)</th>
+<th>Stoichiometric</th>
+<th>Lean (lambda above 1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Torque</td>
+<td>Highest around lambda 0.86 to 0.90: every oxygen molecule finds fuel</td>
+<td>A few percent below the maximum</td>
+<td>Falls: less fuel is burnt per cycle</td>
+</tr>
+<tr>
+<td>Temperature</td>
+<td>The extra fuel does not burn. It evaporates and cools the charge, the exhaust valves and the catalyst. Knock is less likely</td>
+<td>Hot exhaust</td>
+<td>Hottest just above lambda 1, then cooler; slow combustion</td>
+</tr>
+<tr>
+<td>Emissions</td>
+<td>Carbon monoxide and unburnt hydrocarbons rise</td>
+<td>The three-way catalyst can treat everything</td>
+<td>Nitrogen oxides peak just above lambda 1</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi92" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha92" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr92" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm92" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp92"><rect x="49.6" y="33" width="634.4" height="254"/></clipPath><rect x="356.2" y="34" width="21.1" height="252" fill="#f3f4f6"/><line x1="49.6" y1="34" x2="49.6" y2="286" stroke="#e3e6ea"/><text x="49.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0.7</text><line x1="155.4" y1="34" x2="155.4" y2="286" stroke="#e3e6ea"/><text x="155.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0.8</text><line x1="261.1" y1="34" x2="261.1" y2="286" stroke="#e3e6ea"/><text x="261.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0.9</text><line x1="366.8" y1="34" x2="366.8" y2="286" stroke="#e3e6ea"/><text x="366.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="472.5" y1="34" x2="472.5" y2="286" stroke="#e3e6ea"/><text x="472.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1.1</text><line x1="578.3" y1="34" x2="578.3" y2="286" stroke="#e3e6ea"/><text x="578.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1.2</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1.3</text><line x1="49.6" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="42.6" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="240.2" x2="684" y2="240.2" stroke="#e3e6ea"/><text x="42.6" y="243.7" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="194.4" x2="684" y2="194.4" stroke="#e3e6ea"/><text x="42.6" y="197.9" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="148.5" x2="684" y2="148.5" stroke="#e3e6ea"/><text x="42.6" y="152" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="102.7" x2="684" y2="102.7" stroke="#e3e6ea"/><text x="42.6" y="106.2" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="56.9" x2="684" y2="56.9" stroke="#e3e6ea"/><text x="42.6" y="60.4" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><path d="M49.6 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Lambda</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Relative level (percent of the maximum)</text><path d="M49.6 73.2 L53.6 72.6 L57.6 71.9 L61.5 71.3 L65.5 70.6 L69.5 70 L73.4 69.4 L77.4 68.8 L81.4 68.2 L85.3 67.7 L89.3 67.1 L93.3 66.6 L97.2 66.1 L101.2 65.6 L105.1 65.1 L109.1 64.6 L113.1 64.2 L117 63.7 L121 63.3 L125 62.9 L128.9 62.5 L132.9 62.1 L136.9 61.7 L140.8 61.3 L144.8 61 L148.8 60.7 L152.7 60.3 L156.7 60 L160.7 59.7 L164.6 59.5 L168.6 59.2 L172.5 59 L176.5 58.7 L180.5 58.5 L184.4 58.3 L188.4 58.1 L192.4 57.9 L196.3 57.8 L200.3 57.6 L204.3 57.5 L208.2 57.4 L212.2 57.3 L216.2 57.2 L220.1 57.1 L224.1 57 L228.1 57 L232 56.9 L236 56.9 L239.9 56.9 L243.9 56.9 L247.9 56.9 L251.8 57 L255.8 57 L259.8 57.1 L263.7 57.2 L267.7 57.3 L271.7 57.4 L275.6 57.5 L279.6 57.6 L283.6 57.8 L287.5 57.9 L291.5 58.1 L295.5 58.3 L299.4 58.5 L303.4 58.7 L307.3 59 L311.3 59.2 L315.3 59.5 L319.2 59.7 L323.2 60 L327.2 60.3 L331.1 60.7 L335.1 61 L339.1 61.3 L343 61.7 L347 62.1 L351 62.5 L354.9 62.9 L358.9 63.3 L362.9 63.7 L366.8 64.2 L370.8 64.6 L374.7 65.1 L378.7 65.6 L382.7 66.1 L386.6 66.6 L390.6 67.1 L394.6 67.7 L398.5 68.2 L402.5 68.8 L406.5 69.4 L410.4 70 L414.4 70.6 L418.4 71.3 L422.3 71.9 L426.3 72.6 L430.3 73.2 L434.2 73.9 L438.2 74.6 L442.2 75.3 L446.1 76.1 L450.1 76.8 L454 77.6 L458 78.3 L462 79.1 L465.9 79.9 L469.9 80.8 L473.9 81.6 L477.8 82.4 L481.8 83.3 L485.8 84.2 L489.7 85 L493.7 85.9 L497.7 86.9 L501.6 87.8 L505.6 88.7 L509.6 89.7 L513.5 90.7 L517.5 91.6 L521.4 92.6 L525.4 93.7 L529.4 94.7 L533.3 95.7 L537.3 96.8 L541.3 97.8 L545.2 98.9 L549.2 100 L553.2 101.1 L557.1 102.3 L561.1 103.4 L565.1 104.6 L569 105.7 L573 106.9 L577 108.1 L580.9 109.3 L584.9 110.6 L588.8 111.8 L592.8 113 L596.8 114.3 L600.7 115.6 L604.7 116.9 L608.7 118.2 L612.6 119.5 L616.6 120.9 L620.6 122.2 L624.5 123.6 L628.5 125 L632.5 126.4 L636.4 127.8 L640.4 129.2 L644.4 130.6 L648.3 132.1 L652.3 133.6 L656.2 135 L660.2 136.5 L664.2 138.1 L668.1 139.6 L672.1 141.1 L676.1 142.7 L680 144.2 L684 145.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp92)"/><path d="M49.6 59.2 L53.6 62 L57.6 64.9 L61.5 67.7 L65.5 70.5 L69.5 73.4 L73.4 76.2 L77.4 79 L81.4 81.9 L85.3 84.7 L89.3 87.5 L93.3 90.4 L97.2 93.2 L101.2 96.1 L105.1 98.9 L109.1 101.7 L113.1 104.6 L117 107.4 L121 110.2 L125 113.1 L128.9 115.9 L132.9 118.7 L136.9 121.6 L140.8 124.4 L144.8 127.2 L148.8 130.1 L152.7 132.9 L156.7 135.7 L160.7 138.6 L164.6 141.4 L168.6 144.2 L172.5 147.1 L176.5 149.9 L180.5 152.8 L184.4 155.6 L188.4 158.4 L192.4 161.3 L196.3 164.1 L200.3 166.9 L204.3 169.8 L208.2 172.6 L212.2 175.4 L216.2 178.3 L220.1 181.1 L224.1 183.9 L228.1 186.8 L232 189.6 L236 192.4 L239.9 195.3 L243.9 198.1 L247.9 200.9 L251.8 203.8 L255.8 206.6 L259.8 209.5 L263.7 212.3 L267.7 215.1 L271.7 218 L275.6 220.8 L279.6 223.6 L283.6 226.5 L287.5 229.3 L291.5 232.1 L295.5 235 L299.4 237.8 L303.4 240.6 L307.3 243.5 L311.3 246.3 L315.3 249.1 L319.2 252 L323.2 254.8 L327.2 257.7 L331.1 260.5 L335.1 263.3 L339.1 266.2 L343 269 L347 271.8 L351 274.7 L354.9 277.5 L358.9 279.1 L362.9 279.1 L366.8 279.1 L370.8 279.1 L374.7 279.1 L378.7 279.1 L382.7 279.1 L386.6 279.1 L390.6 279.1 L394.6 279.1 L398.5 279.1 L402.5 279.1 L406.5 279.1 L410.4 279.1 L414.4 279.1 L418.4 279.1 L422.3 279.1 L426.3 279.1 L430.3 279.1 L434.2 279.1 L438.2 279.1 L442.2 279.1 L446.1 279.1 L450.1 279.1 L454 279.1 L458 279.1 L462 279.1 L465.9 279.1 L469.9 279.1 L473.9 279.1 L477.8 279.1 L481.8 279.1 L485.8 279.1 L489.7 279.1 L493.7 279.1 L497.7 279.1 L501.6 279.1 L505.6 279.1 L509.6 279.1 L513.5 279.1 L517.5 279.1 L521.4 279.1 L525.4 279.1 L529.4 279.1 L533.3 279.1 L537.3 279.1 L541.3 279.1 L545.2 279.1 L549.2 279.1 L553.2 279.1 L557.1 279.1 L561.1 279.1 L565.1 279.1 L569 279.1 L573 279.1 L577 279.1 L580.9 279.1 L584.9 279.1 L588.8 279.1 L592.8 279.1 L596.8 279.1 L600.7 279.1 L604.7 279.1 L608.7 279.1 L612.6 279.1 L616.6 279.1 L620.6 279.1 L624.5 279.1 L628.5 279.1 L632.5 279.1 L636.4 279.1 L640.4 279.1 L644.4 279.1 L648.3 279.1 L652.3 279.1 L656.2 279.1 L660.2 279.1 L664.2 279.1 L668.1 279.1 L672.1 279.1 L676.1 279.1 L680 279.1 L684 279.1" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp92)"/><path d="M49.6 286 L53.6 286 L57.6 286 L61.5 286 L65.5 286 L69.5 286 L73.4 286 L77.4 286 L81.4 286 L85.3 286 L89.3 286 L93.3 286 L97.2 286 L101.2 286 L105.1 286 L109.1 286 L113.1 286 L117 286 L121 286 L125 286 L128.9 286 L132.9 286 L136.9 286 L140.8 286 L144.8 286 L148.8 286 L152.7 286 L156.7 286 L160.7 286 L164.6 286 L168.6 285.9 L172.5 285.9 L176.5 285.9 L180.5 285.9 L184.4 285.9 L188.4 285.8 L192.4 285.8 L196.3 285.7 L200.3 285.7 L204.3 285.6 L208.2 285.5 L212.2 285.4 L216.2 285.2 L220.1 285 L224.1 284.8 L228.1 284.6 L232 284.3 L236 284 L239.9 283.6 L243.9 283.2 L247.9 282.6 L251.8 282 L255.8 281.3 L259.8 280.5 L263.7 279.5 L267.7 278.5 L271.7 277.3 L275.6 275.9 L279.6 274.3 L283.6 272.6 L287.5 270.6 L291.5 268.4 L295.5 266 L299.4 263.3 L303.4 260.4 L307.3 257.2 L311.3 253.7 L315.3 249.8 L319.2 245.7 L323.2 241.3 L327.2 236.5 L331.1 231.4 L335.1 226 L339.1 220.3 L343 214.3 L347 208 L351 201.5 L354.9 194.7 L358.9 187.8 L362.9 180.7 L366.8 173.4 L370.8 166.1 L374.7 158.7 L378.7 151.4 L382.7 144.1 L386.6 136.9 L390.6 129.9 L394.6 123.2 L398.5 116.8 L402.5 110.7 L406.5 105 L410.4 99.8 L414.4 95.1 L418.4 91 L422.3 87.5 L426.3 84.6 L430.3 82.3 L434.2 80.8 L438.2 80 L442.2 79.9 L446.1 80.5 L450.1 81.8 L454 83.8 L458 86.4 L462 89.8 L465.9 93.7 L469.9 98.2 L473.9 103.2 L477.8 108.8 L481.8 114.7 L485.8 121 L489.7 127.7 L493.7 134.6 L497.7 141.7 L501.6 148.9 L505.6 156.3 L509.6 163.6 L513.5 171 L517.5 178.2 L521.4 185.4 L525.4 192.4 L529.4 199.3 L533.3 205.9 L537.3 212.2 L541.3 218.3 L545.2 224.1 L549.2 229.6 L553.2 234.8 L557.1 239.7 L561.1 244.3 L565.1 248.5 L569 252.4 L573 256 L577 259.4 L580.9 262.4 L584.9 265.2 L588.8 267.7 L592.8 269.9 L596.8 271.9 L600.7 273.8 L604.7 275.4 L608.7 276.8 L612.6 278.1 L616.6 279.2 L620.6 280.2 L624.5 281 L628.5 281.8 L632.5 282.4 L636.4 283 L640.4 283.5 L644.4 283.9 L648.3 284.2 L652.3 284.5 L656.2 284.8 L660.2 285 L664.2 285.2 L668.1 285.3 L672.1 285.4 L676.1 285.5 L680 285.6 L684 285.7" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp92)"/><line x1="239.9" y1="34" x2="239.9" y2="286" stroke="#7a828c" stroke-dasharray="4 3"/><text x="244.9" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">best torque</text><text x="70.8" y="144" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">rich</text><text x="620.6" y="144" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">lean</text><text x="382.7" y="43.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">catalyst window</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Torque</text><line x1="132.9" y1="13" x2="156.9" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="162.9" y="16.5" font-size="10.5" fill="#1f2328">Carbon monoxide</text><line x1="265.9" y1="13" x2="289.9" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="295.9" y="16.5" font-size="10.5" fill="#1f2328">Nitrogen oxides</text></svg></div><figcaption><b>Figure 1.</b> Tendencies against lambda. Illustrative curves, not measured: torque peaks on the rich side, carbon monoxide rises when rich, nitrogen oxides peak slightly lean. The three-way catalyst only works in the narrow band around lambda 1.</figcaption></figure>
+<p>The three-way catalyst is the reason for the 14.7:1 target. It burns carbon monoxide and hydrocarbons, which needs oxygen, and it breaks down nitrogen oxides, which needs the absence of oxygen. Both happen together only when the exhaust gas swings within a fraction of a percent around lambda 1. Outside this window, one of the pollutants goes through untreated.</p>
+<p>At full load the priorities change. The engine needs its best torque and must be protected from heat and knock, so the mixture is made rich on purpose, typically lambda 0.85 to 0.90. The catalyst no longer treats everything, but full load is a small part of driving.</p>
+<h3 id="closed-loop-and-open-loop"><span class="secno">1.2</span>Closed loop and open loop<a class="anchor" href="#closed-loop-and-open-loop" aria-label="Link to this section">#</a></h3>
+<p>The ECU does not measure the fuel. It measures the air (see <a href="load-model.html">Load model</a>), computes the fuel that this air needs, and opens the injectors for the matching time. Small errors are unavoidable: the air meter, the injectors and the fuel itself all vary by a few percent. A few percent is far more than the catalyst tolerates.</p>
+<p><strong>Closed loop</strong> removes this error. An oxygen sensor in the exhaust, upstream of the catalyst, measures what is left after combustion. The ECU compares this reading with its target and corrects the injection: more fuel if the exhaust is lean, less if it is rich. The result returns to the input, hence the name. The correction itself is the subject of <a href="fuel-trims.html">Fuel trims and injector pulse width</a>.</p>
+<p><strong>Open loop</strong> uses no feedback. The ECU computes the fuel from the air and from a target table, and does not check the result. It is exactly as good as the calibration.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>Closed loop is accurate but slow and limited: the burnt gas needs time to reach the sensor, and the sensor must be hot. Open loop is immediate and can aim at any mixture, but nothing corrects its errors.</p>
+</div>
+<h3 id="why-the-engine-leaves-closed-loop"><span class="secno">1.3</span>Why the engine leaves closed loop<a class="anchor" href="#why-the-engine-leaves-closed-loop" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Why the feedback is not used</th>
+<th>Fuel mode in the ECU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cranking, engine stopped</td>
+<td>The sensor is cold and the engine needs a start-up fuel quantity</td>
+<td><code>0x80</code></td>
+</tr>
+<tr>
+<td>Cold engine</td>
+<td>Petrol condenses on cold walls, so a richer mixture is needed; the sensor is not ready</td>
+<td><code>0x02</code>, closed loop not yet active</td>
+</tr>
+<tr>
+<td>High load, pedal down</td>
+<td>The target is rich for torque and cooling. The stock closed-loop target is stoichiometric only</td>
+<td><code>0x04</code></td>
+</tr>
+<tr>
+<td>Deceleration</td>
+<td>The injection is cut. The exhaust is pure air: the sensor reading says nothing about the mixture</td>
+<td><code>0x10</code>, or <code>0x08</code> without cut</td>
+</tr>
+<tr>
+<td>Rev limiter, speed limiter</td>
+<td>The fuel is cut on purpose</td>
+<td><code>0x40</code>, <code>0x20</code></td>
+</tr>
+<tr>
+<td>Torque reduction asked by the stability control</td>
+<td>Some injections are cut: the exhaust contains air that did not burn</td>
+<td>Closed loop blocked</td>
+</tr>
+<tr>
+<td>Fault</td>
+<td>The sensor or an input cannot be trusted</td>
+<td>Status <code>0x08</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="hysteresis"><span class="secno">1.4</span>Hysteresis<a class="anchor" href="#hysteresis" aria-label="Link to this section">#</a></h3>
+<p>Most of the conditions above are thresholds: "engine speed above 500 rpm", "load above the limit". A plain threshold has a defect. When the signal hovers around the limit, the result flips at every small variation, and the fuel mode would chatter.</p>
+<p>Hysteresis gives the threshold two levels: one to switch on, a lower one to switch off. Between the two, the result keeps its last value.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi93" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha93" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr93" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm93" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp93"><rect x="49.6" y="33" width="634.4" height="224"/></clipPath><rect x="165.7" y="34" width="292.4" height="222" fill="#f3f4f6"/><text x="311.9" y="249" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">flag = 1</text><line x1="49.6" y1="34" x2="49.6" y2="256" stroke="#e3e6ea"/><text x="49.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="113.1" y1="34" x2="113.1" y2="256" stroke="#e3e6ea"/><text x="113.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="176.5" y1="34" x2="176.5" y2="256" stroke="#e3e6ea"/><text x="176.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="239.9" y1="34" x2="239.9" y2="256" stroke="#e3e6ea"/><text x="239.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="303.4" y1="34" x2="303.4" y2="256" stroke="#e3e6ea"/><text x="303.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="366.8" y1="34" x2="366.8" y2="256" stroke="#e3e6ea"/><text x="366.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="430.3" y1="34" x2="430.3" y2="256" stroke="#e3e6ea"/><text x="430.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="493.7" y1="34" x2="493.7" y2="256" stroke="#e3e6ea"/><text x="493.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="557.1" y1="34" x2="557.1" y2="256" stroke="#e3e6ea"/><text x="557.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="620.6" y1="34" x2="620.6" y2="256" stroke="#e3e6ea"/><text x="620.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="49.6" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="42.6" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="224.3" x2="684" y2="224.3" stroke="#e3e6ea"/><text x="42.6" y="227.8" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="192.6" x2="684" y2="192.6" stroke="#e3e6ea"/><text x="42.6" y="196.1" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="49.6" y1="160.9" x2="684" y2="160.9" stroke="#e3e6ea"/><text x="42.6" y="164.4" font-size="10.5" text-anchor="end" fill="#5f6770">300</text><line x1="49.6" y1="129.1" x2="684" y2="129.1" stroke="#e3e6ea"/><text x="42.6" y="132.6" font-size="10.5" text-anchor="end" fill="#5f6770">400</text><line x1="49.6" y1="97.4" x2="684" y2="97.4" stroke="#e3e6ea"/><text x="42.6" y="100.9" font-size="10.5" text-anchor="end" fill="#5f6770">500</text><line x1="49.6" y1="65.7" x2="684" y2="65.7" stroke="#e3e6ea"/><text x="42.6" y="69.2" font-size="10.5" text-anchor="end" fill="#5f6770">600</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">700</text><path d="M49.6 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (illustrative)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><path d="M49.6 208.4 L113.1 129.1 L176.5 91.1 L239.9 119.6 L303.4 78.4 L366.8 135.5 L430.3 151.3 L493.7 164 L557.1 122.8 L620.6 106.9 L684 116.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp93)"/><line x1="49.6" y1="97.4" x2="684" y2="97.4" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="92.4" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">switch-on level, 500 rpm</text><line x1="49.6" y1="156.9" x2="684" y2="156.9" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="151.9" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">switch-off level, 312.5 rpm</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Engine speed</text></svg></div><figcaption><b>Figure 2.</b> A threshold with hysteresis, with the stock values of the "engine running" flag. The flag switches on at 500 rpm and off only below 312.5 rpm. A plain threshold at 500 rpm would have switched four times on the same signal.</figcaption></figure>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 678 686.5" width="678" height="686.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi94" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha94" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr94" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm94" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M101 67.5 L101 101.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M101 176.5 L101 210.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M244 240 L196 240" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M101 269.5 L101 303.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M101 362.5 L101 396.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M101 455.5 L101 489.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M196 426 L244 426" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M339 362.5 L339 373.5 Q339 379.5 345 379.5 L394.9 379.5 Q400.9 379.5 400.9 385.5 L400.9 396.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M577 269.5 L577 303.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M577 362.5 L577 373.5 Q577 379.5 571 379.5 L521.1 379.5 Q515.1 379.5 515.1 385.5 L515.1 396.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M458 455.5 L458 489.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M244 519 L196 519" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><path d="M458 548.5 L458 582.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi94)"/><rect x="6" y="6" width="190" height="61.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed, vehicle</text><text x="101" y="42" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">speed</text><text x="101" y="56" font-size="11" text-anchor="middle" fill="#5f6770">load, pedal, switches</text><rect x="6" y="101.5" width="190" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="121.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Threshold flags with</text><text x="101" y="137.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">hysteresis</text><text x="101" y="151.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RPM_ThresholdFlags_Update</text><text x="101" y="165" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00018720</text><rect x="6" y="210.5" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="230.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Conditions</text><text x="101" y="244.5" font-size="11" text-anchor="middle" fill="#5f6770">rev limiter, deceleration,</text><text x="101" y="258" font-size="11" text-anchor="middle" fill="#5f6770">open-loop thresholds</text><rect x="6" y="303.5" width="190" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="101" y="323.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mode arbitration</text><text x="101" y="337.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FuelSys_Mode_Arbitrate</text><text x="101" y="351" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00041204</text><rect x="6" y="396.5" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="101" y="416.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel mode</text><text x="101" y="430.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_u8FuelSys_Mode</text><text x="101" y="444" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7346</text><rect x="6" y="489.5" width="190" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="101" y="516.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel-system status</text><text x="101" y="530.2" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x03</text><rect x="244" y="210.5" width="190" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="244" y="210.5" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="341" y="237.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">OL Transition tables</text><text x="341" y="251.2" font-size="11" text-anchor="middle" fill="#5f6770">OL Decel Transition tables</text><rect x="244" y="303.5" width="190" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="339" y="330.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/F sensor active</text><text x="339" y="344.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bAFS_SensorActive</text><rect x="482" y="210.5" width="190" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="577" y="237.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stability control unit</text><text x="577" y="251.2" font-size="11" text-anchor="middle" fill="#5f6770">CAN frame 0x211</text><rect x="482" y="303.5" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="577" y="323.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque-reduction flag</text><text x="577" y="337.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bDSC_</text><text x="577" y="351" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TorqueReductionActive</text><rect x="244" y="396.5" width="428" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="458" y="416.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Closed-loop enable</text><text x="458" y="430.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FuelSys_ClosedLoop_EnableEval</text><text x="458" y="444" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0004656C</text><rect x="244" y="489.5" width="428" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="458" y="509.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Closed-loop flag</text><text x="458" y="523.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bFuelSys_ClosedLoopActive</text><text x="458" y="537" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF75E8</text><rect x="244" y="582.5" width="428" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="458" y="609.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel trims and long-term learning</text><rect x="8" y="642.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="652.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="642.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="642.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="652.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="642.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="652.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="642.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="652.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="642.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="652.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="8" y="662.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="38" y="672.5" font-size="10" fill="#5f6770">other module</text><rect x="115.7" y="662.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="145.7" y="672.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> From the inputs to the fuel-system status. The fuel mode and the closed-loop flag are two separate results; PID 0x03 combines them.</figcaption></figure>
+<h3 id="two-bytes"><span class="secno">2.1</span>Two state bytes that look alike<a class="anchor" href="#two-bytes" aria-label="Link to this section">#</a></h3>
+<p>Two variables use the same kind of one-bit-per-state coding and are easily confused.</p>
+<ul>
+<li><strong><code>RAM_g_u8Pwr_EngineState</code></strong> (<code>0xFFFF72C6</code>) is the power state of the ECU: ignition off, ignition on with the engine stopped, engine running. It is written by <code>Pwr_EngineState_Encode</code> (<code>0x00040D1E</code>). This function does not compute any fuel status. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong><code>RAM_g_u8FuelSys_Mode</code></strong> (<code>0xFFFF7346</code>) is the real fuel mode: cranking, fuel cut, deceleration cut, open loop at high load, or normal operation. PID <code>0x03</code> is built from this byte and from the closed-loop flag <code>RAM_g_bFuelSys_ClosedLoopActive</code> (<code>0xFFFF75E8</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>The fuel mode is written by <code>FuelSys_Mode_Arbitrate</code>, called from <code>CAN_TaskScheduler</code> (<code>0x00013082</code>), which is a scheduler of periodic tasks despite its name. It is read by the deceleration fuel cut (<a href="dfco.html">Deceleration fuel cut-off</a>), by the <a href="#closed-loop-enable">closed-loop enable</a>, by the fuel trims (<a href="fuel-trims.html">Fuel trims and injector pulse width</a>) and by the <a href="#pid03">OBD status</a>.</p>
+<h3 id="flags"><span class="secno">2.2</span>Hysteresis threshold flags<a class="anchor" href="#flags" aria-label="Link to this section">#</a></h3>
+<p>Many flags used below come from threshold tables scanned every 10 ms. Each entry of a table holds three items: the address of the flag, the threshold and the hysteresis.</p>
+<ul>
+<li><code>RPM_ThresholdFlags_Update</code> (<code>0x00018720</code>) scans <code>TBL_RPM_ThresholdFlags</code> (<code>0x0008E644</code>, 54 entries). The input is <code>g_fRPM_Filtered</code> (<code>0xFFFF6D5C</code>).</li>
+<li><code>VSS_ThresholdFlags_Update</code> (<code>0x00018832</code>) scans <code>TBL_VSS_ThresholdFlags</code> (<code>0x0008EC98</code>, 30 entries). The input is <code>RAM_g_fVSS_Selected_kmh</code> (<code>0xFFFF6D04</code>).</li>
+<li>The rule is applied by <code>Math_Threshold_WithHysteresis</code> (<code>0x00018ACE</code>):</li>
+</ul>
+<pre><code class="language-text">if value &gt;= threshold               : flag = 1
+if value &lt;  threshold - hysteresis  : flag = 0
+otherwise                           : flag keeps its value
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Address</th>
+<th>Switches on at</th>
+<th>Switches off below</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_bRPM_GE_500</code></td>
+<td><code>0xFFFF520D</code></td>
+<td>500 rpm</td>
+<td>312.5 rpm</td>
+<td>Engine running</td>
+</tr>
+<tr>
+<td><code>RAM_g_bRPM_GE_2000</code></td>
+<td><code>0xFFFF520E</code></td>
+<td>2000 rpm</td>
+<td>1312.5 rpm</td>
+<td>Auxiliary cut (mode <code>0x40</code>)</td>
+</tr>
+<tr>
+<td><code>RAM_g_bRPM_GE_DecelHold</code></td>
+<td><code>0xFFFF5210</code></td>
+<td>2312.5 rpm</td>
+<td>2218.75 rpm</td>
+<td>Minimum engine speed to hold the deceleration state. Threshold in <code>OL Decel Transition - RPM Threshold (Min RPM to Hold Decel Status ) | In-Gear</code> (<code>0x000C47FC</code>)</td>
+</tr>
+<tr>
+<td><code>RAM_g_bRPM_GE_4000</code></td>
+<td><code>0xFFFF520F</code></td>
+<td>4000 rpm</td>
+<td>3906.25 rpm</td>
+<td>Maximum-speed cut (mode <code>0x20</code>)</td>
+</tr>
+<tr>
+<td><code>RAM_g_bRPM_GE_7969</code></td>
+<td><code>0xFFFF5213</code></td>
+<td>7968.75 rpm</td>
+<td>7875 rpm</td>
+<td>Forces open loop</td>
+</tr>
+<tr>
+<td><code>RAM_g_bVSS_GE_250</code></td>
+<td><code>0xFFFF5292</code></td>
+<td>250 km/h</td>
+<td>244.36 km/h</td>
+<td>Maximum-speed cut (mode <code>0x20</code>)</td>
+</tr>
+<tr>
+<td><code>RAM_g_bVSS_GE_Minus1000</code></td>
+<td><code>0xFFFF5294</code></td>
+<td>-1000 km/h</td>
+<td>none</td>
+<td>Always 1. It keeps the block of mode <code>0x08</code> inactive</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="power-state"><span class="secno">2.3</span>Power state<a class="anchor" href="#power-state" aria-label="Link to this section">#</a></h3>
+<p><code>Pwr_EngineState_Encode</code> is called by <code>ECU_PeriodicTask_Main</code> (<code>0x00013A08</code>). It tests the conditions in this order: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Condition</th>
+<th><code>RAM_g_u8Pwr_EngineState</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>RAM_g_bPwr_IgnitionOn_Debounced</code> (<code>0xFFFF72C8</code>) = 0, or <code>RAM_g_bPwr_ShutdownStarted</code> (<code>0xFFFF56FC</code>) = 1</td>
+<td><code>0x80</code> (internal code 0)</td>
+<td>Ignition off, or shutdown of the ECU in progress</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>RAM_g_bRPM_GE_500</code> = 0 (below 500 rpm), or bit <code>0x80</code> of <code>RAM_g_u8FuelSys_Mode</code> set (cranking or stall)</td>
+<td><code>0x40</code> (internal code 1)</td>
+<td>Ignition on; engine stopped, cranking or stalled</td>
+</tr>
+<tr>
+<td>3</td>
+<td>otherwise</td>
+<td><code>0x20</code> (internal code 2)</td>
+<td>Engine running: at or above 500 rpm, cranking finished</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 520" width="696" height="520" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi95" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha95" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr95" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm95" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M104 65 L104 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M104 158 L104 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M202 216 L250 216" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M104 240 L104 274" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M202 298 L250 298" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M104 322 L104 373 Q104 379 110 379 L250 379" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M446 216 L464 216 Q470 216 470 222 L470 249 Q470 255 476 255 L494 255" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M446 298 L469.5 298 Q470 298 470 297.5 L470 297.5 Q470 297 470.5 297 L494 297" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M446 379 L464 379 Q470 379 470 373 L470 345 Q470 339 476 339 L494 339" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><path d="M592 402 L592 436" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi95)"/><rect x="6" y="6" width="196" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ignition input</text><text x="104" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bIgnitionSwitch_On</text><text x="104" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF70EA</text><rect x="6" y="99" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Debounce over 2 calls</text><text x="104" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Pwr_IgnitionDebounce_Update</text><text x="104" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00040C8A</text><polygon points="20,192 188,192 202,216 188,240 20,240 6,216" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ignition off, or shutdown</text><text x="104" y="228" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">started?</text><polygon points="20,274 188,274 202,298 188,322 20,322 6,298" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="294" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Below 500 rpm, or</text><text x="104" y="310" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">cranking or stall?</text><rect x="250" y="192" width="196" height="48" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="213.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x80</text><text x="348" y="227.2" font-size="11" text-anchor="middle" fill="#5f6770">ignition off or shutdown</text><rect x="250" y="274" width="196" height="48" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="295.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x40</text><text x="348" y="309.2" font-size="11" text-anchor="middle" fill="#5f6770">engine stopped or cranking</text><rect x="250" y="356" width="196" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="376.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x20</text><text x="348" y="390.2" font-size="11" text-anchor="middle" fill="#5f6770">engine running</text><rect x="494" y="192" width="196" height="210" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="287.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Main relay hold request</text><text x="592" y="301.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Pwr_MainRelayHoldReq_Compute</text><text x="592" y="315" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00040DB4</text><rect x="494" y="436" width="196" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="592" y="456.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Main relay output</text><text x="592" y="470.2" font-size="11" text-anchor="middle" fill="#5f6770">bit 0x0008 of 0xFFFFF74E</text><text x="226" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="110" y="260.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="226" y="293" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="177" y="374" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><rect x="8" y="496" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="506" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="496" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="506" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="496" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="506" font-size="10" fill="#5f6770">actuator / output</text><polygon points="344.4,496 362.4,496 365.4,502 362.4,508 344.4,508 341.4,502" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="371.4" y="506" font-size="10" fill="#5f6770">condition</text><rect x="430.7" y="496" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="460.7" y="506" font-size="10" fill="#5f6770">state</text></svg></div><figcaption><b>Figure 4.</b> The power state. It follows the ignition switch and the engine speed, and decides whether the main relay stays closed. It is not a fuel status.</figcaption></figure>
+<p>The register is read in 91 places. For example, the test <code>RAM_g_u8Pwr_EngineState &amp; 0x80</code> suspends the monitoring of the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> timeouts (see <a href="can-bus.html">CAN bus</a>).</p>
+<p><strong>Inputs.</strong> Ignition detection and the start sequence are described in <a href="startup.html">Engine start</a>.</p>
+<ul>
+<li>Ignition debounce, <code>Pwr_IgnitionDebounce_Update</code> (<code>0x00040C8A</code>). While <code>RAM_g_bIgnitionSwitch_On</code> (<code>0xFFFF70EA</code>, the switched ignition supply) is 1, the byte counter <code>RAM_g_u8Pwr_IgnOffDebounce_Timer</code> (<code>0xFFFF72C4</code>) is reloaded with <code>CAL_u8Pwr_IgnOffDebounce_Ticks</code> (<code>0x000BB684</code>), which is 2. Otherwise the counter decrements down to 0. <code>RAM_g_bPwr_IgnitionOn_Debounced</code> is 1 while the counter is not 0.</li>
+<li>Initialisation, <code>Pwr_EngineState_Init</code> (<code>0x00040C60</code>). It forces the state to <code>0x40</code> and the ignition flag to 1. If <code>RAM_g_bPwr_SkipIgnTimerInit</code> (<code>0xFFFF8E76</code>) is 0, it also loads the counter from <code>CAL_u8Pwr_IgnOffDebounce_Ticks</code>, and <code>RAM_g_u8Pwr_IgnOffDebounce_Aux</code> (<code>0xFFFF72C5</code>) from <code>CAL_u8Pwr_IgnOffDebounce_Aux</code> (<code>0x000BB685</code>, also 2). <code>Pwr_EngineState_ForceKeyOnStopped</code> (<code>0x00040C58</code>) only forces <code>0x40</code>.</li>
+<li>Cranking. <code>RAM_g_bEngine_CrankMode</code> (<code>0xFFFF6D88</code>) is 1 while no crankshaft signal is detected: engine stopped, and the very beginning of cranking. It is written by <code>Engine_CrankMode_UpdateFromCaptureFlag</code> (<code>0x00039260</code>), see <a href="startup.html">Engine start</a>. During this time the A/F sensor value is forced to lambda 1. The falling edge of the flag arms <code>RAM_g_u8Engine_AfterStartTimer</code> (<code>0xFFFF6D85</code>) through <code>Engine_AfterStartTimer_Update</code> (<code>0x0003928E</code>).</li>
+<li>Stall. <code>Engine_StallFlag_Update</code> (<code>0x0003C5A8</code>) computes <code>RAM_g_bEngine_Stalled</code> (<code>0xFFFF6FC8</code>): it is 1 when <code>RAM_g_bRPM_GE_500</code> is 0 and <code>RAM_g_bEngine_CrankMode</code> is 0.</li>
+</ul>
+<p><strong>Main relay and shutdown.</strong> The power state decides how long the ECU stays alive after the key is turned off.</p>
+<ul>
+<li><code>Pwr_MainRelayHoldReq_Compute</code> (<code>0x00040DB4</code>) sets <code>RAM_g_bPwr_MainRelayHoldReq</code> (<code>0xFFFF72C7</code>) to 1 in three cases: the state is <code>0x40</code> or <code>0x20</code>; the ignition is on; the state is <code>0x80</code> and at least one post-run request is active. The post-run requests are <code>RAM_g_bPwr_PostRunHoldReq_A</code> (<code>0xFFFF81CC</code>), <code>RAM_g_bPwr_PostRunHoldReq_B</code> (<code>0xFFFFA00B</code>) and <code>RAM_g_bPwr_PostRunHoldReq_C</code> (<code>0xFFFF8632</code>).</li>
+<li><code>Pwr_MainRelayOutput_Update</code> (<code>0x00040EA6</code>) drives the output. If the request is 1, it sets bit <code>0x0008</code> of the port register <code>0xFFFFF74E</code> (main relay held) through <code>Reg_BitWrite_u16</code> (<code>0x00004B9C</code>). On a rising edge of the request it activates event 7 through <code>HW_Actuator_Dispatch</code> (<code>0x00006508</code>); the task called, <code>Pwr_HoldReq_RisingEdgeCount</code> (<code>0x000222B0</code>), increments <code>RAM_g_u8Pwr_HoldReq_RiseCount</code> (<code>0xFFFF5706</code>). On a falling edge it activates event 8; <code>Pwr_HoldReq_FallingEdgeCount</code> (<code>0x000222C8</code>) increments <code>RAM_g_u8Pwr_HoldReq_FallCount</code> (<code>0xFFFF5707</code>). <code>Pwr_MainRelayHoldReq_EdgeEvents</code> (<code>0x00040E50</code>) is the variant that only generates the edges.</li>
+<li><code>Pwr_ShutdownSequencer</code> (<code>0x000222E0</code>) runs with the ignition off, in three phases:</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>What happens</th>
+<th>Calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>RAM_g_wPwr_KeyOffDelayCounter</code> (<code>0xFFFF5704</code>) counts up. At the limit, <code>RAM_g_u8Pwr_ShutdownPhase</code> (<code>0xFFFF56FD</code>) and <code>RAM_g_bPwr_ShutdownStarted</code> go to 1. The power state then becomes <code>0x80</code></td>
+<td><code>CAL_wPwr_KeyOffDelay</code> (<code>0x000BB260</code>) = 8 calls</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>RAM_g_dwPwr_ShutdownElapsed</code> (<code>0xFFFF5700</code>) counts. The phase ends when all hold requests are released (rise count not above fall count, after more than 7 calls) or when the maximum is reached. The ECU then saves its data and goes to phase 2</td>
+<td><code>CAL_dwPwr_ShutdownMaxTicks</code> (<code>0x000BB264</code>) = 72,000 calls</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Pwr_MainRelayOff_WaitReset</code> (<code>0x0000694A</code>) clears bit <code>0x0008</code> of <code>0xFFFFF74E</code>: the relay opens</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>If the ignition comes back during the shutdown, <code>Pwr_HaltForWatchdogReset</code> (<code>0x000069E6</code>) loops forever until the watchdog resets the ECU, which restarts it cleanly. <code>Pwr_MainRelayOff_Check</code> (<code>0x000223B4</code>) applies the same decision in the background task. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="arbitration"><span class="secno">2.4</span>Fuel mode arbitration<a class="anchor" href="#arbitration" aria-label="Link to this section">#</a></h3>
+<p><code>FuelSys_Mode_Arbitrate</code> (<code>0x00041204</code>) writes a single active bit into <code>RAM_g_u8FuelSys_Mode</code> (<code>0xFFFF7346</code>). The conditions are tested in priority order, and the first true one wins. At initialisation, <code>FuelSys_Mode_Init</code> (<code>0x000411FC</code>) forces the value <code>0x80</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Mode</th>
+<th>Condition, in priority order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x80</code></td>
+<td>Cranking or stall: open loop, start-up fuel</td>
+<td><code>RAM_g_bEngine_CrankMode</code> (<code>0xFFFF6D88</code>) = 1, or <code>RAM_g_bEngine_Stalled</code> (<code>0xFFFF6FC8</code>) = 1 with <code>RAM_g_bRPM_GE_500</code> = 0</td>
+</tr>
+<tr>
+<td><code>0x40</code></td>
+<td>Fuel cut: rev limiter or cut request</td>
+<td><code>RAM_g_bFuelCut_RevLimit_Active</code> (<code>0xFFFF732C</code>) = 1, or <code>RAM_g_bFuelCut_AuxRequest</code> (<code>0xFFFF732E</code>) = 1 with <code>RAM_g_bRPM_GE_2000</code> = 1, or <code>RAM_g_bFuelCut_ExtRequest</code> (<code>0xFFFF72B0</code>) = 1</td>
+</tr>
+<tr>
+<td><code>0x20</code></td>
+<td>Maximum-speed cut</td>
+<td><code>RAM_g_bVSS_GE_250</code> = 1 and <code>RAM_g_bRPM_GE_4000</code> = 1. At 250 km/h it is out of reach in practice</td>
+</tr>
+<tr>
+<td><code>0x10</code></td>
+<td>Deceleration fuel cut (<abbr title="Deceleration Fuel Cut-Off — Fuel injection is stopped during deceleration.">DFCO</abbr>)</td>
+<td><code>RAM_g_bFuelSys_DecelConditions</code> (<code>0xFFFF7336</code>) = 1 and the seven DFCO conditions listed below</td>
+</tr>
+<tr>
+<td><code>0x08</code></td>
+<td>Deceleration in open loop, without cut</td>
+<td><code>RAM_g_bFuelSys_DecelConditions</code> = 1, DFCO refused, <code>RAM_g_bSwitchIn_FuelMode08Req</code> (<code>0xFFFF6FB8</code>) = 1 and <code>RAM_g_bFuelSys_Mode08_Block</code> (<code>0xFFFF7331</code>) = 0</td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td>Open loop at high load (enrichment)</td>
+<td>Load or pedal threshold exceeded with the delay elapsed, or engine speed at or above 7969 rpm</td>
+</tr>
+<tr>
+<td><code>0x02</code></td>
+<td>Normal: closed loop allowed</td>
+<td>None of the cases above</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 756 250" width="756" height="250" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M378 52 L378 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi96)"/><path d="M283 109 L196 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi96)" marker-start="url(#ahi96)"/><path d="M473 109 L560 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi96)" marker-start="url(#ahi96)"/><path d="M101 132 L101 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi96)"/><path d="M378 132 L378 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi96)"/><path d="M655 132 L655 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi96)" marker-start="url(#ahi96)"/><rect x="283" y="6" width="190" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="378" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x80 Cranking or stall</text><text x="378" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">open loop, start-up fuel</text><rect x="6" y="86" width="190" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x04 High load</text><text x="101" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">open loop, enrichment</text><rect x="283" y="86" width="190" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="378" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x02 Normal</text><text x="378" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">closed loop allowed</text><rect x="560" y="86" width="190" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="655" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x10 Deceleration cut</text><text x="655" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">injection cut</text><rect x="6" y="166" width="190" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="101" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x40 Fuel cut</text><text x="101" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">rev limiter or request</text><rect x="283" y="166" width="190" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="378" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x20 Maximum-speed cut</text><text x="378" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">250 km/h and 4000 rpm</text><rect x="560" y="166" width="190" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="655" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x08 Deceleration</text><text x="655" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">open loop, no cut</text><text x="384" y="72.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">engine runs</text><text x="239.5" y="104" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">load or pedal</text><text x="516.5" y="104" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">foot off</text><text x="107" y="152.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">rev limit</text><text x="661" y="152.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cut refused</text><rect x="8" y="226" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="236" font-size="10" fill="#5f6770">state</text><rect x="79.2" y="226" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="109.2" y="236" font-size="10" fill="#5f6770">key step</text><rect x="166.6" y="226" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="196.6" y="236" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 5.</b> The seven fuel modes and the usual paths between them. The arbitration has no memory: at each call the first true condition wins, so any mode can follow any other. The arrows show normal driving; the two cuts on the bottom left are reached only at a limiter.</figcaption></figure>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 828 594" width="828" height="594" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi97" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha97" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr97" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm97" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M390 29 L438 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M198 52 L198 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M390 110 L438 110" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M198 134 L198 168" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M390 191 L438 191" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M198 214 L198 248" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M390 272 L438 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M198 296 L198 428" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M606 272 L654 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M522 296 L522 330" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M606 362 L654 362" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M522 394 L522 446 Q522 452 516 452 L390 452" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M146.8 476 L146.8 487 Q146.8 493 140.8 493 L96 493 Q90 493 90 499 L90 510" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><path d="M249.2 476 L249.2 487 Q249.2 493 255.2 493 L300 493 Q306 493 306 499 L306 510" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi97)"/><polygon points="20,6 376,6 390,29 376,52 20,52 6,29" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cranking, or stalled below 500 rpm?</text><text x="198" y="40.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bEngine_CrankMode, RAM_g_bEngine_Stalled</text><polygon points="20,86 376,86 390,110 376,134 20,134 6,110" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Rev limiter, auxiliary cut at or above 2000 rpm, or</text><text x="198" y="122" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">external cut request?</text><polygon points="20,168 376,168 390,191 376,214 20,214 6,191" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="195" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">At or above 250 km/h and 4000 rpm?</text><polygon points="20,248 376,248 390,272 376,296 20,296 6,272" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="269.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Deceleration recognised?</text><text x="198" y="283.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bFuelSys_DecelConditions</text><polygon points="452,248 592,248 606,272 592,296 452,296 438,272" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="522" y="268" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">All seven DFCO</text><text x="522" y="284" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">conditions true?</text><polygon points="452,330 592,330 606,362 592,394 452,394 438,362" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="522" y="350" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mode 0x08</text><text x="522" y="366" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">requested and not</text><text x="522" y="382" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">blocked?</text><polygon points="20,428 376,428 390,452 376,476 20,476 6,452" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="448" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load or pedal above its threshold with the delay</text><text x="198" y="464" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">elapsed, or 7969 rpm reached?</text><rect x="438" y="6" width="168" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="522" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x80</text><text x="522" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">cranking or stall</text><rect x="438" y="86" width="168" height="48" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="522" y="107.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x40</text><text x="522" y="121.2" font-size="11" text-anchor="middle" fill="#5f6770">fuel cut</text><rect x="438" y="168" width="168" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="522" y="188.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x20</text><text x="522" y="202.2" font-size="11" text-anchor="middle" fill="#5f6770">maximum-speed cut</text><rect x="654" y="248" width="168" height="48" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="738" y="269.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x10</text><text x="738" y="283.2" font-size="11" text-anchor="middle" fill="#5f6770">deceleration cut</text><rect x="654" y="330" width="168" height="64" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="738" y="359.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x08</text><text x="738" y="373.2" font-size="11" text-anchor="middle" fill="#5f6770">deceleration, no cut</text><rect x="6" y="510" width="168" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="90" y="530.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x04</text><text x="90" y="544.2" font-size="11" text-anchor="middle" fill="#5f6770">open loop, high load</text><rect x="222" y="510" width="168" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="306" y="530.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x02</text><text x="306" y="544.2" font-size="11" text-anchor="middle" fill="#5f6770">normal, closed loop allowed</text><text x="414" y="24" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="204" y="72.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="414" y="105" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="204" y="154.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="414" y="186" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="204" y="234.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="414" y="267" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="204" y="365.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="630" y="267" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="528" y="316.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="630" y="357" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="456" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="118.4" y="488" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="277.6" y="488" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><polygon points="11,570 29,570 32,576 29,582 11,582 8,576" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="580" font-size="10" fill="#5f6770">condition</text><rect x="97.3" y="570" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="127.3" y="580" font-size="10" fill="#5f6770">state</text><rect x="168.5" y="570" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="198.5" y="580" font-size="10" fill="#5f6770">key step</text><rect x="255.9" y="570" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="285.9" y="580" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 6.</b> Order of the tests in FuelSys_Mode_Arbitrate. The first true condition gives the mode, and the tests below it are not reached.</figcaption></figure>
+<p><strong>Rev limiter.</strong> <code>FuelCut_RevLimit_Check</code> (<code>0x0004172A</code>) compares <code>g_fRPM_Filtered</code> with <code>RAM_g_fRPM_FuelCut_ActiveThreshold</code> (<code>0xFFFF72E4</code>), with the hysteresis <code>RAM_g_fRPM_FuelCut_Hyst</code> (<code>0xFFFF72E8</code>). The threshold is chosen by <code>SelectRPM_FuelCutThreshold</code> (<code>0x000413D8</code>). The result is <code>RAM_g_bFuelCut_RevLimit_Active</code>.</p>
+<p><strong>Auxiliary cut.</strong> <code>FuelCut_AuxRequest_Update</code> (<code>0x00041778</code>) works as follows.</p>
+<ul>
+<li>If <code>g_bSwitch_IVS_Inv</code> (<code>0xFFFF722A</code>, see <a href="switches.html">Switch inputs</a>) is 1, the request goes to 0.</li>
+<li>Otherwise the request goes to 1 as soon as one of three counters reaches 0: <code>RAM_g_u8FuelCut_AuxCounter_A</code> (<code>0xFFFF7328</code>), <code>RAM_g_u8FuelCut_AuxCounter_B</code> (<code>0xFFFF7329</code>) or <code>RAM_g_u8FuelCut_AuxCounter_C</code> (<code>0xFFFF732A</code>). These counters are reloaded by <code>FuelSys_Conditions_Task10ms</code> (<code>0x0004105C</code>), which also returns the request to 0 at every pass.</li>
+<li>The physical role of this request is not demonstrated. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<p><strong>External cut request.</strong> <code>RAM_g_bFuelCut_ExtRequest</code> is written, to 0, only by its initialisation <code>FuelCut_ExtRequest_Init</code> (<code>0x00040AC0</code>). No other direct write was found.</p>
+<p><strong>Deceleration conditions.</strong> <code>RAM_g_bFuelSys_DecelConditions</code> is computed by <code>FuelSys_DecelConditions_Update</code> (<code>0x000425D0</code>). There are two paths.</p>
+<ul>
+<li>Path A: a deceleration condition prepared by <code>FuelSys_Conditions_Task10ms</code> is active and two timers are at 0.</li>
+<li>Path B: the "gear engaged" state <code>g_bSwitch_InGear</code> (<code>0xFFFF6FBA</code>, a computed value) is active, <code>RAM_g_bRPM_GE_DecelHold</code> = 1, <code>g_bFuelAdapt_FaultInhibit</code> (<code>0xFFFF8563</code>) = 0, and <code>RAM_g_u8FuelSys_Decel_Stage2Timer</code> (<code>0xFFFF7324</code>) has reached <code>OL Decel Transition - Delay to Enter Decel (Stage 2)</code> (<code>0x000C477D</code>, stock value 30).</li>
+</ul>
+<p><strong>DFCO conditions</strong> (mode <code>0x10</code>). All seven must be true; the function itself is in <a href="dfco.html">Deceleration fuel cut-off</a>.</p>
+<ol>
+<li><code>RAM_g_bDFCO_NeutralFlag</code> (<code>0xFFFF7344</code>) = 1: the engine-speed hysteresis of the cut;</li>
+<li><code>RAM_g_bFuelSys_DFCO_NoInhibit</code> (<code>0xFFFF7335</code>) = 1, computed by <code>FuelSys_DFCO_NoInhibit_Update</code> (<code>0x000424E2</code>): after-start timers at 0 and no fault inhibition;</li>
+<li><code>RAM_g_bDFCO_FuelStatus_Mode10</code> (<code>0xFFFF77A2</code>) = 0;</li>
+<li><code>RAM_g_bDFCO_DiagInhibit_A</code> (<code>0xFFFF9176</code>) = 0;</li>
+<li><code>RAM_g_bDFCO_DiagInhibit_B</code> (<code>0xFFFF8133</code>) = 0;</li>
+<li><code>RAM_g_bDFCO_DiagInhibit_C</code> (<code>0xFFFF8E3E</code>) = 0;</li>
+<li><code>RAM_g_bDFCO_DiagInhibit_D</code> (<code>0xFFFF8E32</code>) = 0.</li>
+</ol>
+<p><strong>Mode <code>0x08</code>.</strong></p>
+<ul>
+<li><code>RAM_g_bSwitchIn_FuelMode08Req</code> (<code>0xFFFF6FB8</code>) is one of the two inputs of <code>g_bSwitch_InGear</code>. It is 1 if the CAN signal <code>0x40</code> of <code>RAM_g_bVSS_StatusBits</code> is present and the engine is not decoupled from the wheels by the clutch or by neutral (see <a href="switches.html">Switch inputs</a>).</li>
+<li><code>FuelSys_Mode08_Block_Update</code> (<code>0x0004188C</code>) sets <code>RAM_g_bFuelSys_Mode08_Block</code> to 1 only if <code>RAM_g_bVSS_GE_Minus1000</code> is 0, which never happens. This block is therefore inactive. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p><strong>Open loop at high load</strong> (mode <code>0x04</code>). The function chooses between the last two modes with one expression: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">mode = 0x02  if ( (LoadAboveThr != 1 and APPAboveThr != 1)  or  TransitionB_Delay != 0 )
+                 and RPM_GE_7969 != 1
+mode = 0x04  otherwise
+</code></pre>
+<p>In words: the engine stays in the normal mode while neither the load nor the pedal is above its threshold, or while the delay is still running. Above 7968.75 rpm it is in open loop whatever the rest.</p>
+<ul>
+<li><strong>Load threshold.</strong> <code>FuelSys_OL_LoadThreshold_Select</code> (<code>0x00042678</code>) computes <code>RAM_g_fFuelSys_OL_LoadThreshold</code> (<code>0xFFFF72FC</code>) from the engine speed. The table depends on <code>g_bAPP_AboveWOT_Flag</code> (<code>0xFFFF524E</code>, pedal above the wide-open-throttle level) and on <code>RAM_g_bHiDet_Mode</code> (<code>0xFFFF7C40</code>, see <a href="knock.html">Knock detection and HiDet mode</a>). The four tables are in <a href="#calibration">Calibration data</a>.</li>
+<li><strong>Load test.</strong> <code>FuelSys_OL_LoadChecks</code> (<code>0x000421F8</code>) computes <code>RAM_g_bFuelSys_OL_LoadAboveThr</code> (<code>0xFFFF733F</code>): it is 1 when <code>RAM_g_fLoad_Relative</code> (<code>0xFFFF6F88</code>) is at or above the threshold, with the hysteresis <code>CAL_fFuelSys_OL_Load_Hyst</code> (<code>0x000C486C</code>) = 0.047. The same pass computes <code>RAM_g_bFuelSys_Decel_LoadTooHigh</code> (<code>0xFFFF7338</code>): load at or above <code>RAM_g_fFuelSys_Decel_MaxLoad</code> (<code>0xFFFF7358</code>), a threshold that comes from <code>TABLE2D_OL_Decel_MaxLoad_InGear</code> (<code>0x00093714</code>). The load variables are described in <a href="load-model.html">Load model</a>.</li>
+<li><strong>Pedal threshold.</strong> <code>FuelSys_OL_APPThreshold_Select</code> (<code>0x000426F0</code>) sets <code>RAM_g_fFuelSys_OL_APPThreshold</code> (<code>0xFFFF7300</code>): 75 % at all engine speeds in the stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>.</li>
+<li><strong>Pedal test.</strong> <code>FuelSys_OL_APPCheck</code> (<code>0x0004272E</code>) computes <code>RAM_g_bFuelSys_OL_APPAboveThr</code> (<code>0xFFFF7340</code>): it is 1 when <code>g_fAPP_Pct</code> (<code>0xFFFF6CA4</code>) is at or above the threshold, with the hysteresis <code>CAL_fFuelSys_OL_APP_Hyst</code> (<code>0x000C489C</code>) = 2.73 %.</li>
+<li><strong>Delay.</strong> <code>FuelSys_OL_TransitionB_Delay_Update</code> (<code>0x00042808</code>) manages <code>RAM_g_u8FuelSys_OL_TransitionB_Delay</code> (<code>0xFFFF7325</code>). The value is loaded from the four <code>OL Transition B Delay</code> calibrations (<code>0x000C4778</code> to <code>0x000C477B</code>), 15 each.</li>
+</ul>
+<figure class="fig fig-plot" id="fig-7"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi98" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha98" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr98" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm98" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp98"><rect x="46.6" y="33" width="637.4" height="224"/></clipPath><line x1="46.6" y1="34" x2="46.6" y2="256" stroke="#e3e6ea"/><text x="46.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="95.6" y1="34" x2="95.6" y2="256" stroke="#e3e6ea"/><text x="95.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="144.7" y1="34" x2="144.7" y2="256" stroke="#e3e6ea"/><text x="144.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1500</text><line x1="193.7" y1="34" x2="193.7" y2="256" stroke="#e3e6ea"/><text x="193.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="242.7" y1="34" x2="242.7" y2="256" stroke="#e3e6ea"/><text x="242.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="291.8" y1="34" x2="291.8" y2="256" stroke="#e3e6ea"/><text x="291.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="340.8" y1="34" x2="340.8" y2="256" stroke="#e3e6ea"/><text x="340.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">3500</text><line x1="389.8" y1="34" x2="389.8" y2="256" stroke="#e3e6ea"/><text x="389.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="438.8" y1="34" x2="438.8" y2="256" stroke="#e3e6ea"/><text x="438.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">4500</text><line x1="487.9" y1="34" x2="487.9" y2="256" stroke="#e3e6ea"/><text x="487.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="536.9" y1="34" x2="536.9" y2="256" stroke="#e3e6ea"/><text x="536.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5500</text><line x1="585.9" y1="34" x2="585.9" y2="256" stroke="#e3e6ea"/><text x="585.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6000</text><line x1="635" y1="34" x2="635" y2="256" stroke="#e3e6ea"/><text x="635" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6500</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">7000</text><line x1="46.6" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="39.6" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="46.6" y1="219" x2="684" y2="219" stroke="#e3e6ea"/><text x="39.6" y="222.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.2</text><line x1="46.6" y1="182" x2="684" y2="182" stroke="#e3e6ea"/><text x="39.6" y="185.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.4</text><line x1="46.6" y1="145" x2="684" y2="145" stroke="#e3e6ea"/><text x="39.6" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.6</text><line x1="46.6" y1="108" x2="684" y2="108" stroke="#e3e6ea"/><text x="39.6" y="111.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="46.6" y1="71" x2="684" y2="71" stroke="#e3e6ea"/><text x="39.6" y="74.5" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="46.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="39.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.2</text><path d="M46.6 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.3" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Relative load threshold</text><path d="M46.6 71 L95.6 71 L144.7 71 L193.7 71 L242.7 71 L291.8 71 L340.8 110.2 L389.8 146.3 L438.8 169.6 L487.9 198.3 L536.9 202.7 L585.9 256 L635 256 L684 256" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp98)"/><circle cx="46.6" cy="71" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="95.6" cy="71" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="144.7" cy="71" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="193.7" cy="71" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="242.7" cy="71" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="291.8" cy="71" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="340.8" cy="110.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="389.8" cy="146.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="438.8" cy="169.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="487.9" cy="198.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="536.9" cy="202.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="585.9" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="635" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M46.6 71 L95.6 71 L144.7 71 L193.7 71 L242.7 109.7 L291.8 109.7 L340.8 118.2 L389.8 146.3 L438.8 169.6 L487.9 198.3 L536.9 202.7 L585.9 256 L635 256 L684 256" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp98)"/><text x="458.5" y="96.9" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">open loop above the line</text><text x="85.8" y="163.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">normal mode below the line</text><line x1="46.6" y1="13" x2="70.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="58.6" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="76.6" y="16.5" font-size="10.5" fill="#1f2328">Normal</text><line x1="130.5" y1="13" x2="154.5" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="160.5" y="16.5" font-size="10.5" fill="#1f2328">High Det</text></svg></div><figcaption><b>Figure 7.</b> Load above which the ECU leaves closed loop, stock tables. Up to 3000 rpm only a full cylinder (load 1.0) triggers open loop. From 6000 rpm the threshold is 0: the engine is in open loop as soon as the delay has elapsed. The pedal threshold of 75 % acts in parallel.</figcaption></figure>
+<h3 id="pid03"><span class="secno">2.5</span>OBD fuel-system status, PID 0x03<a class="anchor" href="#pid03" aria-label="Link to this section">#</a></h3>
+<p>The call chain is <code>OBD_PID_01_FUELSYS</code> (<code>0x0007FD28</code>), then <code>OBD_PID01_03_BuildResponse</code> (<code>0x0007768A</code>). Byte A comes from <code>OBD_PID03_FuelSysStatus_Get</code> (<code>0x00077C84</code>). Byte B, for a second fuel system, comes from <code>OBD_PID01_03_GetFuelSys2</code> (<code>0x00077CE8</code>), which always returns 0. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Condition</th>
+<th>Byte A</th>
+<th>Meaning in the OBD standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>RAM_g_bFuelSys_ClosedLoopActive</code> (<code>0xFFFF75E8</code>) = 1 and <code>RAM_g_bFuelSys_CL_FaultLatched</code> (<code>0xFFFF878A</code>) = 1</td>
+<td><code>0x10</code></td>
+<td>Closed loop, with a fault in one sensor</td>
+</tr>
+<tr>
+<td>1b</td>
+<td><code>RAM_g_bFuelSys_ClosedLoopActive</code> = 1, no fault</td>
+<td><code>0x02</code></td>
+<td>Closed loop</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>g_bFuelAdapt_FaultInhibit</code> (<code>0xFFFF8563</code>) = 1 or <code>RAM_g_bFuelSys_OL_FaultB</code> (<code>0xFFFF905E</code>) = 1</td>
+<td><code>0x08</code></td>
+<td>Open loop because of a system fault</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Bit <code>0x02</code> of <code>RAM_g_u8FuelSys_Mode</code> = 0, so mode <code>0x80</code>, <code>0x40</code>, <code>0x20</code>, <code>0x10</code>, <code>0x08</code> or <code>0x04</code></td>
+<td><code>0x04</code></td>
+<td>Open loop because of the driving conditions: deceleration cut, full load, limiter</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Other cases: mode <code>0x02</code> but closed loop not yet active</td>
+<td><code>0x01</code></td>
+<td>Open loop, conditions for closed loop not yet met</td>
+</tr>
+</tbody>
+</table></div>
+<p>Origin of the two fault flags:</p>
+<ul>
+<li><code>RAM_g_bFuelSys_CL_FaultLatched</code> is latched by <code>FuelSys_CL_FaultLatch_Update</code> (<code>0x0006EC2C</code>);</li>
+<li><code>RAM_g_bFuelSys_OL_FaultB</code> is a copy of <code>g_bFuelAdapt_ProtectInhibit</code> (<code>0xFFFF9F82</code>), made by <code>FuelSys_OL_FaultB_Update</code> (<code>0x000787B8</code>).</li>
+</ul>
+<figure class="fig fig-timing" id="fig-8"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 188" width="720" height="188" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi99" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha99" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr99" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm99" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="97.2" y1="10" x2="97.2" y2="146" stroke="#e3e6ea"/><text x="97.2" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="173.3" y1="10" x2="173.3" y2="146" stroke="#e3e6ea"/><text x="173.3" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="249.4" y1="10" x2="249.4" y2="146" stroke="#e3e6ea"/><text x="249.4" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="325.5" y1="10" x2="325.5" y2="146" stroke="#e3e6ea"/><text x="325.5" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="401.6" y1="10" x2="401.6" y2="146" stroke="#e3e6ea"/><text x="401.6" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="477.7" y1="10" x2="477.7" y2="146" stroke="#e3e6ea"/><text x="477.7" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="553.8" y1="10" x2="553.8" y2="146" stroke="#e3e6ea"/><text x="553.8" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="629.9" y1="10" x2="629.9" y2="146" stroke="#e3e6ea"/><text x="629.9" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="706" y1="10" x2="706" y2="146" stroke="#e3e6ea"/><text x="706" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="97.2" y1="146" x2="706" y2="146" stroke="#444c56" stroke-width="1.2"/><text x="401.6" y="180" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (s, illustrative)</text><text x="88.2" y="31" font-size="11" text-anchor="end" fill="#1f2328">Driver</text><rect x="97.2" y="14" width="152.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="173.3" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">steady cruise</text><rect x="249.4" y="14" width="152.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="325.5" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">foot off, in gear</text><rect x="401.6" y="14" width="152.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="477.7" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">light throttle</text><rect x="553.8" y="14" width="152.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="629.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">full throttle</text><text x="88.2" y="65" font-size="11" text-anchor="end" fill="#1f2328">Fuel mode</text><rect x="97.2" y="48" width="175" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="184.7" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0x02</text><rect x="272.2" y="48" width="129.4" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="336.9" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0x10</text><rect x="401.6" y="48" width="163.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="483.4" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0x02</text><rect x="565.2" y="48" width="140.8" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="635.6" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0x04</text><text x="88.2" y="99" font-size="11" text-anchor="end" fill="#1f2328">Closed-loop flag</text><rect x="97.2" y="82" width="175" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="184.7" y="98.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="272.2" y="82" width="178.8" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="361.6" y="98.5" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><rect x="451.1" y="82" width="114.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="508.1" y="98.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="565.2" y="82" width="140.8" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="635.6" y="98.5" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><text x="88.2" y="133" font-size="11" text-anchor="end" fill="#1f2328">PID 0x03</text><rect x="97.2" y="116" width="175" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="184.7" y="132.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0x02</text><rect x="272.2" y="116" width="129.4" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="336.9" y="132.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0x04</text><rect x="401.6" y="116" width="49.5" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="426.3" y="132.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">0x01</text><rect x="451.1" y="116" width="114.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="508.1" y="132.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0x02</text><rect x="565.2" y="116" width="140.8" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="635.6" y="132.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0x04</text></svg></div><figcaption><b>Figure 8.</b> A typical sequence, illustrative and not to scale. After a deceleration the mode returns to 0x02 at once, but the status reads 0x01 until the closed-loop flag is set again.</figcaption></figure>
+<h3 id="closed-loop-enable"><span class="secno">2.6</span>Closed-loop enable<a class="anchor" href="#closed-loop-enable" aria-label="Link to this section">#</a></h3>
+<p>PID <code>0x03</code> reads <code>0x01</code> in one case only: <code>RAM_g_u8FuelSys_Mode</code> is <code>0x02</code>, <code>RAM_g_bFuelSys_ClosedLoopActive</code> is 0 and no fault is active. Closed loop is then allowed by the mode but not yet switched on by <code>FuelSys_ClosedLoop_EnableEval</code> (<code>0x0004656C</code>, called by <code>ECU_PeriodicTask_Main</code>). This is why the status can read <code>0x01</code> on a fully warm engine. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><code>RAM_g_bFuelSys_ClosedLoopActive</code> goes to 1 when these three conditions are true together:</p>
+<ol>
+<li><code>RAM_g_bFuelSys_CL_ConditionsMet</code> (<code>0xFFFF75EA</code>) = 1;</li>
+<li><code>RAM_g_bFuelSys_CL_ReadyBypass</code> (<code>0xFFFF6C58</code>) = 1 or <code>RAM_g_bAFS_SensorActive</code> (<code>0xFFFF6E3C</code>) = 1. The bypass is always 0, because <code>CAL_bFuelSys_CL_ReadyBypass</code> (<code>0x000B87D7</code>) is 0. The A/F sensor must therefore be active;</li>
+<li><code>RAM_g_u8FuelSys_CL_ReentryDelay</code> (<code>0xFFFF75E5</code>) = 0 or <code>RAM_g_u8FuelSys_CL_StableCounter</code> (<code>0xFFFF75E6</code>) = 0.</li>
+</ol>
+<p>Forcing <code>g_bLTFT_AdaptOverride</code> (<code>0xFFFF917E</code>) to 1 also sets <code>RAM_g_bFuelSys_ClosedLoopActive</code> to 1.</p>
+<p><code>RAM_g_bFuelSys_CL_ConditionsMet</code> itself requires all of the following:</p>
+<ul>
+<li><code>RAM_g_bFuelSys_CL_WarmupReady</code> (<code>0xFFFF75EB</code>) = 1. The warm-up criterion <code>RAM_g_fFuelSys_CL_WarmupMetric</code> (<code>0xFFFF7718</code>), computed from the coolant temperature by <code>FuelSys_CL_WarmupMetric_Compute</code> (<code>0x00048BBA</code>), must be at or below 17.5. The condition drops out above 20: another hysteresis;</li>
+<li>bit <code>0x02</code> of the mode. Mode <code>0x08</code> is also accepted when <code>g_fDFCO_ReinstRate</code> (<code>0xFFFF75C0</code>) is within 0.78 of zero;</li>
+<li><code>RAM_g_fDFCO_FuelMultiplier</code> (<code>0xFFFF7560</code>) within 0.0078 of 1.0: the fuel return after a deceleration cut is finished;</li>
+<li>five inhibit flags at 0: <code>g_bFuelAdapt_FaultInhibit</code> (<code>0xFFFF8563</code>), <code>g_bLTFT_Condition_ExtraFlag</code> (<code>0xFFFF75ED</code>), <code>RAM_g_bDSC_TorqueReductionActive</code> (<code>0xFFFF7064</code>), <code>g_bFuelAdapt_ProtectInhibit</code> (<code>0xFFFF9F82</code>) and <code>g_bFuelAdapt_FaultInhibit2</code> (<code>0xFFFF83CD</code>).</li>
+</ul>
+<figure class="fig fig-flow" id="fig-9"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 828 540.5" width="828" height="540.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi100" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha100" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr100" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm100" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M198 52 L198 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M198 150 L198 184" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M390 118 L438 118" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M198 232 L198 266" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M390 208 L438 208" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M198 314 L198 348" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M390 290 L438 290" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M198 409.5 L198 443.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M390 378.8 L438 378.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M522 409.5 L522 467 Q522 473 516 473 L390 473" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><path d="M606 378.8 L654 378.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi100)"/><rect x="6" y="6" width="384" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mode 0x02, closed loop not active</text><text x="198" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x03 = 0x01</text><polygon points="20,86 376,86 390,118 376,150 20,150 6,118" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="115.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel factor back to 1.0?</text><text x="198" y="129.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDFCO_FuelMultiplier within 0.0078 of 1.0</text><polygon points="20,184 376,184 390,208 376,232 20,232 6,208" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Warm-up ready, no torque reduction, no inhibit flag?</text><polygon points="20,266 376,266 390,290 376,314 20,314 6,290" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="287.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/F sensor active?</text><text x="198" y="301.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bAFS_SensorActive</text><polygon points="20,348 376,348 390,378.8 376,409.5 20,409.5 6,378.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="198" y="376" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Re-entry delay expired?</text><text x="198" y="390" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_u8FuelSys_CL_ReentryDelay = 0</text><polygon points="452,348 592,348 606,378.8 592,409.5 452,409.5 438,378.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="522" y="368" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Error within 0.1 for</text><text x="522" y="384" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">4 calls?</text><text x="522" y="398" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fFuelTrim_Delta</text><rect x="6" y="443.5" width="384" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="198" y="463.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Closed loop active</text><text x="198" y="477.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bFuelSys_ClosedLoopActive = 1</text><text x="198" y="491" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x03 = 0x02</text><text x="522" y="106" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Wait: the factor climbs</text><text x="522" y="122" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">from 0.6875 to 1.0 after</text><text x="522" y="138" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">a cut</text><text x="522" y="204" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Blocked: cold engine,</text><text x="522" y="220" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">torque reduction or fault</text><text x="522" y="286" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Blocked: sensor not</text><text x="522" y="302" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">ready</text><text x="738" y="374.8" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Wait: the delay counts</text><text x="738" y="390.8" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">down</text><text x="204" y="170.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="414" y="113" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="204" y="252.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="414" y="203" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="204" y="334.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="414" y="285" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="204" y="430" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="414" y="373.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="456" y="468" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="630" y="373.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><polygon points="11,516.5 29,516.5 32,522.5 29,528.5 11,528.5 8,522.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="526.5" font-size="10" fill="#5f6770">condition</text><rect x="97.3" y="516.5" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="127.3" y="526.5" font-size="10" fill="#5f6770">state</text><rect x="168.5" y="516.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="198.5" y="526.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 9.</b> Why PID 0x03 can read 0x01 on a warm engine. The mode is 0x02, and the closed-loop flag waits for these tests. The first two tests are gathered in RAM_g_bFuelSys_CL_ConditionsMet.</figcaption></figure>
+<p><strong>Re-entry delay.</strong></p>
+<ul>
+<li>While <code>RAM_g_bFuelSys_CL_ConditionsMet</code> is 0, <code>RAM_g_u8FuelSys_CL_ReentryDelay</code> is reloaded from <code>TABLE2D_FuelSys_CL_ReentryDelay_vs_VSS</code> (<code>0x000943EC</code>), read against the variable at <code>0xFFFF6E7C</code>. This variable is not the vehicle speed. It is the theoretical air flow in g/s, <code>RAM_g_fAirflow_Theoretical_gps</code>, written by <code>MAF_ComputeTheoreticalAirflow</code> (see <a href="maf-ltft-grid.html">MAF breakpoints and LTFT grid</a>). The "vs_VSS" part of the table name is therefore misleading. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Once the conditions are met, the delay decrements by 1 at each call.</li>
+<li>Closed loop returns earlier if the control error <code>g_fFuelTrim_Delta</code> (<code>0xFFFF7938</code>) stays at or below <code>CAL_fFuelSys_CL_StableErrMax</code> (<code>0x000D3D80</code>) = 0.1 during <code>CAL_u8FuelSys_CL_StableTicks</code> (<code>0x000D3D71</code>) = 4 calls. In plain words: if the mixture is already on target, there is no need to wait.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Theoretical air flow, <code>0xFFFF6E7C</code> (g/s)</th>
+<th>0</th>
+<th>5.12</th>
+<th>10.24</th>
+<th>15.36</th>
+<th>20.48</th>
+<th>25.6 and above</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Delay (calls)</td>
+<td>220</td>
+<td>40</td>
+<td>25</td>
+<td>18</td>
+<td>14</td>
+<td>11</td>
+</tr>
+</tbody>
+</table></div>
+<p>The delay is long at very low air flow, where the gas takes longest to reach the sensor, and short at high flow.</p>
+<p><strong>Fuel return after a deceleration cut.</strong> <code>RAM_g_fDFCO_FuelMultiplier</code> is the factor that the deceleration cut applies to the fuel. <code>DFCO_FuelMultiplier_Ramp</code> (<code>0x00045940</code>) drives it. If the pedal stays released after the cut ends, the factor restarts from <code>CAL_fDFCO_ReinstMult_Start</code> (<code>0x000CC6A4</code>) = 0.6875 and climbs by the step <code>RAM_g_fDFCO_ReinstMult</code> (<code>0xFFFF7568</code>) at each call until 1.0. It returns to 1.0 at once when the deceleration conditions drop out or when the drivetrain is decoupled. Closed loop waits for the end of this ramp. The ramp is described in <a href="dfco.html">Deceleration fuel cut-off</a>.</p>
+<h3 id="dsc"><span class="secno">2.7</span>Torque-reduction flag from the stability control<a class="anchor" href="#dsc" aria-label="Link to this section">#</a></h3>
+<p><code>RAM_g_bDSC_TorqueReductionActive</code> (<code>0xFFFF7064</code>) means "a torque reduction requested by the stability control unit is active". It has no link with the variable cam timing, although an older name suggested it. The flag is not received as such on the CAN bus: the ECU computes it from the torque limit that the stability control unit sends in frame <code>0x211</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-10"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 597" width="696" height="597" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi101" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha101" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr101" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm101" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M104 81 L104 115" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><path d="M104 190 L104 224" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><path d="M202 256 L220 256 Q226 256 226 262 L226 275.6 Q226 281.6 232 281.6 L250 281.6" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><path d="M104 288 L104 322" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><path d="M202 351.5 L220 351.5 Q226 351.5 226 345.5 L226 329.4 Q226 323.4 232 323.4 L250 323.4" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><path d="M104 381 L104 415" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><path d="M202 447 L250 447" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><path d="M104 479 L104 513" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><path d="M446 302.5 L494 302.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi101)"/><rect x="6" y="6" width="196" height="75" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="104" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN frame 0x211, bytes 0</text><text x="104" y="42" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">and 1</text><text x="104" y="56" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_wDSC_TorqueLimitRaw</text><text x="104" y="69.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6B6C</text><rect x="6" y="115" width="196" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="135" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque limit = raw value -</text><text x="104" y="151" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">10000</text><text x="104" y="165" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDSC_TorqueLimit</text><text x="104" y="178.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7024</text><polygon points="20,224 188,224 202,256 188,288 20,288 6,256" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="244" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Limit below the</text><text x="104" y="260" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">published engine torque,</text><text x="104" y="276" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">and no invalid signal?</text><polygon points="20,322 188,322 202,351.5 188,381 20,381 6,351.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="342" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ramp-out in progress?</text><text x="104" y="356" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bDSC_TorqueLimit_</text><text x="104" y="369.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RampOut</text><polygon points="20,415 188,415 202,447 188,479 20,479 6,447" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="435" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Both hold flags at 0, or</text><text x="104" y="451" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">fuel-cut engage</text><text x="104" y="467" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">condition?</text><rect x="6" y="513" width="196" height="46" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="540" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">The flag keeps its value</text><rect x="250" y="224" width="196" height="157" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="348" y="286.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flag = 1</text><text x="348" y="300.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bDSC_</text><text x="348" y="313.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TorqueReductionActive</text><text x="348" y="327.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7064</text><rect x="250" y="415" width="196" height="64" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="451" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flag = 0</text><rect x="494" y="224" width="196" height="157" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="592" y="286.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Effects</text><text x="592" y="300.2" font-size="11" text-anchor="middle" fill="#5f6770">injections cut, closed loop blocked</text><text x="592" y="313.8" font-size="11" text-anchor="middle" fill="#5f6770">EGR closed</text><text x="592" y="327.2" font-size="11" text-anchor="middle" fill="#5f6770">cam and spark targets changed</text><text x="232" y="272.3" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="110" y="308.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="232" y="341" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="110" y="401.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="226" y="442" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="110" y="499.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><rect x="8" y="573" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="583" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="573" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="135.4" y="583" font-size="10" fill="#5f6770">other module</text><polygon points="216.1,573 234.1,573 237.1,579 234.1,585 216.1,585 213.1,579" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="243.1" y="583" font-size="10" fill="#5f6770">condition</text><rect x="302.4" y="573" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="332.4" y="583" font-size="10" fill="#5f6770">state</text><rect x="373.6" y="573" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="403.6" y="583" font-size="10" fill="#5f6770">key step</text><rect x="461" y="573" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="491" y="583" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 10.</b> How the torque-reduction flag is computed. The stability control unit sends a torque limit; the flag is set when this limit is below the torque the engine produces, and it is a latch: without a reason to change, it keeps its value.</figcaption></figure>
+<p><strong>From the CAN frame to the flag.</strong></p>
+<ol>
+<li>Reception of frame <code>0x211</code>, bytes 0 and 1, into <code>RAM_g_wDSC_TorqueLimitRaw</code> (<code>0xFFFF6B6C</code>). The value is <code>0xFFFF</code> after a timeout (see <a href="can-bus.html">CAN bus</a>).</li>
+<li><code>TorqueLimit_ApplyDSCRequest_0x211</code> (<code>0x0003D2A4</code>) computes <code>RAM_g_fDSC_TorqueLimit</code> (<code>0xFFFF7024</code>):<ul>
+<li>normal case: raw value minus 10000;</li>
+<li>if <code>RAM_g_bDSC_TorqueCtl_Inhibit</code> (<code>0xFFFF7069</code>) or <code>RAM_g_bCAN_TorqueSignalInvalid</code> (<code>0xFFFF7068</code>) is 1: 65536, which means no limit;</li>
+<li>if <code>RAM_g_bDSC_TorqueLimit_RampOut</code> (<code>0xFFFF7066</code>) is 1: the limit rises by <code>CAL_fDSC_TorqueLimit_RampStep</code> (<code>0x000C1350</code>) = 16 at each call, then goes to 65536 as soon as it exceeds the engine torque;</li>
+<li>if <code>CAL_bDSC_TorqueLimit_Disable</code> (<code>0x000C1341</code>) is not 0: <code>CAL_fDSC_TorqueLimit_Disabled</code> (<code>0x000C1354</code>) = 65537. This calibration is 0 in the stock ROM, so the limit of the stability control is active. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+</li>
+<li><code>DSC_TorqueReduction_StateUpdate</code> (<code>0x0003D140</code>) sets or clears the flag:<ul>
+<li>set if <code>RAM_g_fDSC_TorqueLimit</code> is below <code>RAM_g_CAN_0x200_signal_bytes45_f32</code> (<code>0xFFFF7018</code>, the torque published to the stability control unit) minus <code>RAM_g_fTorque_DSCCompare_Offset</code> (<code>0xFFFF72A4</code>) x <code>RAM_g_fTorque_ScaleRatio</code> (<code>0xFFFF702C</code>), and if <code>g_bSwitch_IVS_Inv</code>, <code>RAM_g_bDSC_TorqueCtl_Inhibit</code>, <code>RAM_g_bCAN_TorqueSignalInvalid</code> and <code>RAM_g_bCAN_0x200_ForceNeutralTorque</code> (<code>0xFFFF7067</code>) are all 0;</li>
+<li>also set if <code>RAM_g_bDSC_TorqueLimit_RampOut</code> is 1;</li>
+<li>cleared only when <code>RAM_g_bDSC_TorqueRed_HoldA</code> (<code>0xFFFF8543</code>) and <code>RAM_g_bDSC_TorqueRed_HoldB</code> (<code>0xFFFF8544</code>) are both 0, or if <code>g_bFuelCut_EngageCondition</code> (<code>0xFFFF8542</code>) is 1;</li>
+<li>otherwise the flag keeps its value.</li>
+</ul>
+</li>
+</ol>
+<p>No direct write to <code>RAM_g_bDSC_TorqueLimit_RampOut</code>, <code>RAM_g_bDSC_TorqueRed_HoldA</code> and <code>RAM_g_bDSC_TorqueRed_HoldB</code> was found. Their role is deduced from the code that reads them. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Effects while the flag is 1.</strong></p>
+<ul>
+<li><code>TorqueCut_InjectorCutCount_Update</code> (<code>0x0003D9D8</code>) computes <code>RAM_g_u8TorqueCut_InjectorCutCount</code> (<code>0xFFFF70C8</code>), the number of injections to cut, from <code>RAM_g_u8TorqueCut_RequestLevel</code> (<code>0xFFFF747D</code>). The count is 8 for a full cut (modes <code>0x40</code> and <code>0x20</code>) and 0 without reduction.</li>
+<li>Closed loop is blocked: <code>RAM_g_bFuelSys_CL_ConditionsMet</code> goes to 0.</li>
+<li>The exhaust gas recirculation valve is closed.</li>
+<li>The cam timing targets and the spark advance change.</li>
+<li>The open-loop fuel target is reset.</li>
+</ul>
+<p><strong>The limit also acts on the throttle.</strong> Independently of the flag, the limit of the stability control caps the torque that the electronic throttle is allowed to deliver. The chain is described in <a href="torque.html">Torque model</a> and <a href="drive-by-wire.html">Electronic throttle</a>; its items are listed here because they explain a throttle that closes during an intervention.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Function</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cap from the stability control</td>
+<td><code>DBW_TorqueTarget_Arbitrate</code> (<code>0x000972EE</code>)</td>
+<td><code>RAM_g_fDBW_DSCTorqueCap</code> (<code>0xFFFF38E0</code>) = the largest of <code>RAM_g_fDSC_TorqueLimit</code>, of the floor <code>CAL_fDBW_DSCTorqueCap_Floor</code> (<code>0x000C5388</code>) = -10,000 and of <code>RAM_g_fDSC_TorqueRequestA</code> (<code>0xFFFF6A3C</code>, frame <code>0x21A</code>), divided by a ratio and limited by <code>RAM_g_fDBW_TorqueCap_Max</code> (<code>0xFFFF69D4</code>)</td>
+</tr>
+<tr>
+<td>Density normalisation</td>
+<td>same</td>
+<td><code>RAM_g_fDBW_DSCTorqueCap_Std_Nm</code> (<code>0xFFFF38C4</code>), with the references 101.3 kPa and 293 K</td>
+</tr>
+<tr>
+<td>Capped torque</td>
+<td>same</td>
+<td><code>RAM_g_fDBW_EstTorque_DSCCapped_Nm</code> (<code>0xFFFF38CC</code>) = the smaller of the estimated torque <code>RAM_g_fDBW_EstTorque_Arb_Nm</code> (<code>0xFFFF384C</code>) and of the cap</td>
+</tr>
+<tr>
+<td>Other caps</td>
+<td>same</td>
+<td>Speed limiter <code>CAL_fDBW_SpeedLimiter_kmh</code> (<code>0x000C5398</code>) = 300 km/h. Rev cut with the clutch pressed: <code>RPM_Throttle_Cut_CPP_set</code> (<code>0x000C53BC</code>) = 6500 rpm and <code>RPM_Throttle_Cut_CPP_clear</code> (<code>0x000C53C0</code>), with <code>RAM_g_bDrivetrain_Decoupled</code> (<code>0xFFFF6FCC</code>)</td>
+</tr>
+<tr>
+<td>Final torque target</td>
+<td>same</td>
+<td><code>RAM_g_fDBW_FinalTorqueTarget</code> (<code>0xFFFF38F4</code>)</td>
+</tr>
+<tr>
+<td>Conversion to a throttle angle</td>
+<td><code>DBW_TorqueTarget_ToThrottle</code> (<code>0x0009596E</code>)</td>
+<td><code>RAM_g_fDBW_FinalBMEP_kPa</code> (<code>0xFFFF3850</code>, with the displacement of 1998 cm3), then inversion of <code>TABLE3D_DBW_Torque_vs_RPM_TP</code> (<code>0x000938C8</code>, the table called <code>TABLE3D_TorqueModel_BMEP_InverseReference</code> in the torque model) into <code>RAM_g_fDBW_TPTarget_FromTorque</code> (<code>0xFFFF38F8</code>)</td>
+</tr>
+<tr>
+<td>Throttle command</td>
+<td>same</td>
+<td><code>RAM_g_fDBW_TPCommand</code> (<code>0xFFFF385C</code>), limited between <code>RAM_g_fDBW_TPCommand_Min</code> (<code>0xFFFF3844</code>) and <code>RAM_g_fDBW_TPCommand_Max</code> (<code>0xFFFF3848</code>). The maximum comes from <code>TP_Commanded_Limit_Max_table_2D</code> (<code>0x00093810</code>): about the pedal position, with a minimum of 16.5 %</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-note"><div class="c-label">Note</div><p><code>TABLE3D_DBW_Torque_vs_RPM_TP</code> saturates early at low engine speed. At 1500 rpm the torque at 31 % of throttle is already about 96 % of the torque at 87.5 %. A throttle below 100 % with the pedal at 100 % is therefore normal at low and medium engine speed, even without any intervention of the stability control.</p>
+</div>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values. The names in the first column are those of the table definition when one exists. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Fuel Status</a></p>
+<h3 id="entry-into-open-loop"><span class="secno">3.1</span>Entry into open loop<a class="anchor" href="#entry-into-open-loop" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Name in the code, descriptor</th>
+<th>Data</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OL Transition - Load Threshold | Normal</code></td>
+<td><code>TABLE2D_OL_Transition_Load_Normal</code> (<code>0x0009375C</code>)</td>
+<td><code>0x000C4C6C</code></td>
+<td>14 points from 500 to 7000 rpm: 1.0 up to 3000 rpm, then 0.788, 0.593, 0.467, 0.312, 0.288, and 0 from 6000 rpm</td>
+</tr>
+<tr>
+<td><code>OL Transition - Load Threshold | High Det</code></td>
+<td><code>TABLE2D_OL_Transition_Load_HiDet</code> (<code>0x00093750</code>)</td>
+<td><code>0x000C4BFC</code></td>
+<td>Same axis: 1.0 up to 2000 rpm, 0.791 at 2500 and 3000 rpm, 0.745 at 3500 rpm, then as the normal table</td>
+</tr>
+<tr>
+<td>none</td>
+<td><code>TABLE2D_OL_Transition_Load_AboveWOT_A</code> (<code>0x00093738</code>) and its <code>_B</code> variant, descriptor <code>0x00093744</code></td>
+<td>not listed</td>
+<td>Used when <code>g_bAPP_AboveWOT_Flag</code> is set; not in the definition</td>
+</tr>
+<tr>
+<td><code>OL Transition - APP Threshold | Normal</code></td>
+<td><code>TABLE2D_OL_Transition_APP_Normal</code> (<code>0x0009372C</code>)</td>
+<td><code>0x000C4AAC</code></td>
+<td>75 % at all engine speeds</td>
+</tr>
+<tr>
+<td><code>OL Transition - APP Threshold | High Det</code></td>
+<td>The <code>_HiDet</code> variant of <code>TABLE2D_OL_Transition_APP_Normal</code>, descriptor <code>0x00093720</code></td>
+<td><code>0x000C4A3C</code></td>
+<td>75 % at all engine speeds</td>
+</tr>
+<tr>
+<td>Load hysteresis</td>
+<td><code>CAL_fFuelSys_OL_Load_Hyst</code></td>
+<td><code>0x000C486C</code></td>
+<td>0.047</td>
+</tr>
+<tr>
+<td>Pedal hysteresis</td>
+<td><code>CAL_fFuelSys_OL_APP_Hyst</code></td>
+<td><code>0x000C489C</code></td>
+<td>2.73 %</td>
+</tr>
+<tr>
+<td><code>OL Transition B Delay | Low ECT</code></td>
+<td>none</td>
+<td><code>0x000C4778</code></td>
+<td>15 calls</td>
+</tr>
+<tr>
+<td><code>OL Transition B Delay | Hi-Det</code></td>
+<td>none</td>
+<td><code>0x000C4779</code></td>
+<td>15 calls</td>
+</tr>
+<tr>
+<td><code>OL Transition B Delay | Normal</code></td>
+<td>none</td>
+<td><code>0x000C477A</code></td>
+<td>15 calls</td>
+</tr>
+<tr>
+<td><code>OL Transition B Delay | Low BARO</code></td>
+<td>none</td>
+<td><code>0x000C477B</code></td>
+<td>15 calls</td>
+</tr>
+</tbody>
+</table></div>
+<p>The definition lists other entries of the same family whose use is not traced here: <code>OL Transition A Delay Disable - APP Threshold</code> (<code>0x000CAABC</code>), <code>OL Transition A Delay - BARO Threshold</code> (<code>0x000C4834</code>), <code>OL Transition A Delay | Above BARO Threshold</code> (<code>0x000C4776</code>), <code>OL Transition A Delay | Below BARO Threshold</code> (<code>0x000C4777</code>), <code>OL Transition B Delay Enable - RPM Threshold</code> (<code>0x000C4824</code>), <code>OL Transition B Delay Disable - RPM Threshold</code> (<code>0x000C482C</code>), <code>OL Transition B Delay Disable - TP Threshold</code> (<code>0x000C4CDC</code>), <code>OL Transition B Delay - Low ECT Threshold</code> (<code>0x000C481C</code>) and <code>OL Transition B Delay - Low BARO Threshold</code> (<code>0x000C483C</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="deceleration"><span class="secno">3.2</span>Deceleration<a class="anchor" href="#deceleration" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OL Decel Transition - RPM Threshold (Min RPM to Hold Decel Status ) | In-Gear</code></td>
+<td><code>0x000C47FC</code></td>
+<td>2312.5 rpm, with 93.75 rpm of hysteresis in the flag table</td>
+</tr>
+<tr>
+<td><code>OL Decel Transition - Delay to Enter Decel (Stage 2) | RPM above Threshold, Delay (Stage 1) Expired</code></td>
+<td><code>0x000C477D</code></td>
+<td>30 calls</td>
+</tr>
+<tr>
+<td><code>OL Decel Transition - Delay to Enter Decel (Stage 1)  | Load Below Threshold</code></td>
+<td><code>0x000C4775</code></td>
+<td>60 calls, see <a href="dfco.html">Deceleration fuel cut-off</a></td>
+</tr>
+<tr>
+<td><code>OL Decel Transition - Load Threshold (Max Load to Hold Decel Status) | In-Gear</code>, in the code <code>TABLE2D_OL_Decel_MaxLoad_InGear</code> (<code>0x00093714</code>)</td>
+<td><code>0x000C49CC</code></td>
+<td>0.0156 to 0.1406, see <a href="dfco.html">Deceleration fuel cut-off</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="closed-loop-enable-2"><span class="secno">3.3</span>Closed-loop enable<a class="anchor" href="#closed-loop-enable-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_FuelSys_CL_ReentryDelay_vs_VSS</code>, in the definition <code>TABLE2D_FuelFeedback_EnableDelay_Airflow</code></td>
+<td>descriptor <code>0x000943EC</code>, axis <code>0x000D3D84</code>, data <code>0x000D3D9C</code></td>
+<td>220, 40, 25, 18, 14, 11 calls at 0, 5.12, 10.24, 15.36, 20.48, 25.6 g/s</td>
+</tr>
+<tr>
+<td><code>CAL_fFuelSys_CL_StableErrMax</code></td>
+<td><code>0x000D3D80</code></td>
+<td>0.1</td>
+</tr>
+<tr>
+<td><code>CAL_u8FuelSys_CL_StableTicks</code></td>
+<td><code>0x000D3D71</code></td>
+<td>4 calls</td>
+</tr>
+<tr>
+<td><code>CAL_bFuelSys_CL_ReadyBypass</code></td>
+<td><code>0x000B87D7</code></td>
+<td>0: the sensor must be active</td>
+</tr>
+<tr>
+<td>Warm-up criterion</td>
+<td>none</td>
+<td>at or below 17.5 to enable, above 20 to disable</td>
+</tr>
+<tr>
+<td>Fuel factor tolerance</td>
+<td>none</td>
+<td>1.0, within 0.0078</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="threshold-flags-power-state-stability-control"><span class="secno">3.4</span>Threshold flags, power state, stability control<a class="anchor" href="#threshold-flags-power-state-stability-control" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TBL_RPM_ThresholdFlags</code></td>
+<td><code>0x0008E644</code></td>
+<td>54 entries</td>
+</tr>
+<tr>
+<td><code>TBL_VSS_ThresholdFlags</code></td>
+<td><code>0x0008EC98</code></td>
+<td>30 entries</td>
+</tr>
+<tr>
+<td><code>CAL_u8Pwr_IgnOffDebounce_Ticks</code></td>
+<td><code>0x000BB684</code></td>
+<td>2 calls</td>
+</tr>
+<tr>
+<td><code>CAL_u8Pwr_IgnOffDebounce_Aux</code></td>
+<td><code>0x000BB685</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>CAL_wPwr_KeyOffDelay</code></td>
+<td><code>0x000BB260</code></td>
+<td>8 calls</td>
+</tr>
+<tr>
+<td><code>CAL_dwPwr_ShutdownMaxTicks</code></td>
+<td><code>0x000BB264</code></td>
+<td>72,000 calls</td>
+</tr>
+<tr>
+<td><code>CAL_fDSC_TorqueLimit_RampStep</code></td>
+<td><code>0x000C1350</code></td>
+<td>16 per call</td>
+</tr>
+<tr>
+<td><code>CAL_bDSC_TorqueLimit_Disable</code></td>
+<td><code>0x000C1341</code></td>
+<td>0: limit active</td>
+</tr>
+<tr>
+<td><code>CAL_fDSC_TorqueLimit_Disabled</code></td>
+<td><code>0x000C1354</code></td>
+<td>65537</td>
+</tr>
+<tr>
+<td><code>CAL_fDBW_DSCTorqueCap_Floor</code></td>
+<td><code>0x000C5388</code></td>
+<td>-10,000</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service <code>0x23</code> (see <a href="pid-did.html">PIDs, DIDs and RAM addresses</a> and <a href="polling.html">Logging throughput</a>). Floats are 4 bytes, big-endian.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+<th>Reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_u8FuelSys_Mode</code></td>
+<td><code>0xFFFF7346</code></td>
+<td>byte</td>
+<td><code>0x80</code> cranking, <code>0x40</code> cut, <code>0x20</code> maximum speed, <code>0x10</code> deceleration cut, <code>0x08</code> deceleration in open loop, <code>0x04</code> full load, <code>0x02</code> normal</td>
+</tr>
+<tr>
+<td><code>RAM_g_u8Pwr_EngineState</code></td>
+<td><code>0xFFFF72C6</code></td>
+<td>byte</td>
+<td><code>0x80</code> ignition off or shutdown, <code>0x40</code> engine stopped, <code>0x20</code> engine running</td>
+</tr>
+<tr>
+<td><code>RAM_g_bFuelSys_ClosedLoopActive</code></td>
+<td><code>0xFFFF75E8</code></td>
+<td>byte</td>
+<td>1 = closed loop</td>
+</tr>
+<tr>
+<td>Fuel-system status</td>
+<td>PID <code>0x03</code></td>
+<td>2 bytes</td>
+<td>Byte A: <code>0x01</code>, <code>0x02</code>, <code>0x04</code>, <code>0x08</code>, <code>0x10</code>; byte B always 0</td>
+</tr>
+<tr>
+<td><code>RAM_g_bFuelSys_DecelConditions</code></td>
+<td><code>0xFFFF7336</code></td>
+<td>byte</td>
+<td>1 = deceleration recognised</td>
+</tr>
+<tr>
+<td><code>RAM_g_bRPM_GE_DecelHold</code></td>
+<td><code>0xFFFF5210</code></td>
+<td>byte</td>
+<td>1 = engine speed at or above 2312.5 rpm; drops out below 2218.75 rpm</td>
+</tr>
+<tr>
+<td><code>RAM_g_fFuelSys_OL_LoadThreshold</code></td>
+<td><code>0xFFFF72FC</code></td>
+<td>float</td>
+<td>Load threshold of the switch to open loop</td>
+</tr>
+<tr>
+<td><code>RAM_g_fLoad_Relative</code></td>
+<td><code>0xFFFF6F88</code></td>
+<td>float</td>
+<td>Load compared with the threshold</td>
+</tr>
+<tr>
+<td><code>RAM_g_fFuelSys_OL_APPThreshold</code></td>
+<td><code>0xFFFF7300</code></td>
+<td>float</td>
+<td>Pedal threshold, 75 %</td>
+</tr>
+<tr>
+<td><code>g_fAPP_Pct</code></td>
+<td><code>0xFFFF6CA4</code></td>
+<td>float</td>
+<td>Pedal position compared with the threshold</td>
+</tr>
+<tr>
+<td><code>RAM_g_u8FuelSys_OL_TransitionB_Delay</code></td>
+<td><code>0xFFFF7325</code></td>
+<td>byte</td>
+<td>Remaining delay before open loop</td>
+</tr>
+<tr>
+<td><code>RAM_g_fDFCO_FuelMultiplier</code></td>
+<td><code>0xFFFF7560</code></td>
+<td>float</td>
+<td>0 = cut, 1.0 = nominal; in between, the fuel-return ramp</td>
+</tr>
+<tr>
+<td><code>RAM_g_bFuelSys_CL_ConditionsMet</code></td>
+<td><code>0xFFFF75EA</code></td>
+<td>byte</td>
+<td>1 = conditions for closed loop met</td>
+</tr>
+<tr>
+<td><code>RAM_g_u8FuelSys_CL_ReentryDelay</code></td>
+<td><code>0xFFFF75E5</code></td>
+<td>byte</td>
+<td>Remaining delay before the return to closed loop</td>
+</tr>
+<tr>
+<td><code>RAM_g_bAFS_SensorActive</code></td>
+<td><code>0xFFFF6E3C</code></td>
+<td>byte</td>
+<td>1 = A/F sensor active</td>
+</tr>
+<tr>
+<td><code>g_fFuelTrim_Delta</code></td>
+<td><code>0xFFFF7938</code></td>
+<td>float</td>
+<td>Control error</td>
+</tr>
+<tr>
+<td><code>RAM_g_bDSC_TorqueReductionActive</code></td>
+<td><code>0xFFFF7064</code></td>
+<td>byte</td>
+<td>1 = torque reduction of the stability control active</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Reading a deceleration.</strong> <code>RAM_g_u8FuelSys_Mode</code> goes from <code>0x02</code> to <code>0x10</code> and PID <code>0x03</code> from <code>0x02</code> to <code>0x04</code>. When the cut ends, the mode returns to <code>0x02</code>. PID <code>0x03</code> then shows <code>0x01</code> until closed loop is active again.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The diagnostic identifier <code>0x1708</code> (bit <code>0x40</code>) does not read <code>0xFFFF7064</code>. It reads another byte, <code>g_bVCT_Mode</code> (<code>0xFFFF82A5</code>), which the identifier list presents as the torque reduction of the stability control, while the cam timing code reads it as a control mode (see <a href="vct.html">Variable cam timing</a>). To follow the flag described here, read <code>0xFFFF7064</code> by address. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+</div>
+<p>Older descriptions of this ROM use other names for some of these items. The correspondence helps when reading an older logging definition.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Older name</th>
+<th>Address</th>
+<th>Name used here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FuelStatus_OBD_Encode</code></td>
+<td><code>0x00040D1E</code></td>
+<td><code>Pwr_EngineState_Encode</code></td>
+</tr>
+<tr>
+<td><code>FuelStatus_Timer_Update</code></td>
+<td><code>0x00040C8A</code></td>
+<td><code>Pwr_IgnitionDebounce_Update</code></td>
+</tr>
+<tr>
+<td><code>FuelStatus_ActiveFlag_Compute</code></td>
+<td><code>0x00040DB4</code></td>
+<td><code>Pwr_MainRelayHoldReq_Compute</code></td>
+</tr>
+<tr>
+<td><code>FuelStatus_State_Update</code></td>
+<td><code>0x00040EA6</code></td>
+<td><code>Pwr_MainRelayOutput_Update</code></td>
+</tr>
+<tr>
+<td><code>g_bFuelStatus_OBD</code></td>
+<td><code>0xFFFF72C6</code></td>
+<td><code>RAM_g_u8Pwr_EngineState</code></td>
+</tr>
+<tr>
+<td><code>g_bFuelStatus_Active</code></td>
+<td><code>0xFFFF72C8</code></td>
+<td><code>RAM_g_bPwr_IgnitionOn_Debounced</code></td>
+</tr>
+<tr>
+<td><code>g_wFuelStatus_Timer</code></td>
+<td><code>0xFFFF72C4</code></td>
+<td><code>RAM_g_u8Pwr_IgnOffDebounce_Timer</code></td>
+</tr>
+<tr>
+<td><code>g_CAN0_State_Reg1</code></td>
+<td><code>0xFFFF70EA</code></td>
+<td><code>RAM_g_bIgnitionSwitch_On</code></td>
+</tr>
+<tr>
+<td><code>g_bEngine_Running</code></td>
+<td><code>0xFFFF56FC</code></td>
+<td><code>RAM_g_bPwr_ShutdownStarted</code></td>
+</tr>
+<tr>
+<td><code>g_bFuelMode_OL_Condition</code></td>
+<td><code>0xFFFF520D</code></td>
+<td><code>RAM_g_bRPM_GE_500</code></td>
+</tr>
+<tr>
+<td><code>g_bDFCO_InGearDetected</code></td>
+<td><code>0xFFFF7346</code></td>
+<td><code>RAM_g_u8FuelSys_Mode</code></td>
+</tr>
+<tr>
+<td><code>g_bCAN_RxMsg_ReceiveReady</code></td>
+<td><code>0xFFFF6D88</code></td>
+<td><code>RAM_g_bEngine_CrankMode</code></td>
+</tr>
+<tr>
+<td><code>g_bLoad_DirectionChange</code></td>
+<td><code>0xFFFF6FC8</code></td>
+<td><code>RAM_g_bEngine_Stalled</code></td>
+</tr>
+<tr>
+<td><code>g_bLTFT_AdaptEnabled</code></td>
+<td><code>0xFFFF75E8</code></td>
+<td><code>RAM_g_bFuelSys_ClosedLoopActive</code></td>
+</tr>
+<tr>
+<td><code>g_fFuelTarget_OL</code></td>
+<td><code>0xFFFF72FC</code></td>
+<td><code>RAM_g_fFuelSys_OL_LoadThreshold</code></td>
+</tr>
+<tr>
+<td><code>g_fIAT_degC</code></td>
+<td><code>0xFFFF6D04</code></td>
+<td><code>RAM_g_fVSS_Selected_kmh</code></td>
+</tr>
+<tr>
+<td><code>g_bIAT_DeltaPrev_Flag</code></td>
+<td><code>0xFFFF722A</code></td>
+<td><code>g_bSwitch_IVS_Inv</code></td>
+</tr>
+<tr>
+<td><code>g_bHighDet_Mode</code></td>
+<td><code>0xFFFF7C40</code></td>
+<td><code>RAM_g_bHiDet_Mode</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSwitch_CPP</code></td>
+<td><code>0xFFFF6FCC</code></td>
+<td><code>RAM_g_bDrivetrain_Decoupled</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The list of modes was first published by speeps on the forum, under the name "drive status", and is reproduced in the tuning guide. The table compares each statement with the LFH9EE code. Several forum posts concern other calibrations, often a turbocharged 2.5 L; this is said where it matters.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The seven values</td>
+<td>Drive status modes in hexadecimal: 80, 40, 20, 10, 08, 04, 02 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Drive Status Modes</a></td>
+<td><code>RAM_g_u8FuelSys_Mode</code> takes exactly these seven values, one bit each</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Mode 80</td>
+<td>"Key On Engine Off" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>Cranking, or stalled below 500 rpm. Also the value forced at initialisation</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Mode 40</td>
+<td>Open loop, engine-speed and coolant-temperature limiters <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>Rev limiter, or auxiliary request at or above 2000 rpm, or external request. A link with the coolant temperature is not shown in the notes; it may sit in the choice of the limiter threshold</td>
+<td>Agrees on the rev limiter; open for the temperature</td>
+</tr>
+<tr>
+<td>Mode 20</td>
+<td>Open loop, speed limiters <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>250 km/h together with 4000 rpm</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Mode 10</td>
+<td>Open loop, standard deceleration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>Deceleration fuel cut, with seven conditions</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Mode 08</td>
+<td>Open or closed loop, "special decel", rare <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>Deceleration without cut. Closed loop is accepted in this mode when <code>g_fDFCO_ReinstRate</code> is near zero</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Mode 04</td>
+<td>Open loop, typical full-throttle acceleration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>Load or pedal threshold with the delay elapsed, or 7969 rpm</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Mode 02</td>
+<td>Transitional open loop, and closed loop <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>Normal mode; closed loop is a separate flag</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Daily driving</td>
+<td>The mode moves between 2, 4 and 10 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Drive Status Modes</a></td>
+<td>The other modes need cranking, a limiter or a refused cut</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Fuel-system status</td>
+<td>01 = flag clear in mode 2; 02 = flag set in mode 2 or 8; 04 = flag clear in modes 4, 8, 10, 20, 40, 80; faults left aside <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Drive Status Modes</a></td>
+<td>Same decoding in <code>OBD_PID03_FuelSysStatus_Get</code>. The fault values are <code>0x10</code> and <code>0x08</code></td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Fault values</td>
+<td>Status 16 appears without the rear oxygen sensor; status 8 with an air-flow meter fault, on a turbocharged 2.5 L <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.105, NyxOne quoted by speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.123, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.126, speeps</a></td>
+<td><code>0x10</code> needs closed loop and <code>RAM_g_bFuelSys_CL_FaultLatched</code>; <code>0x08</code> needs <code>g_bFuelAdapt_FaultInhibit</code> or <code>RAM_g_bFuelSys_OL_FaultB</code>. The faults behind these flags are not traced</td>
+<td>Agrees on the values</td>
+</tr>
+<tr>
+<td>A real closed-loop flag</td>
+<td>One flag with many requirements decides closed loop <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.50, speeps</a></td>
+<td><code>RAM_g_bFuelSys_ClosedLoopActive</code> (<code>0xFFFF75E8</code>)</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Requirements of the flag</td>
+<td>Coolant above 0 °C, no fuel cut, no limiter, no cranking, no crank or cam sensor fault, no stability or traction control activation, no major pedal or throttle fault, desired and actual ratio within 0.1; on another calibration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a></td>
+<td>Warm-up criterion, mode <code>0x02</code> or <code>0x08</code>, five inhibit flags including the torque-reduction flag, error within 0.1. The ROM adds the active A/F sensor, the fuel factor back at 1.0 and the delay by air flow</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Numbers 0.1 and 4</td>
+<td>The ratio must be within 0.1, and a timer that stays at 4 shows that the target is not reached <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a></td>
+<td><code>CAL_fFuelSys_CL_StableErrMax</code> = 0.1 and <code>CAL_u8FuelSys_CL_StableTicks</code> = 4</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Final condition</td>
+<td>The flag needs the conditions byte at 1 and the timer at 0; addresses of another calibration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a></td>
+<td>Conditions met, sensor active, and re-entry delay at 0 or stability counter at 0. In LFH9EE the end of the delay is enough, even if the error is not yet small</td>
+<td>Differs on the alternative; addresses differ</td>
+</tr>
+<tr>
+<td>Temperature</td>
+<td>Status 1 can also mean a cold engine, close to freezing <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.105, speeps</a></td>
+<td>The warm-up criterion is computed from the coolant temperature; the temperature that corresponds to 17.5 is not derived in the notes</td>
+<td>Agrees in kind; open for the value</td>
+</tr>
+<tr>
+<td>Status 1</td>
+<td>Usually the transition out of a deceleration: closed-loop tables, no feedback, trims not operating <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.105, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.107, speeps</a></td>
+<td><code>0x01</code> appears only with mode <code>0x02</code>, flag at 0 and no fault: fuel return, delay, warm-up or sensor</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Delay to closed loop</td>
+<td>The corrected air flow "determines transition to <abbr title="Closed Loop — Fuel control using oxygen-sensor feedback.">CL</abbr> delay" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+<td>The re-entry delay table is read against the theoretical air flow at <code>0xFFFF6E7C</code>, not against the vehicle speed</td>
+<td>Agrees; confirms that the table name misleads</td>
+</tr>
+<tr>
+<td>Staying in closed loop at part throttle</td>
+<td>Pedal below its threshold, throttle below a threshold, engine speed below a threshold and a main timer not expired keep closed loop <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.2, speeps</a></td>
+<td>Mode <code>0x02</code> is kept while <code>RAM_g_u8FuelSys_OL_TransitionB_Delay</code> is not 0. The definition lists throttle and engine-speed thresholds for this delay; their use is not traced</td>
+<td>Agrees in structure; open for the reload conditions</td>
+</tr>
+<tr>
+<td>Disabling open loop</td>
+<td>Set the pedal thresholds to 105 and the load thresholds to 3.0 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling - Full time closed loop (FTCL), Disable OL</a></td>
+<td>The two flags are then never set. <code>RAM_g_bRPM_GE_7969</code> still forces mode <code>0x04</code>, and closed loop still needs its own conditions. The guide also names a "Fault" pedal table, absent from the LFH9EE definition</td>
+<td>Agrees; the 7969 rpm path is not stated in the sources</td>
+</tr>
+<tr>
+<td>Closed-loop target</td>
+<td>In closed loop the base target is stoichiometric, value 0.0 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.2, speeps</a>. The guide asks to fill <code>Fuel Target CL</code> for full load <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel target for FTCL</a></td>
+<td>The definition places <code>Fuel Target CL</code> at <code>0x000F0E54</code>, a range that is blank in the stock image: the table exists only on a ROM patched for full-time closed loop. In the stock ROM the closed-loop flag selects the stoichiometric ratio <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TABLE2D_FuelFeedback_EnableDelay_Airflow</a></td>
+<td>Agrees with speeps; the table is not part of the stock ROM</td>
+</tr>
+<tr>
+<td>Base target by mode</td>
+<td>Modes 4 and 40 use the base fuel target tables, the others set the base target to 0; above a pedal threshold the throttle-based tables are used <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Base fuel target</a></td>
+<td>The same "above wide-open throttle" flag, <code>g_bAPP_AboveWOT_Flag</code>, selects the load threshold table here. The target tables themselves are outside the notes of this chapter</td>
+<td>Not covered by the notes of this chapter</td>
+</tr>
+<tr>
+<td>Power enleanment</td>
+<td>Under conditions, the ECU subtracts a table from the open-loop target, visible above 6000 rpm; zeroing the table disables it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.61, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling power enleanment</a></td>
+<td>The notes identify the ramp <code>OL_PE_Lambda_Ramp</code> (<code>0x00048CCC</code>) and its load inputs (see <a href="load-model.html">Load model</a>), not its conditions</td>
+<td>Not covered by the notes of this chapter</td>
+</tr>
+<tr>
+<td>Torque-reduction flag</td>
+<td>Named only as a requirement of closed loop <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a></td>
+<td>Computed from the limit of frame <code>0x211</code>, with a latch and a ramp-out</td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Power state, threshold flags</td>
+<td>Nothing found</td>
+<td><code>RAM_g_u8Pwr_EngineState</code>, tables of 54 and 30 flags</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The seven mode values and the three main status values published by speeps match the code bit for bit. The code adds what the list leaves out: the exact condition of each mode, the two fault values of the status, and the full chain of the closed-loop flag, where the numbers 0.1 and 4 quoted on the forum are found again as calibrations. Two points deserve care when reading the sources: the delay before closed loop depends on the air flow, not on the vehicle speed, and the closed-loop target table of the guide does not exist in a stock ROM.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method is in <a href="tuning-fuel.html">Fuel tuning</a>. The points below follow from the mechanism.</p>
+<ul>
+<li><strong>Where open loop starts is a calibration, not a fixed rule.</strong> With the stock tables, a 2.0 L at 4000 rpm leaves closed loop at a load of 0.593 or at 75 % of pedal, whichever comes first, after the delay of 15 calls. An engine that fills better reaches these loads at a smaller pedal angle.</li>
+<li><strong>Between 3000 and 6000 rpm the threshold falls quickly.</strong> A part-throttle pull in this range can cross it. The fuelling then changes from the corrected stoichiometric mixture to the open-loop target, with no feedback.</li>
+<li><strong>A status of <code>0x01</code> is not a fault.</strong> It is the waiting state between a deceleration and closed loop. Its length depends on the air flow: up to 220 calls near zero flow, 11 calls above 25.6 g/s.</li>
+<li><strong>Trims can only be judged in closed loop.</strong> A log used to assess the fuelling must keep the samples where <code>RAM_g_bFuelSys_ClosedLoopActive</code> is 1, or PID <code>0x03</code> is <code>0x02</code>.</li>
+<li><strong>A modified calibration that pushes the thresholds out of reach</strong> keeps the engine in mode <code>0x02</code> at full load. The guide describes this as full-time closed loop and warns that the ECU was not designed for it. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling - Full time closed loop (FTCL)</a> On a stock ROM the closed-loop target is then stoichiometric at full load, which is not safe. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>No direct write was found for <code>RAM_g_bDFCO_NeutralFlag</code>, <code>RAM_g_bSwitchIn_FuelMode08Req</code>, <code>RAM_g_bFuelCut_ExtRequest</code> and <code>RAM_g_bAFS_SensorActive</code>. They are probably written through indirect addressing. Their role is deduced from the code that reads them: the priorities of the arbitration. A run-time watch of these addresses settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The real period of the <code>Pwr_*</code> counters, of the open-loop delay and of the re-entry delay is not measured. The values are given in calls. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The physical role of <code>RAM_g_bFuelCut_AuxRequest</code>, with its three counters, and of the three post-run requests is not identified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The writers of <code>RAM_g_bDSC_TorqueLimit_RampOut</code>, <code>RAM_g_bDSC_TorqueRed_HoldA</code> and <code>RAM_g_bDSC_TorqueRed_HoldB</code> are not found. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The coolant temperature that corresponds to the warm-up criterion of 17.5 is not derived. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The reload conditions of <code>RAM_g_u8FuelSys_OL_TransitionB_Delay</code>, and the use of the "A delay" entries of the definition, are not traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The relation between <code>g_bVCT_Mode</code> (<code>0xFFFF82A5</code>), read by identifier <code>0x1708</code>, and the flag at <code>0xFFFF7064</code> is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="vct.html"><span>Previous</span>Variable cam timing</a><a class="next" href="fuel-trims.html"><span>Next</span>Fuel trims and injector pulse width</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#stoichiometry-and-lambda">Stoichiometry and lambda</a></li><li><a href="#closed-loop-and-open-loop">Closed loop and open loop</a></li><li><a href="#why-the-engine-leaves-closed-loop">Why the engine leaves closed loop</a></li><li><a href="#hysteresis">Hysteresis</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#two-bytes">Two state bytes that look alike</a></li><li><a href="#flags">Hysteresis threshold flags</a></li><li><a href="#power-state">Power state</a></li><li><a href="#arbitration">Fuel mode arbitration</a></li><li><a href="#pid03">OBD fuel-system status, PID 0x03</a></li><li><a href="#closed-loop-enable">Closed-loop enable</a></li><li><a href="#dsc">Torque-reduction flag from the stability control</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#entry-into-open-loop">Entry into open loop</a></li><li><a href="#deceleration">Deceleration</a></li><li><a href="#closed-loop-enable-2">Closed-loop enable</a></li><li><a href="#threshold-flags-power-state-stability-control">Threshold flags, power state, stability control</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

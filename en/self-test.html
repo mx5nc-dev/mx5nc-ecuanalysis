@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECU self-tests and the processor fault P0606 · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/self-test.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html" class="cur">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Supervision</div>
+<h1>ECU self-tests and the processor fault P0606</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> opens the throttle by itself, with no cable to the pedal. It therefore checks itself all the time: its memories, the order and the timing of its own program, and the agreement between redundant computations.</li>
+<li>At start-up it validates the keep-alive memory. In operation it sums 35 ranges of the flash, tests the <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> with bit patterns and watches the throttle-control sequence.</li>
+<li>A failed test is stored in a latch of the keep-alive memory. The latch stays at 1 after the cause has gone, until the fault codes are cleared.</li>
+<li>P0606, "processor error", is raised when any one of nine latches is set. Two of them depend on execution time: a step counter that must reach 10 at each cycle, and a rate counter that must equal 477.</li>
+<li>A wrong flash checksum leads to P0601, not to P0606.</li>
+<li>Only a read of nine bytes of RAM tells which test is behind a given P0606. Without it, any remedy is a guess.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="why-a-controller-that-commands-the-throttle-must-watch-itself"><span class="secno">1.1</span>Why a controller that commands the throttle must watch itself<a class="anchor" href="#why-a-controller-that-commands-the-throttle-must-watch-itself" aria-label="Link to this section">#</a></h3>
+<p>On an engine with a throttle cable, the driver's foot sets the air. A fault in the computer can spoil the mixture or the spark, but it cannot open the throttle.</p>
+<p>The MX-5 NC has an electronic throttle (drive-by-wire). The pedal is only a sensor. The ECU reads it, computes a torque demand, and drives an electric motor that moves the throttle plate (see <a href="drive-by-wire.html">Drive-by-wire</a>). A wrong computation can now open the throttle further than the driver asks. The sensors are doubled for that reason, but two good sensors do not help if the computer that reads them is itself faulty.</p>
+<p>The answer is a second line of defence: the computer checks itself, continuously, and gives up its authority over the throttle when it can no longer trust itself. Three families of checks cover three different ways of going wrong.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Family</th>
+<th>The question asked</th>
+<th>Usual means</th>
+<th>In this ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Memory integrity</td>
+<td>Is what is stored still what was written?</td>
+<td>A checksum over the program and the tables; a write-and-read-back test of the RAM; a second, complementary copy of each stored value</td>
+<td><a href="#memory-tests">Memory tests</a>, <a href="#start-up">start-up validation</a></td>
+</tr>
+<tr>
+<td>Program flow and timing</td>
+<td>Did every step run, in the right order, at the right rate?</td>
+<td>A watchdog; a step counter; a comparison of two counters</td>
+<td><a href="#timing-tests">The two timing tests</a>, <a href="#exceptions">exceptions and watchdog</a></td>
+</tr>
+<tr>
+<td>Plausibility</td>
+<td>Do two independent ways give the same answer?</td>
+<td>Two sensors for one quantity; a second copy of the tables read by a second set of functions; a limit on how fast a value may change</td>
+<td><a href="#plausibility">Plausibility checks of the throttle</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="memory-integrity"><span class="secno">1.2</span>Memory integrity<a class="anchor" href="#memory-integrity" aria-label="Link to this section">#</a></h3>
+<p><strong>Flash.</strong> The program and the tables are in flash memory. A checksum is a number computed from the content: all the words of a range are added, and the result is compared with a value stored when the image was made. One changed bit changes the sum. The principle and the format are explained in <a href="rom-layout.html">ROM layout</a>.</p>
+<p><strong>RAM.</strong> A RAM cell can fail by staying stuck at 0 or at 1, or by following its neighbour. The classic test writes a pattern, reads it back, then does the same with the opposite pattern. The patterns used here are <code>0x55555555</code> and <code>0xAAAAAAAA</code>: in binary, <code>0101...</code> and <code>1010...</code>. Each bit is tested at 0 and at 1, and two neighbouring bits always hold opposite values.</p>
+<p><strong>Keep-alive memory.</strong> The learned values live in a part of the RAM that stays powered when the ignition is off. After a battery disconnection its content is random. Each value is therefore stored with its complement, and a key marks the whole block as valid (see <a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a>).</p>
+<h3 id="program-flow-and-timing"><span class="secno">1.3</span>Program flow and timing<a class="anchor" href="#program-flow-and-timing" aria-label="Link to this section">#</a></h3>
+<p>A program can be intact in memory and still run wrongly: a step skipped, a loop that never ends, a task that takes too long. Three means catch this.</p>
+<ul>
+<li><strong>A watchdog</strong> is a timer that restarts the processor unless the program keeps resetting it. It catches a program that is stuck.</li>
+<li><strong>A step counter</strong> catches a step that is skipped. Each step checks that the counter holds the value left by the step before, then adds one. At the end of the cycle the counter must hold the final value.</li>
+<li><strong>A rate check</strong> catches a task that runs too slowly or too often. A counter driven by one source is compared with a value that it must have if the timing is right.</li>
+</ul>
+<div class="callout c-example"><div class="c-label">Example</div><p>A sequence has five steps that take a counter from 5 to 10. If the third step is skipped, the fourth finds 7 where it expects 8. It does not add one: it writes an impossible value. At the end the counter is not 10, and the monitor knows that the sequence did not run as designed, even though no single step saw an error in its own work.</p>
+</div>
+<figure class="fig fig-timing" id="fig-1"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi199" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha199" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr199" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm199" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="177.6" y1="26" x2="177.6" y2="128" stroke="#e3e6ea"/><text x="177.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="265.7" y1="26" x2="265.7" y2="128" stroke="#e3e6ea"/><text x="265.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="353.7" y1="26" x2="353.7" y2="128" stroke="#e3e6ea"/><text x="353.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="441.8" y1="26" x2="441.8" y2="128" stroke="#e3e6ea"/><text x="441.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="529.9" y1="26" x2="529.9" y2="128" stroke="#e3e6ea"/><text x="529.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="617.9" y1="26" x2="617.9" y2="128" stroke="#e3e6ea"/><text x="617.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="177.6" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="441.8" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (task periods)</text><text x="168.6" y="47" font-size="11" text-anchor="end" fill="#1f2328">Healthy task</text><rect x="177.6" y="30" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="204" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><rect x="265.7" y="30" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="292.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><rect x="353.7" y="30" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="380.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><rect x="441.8" y="30" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="468.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><rect x="529.9" y="30" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="556.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><rect x="617.9" y="30" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="644.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><text x="168.6" y="81" font-size="11" text-anchor="end" fill="#1f2328">Overloaded task</text><rect x="177.6" y="64" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="204" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><rect x="265.7" y="64" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="292.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><rect x="353.7" y="64" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="380.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><rect x="441.8" y="64" width="118.9" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="501.2" y="80.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">too long</text><rect x="560.7" y="64" width="52.8" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="587.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">late</text><rect x="617.9" y="64" width="52.8" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="644.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">run</text><text x="168.6" y="115" font-size="11" text-anchor="end" fill="#1f2328">Check at the end of each period</text><line x1="177.6" y1="111" x2="706" y2="111" stroke="#e3e6ea"/><path d="M265.7 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="270.7" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pass</text><path d="M353.7 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="358.7" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pass</text><path d="M441.8 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="446.8" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pass</text><path d="M529.9 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="534.9" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">fail</text><path d="M617.9 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="622.9" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pass</text><line x1="529.9" y1="24" x2="529.9" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="529.9" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">deadline</text></svg></div><figcaption><b>Figure 1.</b> A deadline being missed, illustrative. The task must finish before the next period starts. In the fourth period it runs too long: the check at the end of that period finds the work unfinished and counts one failure.</figcaption></figure>
+<p>One failure is not yet a fault. A disturbance can delay one cycle without any danger. The monitors therefore count failures in a row and act only beyond a limit. This is the same idea as the two stages of an ordinary fault code, explained in <a href="mil-dtc.html">Fault codes and the warning lamp</a>.</p>
+<h3 id="what-a-failed-self-test-leads-to-latch-and-limp-home"><span class="secno">1.4</span>What a failed self-test leads to: latch and limp-home<a class="anchor" href="#what-a-failed-self-test-leads-to-latch-and-limp-home" aria-label="Link to this section">#</a></h3>
+<p>A self-test that fails for good sets a <strong>latch</strong>: a flag that goes to 1 and stays at 1, even if the next test passes. The latch is kept in the keep-alive memory, so it survives the ignition being switched off. It is the memory of the failure, and everything else follows from it: the fault code, the warning lamp, and the reaction of the throttle control.</p>
+<p>The reaction is called <strong>limp-home</strong>, or limp mode: the ECU stops following the pedal and puts the throttle in a safe state, so that the car can at best be moved off the road. On electronic throttles in general, springs hold the plate slightly open when the motor is not driven, which gives a fast idle and nothing more. The <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> notes do not describe the throttle body of the NC on this point; what they establish is in <a href="#reaction">What a failed test does to the car</a>.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>A self-test fault is not a sensor fault. No part outside the ECU is accused. The ECU says that it cannot prove that its own computation is right, and it prefers a dead pedal to an uncommanded acceleration.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The self-tests are spread over three places: the start-up code, a group of nine monitors run in operation, and the throttle-control sequence itself. Each failure ends in a latch of the keep-alive memory.</p>
+<figure class="fig fig-flow" id="fig-2"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 467.5" width="916" height="467.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M101 52 L101 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M101 161 L101 195" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M101 241 L101 275" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi200)"/><path d="M443.8 52 L443.8 63 Q443.8 69 437.8 69 L345 69 Q339 69 339 75 L339 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M577 52 L577 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M710.2 52 L710.2 63 Q710.2 69 716.2 69 L809 69 Q815 69 815 75 L815 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M339 161 L339 195" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M577 161 L577 195" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M815 161 L815 195" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M339 241 L339 275" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M577 241 L577 252 Q577 258 583 258 L632.9 258 Q638.9 258 638.9 264 L638.9 275" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M815 241 L815 252 Q815 258 809 258 L759.1 258 Q753.1 258 753.1 264 L753.1 275" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M696 370.5 L696 336.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><rect x="6" y="6" width="190" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Start of the ECU</text><rect x="244" y="6" width="666" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">In operation</text><text x="577" y="40.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_Task_SubScheduler_9Groups and ECU_PeriodicTask_Main</text><polygon points="20,86 182,86 196,123.5 182,161 20,161 6,123.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Keep-alive memory</text><text x="101" y="122" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">valid?</text><text x="101" y="136" font-size="11" text-anchor="middle" fill="#5f6770">key 0xAA55, redundant pairs</text><text x="101" y="149.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_KAM_MasterKey_Check</text><rect x="244" y="86" width="190" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="339" y="114" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flash checksums</text><text x="339" y="128" font-size="11" text-anchor="middle" fill="#5f6770">35 ranges</text><text x="339" y="141.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_Diag_ROMChecksum_Monitor</text><rect x="482" y="86" width="190" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="120.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM pattern test</text><text x="577" y="134.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_Diag_RAMCheck_Monitor</text><rect x="720" y="86" width="190" height="75" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="815" y="114" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle sequence</text><text x="815" y="128" font-size="11" text-anchor="middle" fill="#5f6770">flow test FUN_000AE082</text><text x="815" y="141.5" font-size="11" text-anchor="middle" fill="#5f6770">rate test FUN_000AEABA</text><rect x="6" y="195" width="190" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="101" y="215.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Memory test, then defaults</text><text x="101" y="229.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_KAM_ColdInit_AllModules</text><rect x="244" y="195" width="190" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="339" y="215.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latch</text><text x="339" y="229.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF20FC</text><rect x="482" y="195" width="190" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="577" y="215.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latch</text><text x="577" y="229.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF211C</text><rect x="720" y="195" width="190" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="815" y="215.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latches</text><text x="815" y="229.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2120 and 0xFFFF2122</text><rect x="6" y="275" width="190" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="101" y="295" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latch if the memory test</text><text x="101" y="311" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">fails</text><text x="101" y="325" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF20F4</text><rect x="244" y="275" width="190" height="61.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="339" y="303" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">P0601</text><text x="339" y="317" font-size="11" text-anchor="middle" fill="#5f6770">memory checksum error</text><rect x="482" y="275" width="428" height="61.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="696" y="296.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">P0606, processor error</text><text x="696" y="310.2" font-size="11" text-anchor="middle" fill="#5f6770">any of nine latches</text><text x="696" y="323.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0006879C, FUN_00068FEA</text><rect x="482" y="370.5" width="428" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="696" y="390.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Six status latches</text><text x="696" y="404.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0001F0E2</text><text x="696" y="418" font-size="11" text-anchor="middle" fill="#5f6770">source not traced</text><text x="107" y="181.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">invalid</text><rect x="8" y="443.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="453.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="443.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="453.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="443.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="453.5" font-size="10" fill="#5f6770">sensor / input</text><polygon points="329.1,443.5 347.1,443.5 350.1,449.5 347.1,455.5 329.1,455.5 326.1,449.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="356.1" y="453.5" font-size="10" fill="#5f6770">condition</text><rect x="415.4" y="443.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="445.4" y="453.5" font-size="10" fill="#5f6770">key step</text><rect x="502.8" y="443.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="532.8" y="453.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 2.</b> The self-test chain. Left: at start-up. Right: in operation. Each failed test sets a latch in the keep-alive memory; the latches, not the tests, feed the fault codes.</figcaption></figure>
+<div class="callout c-note"><div class="c-label">Note</div><p>A name made of <code>FUN_</code> and eight hexadecimal digits is a function that has no descriptive name yet. The digits are its address: <code>FUN_0006879C</code> is the function at <code>0x0006879C</code>.</p>
+</div>
+<h3 id="start-up"><span class="secno">2.1</span>At start-up<a class="anchor" href="#start-up" aria-label="Link to this section">#</a></h3>
+<p><strong>Keep-alive memory.</strong> Before anything else uses the learned values, <code>ECU_KAM_MasterKey_Check</code> (<code>0x0000EC68</code>) and <code>ECU_KAM_ColdInit_IfInvalid</code> (<code>0x0000ECC4</code>) validate the block <code>0xFFFF2000</code>–<code>0xFFFF3FFF</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>The 16-bit key <code>RAM_g_wKAM_MasterKey</code> at <code>0xFFFF2000</code> must equal <code>0xAA55</code>. If not, the error flag <code>g_bRAM_Integrity_Error</code> (<code>0xFFFF5133</code>) is set.</li>
+<li>Otherwise <code>ECU_RAM_IntegrityCheck_TopLevel</code> (<code>0x0001119E</code>) reads again every redundant pair of every module and checks the integrity flag <code>g_bRAM_IntegCheck_Flag</code> (<code>0xFFFF203C</code>). One invalid pair is enough: <code>RAM_Integrity_SetError</code> (<code>0x0000EB40</code>) sets the same error flag.</li>
+<li>With the error flag at 1, a destructive memory test runs over the block (routine at <code>0x0000EF00</code>, with the table of the RAM segments at <code>0x00010B78</code>), the key is set to <code>0x55AA</code>, <code>ECU_KAM_ColdInit_AllModules</code> (<code>0x0001299C</code>) puts every module back to its defaults, and the key is written back to <code>0xAA55</code> last.</li>
+</ol>
+<p>If the memory test itself fails, <code>ECU_KAM_MasterKey_Check</code> sets <code>RAM_g_bKAM_RamTestFailed</code> (<code>0xFFFF5128</code>). This flag is picked up later by one of the nine monitors. The sequence, its figure and its effect on the learned values are in <a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a>.</p>
+<p><strong>Processor.</strong> A pool of constants at <code>0x00011100</code> belongs to a self-test of the processor and of its floating-point unit. The test itself is not described in the notes. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>What the start-up does not do.</strong> The boot code does not compute the flash checksums. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> An image with a wrong check value is therefore started all the same, and the error is found later, in operation (see <a href="rom-layout.html">ROM layout</a>).</p>
+<h3 id="memory-tests"><span class="secno">2.2</span>In operation: the memory tests<a class="anchor" href="#memory-tests" aria-label="Link to this section">#</a></h3>
+<p><code>ECU_Task_SubScheduler_9Groups</code> (<code>0x000262DA</code>) calls nine functions in a fixed order. Three are tests; the others clear latches or tidy status flags. The complete list is in <a href="architecture.html">Firmware architecture</a>. The three tests: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Monitor</th>
+<th>What it does</th>
+<th>Passed</th>
+<th>Failure latch, in keep-alive memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash checksums</td>
+<td><code>ECU_Diag_ROMChecksum_Monitor</code> (<code>0x000252D4</code>)</td>
+<td>Runs <code>ROM_BlockChecksum_Verify</code> (<code>0x0000EB4E</code>) over the 35 ranges of the table at <code>0x000FF650</code> and counts the failures. <code>0xFFFF57D2</code> = 1 when finished.</td>
+<td><code>0xFFFF57D0</code> = 1</td>
+<td><code>0xFFFF20FC</code>, copied to <code>0xFFFF57FD</code>, when the failures exceed <code>ROM_Diag_ROMCheck_MaxRetries</code> (<code>0x000DCA7E</code>)</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td><code>ECU_Diag_RAMCheck_Monitor</code> (<code>0x0002A468</code>)</td>
+<td>Calls <code>ECU_RAMPatternTest_Run</code> (<code>0x00010F10</code>) with the patterns <code>0x55555555</code> and <code>0xAAAAAAAA</code>; the result <code>0x55555555</code> means passed. Failure counter at <code>0xFFFF211E</code>.</td>
+<td><code>0xFFFF59AC</code> = 1 (<code>RAM_g_bDiag_RAMCheckPassed</code>)</td>
+<td><code>0xFFFF211C</code> (<code>g_bKAM_RAMCheckFail_Latched</code>), copied to <code>0xFFFF59B8</code>, beyond <code>ROM_Diag_RAMCheck_FailThreshold</code> (<code>0x000DCA84</code>)</td>
+</tr>
+<tr>
+<td>Memory test of the keep-alive block</td>
+<td><code>ECU_Diag_KAMRamTest_Latch</code> (<code>0x00024342</code>)</td>
+<td>Reads the result left by the start-up: <code>RAM_g_bKAM_RamTestFailed</code> (<code>0xFFFF5128</code>) or <code>0xFFFF5129</code> not zero.</td>
+<td><code>0xFFFF57AC</code> = 1</td>
+<td><code>0xFFFF20F4</code>, copied to <code>0xFFFF57BC</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Two more latches of the same group, <code>0xFFFF20F6</code> (copied to <code>0xFFFF57BD</code>) and <code>0xFFFF20FE</code> (copied to <code>0xFFFF57FE</code>), are cleared by this group; the test that sets them is not identified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>The names given so far to these flags are <code>RAM_g_bKAM_ROMChecksumFail_Latched</code>, <code>RAM_g_bROMCheck_Passed</code>, <code>RAM_g_bDiag_RAMCheckPassed</code>, <code>RAM_g_bKAM_KAMRamTestFail_Latched</code>, <code>RAM_g_bKAM_Latched_20F6</code> and <code>RAM_g_bKAM_Latched_20FE</code>. The last two carry their address. By their wording, the first is the latch <code>0xFFFF20FC</code>, the second the flag <code>0xFFFF57D0</code> and the fourth the latch <code>0xFFFF20F4</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Two large functions handle them: <code>FUN_00067DEC</code> (2,480 bytes) and <code>FUN_0006879C</code> (2,126 bytes).</p>
+<p>A second watch on the keep-alive memory runs in the periodic task: <code>ECU_KAM_ResetAll_OnVerifyMismatch</code> (<code>0x0001AE08</code>). When a protected read has met an inconsistent pair, the flag <code>RAM_g_bKAM_VerifyMismatch</code> (<code>0xFFFF5404</code>) is 1 and every module returns to its defaults. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>From the checksum to a fault code.</strong> A persistent checksum failure, latch <code>0xFFFF20FC</code>, leads to P0601 and not to P0606. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The notes state this link as read in the code without naming the function that makes it; <code>FUN_00067DEC</code> is the likely place. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The latches to read for a P0601 are <code>0xFFFF20FC</code>, <code>0xFFFF20FE</code>, <code>0xFFFF20F4</code> and <code>0xFFFF20F6</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="p0606"><span class="secno">2.3</span>The processor fault P0606<a class="anchor" href="#p0606" aria-label="Link to this section">#</a></h3>
+<p>P0606 is entry 107 of the catalogue <code>ROM_DTC_CodeTable_MainList</code> (<code>0x000DD06C</code>). Its neighbours are the other self-test codes. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Code</th>
+<th>Meaning in the table definition, reworded</th>
+<th>State in the ROM notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>103</td>
+<td>P0602</td>
+<td>ECU programming error</td>
+<td>Catalogue entry only</td>
+</tr>
+<tr>
+<td>104</td>
+<td>P0610</td>
+<td>ECU vehicle options error</td>
+<td>Catalogue entry only</td>
+</tr>
+<tr>
+<td>105</td>
+<td>P0601</td>
+<td>ECU memory checksum error</td>
+<td>Reached from the flash checksum latch</td>
+</tr>
+<tr>
+<td>106</td>
+<td>P0604</td>
+<td>ECU random access memory error</td>
+<td>Catalogue entry only</td>
+</tr>
+<tr>
+<td>107</td>
+<td>P0606</td>
+<td>ECU processor error</td>
+<td>Described below</td>
+</tr>
+</tbody>
+</table></div>
+<p>P0606 is raised in two steps. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li><code>FUN_0006879C</code> computes one byte, <code>0xFFFF8806</code>. It sets it to 1 if any one of nine latches of the keep-alive memory is 1.</li>
+<li><code>FUN_00068FEA</code> calls <code>DTC_EvalConditionAndSetState(0x6B, 1)</code> when <code>0xFFFF8806</code> is 1. Index <code>0x6B</code> is 107. The neighbouring byte <code>0xFFFF8807</code> corresponds to the state "test passed".</li>
+</ol>
+<p>From there the code follows the ordinary path of a fault code: record, pending and confirmed states, warning lamp (see <a href="mil-dtc.html">Fault codes and the warning lamp</a>).</p>
+<p><strong>The nine latches.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The "passed" flag of each test is paired by the order of the code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Failure latch</th>
+<th>"Passed" flag</th>
+<th>Where the result comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>0xFFFF204A</code></td>
+<td><code>0xFFFF554A</code></td>
+<td>Status produced by <code>FUN_0001F0E2</code>, which decodes status bytes</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0xFFFF206A</code></td>
+<td><code>0xFFFF555A</code></td>
+<td>Same</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0xFFFF211C</code> (<code>g_bKAM_RAMCheckFail_Latched</code>)</td>
+<td><code>0xFFFF59AC</code> (<code>RAM_g_bDiag_RAMCheckPassed</code>)</td>
+<td><code>ECU_Diag_RAMCheck_Monitor</code>: the RAM pattern test</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0xFFFF2122</code></td>
+<td><code>0xFFFF59BF</code></td>
+<td><code>FUN_000AEABA</code>: the rate test of the throttle control</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0xFFFF2120</code></td>
+<td><code>0xFFFF59BE</code></td>
+<td><code>FUN_000AE082</code>: the flow test of the throttle control</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>0xFFFF2064</code></td>
+<td><code>0xFFFF5557</code></td>
+<td><code>FUN_0001F0E2</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0xFFFF2062</code></td>
+<td><code>0xFFFF5556</code></td>
+<td>Same</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0xFFFF2068</code></td>
+<td><code>0xFFFF5559</code></td>
+<td>Same</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>0xFFFF2066</code></td>
+<td><code>0xFFFF5558</code></td>
+<td>Same</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three remarks on this list.</p>
+<ul>
+<li>The flash checksum is not in it. A wrong checksum gives P0601.</li>
+<li>The RAM test is in it: a RAM failure is reported as a processor error. The catalogue also has a RAM code, P0604, whose monitor has not been read.</li>
+<li>Six of the nine latches come from <code>FUN_0001F0E2</code> (2,270 bytes). The origin of the status bytes that it decodes has not been traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> One of them, <code>0xFFFF2064</code>, is in the same group of latches as the checksum latch <code>0xFFFF20FC</code> in <code>FUN_0001CA82</code>: a link with the flash is possible and not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p><strong>Clearing.</strong> The nine latches return to 0 when <code>RAM_g_bDTC_ClearInProgress</code> (<code>0xFFFF9052</code>) is 1, that is, while a diagnostic tool clears the fault codes, or when <code>RAM_g_bKAM_LatchClearFlag</code> (<code>0xFFFF2044</code>) is active. <code>FUN_0001F9C0</code> and <code>FUN_000AE052</code> do this. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The second flag is set to 1 by <code>FUN_0001DDC8</code> when the ignition is off and a delay has elapsed, and returned to 0 by the initialisation (<code>FUN_0001DDC0</code>); the delay is not quantified.</p>
+<p>Two consequences follow.</p>
+<ul>
+<li>The code stays displayed as long as the latch is not cleared, even if the cause has gone.</li>
+<li>Writing another ROM into the flash does not touch the latch: the keep-alive memory is RAM. A reprogramming that changes the calibration identifier triggers a clear of the codes at the next start (see <a href="mil-dtc.html">Fault codes and the warning lamp</a>), which then clears the latches as well. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="timing-tests"><span class="secno">2.4</span>The two tests that depend on execution time<a class="anchor" href="#timing-tests" aria-label="Link to this section">#</a></h3>
+<p>Latches 4 and 5 do not test a memory. They test that the throttle control ran completely, in order and at the right rate.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 783 622" width="783" height="622" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi201" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha201" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr201" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm201" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M118.5 65 L118.5 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M118.5 158 L118.5 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 158 L391.5 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M118.5 251 L118.5 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 251 L391.5 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M118.5 331 L118.5 365" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 331 L391.5 365" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M664.5 251 L664.5 365" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi201)"/><path d="M118.5 411 L118.5 422 Q118.5 428 124.5 428 L231.3 428 Q237.3 428 237.3 434 L237.3 445" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 411 L391.5 445" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M664.5 411 L664.5 422 Q664.5 428 658.5 428 L551.7 428 Q545.7 428 545.7 434 L545.7 445" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 491 L391.5 525" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><rect x="6" y="6" width="225" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118.5" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Counter set to 4</text><text x="118.5" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_000AE052</text><text x="118.5" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF5E84</text><rect x="6" y="99" width="225" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="118.5" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Five stages count 5 to 10</text><text x="118.5" y="133" font-size="11" text-anchor="middle" fill="#5f6770">each adds 1 only if the stage before ran</text><text x="118.5" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">otherwise 0xFFFF</text><rect x="279" y="99" width="225" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.5" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Rate counter</text><text x="391.5" y="139.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF59C4</text><polygon points="20,192 217,192 231,221.5 217,251 20,251 6,221.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118.5" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flow test: counter = 10 ?</text><text x="118.5" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_000AE082</text><text x="118.5" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">value copied to 0xFFFF59C6</text><polygon points="293,192 490,192 504,221.5 490,251 293,251 279,221.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="391.5" y="218.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Rate test: counter = 477 ?</text><text x="391.5" y="232.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_000AEABA</text><text x="664.5" y="212" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Latches cleared</text><text x="664.5" y="226" font-size="11" text-anchor="middle" fill="#5f6770">with the fault codes</text><text x="664.5" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">or by RAM_g_bKAM_LatchClearFlag</text><rect x="6" y="285" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118.5" y="312" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">20 mismatches in a row</text><rect x="279" y="285" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="391.5" y="312" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">16 mismatches in a row</text><rect x="6" y="365" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="118.5" y="385.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latch 5</text><text x="118.5" y="399.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2120</text><rect x="279" y="365" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.5" y="385.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latch 4</text><text x="391.5" y="399.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2122</text><rect x="552" y="365" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="664.5" y="385.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Seven other latches</text><text x="664.5" y="399.2" font-size="11" text-anchor="middle" fill="#5f6770">RAM test, six status latches</text><rect x="6" y="445" width="771" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="391.5" y="465.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Any latch at 1</text><text x="391.5" y="479.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0006879C sets 0xFFFF8806 to 1</text><rect x="6" y="525" width="771" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="391.5" y="545" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">P0606</text><text x="391.5" y="559" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_00068FEA</text><text x="391.5" y="572.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_EvalConditionAndSetState(0x6B, 1)</text><text x="124.5" y="271.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="397.5" y="271.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><rect x="8" y="598" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="608" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="598" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="608" font-size="10" fill="#5f6770">RAM variable</text><polygon points="217.7,598 235.7,598 238.7,604 235.7,610 217.7,610 214.7,604" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="608" font-size="10" fill="#5f6770">condition</text><rect x="304" y="598" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="334" y="608" font-size="10" fill="#5f6770">key step</text><rect x="391.4" y="598" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="421.4" y="608" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 3.</b> From the two timing tests to the fault code. Left: the step counter of the throttle sequence. Middle: the rate counter. Both end in a latch, and any latch at 1 raises P0606.</figcaption></figure>
+<p><strong>Test 5: the flow test.</strong> <code>FUN_000AE082</code> compares the counter at <code>0xFFFF5E84</code> with the ROM constant 10 (<code>0x000DCB10</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>This counter is a program flow monitor. Each stage of the throttle control checks that the stage before has run, then adds one.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Function</th>
+<th>Counter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start of the sequence</td>
+<td><code>FUN_000AE052</code>, in <code>ECU_Task_10ms_MainGroup</code></td>
+<td>set to 4</td>
+</tr>
+<tr>
+<td>First traced stage</td>
+<td><code>FUN_000AEFAC</code></td>
+<td>if 5, becomes 6; otherwise <code>0xFFFF</code></td>
+</tr>
+<tr>
+<td>Next</td>
+<td><code>FUN_000AF25C</code></td>
+<td>6 to 7</td>
+</tr>
+<tr>
+<td>Next</td>
+<td>stage not named in the notes</td>
+<td>7 to 8</td>
+</tr>
+<tr>
+<td>Next</td>
+<td><code>DBW_UpdateFaultState_Motor2</code></td>
+<td>8 to 9</td>
+</tr>
+<tr>
+<td>Last</td>
+<td><code>DBW_RunFaultCheckSequence</code></td>
+<td>if 9, becomes 10; otherwise <code>0xFFFF</code></td>
+</tr>
+<tr>
+<td>End of the cycle</td>
+<td><code>FUN_000AE082</code></td>
+<td>must be 10; the value found is copied to <code>0xFFFF59C6</code>, then the counter returns to 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>A stage that finds the wrong value writes <code>0xFFFF</code>, a value that no later stage accepts. If a stage is missing or out of order, the counter is not 10 at the end. The test latches the failure after 20 comparisons in a row that disagree (<code>0x000DCB12</code>), and re-arms only after 80 correct comparisons (<code>0x000DCB14</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 290" width="700" height="290" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi202" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha202" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr202" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm202" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp202"><rect x="43.8" y="33" width="640.2" height="214"/></clipPath><rect x="577.3" y="34" width="106.7" height="212" fill="#faf2f0"/><text x="630.6" y="239" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">latch 5 set</text><line x1="43.8" y1="34" x2="43.8" y2="246" stroke="#e3e6ea"/><text x="43.8" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="150.5" y1="34" x2="150.5" y2="246" stroke="#e3e6ea"/><text x="150.5" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="257.2" y1="34" x2="257.2" y2="246" stroke="#e3e6ea"/><text x="257.2" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="363.9" y1="34" x2="363.9" y2="246" stroke="#e3e6ea"/><text x="363.9" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="470.6" y1="34" x2="470.6" y2="246" stroke="#e3e6ea"/><text x="470.6" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="577.3" y1="34" x2="577.3" y2="246" stroke="#e3e6ea"/><text x="577.3" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="684" y1="34" x2="684" y2="246" stroke="#e3e6ea"/><text x="684" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="43.8" y1="246" x2="684" y2="246" stroke="#e3e6ea"/><text x="36.8" y="249.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="203.6" x2="684" y2="203.6" stroke="#e3e6ea"/><text x="36.8" y="207.1" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="43.8" y1="161.2" x2="684" y2="161.2" stroke="#e3e6ea"/><text x="36.8" y="164.7" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="118.8" x2="684" y2="118.8" stroke="#e3e6ea"/><text x="36.8" y="122.3" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="43.8" y1="76.4" x2="684" y2="76.4" stroke="#e3e6ea"/><text x="36.8" y="79.9" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><path d="M43.8 34 V246 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="282" font-size="11.5" text-anchor="middle" fill="#1f2328">Comparisons (calls of the flow test)</text><text transform="translate(13 140) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Mismatches in a row</text><path d="M43.8 246 L129.1 246 L193.1 195.1 L193.1 246 L363.9 246 L577.3 76.4 L684 76.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp202)"/><line x1="43.8" y1="76.4" x2="684" y2="76.4" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="71.4" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">limit, 20</text><text x="203.8" y="186.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">disturbance forgiven</text><text x="214.5" y="127.3" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">sequence broken at every cycle</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Count</text></svg></div><figcaption><b>Figure 4.</b> Count of mismatches in a row in the flow test, illustrative. A short disturbance is forgiven: one correct comparison ends the run. Twenty mismatches in a row set latch 5.</figcaption></figure>
+<p>The copy at <code>0xFFFF59C6</code> is the most useful value of the whole chapter: it says at which stage the sequence stopped. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>0xFFFF59C6</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>Normal</td>
+</tr>
+<tr>
+<td>0</td>
+<td>The throttle control did not run</td>
+</tr>
+<tr>
+<td>4</td>
+<td>No stage ran after the start of the sequence</td>
+</tr>
+<tr>
+<td><code>0xFFFF</code></td>
+<td>One stage found a counter that it did not expect</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Test 4: the rate test.</strong> <code>FUN_000AEABA</code> compares the counter at <code>0xFFFF59C4</code> with the ROM constant 477 (<code>0x000DCB80</code>), or with the variable at <code>0xFFFF62C0</code>, depending on a selector. The counter is a neighbour of the primary context of the throttle control at <code>0xFFFF59CC</code>. The failure is latched after 16 mismatches in a row, and the test re-arms after 63. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The reading of this test is a watch on the rate at which the throttle tasks run: a task that runs too slowly or too often makes the comparison fail. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> What drives the counter, and why 477, is not traced.</p>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>The constants 10, 20, 80 and 477 and the exception vectors quoted below were read again in the stock LFH9EE image and agree with the notes. The effect of added code on the rate of these tasks has not been measured on any image.</p>
+</div>
+<h3 id="throttle-path"><span class="secno">2.5</span>The throttle-control path that leads to P0606<a class="anchor" href="#throttle-path" aria-label="Link to this section">#</a></h3>
+<p>Three facts describe the path. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li><strong>The throttle control is called without any condition.</strong> <code>ECU_PeriodicTask_Main</code> (<code>0x00013A08</code> to <code>0x000173B5</code>) is a straight list of calls. It calls <code>FUN_00026556</code>, which runs <code>DBW_RunControlTasks(1)</code> and then the flow test <code>FUN_000AE082</code>, under a hardware lock. A second context, <code>DBW_RunControlTasks(2)</code>, is called by <code>FUN_00026576</code>. No enable test skips these calls.</li>
+<li><strong>Each stage moves the counter only if the stage before ran</strong>, as in the table above. Twenty failures in a row set latch 5 (<code>0xFFFF2120</code>), which sets <code>0xFFFF8806</code>, which raises P0606.</li>
+<li><strong>The value kept at <code>0xFFFF59C6</code></strong> tells where the sequence stopped.</li>
+</ol>
+<p>Since the call is unconditional, a missing stage has its cause inside the sequence or before it: a stage that gives up early, or a program that never reaches it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> A P0606 from latch 5 is then an effect: the throttle control did not run in full, and the question becomes why.</p>
+<p><code>DBW_RunControlTasks</code> is the conductor of the throttle control: inputs, control tasks (<code>FUN_000AEFAC</code>, <code>FUN_000AF25C</code>), <code>DBW_UpdateFaultStateMachine</code>, <code>DBW_UpdateFaultState_Motor2</code>, <code>DBW_RunFaultCheckSequence</code> and a final monitoring. Its content is described in <a href="drive-by-wire.html">Drive-by-wire</a>.</p>
+<p>The moment when the fault appears also carries information. The notes give a reading aid: a P0606 present at ignition-on, engine stopped, points to the status latches 1, 2 and 6 to 9 and to the RAM test; a P0606 that appears with the engine turning points to the timing tests 4 and 5. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> It is an aid and not a rule, since the throttle control is called without condition.</p>
+<h3 id="exceptions"><span class="secno">2.6</span>When the processor itself stops<a class="anchor" href="#exceptions" aria-label="Link to this section">#</a></h3>
+<p><strong>Exceptions.</strong> The processor raises an exception when it meets an illegal instruction, an address error and similar events. In this ROM the vectors 4 to 13 all point to <code>0x00000AA8</code>, and the instruction at that address branches to itself: an endless loop. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Only the watchdog leaves this loop, by restarting the ECU. The watchdog and the pin that it toggles for an outside supervisor are described in <a href="hardware.html">Hardware</a>.</p>
+<p>A restart that repeats itself would give this picture: the throttle is never driven, the engine cranks, fires and stops. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Floating-point errors do not stop the program.</strong> <code>App_Entry_SetVBR</code> (<code>0x0000EA54</code>) loads the floating-point control register <abbr title="Floating-Point Status and Control Register — Register of the SuperH processor that selects the rounding mode and the floating-point exceptions.">FPSCR</abbr> <span class="acr">(Floating-Point Status and Control Register)</span> with <code>0x00040001</code>. The exceptions "division by zero" and "invalid operation" are not enabled. A division by zero gives infinity; an invalid operation gives a "not a number" value, written NaN. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A NaN then spreads silently: every computation that uses it also gives NaN. It can reach the throttle command without any exception on the way.</p>
+<h3 id="plausibility"><span class="secno">2.7</span>Plausibility checks of the throttle<a class="anchor" href="#plausibility" aria-label="Link to this section">#</a></h3>
+<p>The third family of the principle belongs to the throttle control and is described in <a href="drive-by-wire.html">Drive-by-wire</a>. Two points matter here because the community ties them to the self-test codes.</p>
+<ul>
+<li><strong>A limit on how fast the throttle may move.</strong> <code>DBW_CheckTPDeltaFault</code> (<code>0x000B6182</code>) compares the change of the throttle between two cycles with thresholds taken from the table <code>TP Delta - Fault Threshold</code> (<code>0x000F6080</code>). An excess that lasts about 40 cycles in a row sets a persistent bit at <code>0xFFFF2126</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The fault code tied to this bit is not established in the ROM notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>A second copy of the tables.</strong> The pedal maps exist twice: the main tables and copies in a "data integrity" group of the table definition. In the stock ROM the copies equal the main tables. What compares the two results is not traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h3 id="not-the-cause"><span class="secno">2.8</span>What does not explain a P0606<a class="anchor" href="#not-the-cause" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>The flash checksum.</strong> It is not among the nine latches. A wrong checksum gives P0601. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Whether a wrong checksum can also set one of the status latches, as the grouping of <code>0xFFFF2064</code> with <code>0xFFFF20FC</code> suggests, is open; by the logic read so far, the checksum alone does not raise P0606.</li>
+<li><strong>The engine displacement, the torque tables, the injector data.</strong> The test functions that were read (<code>FUN_0006879C</code>, <code>FUN_00067DEC</code>, <code>FUN_000AE082</code>, <code>FUN_000AEABA</code>, <code>FUN_0001FDD8</code>) read none of these tables. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> This does not clear them completely: the status bytes decoded by <code>FUN_0001F0E2</code>, which feed six latches, have not been traced back to their source. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>A sensor.</strong> No sensor value enters <code>FUN_0006879C</code>. The code names the ECU, and a sensor fault has its own codes.</li>
+</ul>
+<h3 id="reaction"><span class="secno">2.9</span>What a failed test does to the car<a class="anchor" href="#reaction" aria-label="Link to this section">#</a></h3>
+<p>What the ROM notes establish is limited. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>DBW_ComputeTPMotorTargets</code> (<code>0x0002062C</code>) computes the two motor targets. On a fault or an inhibit condition it replaces them by a fixed fall-back value of 10.5. In normal operation the targets are limited between 5.0 and 16.0. The unit of these numbers is not established.</li>
+<li>The same number, 10.5, is the default of the learned closed-throttle position (<code>0x000BB200</code>), about 0.5 V on the sensor. The fall-back therefore looks like "the closed position as the factory defines it". <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The fault and inhibit conditions are prepared by <code>DBW_RunControlTasks</code> and by the fault state machines. Whether <code>0xFFFF8806</code>, or each of the nine latches, is one of these conditions has not been read. A stored P0606 that keeps the throttle disabled at the next start is consistent with the latch mechanism and is not proven. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>The community reports fill part of the gap; they are compared in the <a href="#cross-check">cross-check</a>.</p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>The self-tests have few calibration tables: mostly constants in the ROM. None of them is in the table definition, except the throttle delta table.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expected value of the flow counter</td>
+<td><code>0x000DCB10</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>Flow test: mismatches in a row before the latch</td>
+<td><code>0x000DCB12</code></td>
+<td>20</td>
+</tr>
+<tr>
+<td>Flow test: correct comparisons before re-arming</td>
+<td><code>0x000DCB14</code></td>
+<td>80</td>
+</tr>
+<tr>
+<td>Expected value of the rate counter</td>
+<td><code>0x000DCB80</code></td>
+<td>477</td>
+</tr>
+<tr>
+<td>Rate test: mismatches in a row before the latch</td>
+<td>not given in the notes</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Rate test: comparisons before re-arming</td>
+<td>not given in the notes</td>
+<td>63</td>
+</tr>
+<tr>
+<td><code>ROM_Diag_ROMCheck_MaxRetries</code></td>
+<td><code>0x000DCA7E</code></td>
+<td>not quoted in the notes</td>
+</tr>
+<tr>
+<td><code>ROM_Diag_RAMCheck_FailThreshold</code></td>
+<td><code>0x000DCA84</code></td>
+<td>not quoted in the notes</td>
+</tr>
+<tr>
+<td>Checksum table: 35 entries of 12 bytes</td>
+<td><code>0x000FF650</code></td>
+<td>each range plus its stored value sums to <code>0x5AA5A55A</code></td>
+</tr>
+<tr>
+<td>Key of the keep-alive memory</td>
+<td><code>0xFFFF2000</code></td>
+<td><code>0xAA55</code> when valid, <code>0x55AA</code> during an initialisation</td>
+</tr>
+<tr>
+<td>Catalogue entries 103 to 107</td>
+<td><code>ROM_DTC_CodeTable_MainList</code> (<code>0x000DD06C</code>)</td>
+<td>P0602, P0610, P0601, P0604, P0606; all five may light the warning lamp</td>
+</tr>
+<tr>
+<td><code>TP Delta - Fault Threshold</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TP Delta - Fault Threshold</a></td>
+<td><code>0x000F6080</code>; cruise-control variant at <code>0x000F44AC</code></td>
+<td>29 x 12 cells; see <a href="drive-by-wire.html">Drive-by-wire</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All the addresses below can be read with the memory-read service (see <a href="polling.html">Logging throughput</a>). The latches are stored as a byte followed by its complement and are read in the ROM by <code>ReadVerify_Locked_u8_Complement</code>. A tool that reads the raw byte should read it twice to be sure of the value. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Address</th>
+<th>Format</th>
+<th>Reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0606 switch</td>
+<td><code>0xFFFF8806</code>, <code>0xFFFF8807</code></td>
+<td>bytes</td>
+<td><code>0xFFFF8806</code> = 1: at least one of the nine latches is set</td>
+</tr>
+<tr>
+<td>Nine failure latches</td>
+<td><code>0xFFFF204A</code>, <code>0xFFFF206A</code>, <code>0xFFFF211C</code>, <code>0xFFFF2122</code>, <code>0xFFFF2120</code>, <code>0xFFFF2064</code>, <code>0xFFFF2062</code>, <code>0xFFFF2068</code>, <code>0xFFFF2066</code></td>
+<td>bytes</td>
+<td>the latch at 1 names the failing test</td>
+</tr>
+<tr>
+<td>Nine "passed" flags</td>
+<td><code>0xFFFF554A</code>, <code>0xFFFF555A</code>, <code>0xFFFF59AC</code>, <code>0xFFFF59BF</code>, <code>0xFFFF59BE</code>, <code>0xFFFF5557</code>, <code>0xFFFF5556</code>, <code>0xFFFF5559</code>, <code>0xFFFF5558</code></td>
+<td>bytes</td>
+<td>1 when the test has passed <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Flow counter and its last value</td>
+<td><code>0xFFFF5E84</code>, <code>0xFFFF59C6</code></td>
+<td>16-bit words</td>
+<td><code>0xFFFF59C6</code>: 10 normal; 0, 4 or <code>0xFFFF</code> otherwise</td>
+</tr>
+<tr>
+<td>Rate counter</td>
+<td><code>0xFFFF59C4</code></td>
+<td>16-bit word</td>
+<td>compared with 477</td>
+</tr>
+<tr>
+<td>Flash checksum monitor</td>
+<td><code>0xFFFF57D2</code>, <code>0xFFFF57D0</code>, <code>0xFFFF57FD</code></td>
+<td>bytes</td>
+<td>finished = 1, passed = 1, failed = 0 on a healthy ECU <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Result of the last range verified</td>
+<td><code>RAM_g_bROM_ChecksumFail</code> (<code>0xFFFF5132</code>)</td>
+<td>byte</td>
+<td>1 on a wrong sum</td>
+</tr>
+<tr>
+<td>P0601 group</td>
+<td><code>0xFFFF20FC</code>, <code>0xFFFF20FE</code>, <code>0xFFFF20F4</code>, <code>0xFFFF20F6</code></td>
+<td>bytes</td>
+<td>latches of the memory group <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>RAM test</td>
+<td><code>0xFFFF211E</code>, <code>0xFFFF59B8</code></td>
+<td>bytes</td>
+<td>failure counter, failed flag</td>
+</tr>
+<tr>
+<td>Keep-alive validation</td>
+<td><code>0xFFFF2000</code>, <code>0xFFFF5133</code>, <code>0xFFFF5404</code>, <code>0xFFFF5128</code></td>
+<td>word, bytes</td>
+<td>key, error flag, mismatch flag, memory test failed</td>
+</tr>
+<tr>
+<td>Throttle delta fault</td>
+<td><code>0xFFFF2126</code></td>
+<td>byte</td>
+<td>persistent bit of the rate-of-change check</td>
+</tr>
+<tr>
+<td>Driver torque request</td>
+<td><code>g_fDBW_DriverTorqueReq_Nm</code> (<code>0xFFFF3858</code>)</td>
+<td>float</td>
+<td>NaN reads as <code>7FC00000</code></td>
+</tr>
+<tr>
+<td>Final torque target</td>
+<td><code>g_fDBW_FinalTorqueTarget</code> (<code>0xFFFF38F4</code>)</td>
+<td>float</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Throttle opening requested</td>
+<td><code>g_fDBW_TPCommand</code> (<code>0xFFFF385C</code>)</td>
+<td>float</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Clear in progress, latch clear flag</td>
+<td><code>RAM_g_bDTC_ClearInProgress</code> (<code>0xFFFF9052</code>), <code>RAM_g_bKAM_LatchClearFlag</code> (<code>0xFFFF2044</code>)</td>
+<td>bytes</td>
+<td>1 while the latches are being cleared</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="measurements"><span class="secno">4.1</span>The measurements that settle a P0606<a class="anchor" href="#measurements" aria-label="Link to this section">#</a></h3>
+<p>The order matters: read first, clear afterwards. Clearing the codes clears the latches, and the evidence with them.</p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 753 532" width="753" height="532" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi203" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha203" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr203" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm203" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M376.5 52 L376.5 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M376.5 132 L376.5 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M269 189 L119.5 189 Q113.5 189 113.5 195 L113.5 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M376.5 212 L376.5 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M484 189 L633.5 189 Q639.5 189 639.5 195 L639.5 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M376.5 305 L376.5 339" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M376.5 385 L376.5 419" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M269 456.5 L221 456.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M484 456.5 L532 456.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><rect x="269" y="6" width="215" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="376.5" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">P0606 stored</text><text x="376.5" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">do not clear yet</text><rect x="269" y="86" width="215" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="376.5" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Read the nine latches</text><text x="376.5" y="120.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF204A to 0xFFFF2122</text><polygon points="283,166 470,166 484,189 470,212 283,212 269,189" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="193" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Which latch is at 1 ?</text><rect x="6" y="246" width="215" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="266" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latch 3</text><text x="113.5" y="280" font-size="11" text-anchor="middle" fill="#5f6770">RAM test</text><text x="113.5" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF211C</text><rect x="269" y="246" width="215" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="272.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latch 4 or 5</text><text x="376.5" y="286.8" font-size="11" text-anchor="middle" fill="#5f6770">timing tests</text><rect x="532" y="246" width="215" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="639.5" y="266" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latches 1, 2, 6 to 9</text><text x="639.5" y="280" font-size="11" text-anchor="middle" fill="#5f6770">status bytes</text><text x="639.5" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0001F0E2, not traced</text><rect x="269" y="339" width="215" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="359.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Read 0xFFFF59C6</text><text x="376.5" y="373.2" font-size="11" text-anchor="middle" fill="#5f6770">10, 0, 4 or 0xFFFF</text><rect x="269" y="419" width="215" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="439" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Read the torque and throttle</text><text x="376.5" y="455" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">floats</text><text x="376.5" y="469" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF3858, 0xFFFF38F4,</text><text x="376.5" y="482.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF385C</text><rect x="6" y="419" width="215" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="453.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">NaN or absurd value</text><text x="113.5" y="467.8" font-size="11" text-anchor="middle" fill="#5f6770">bad value in the command chain</text><rect x="532" y="419" width="215" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="639.5" y="453.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Values sound, link drops</text><text x="639.5" y="467.8" font-size="11" text-anchor="middle" fill="#5f6770">the ECU restarts</text><rect x="8" y="508" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="518" font-size="10" fill="#5f6770">processing</text><polygon points="108.4,508 126.4,508 129.4,514 126.4,520 108.4,520 105.4,514" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="518" font-size="10" fill="#5f6770">condition</text><rect x="194.7" y="508" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="224.7" y="518" font-size="10" fill="#5f6770">key step</text><rect x="282.1" y="508" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="312.1" y="518" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 5.</b> Reading order for a P0606. The nine latches name the test; the copy of the flow counter and three floats then separate the two ways in which the throttle sequence can break.</figcaption></figure>
+<ol>
+<li><strong>Which test.</strong> Read <code>0xFFFF8806</code>, the nine latches and the nine "passed" flags just after the fault appears, before any clear. The latch at 1 names the test.</li>
+<li><strong>When.</strong> Note whether the code appears at ignition-on with the engine stopped, or only with the engine turning. A P0606 that appears only after an attempt to start, or after a stall, can be a consequence of what stopped the engine and not its cause. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Where the sequence stops.</strong> With latch 5, read <code>0xFFFF59C6</code> and the counters <code>0xFFFF5E84</code> and <code>0xFFFF59C4</code>.</li>
+<li><strong>A bad value or a restart.</strong> Two explanations remain open when the throttle sequence does not complete on a modified ROM. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hypothesis</th>
+<th>What happens</th>
+<th>What to read</th>
+<th>Sign</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A NaN or an absurd value in the command chain</td>
+<td>No exception; the throttle control refuses the command</td>
+<td><code>0xFFFF3858</code>, <code>0xFFFF38F4</code>, <code>0xFFFF385C</code></td>
+<td><code>7FC00000</code> or a value out of any physical range</td>
+</tr>
+<tr>
+<td>The ECU restarts</td>
+<td>An exception sends the program to the endless loop, or a loop lasts too long; the watchdog restarts the ECU</td>
+<td>A running-time counter of the ECU, or the diagnostic link itself</td>
+<td>The counter starts again from zero; the ECU stops answering for about one second when the fault appears</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="5">
+<li><strong>The flash.</strong> Read <code>0xFFFF57D2</code>, <code>0xFFFF57D0</code> and <code>0xFFFF57FD</code> once, ignition on, engine stopped. A "passed" flag at 0 or a "failed" flag at 1 means that the checksum verification fails: the check values of the image, or the way it was written, are then the first suspects.</li>
+<li><strong>The stock ROM as a control.</strong> If the fault also appears with the stock ROM written with the same tool and the same battery, the cause is the writing or the keep-alive memory, not the changes. A supply voltage that drops during the writing can leave inconsistent latches. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>A clean start between two trials.</strong> Clear the codes and disconnect the battery for a few minutes. Otherwise a latch stored during one trial can distort the next. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ol>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide by NyxOne meets the self-test codes at one place only: the removal of the second-gear throttle limit. The forum thread has many reports of P0601 and P0606 after throttle or displacement changes, and the remarks of speeps on what he traced. Neither source mentions P0602, P0604 or P0610, and the guide says nothing about the flash checksums.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What P0601 means in practice</td>
+<td>A "checksum fault" tied to the throttle: the ECU checks how fast the throttle changes and faults outside the delta table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a>. The guide gives the remedy: raise <code>TP Delta - Fault threshold</code> to 22 or 44 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a></td>
+<td>P0601 is entry 105. The flash checksum latch <code>0xFFFF20FC</code> leads to it. The delta test exists and sets a persistent bit at <code>0xFFFF2126</code>; the code tied to that bit is not established.</td>
+<td>Agrees on the two mechanisms; the link from the delta test to P0601 is open in the ROM notes</td>
+</tr>
+<tr>
+<td>Wrong flash checksums</td>
+<td>A patched image written with a generic programming tool of the chip, which does not correct the check values, gave P0601 right after the start, with a dead pedal <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, mr47</a>. The cause is confirmed: the flashing tool has to correct the checksums <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, speeps</a></td>
+<td>The monitor sums 35 ranges in operation and latches <code>0xFFFF20FC</code>; the latch leads to P0601.</td>
+<td>Agrees. The dead pedal is an addition: the ROM notes do not establish the reaction.</td>
+</tr>
+<tr>
+<td>How many causes P0606 has</td>
+<td>"the p606 seems tied to a number of tables", while the delta table goes with P0601 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, speeps</a>. Later, on another trigger: another check, similar to those of P0601, with a different validation value, reached through a dispatch table that was not found <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a></td>
+<td>Nine latches, any one of which raises the code; six come from one decoder of status bytes whose source is not traced.</td>
+<td>Agrees, more precise on the number; open on the same point</td>
+</tr>
+<tr>
+<td>The "data integrity" tables</td>
+<td>A duplicate set of tables, read by a separate set of functions that mirror the original ones, using offsets from a single RAM location; "they tend to double back into the P606 code" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a>. The definition has two such groups, threshold based and mirrored-data based <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>A second context of the throttle control exists, <code>DBW_RunControlTasks(2)</code>, next to a primary context at <code>0xFFFF59CC</code>. The copies of the pedal maps exist. The comparison of the two results is not traced; the six status latches are a candidate. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>Agrees in outline</td>
+</tr>
+<tr>
+<td>Changing the copies</td>
+<td>The advice changed over time. First: matching the copies may not be needed but should not hurt <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.13, speeps</a>. Later: leave them stock, because some calibrations accept identical changes on both sides and others raise P0606 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a>. Reports of an immediate P0606 with a dead pedal after changing both sets <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, Slider</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, trikwires</a></td>
+<td>In the stock ROM the copies equal the main tables. Nothing in the notes explains why equal changes on both sides would fail.</td>
+<td>Open: the sources disagree with each other</td>
+</tr>
+<tr>
+<td>Which code for which test</td>
+<td>"usually a value exceeding the throttle delta table would result in a P601, not a P606" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, speeps</a></td>
+<td>The delta test and the nine latches are separate mechanisms.</td>
+<td>Agrees, as far as the notes go</td>
+</tr>
+<tr>
+<td>Symptoms of P0606</td>
+<td>High idle, unresponsive throttle, very lean mixture; a complete reflash was needed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, albuquerquefx</a>. Rough, high idle and no throttle, right after the start <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, trikwires</a></td>
+<td>Fall-back motor target of 10.5 on a fault. The link from the latches to this fall-back is not read.</td>
+<td>Agrees in outline</td>
+</tr>
+<tr>
+<td>Symptoms of P0601 from the delta test</td>
+<td>On a European calibration: the throttle shuts off at a large opening; check-engine and stability-control lamps; the ignition must be cycled, then the car drives again with less throttle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.112, Symtomatics</a></td>
+<td>A persistent bit after about 40 cycles; about 30 throttle and diagnostic latches are cleared by <code>RAM_g_bKAM_LatchClearFlag</code>, set after the ignition has been off for a delay.</td>
+<td>Agrees <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Failures are counted</td>
+<td>Behind the scenes, fault counters filter the faults that are not triggered consecutively beyond a threshold <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, speeps</a></td>
+<td>20 in a row for the flow test, 16 for the rate test, about 40 for the delta test.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>The code comes back</td>
+<td>A P0606 returns even after it has been cleared <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, LetThingsDrift</a></td>
+<td>A clear returns the latches to 0; a test that still fails sets its latch again.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Disabling the code</td>
+<td>With P0601 switched off in the fault-code flags, the code is no longer stored but the car behaves the same <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, germansupercharger</a></td>
+<td>The reaction comes from the latch and the throttle fault logic, not from the catalogue entry.</td>
+<td>Agrees <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Engine displacement</td>
+<td>Changing the displacement value from 2.0 to 2.5 L upsets the torque requests, calibrated for the 2.0 L, and gives a P0606 by itself <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, speeps</a>; reported as immediate <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, Slider</a></td>
+<td>The test functions read no displacement or torque table. The source of six latches is not traced, so the claim is neither confirmed nor excluded.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Logging the flags</td>
+<td>The way forward is to log, with the memory-read service of a patched ROM, the flags that trigger the code <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a>; a list of fault addresses was published for calibration LFFCED <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a></td>
+<td>Same method; the LFH9EE addresses are in <a href="#variables">Variables to observe</a>.</td>
+<td>Agrees; addresses are specific to each calibration</td>
+</tr>
+<tr>
+<td>Calibration updates</td>
+<td>Factory calibration updates about P0601 existed on certain years, quoted from memory <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a></td>
+<td>Not examined.</td>
+<td>Not covered by the ROM notes</td>
+</tr>
+<tr>
+<td>Limp mode</td>
+<td>The glossary entry is empty <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Glossary</a>; a file edited with the wrong definition version can cause it <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Versions</a></td>
+<td>Fall-back target and persistent latches, see <a href="#reaction">above</a>.</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The two sides describe the same building from different doors. The community knows the self-test codes by their triggers: P0601 for the throttle delta table and for wrong flash checksums, P0606 for "a number of tables". The ROM notes know them by their latches: one checksum latch towards P0601, nine latches towards P0606, of which three are understood. The missing link is the same on both sides: the six status latches of <code>FUN_0001F0E2</code>, which are the natural place for the comparison between the main and the mirrored computations. The word "checksum" in the name of P0601 is misleading in practice: on this ECU the code also answers to a throttle plausibility check.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method for throttle changes is in <a href="tuning-driveability.html">Driveability</a>; the displacement value is treated in <a href="tuning-displacement.html">Engine displacement</a>. What follows comes from the mechanism.</p>
+<ul>
+<li><strong>The code names a latch, not a part.</strong> Replacing an ECU or a sensor because of P0606 on a modified calibration is premature. The nine latches say which test failed.</li>
+<li><strong>Read before clearing.</strong> A clear of the codes erases the latches. The same holds for a battery disconnection.</li>
+<li><strong>Check values first.</strong> An image must reach the ECU with its 35 check values corrected. The community flashing tool does it; a generic programming tool does not (see <a href="rom-layout.html">ROM layout</a>).</li>
+<li><strong>Added code costs time and steps.</strong> The flow test requires every stage of the throttle sequence to run at every cycle, and the rate test requires the right rate. A patch that adds code on the path of these tasks, or that makes a stage return early, can make them fail. The effect of added code on the rate has not been measured. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>The displacement value reaches far.</strong> It enters the theoretical air, the idle air (<code>FUN_00055C6C</code>, <code>FUN_000B4522</code> and others), the conversion between mean effective pressure and torque, and a displacement byte sent on the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> None of the test functions reads it. Whether a value that upsets the torque chain can stop the throttle sequence is one of the two hypotheses of <a href="#measurements">the measurements</a>.</li>
+<li><strong>Observed on one car.</strong> A modified calibration that changed the displacement value together with other tables, and that carried added code called from the CAN receive cycle, the idle speed control and the closed-throttle fault routine <code>DBW_CheckTP_ClosedDevFault</code>, left the throttle silent at ignition-on and raised P0606 after a few turns of the starter. The fault remained after the codes were cleared, so it was not a stored latch. Which of the nine latches was set has not been read. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>A quick sign.</strong> On that car the throttle body is audible at ignition-on when it is driven. Silence at ignition-on shows that the throttle control is not running, before any attempt to start. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Keep the safeguards.</strong> The throttle delta table can be raised until the fault disappears, but a table set very high no longer protects against a throttle that snaps open. The forum advice is the smallest value that does not fault <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, speeps</a>.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Source of the status bytes decoded by <code>FUN_0001F0E2</code>, hence the meaning of latches 1, 2 and 6 to 9. This is the main gap: six of the nine causes of P0606. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Function that takes the flow counter from 0 to 4 and from 4 to 5 in each cycle. <code>FUN_000AE052</code> is listed in <code>ECU_Task_10ms_MainGroup</code>, whose own periodicity is an open point of <a href="architecture.html">Firmware architecture</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>What drives the rate counter at <code>0xFFFF59C4</code>, why its expected value is 477, and what the selector and <code>0xFFFF62C0</code> stand for. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Function that raises P0601, the full list of its latches, and whether the throttle delta bit <code>0xFFFF2126</code> is one of them, as the community experience says. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Tests behind the latches <code>0xFFFF20F6</code> and <code>0xFFFF20FE</code>; monitors of P0602, P0604 and P0610. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Reaction of the throttle control to each latch: which latch disables the throttle, at once or at the next start, and what state the throttle then takes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Delay after which <code>RAM_g_bKAM_LatchClearFlag</code> is set with the ignition off, hence how long a latch survives a key cycle. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Processor and floating-point self-test behind the constants at <code>0x00011100</code>: when it runs and what it does on a failure. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Effect on a vehicle of a wrong flash checksum on a stock-logic ROM: confirmed as P0601 with a dead pedal by one forum report, not by a controlled test. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Role of <code>FUN_00092B24</code> (4,406 bytes), which takes part in the treatment of a clear of the codes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="mil-dtc.html"><span>Previous</span>Fault codes and the warning lamp</a><a class="next" href="logging.html"><span>Next</span>What can be measured, and how</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#why-a-controller-that-commands-the-throttle-must-watch-itself">Why a controller that commands the throttle must watch itself</a></li><li><a href="#memory-integrity">Memory integrity</a></li><li><a href="#program-flow-and-timing">Program flow and timing</a></li><li><a href="#what-a-failed-self-test-leads-to-latch-and-limp-home">What a failed self-test leads to: latch and limp-home</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#start-up">At start-up</a></li><li><a href="#memory-tests">In operation: the memory tests</a></li><li><a href="#p0606">The processor fault P0606</a></li><li><a href="#timing-tests">The two tests that depend on execution time</a></li><li><a href="#throttle-path">The throttle-control path that leads to P0606</a></li><li><a href="#exceptions">When the processor itself stops</a></li><li><a href="#plausibility">Plausibility checks of the throttle</a></li><li><a href="#not-the-cause">What does not explain a P0606</a></li><li><a href="#reaction">What a failed test does to the car</a></li></ul></li><li><a href="#calibration">Calibration data</a></li><li><a href="#variables">Variables to observe</a><ul><li><a href="#measurements">The measurements that settle a P0606</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

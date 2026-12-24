@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boot block, reprogramming principle and learned values · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/boot-reflash.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu" open><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html" class="cur">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 2 · The ECU</div>
+<h1>Boot block, reprogramming principle and learned values</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The first 8 KiB of the flash, the boot block, start the <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span>. A reprogramming over the diagnostic connector never rewrites them.</li>
+<li>The engine program cannot reprogram itself: it has no download service and never touches the flash control registers.</li>
+<li>A reprogramming is a dialogue of standard diagnostic services. The tool opens a session, unlocks the ECU, sends a small loader into the <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span>, and this loader erases and writes the flash block by block. A reset ends it.</li>
+<li>An interrupted reprogramming leaves the ECU without a valid program, but the boot block still answers, so the operation can be repeated. A healthy battery is the first precaution.</li>
+<li>The learned values (closed throttle position, long-term fuel trims, cam zero, fault codes) live in RAM kept alive by the battery. At every start the ECU checks a key and the redundant copies; one failure returns everything to defaults, and the idle must be learned again.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<p>Three ideas explain this chapter.</p>
+<h3 id="a-program-cannot-erase-the-ground-it-stands-on"><span class="secno">1.1</span>A program cannot erase the ground it stands on<a class="anchor" href="#a-program-cannot-erase-the-ground-it-stands-on" aria-label="Link to this section">#</a></h3>
+<p>A flash memory is erased by whole blocks, and a block that is being erased or written cannot be read at the same moment (see <a href="rom-layout.html#principle">ROM layout</a>). The processor fetches its instructions from the flash. A program located in a block cannot therefore erase that block and keep running: its next instruction would vanish.</p>
+<p>The solution is the same in most engine computers.</p>
+<ul>
+<li>A small part of the flash is set apart and never erased in normal use. It contains just enough code to start the processor and to talk to a tool. This is the boot block, also called the primary boot loader.</li>
+<li>The code that really erases and writes the flash is not stored in the ECU. The tool sends it into the RAM when it is needed, and the processor runs it from there. This is the secondary boot loader (<abbr title="Secondary Boot Loader — A small flash-programming kernel sent into RAM by the reflash tool; it erases and writes the flash and disappears at reset.">SBL</abbr>). It disappears at the next reset.</li>
+</ul>
+<figure class="fig fig-memmap" id="fig-1"><div class="fig-body"><svg class="dg dg-memmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 152" width="720" height="152" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><text x="135.4" y="22.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00000000..0x00001FFF</text><rect x="143.4" y="4" width="170.2" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="228.5" y="23" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Boot block</text><text x="325.6" y="23" font-size="11" fill="#5f6770">Never erased. Starts the processor and keeps the ECU able to talk to a tool.</text><text x="135.4" y="56.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00002000..0x000FFFFF</text><rect x="143.4" y="34" width="170.2" height="38" fill="#faf2f0" stroke="#8f3a2b"/><text x="228.5" y="57" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Program and calibration</text><text x="325.6" y="50" font-size="11" fill="#5f6770">Erased and rewritten block by block. Between the erase and the end of the</text><text x="325.6" y="64" font-size="11" fill="#5f6770">writing, no valid program exists here.</text><text x="135.4" y="94.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">internal RAM</text><rect x="143.4" y="72" width="170.2" height="38" fill="#f3f4f6" stroke="#444c56"/><text x="228.5" y="95" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Secondary boot loader</text><text x="325.6" y="88" font-size="11" fill="#5f6770">Sent by the tool for the occasion; runs from the RAM; gone at the next</text><text x="325.6" y="102" font-size="11" fill="#5f6770">reset.</text><text x="135.4" y="132.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2000..0xFFFF3FFF</text><rect x="143.4" y="110" width="170.2" height="38" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="228.5" y="133" font-size="12" text-anchor="middle" fill="#5f6770">Keep-alive memory</text><text x="325.6" y="126" font-size="11" fill="#5f6770">Learned values, in the same internal RAM. Valid only while its key and its</text><text x="325.6" y="140" font-size="11" fill="#5f6770">redundant copies are intact.</text></svg></div><figcaption><b>Figure 1.</b> Who lives where during a reprogramming. The boot block is never erased; the rest of the flash is erased and rewritten; the loader that does the work runs from the RAM, next to the keep-alive memory.</figcaption></figure>
+<h3 id="a-reprogramming-is-a-conversation"><span class="secno">1.2</span>A reprogramming is a conversation<a class="anchor" href="#a-reprogramming-is-a-conversation" aria-label="Link to this section">#</a></h3>
+<p>The tool does not reach the flash directly. It talks to the ECU through the diagnostic connector, on the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus, with the same kind of request and response as a fault-code reader (see <a href="diagnostics.html">Diagnostic protocol</a>). Each step is a standard service with a number: open a session, prove the right to program, announce a download, transfer the data, close the transfer, reset. The ECU can refuse any step.</p>
+<h3 id="learned-values-need-a-place-and-a-proof"><span class="secno">1.3</span>Learned values need a place and a proof<a class="anchor" href="#learned-values-need-a-place-and-a-proof" aria-label="Link to this section">#</a></h3>
+<p>Some values are not in the calibration: the ECU measures them on the engine it is fitted to. The exact reading of the throttle sensor when the throttle is closed is one example; the long-term fuel correction is another. They must survive ignition-off, so they are kept in RAM that stays powered by the battery, the keep-alive memory (<abbr title="Keep-Alive Memory — Battery-backed RAM that keeps learned values (idle trim, fuel trims, ...) when the ignition is off. Lost when the battery is disconnected or on some reflashes.">KAM</abbr>) (see <a href="memory-map.html#keep-alive">Memory map</a>).</p>
+<p>Powered RAM gives no guarantee. The ECU therefore asks for a proof at every start: a known pattern at a known address, and agreement between each value and its copy. Without the proof, it prefers a clean set of defaults to doubtful values.</p>
+<h2 id="boot"><span class="secno">2</span>The boot block and boot-time services<a class="anchor" href="#boot" aria-label="Link to this section">#</a></h2>
+<h3 id="reset"><span class="secno">2.1</span>Reset and vector table<a class="anchor" href="#reset" aria-label="Link to this section">#</a></h3>
+<p>When the processor leaves reset, it reads two words at the very start of the flash: where to start, and where to put the stack. This is the beginning of the vector table. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Vector</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00</code></td>
+<td>Initial program counter, power-on reset</td>
+<td><code>0x00000AAC</code></td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td>Initial stack pointer</td>
+<td><code>0xFFFFBFA0</code></td>
+</tr>
+<tr>
+<td><code>0x08</code></td>
+<td>Initial program counter, manual reset</td>
+<td><code>0x00000AAC</code></td>
+</tr>
+<tr>
+<td><code>0x0C</code></td>
+<td>Initial stack pointer</td>
+<td><code>0xFFFFBFA0</code></td>
+</tr>
+<tr>
+<td><code>0x10</code> and up</td>
+<td>General exceptions</td>
+<td><code>0x00000AA8</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The initial stack pointer <code>0xFFFFBFA0</code> points into the internal RAM of the SH7058 (approximately <code>0xFFFF8000</code>–<code>0xFFFFBFFF</code>). The reset address leads to <code>CPU_ResetEntryPoint</code> (<code>0x00000AAC</code>):</p>
+<pre><code class="language-text">CPU_ResetEntryPoint:
+    HW_Init_BuseStateController()      memory bus controller
+    HW_Init_PeripheralRegisters()      clocks, ports, peripherals
+    main(0)                            the main loop, which never returns
+    loop forever
+</code></pre>
+<p>The start-up sequence that follows, up to the first combustion, is described in <a href="startup.html">Engine start</a> and the scheduler in <a href="architecture.html">Architecture</a>.</p>
+<p>The application contains no selection of a boot mode. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> On the SH7058, the choice between normal execution and the programming mode of the chip is made by a boot program built into the microcontroller, according to the level of its mode pins at reset. That program is in a separate <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> of the chip and is not part of the 1 MiB image. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="boot-area"><span class="secno">2.2</span>What is in the boot area<a class="anchor" href="#boot-area" aria-label="Link to this section">#</a></h3>
+<p>The image is the user-programmable flash area of the SH7058, 1 MiB, which the manual calls the user MAT. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Its first <code>0x2000</code> bytes, erase blocks EB0 and EB1, form the boot block: the vector table, the reset code and the low-level routines. The code and the calibration tables are higher up. The content of the boot block (reset vector, recovery server, boot identifier <code>LFH9</code>) and the checks it makes before it starts the application are detailed in <a href="rom-layout.html#boot-block">ROM layout</a>.</p>
+<ul>
+<li>A reprogramming over the diagnostic connector never erases or writes this area. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The limit between the boot block and the application cannot be deduced from the application code alone. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="application-services"><span class="secno">2.3</span>What the application can and cannot do<a class="anchor" href="#application-services" aria-label="Link to this section">#</a></h3>
+<p>The engine program implements a diagnostic protocol over CAN: reading data, writing a few data identifiers, driving actuators, reading and clearing fault codes. The requests arrive on the identifiers <code>0x7DF</code> and <code>0x7E0</code> and the answers leave on <code>0x7E8</code> (see <a href="can-bus.html">CAN bus</a>). None of the services needed for a reprogramming is present. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Service needed for a reprogramming</th>
+<th>Number</th>
+<th>In the application</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DiagnosticSessionControl (programming session)</td>
+<td><code>0x10</code></td>
+<td>absent</td>
+</tr>
+<tr>
+<td>ECUReset</td>
+<td><code>0x11</code></td>
+<td>absent</td>
+</tr>
+<tr>
+<td>StartRoutine (erase the flash)</td>
+<td><code>0x31</code></td>
+<td>absent</td>
+</tr>
+<tr>
+<td>RequestDownload</td>
+<td><code>0x34</code></td>
+<td>absent</td>
+</tr>
+<tr>
+<td>TransferData</td>
+<td><code>0x36</code></td>
+<td>absent</td>
+</tr>
+<tr>
+<td>RequestTransferExit</td>
+<td><code>0x37</code></td>
+<td>absent</td>
+</tr>
+</tbody>
+</table></div>
+<p>The image also contains no reference to the flash control registers of the SH7058 (<abbr title="Flash Code Control/Status register — SH7058 register used by the flash kernel to start the program/erase code download (SCO bit).">FCCS</abbr> <span class="acr">(Flash Code Control/Status register)</span>, <abbr title="Flash Key code register — SH7058 register that must hold the key value (0xA5) before flash programming can start.">FKEY</abbr> <span class="acr">(Flash Key code register)</span>, FLMCR, FMATS and the others). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The application code can therefore neither erase nor write the flash. A wrong request sent to the running engine program cannot damage the calibration.</p>
+<p>Four services of the application are sometimes mistaken for a way into the flash. They are not. The complete list of services is in <a href="diagnostics.html">Diagnostic protocol</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Functions</th>
+<th>What it really does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x23</code> ReadMemoryByAddress</td>
+<td><code>OBD_Svc23_ReadMemByAddr_Handler</code> (<code>0x0007F74C</code>)</td>
+<td>Reads memory by blocks, flash or RAM. It is the basis of a ROM dump and of RAM logging. It only reads. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x27</code> SecurityAccess</td>
+<td>State machine with a time-out: <code>OBD_Svc27_Timeout_SetState</code> (<code>0x0007AAC6</code>), flag <code>g_bSvc27_Timeout_Flag</code> (<code>0xFFFF90DC</code>), counter <code>g_wSvc27_Timeout_Counter</code> (<code>0xFFFF90DA</code>)</td>
+<td>Probably unlocks the write and control services below. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The seed and key functions found in the image, <code>Immo_GenerateSeed</code> (<code>0x0008FF08</code>) and the <code>Immo_SeedToKey_*</code> family, belong to the immobiliser, not to a reprogramming unlock. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x2E</code> WriteDataByIdentifier</td>
+<td><code>OBD_Svc2E_WriteDID_Handler</code> (<code>0x000832E8</code>), <code>OBD_Svc2E_WriteData_Execute</code> (<code>0x000834E4</code>)</td>
+<td>Writes a few stored values, for example the long-term fuel trims through <code>OBD_Svc2E_LTFT_Write_Handler</code> (<code>0x000831FC</code>). The write goes through <code>HW_Actuator_Dispatch</code>, not through a flash controller. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x2F</code> InputOutputControl</td>
+<td><code>OBD_Svc2F_IOControl_Execute</code> (<code>0x0007AE2C</code>), permission computed by <code>OBD_Svc2F_IOControl_PermissionCalc</code> (<code>0x0007BF54</code>)</td>
+<td>Forces outputs and signals for tests. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="extended-mailbox"><span class="secno">2.4</span>The extended CAN mailbox<a class="anchor" href="#extended-mailbox" aria-label="Link to this section">#</a></h3>
+<p>Besides the diagnostic identifiers, one receive mailbox (mailbox 0) is dedicated to the extended identifier <code>0x0FFFFFFE</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>CAN_RX_ExtID_0FFFFFFE_Poll</code> (<code>0x0000EAB2</code>) reads it, with the descriptor <code>ROM_CAN_RX_Desc_ExtID_0FFFFFFE</code> (<code>0x00010E10</code>), into the buffer <code>RAM_CAN_RX_ExtID_0FFFFFFE_frame_buf</code> (<code>0xFFFF5120</code>).</li>
+<li>The data pattern associated with it contains <code>5A A5 A5 5A A5 5A 5A A5</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Such a pattern is typical of a handshake that opens a reprogramming. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>This path is a serious candidate for the entry into the programming mode. What follows the handshake (erase, write) is not in the application.</p>
+<h2 id="reflash"><span class="secno">3</span>Reprogramming over the diagnostic connector<a class="anchor" href="#reflash" aria-label="Link to this section">#</a></h2>
+<p>This part explains the principle only. The tool used by the community is the flashing tool (RomDrop in the community), with a pass-through interface between the computer and the diagnostic connector. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tools of the trade</a></p>
+<h3 id="why-sbl"><span class="secno">3.1</span>Why a loader in the RAM<a class="anchor" href="#why-sbl" aria-label="Link to this section">#</a></h3>
+<p>The flash holds the engine program and the calibration tables. To change them, whole blocks must be erased and written again, and during that time the block cannot be read. The code that drives the erase and the write must therefore run outside the flash: in the RAM.</p>
+<p>The author of the flashing tool describes it in the same terms: a primary boot loader sits in a protected space and is "what runs on the daily"; for a reprogramming it downloads a secondary boot loader and runs it from the RAM; the secondary does the work and "leaves the primary untouched". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></p>
+<p>The secondary boot loader is not written into the flash. It lives in the RAM and disappears at the reset. The car is changed only by the content of the image that was written.</p>
+<h3 id="sequence"><span class="secno">3.2</span>The sequence<a class="anchor" href="#sequence" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 204" width="720" height="204" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm32" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="94.9" y1="26" x2="94.9" y2="162" stroke="#e3e6ea"/><text x="94.9" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="162.8" y1="26" x2="162.8" y2="162" stroke="#e3e6ea"/><text x="162.8" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="230.7" y1="26" x2="230.7" y2="162" stroke="#e3e6ea"/><text x="230.7" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="298.6" y1="26" x2="298.6" y2="162" stroke="#e3e6ea"/><text x="298.6" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="366.5" y1="26" x2="366.5" y2="162" stroke="#e3e6ea"/><text x="366.5" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="434.4" y1="26" x2="434.4" y2="162" stroke="#e3e6ea"/><text x="434.4" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="502.3" y1="26" x2="502.3" y2="162" stroke="#e3e6ea"/><text x="502.3" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="570.2" y1="26" x2="570.2" y2="162" stroke="#e3e6ea"/><text x="570.2" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="638.1" y1="26" x2="638.1" y2="162" stroke="#e3e6ea"/><text x="638.1" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="706" y1="26" x2="706" y2="162" stroke="#e3e6ea"/><text x="706" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="94.9" y1="162" x2="706" y2="162" stroke="#444c56" stroke-width="1.2"/><text x="400.4" y="196" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (s)</text><text x="85.9" y="47" font-size="11" text-anchor="end" fill="#1f2328">Tool</text><rect x="94.9" y="30" width="47.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="118.6" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Unlock</text><rect x="142.4" y="30" width="47.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="166.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Loader</text><rect x="189.9" y="30" width="448.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="414" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Image data, in order, to the end of the flash</text><rect x="638.1" y="30" width="40.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="658.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Exit</text><text x="85.9" y="81" font-size="11" text-anchor="end" fill="#1f2328">Boot block</text><rect x="94.9" y="64" width="95.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="142.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Answers</text><rect x="189.9" y="64" width="516.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="448" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">Not touched</text><text x="85.9" y="115" font-size="11" text-anchor="end" fill="#1f2328">Loader in RAM</text><rect x="189.9" y="98" width="81.5" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="230.7" y="114.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">Erase</text><rect x="271.4" y="98" width="366.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="454.8" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">Program, block after block</text><text x="85.9" y="149" font-size="11" text-anchor="end" fill="#1f2328">Engine program</text><rect x="94.9" y="132" width="95.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="142.4" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Present</text><rect x="189.9" y="132" width="488.9" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="434.4" y="148.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">Absent or incomplete</text><rect x="678.8" y="132" width="27.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><line x1="189.9" y1="24" x2="189.9" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="189.9" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">loader takes control</text><line x1="678.8" y1="24" x2="678.8" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="678.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">reset</text></svg></div><figcaption><b>Figure 2.</b> The phases of a complete reprogramming. Illustrative: only the total, about 90 seconds for the whole flash, is documented by the guide; the length of each phase is not measured. The blue bar at the end of the last lane is the new program, started by the reset.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Standard service</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Keep the link alive</td>
+<td>TesterPresent (<code>0x3E</code>)</td>
+<td>The tool tells the ECU, at regular intervals, that it is still there.</td>
+</tr>
+<tr>
+<td>2. Programming session</td>
+<td>DiagnosticSessionControl (<code>0x10</code>)</td>
+<td>The ECU leaves its normal work. The engine is stopped, with the ignition on. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Connection procedure (aka Interfacing with the ECU)</a></td>
+</tr>
+<tr>
+<td>3. Unlock</td>
+<td>SecurityAccess (<code>0x27</code>)</td>
+<td>The ECU gives a number (the seed); the tool must answer with the matching number (the key). Without it, nothing more is accepted.</td>
+</tr>
+<tr>
+<td>4. Send the loader</td>
+<td>RequestDownload (<code>0x34</code>), then TransferData (<code>0x36</code>)</td>
+<td>The secondary boot loader is copied into the RAM. The ECU then hands control to it.</td>
+</tr>
+<tr>
+<td>5. Erase</td>
+<td>none: the loader works alone</td>
+<td>The loader erases the flash by erase blocks, from the first block concerned to the last. While it works, it answers "response pending" so that the tool keeps waiting. It also keeps serving the watchdog, otherwise the processor would be reset in the middle of the operation.</td>
+</tr>
+<tr>
+<td>6. Program</td>
+<td>TransferData (<code>0x36</code>), repeated</td>
+<td>The tool sends the image in order. The loader writes it in sequence, up to the end of the flash. The boot block is left alone.</td>
+</tr>
+<tr>
+<td>7. Close and verify</td>
+<td>RequestTransferExit (<code>0x37</code>)</td>
+<td>The loader accepts the end of the transfer only if the whole expected range, up to the last address, has been written.</td>
+</tr>
+<tr>
+<td>8. Restart</td>
+<td>ECUReset (<code>0x11</code>)</td>
+<td>The processor restarts through the boot block, on the new image. The loader is gone.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three remarks on this sequence.</p>
+<ul>
+<li><strong>Where the first steps are served.</strong> The steps before the loader runs are not handled by the diagnostic dispatcher of the application, which knows none of these services. They are served either by the boot code or behind the <a href="#extended-mailbox">extended mailbox</a>. The recovery server of the boot block and the description given on the forum point to the boot code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The exact code has not been located. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Checksums.</strong> The image carries 35 check values (see <a href="rom-layout.html#checksums">ROM layout</a>). The flashing tool corrects them before it sends the image. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.22, speeps</a> After the restart, the self-test of the application verifies them in the background. The boot code does not compute them.</li>
+<li><strong>Order.</strong> The programming is sequential: there is no jump from one place of the flash to another. A reprogramming that starts at a given block always runs to the end of the flash. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a></li>
+</ul>
+<h3 id="full-dynamic"><span class="secno">3.3</span>Complete and partial reprogramming<a class="anchor" href="#full-dynamic" aria-label="Link to this section">#</a></h3>
+<p>A complete reprogramming is long, and each erase wears the flash a little. When only a calibration table changes, it is enough to start at the erase block that contains the first change. The procedure is the same; it only covers a shorter range.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What the user sees</th>
+<th>Source</th>
+<th>Link with the image</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Flash Entire ROM": all blocks, about 90 seconds. Required just after patching a stock image.</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Functions</a></td>
+<td>Everything from <code>0x00002000</code> to the end. A patch changes code near the start of the image.</td>
+</tr>
+<tr>
+<td>"Dynamic Flash ROM": the tool compares with the last successful flash and updates only the blocks that changed.</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Functions</a></td>
+<td>From the erase block of the first change to the end.</td>
+</tr>
+<tr>
+<td>About 9 seconds per block; as little as about 10 seconds; about 27 seconds for the calibration of an NC1.</td>
+<td><a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.49, speeps</a></td>
+<td>The LFH9EE calibration spans three blocks of 128 KiB (see <a href="rom-layout.html#erase-blocks">ROM layout</a>).</td>
+</tr>
+<tr>
+<td>A complete flash measured at 88 seconds once optimised.</td>
+<td><a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.8, speeps</a></td>
+<td>1 MiB less the boot block.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="failure"><span class="secno">3.4</span>What can go wrong<a class="anchor" href="#failure" aria-label="Link to this section">#</a></h3>
+<p>Between the erase and the end of the writing, the ECU has no complete program. Anything that stops the dialogue in that interval leaves it in that state.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cause</th>
+<th>What the sources report</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Weak battery, voltage drop</td>
+<td>The author of the guide lost an ECU because the battery "was on its last leg". <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Is it running well ?</a> The author of the tool advises to check the battery before flashing, and suspects a low battery in a later case. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a></td>
+</tr>
+<tr>
+<td>Computer too busy, link too slow</td>
+<td>Heavy applications running during a flash can slow the link and make the flash fail. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> RomDrop - Setup and usage</a> A time-out of the communication can damage the ECU, depending on when it occurs. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.120, speeps</a> A virtual machine with timing problems caused the first reported loss. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a> A computer that crashed in the middle of a flash caused another. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.106, tom.nc</a></td>
+</tr>
+<tr>
+<td>Worn connector or cable</td>
+<td>An extension cable is advised to spare the diagnostic port. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.55, Robert C</a></td>
+</tr>
+<tr>
+<td>Wrong content</td>
+<td>A file edited with a definition of another version can give an invalid image. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Versions</a> A wrong value in a code patch breaks the program itself. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.120, speeps</a></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 360.5" width="500" height="360.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm33" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M116 65 L116 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi33)"/><path d="M116 147 L116 181" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi33)"/><path d="M116 242.5 L116 276.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi33)"/><path d="M226 123 L274 123" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi33)"/><path d="M384 147 L384 181" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi33)"/><path d="M384 242.5 L384 276.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi33)"/><path d="M274 299.5 L226 299.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi33)"/><rect x="6" y="6" width="220" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="116" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Reprogramming interrupted</text><text x="116" y="40" font-size="11" text-anchor="middle" fill="#5f6770">warning lamps blink, engine does not</text><text x="116" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">start</text><polygon points="20,99 212,99 226,123 212,147 20,147 6,123" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Does the ECU still answer</text><text x="116" y="135" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">the tool?</text><rect x="6" y="181" width="220" height="61.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="116" y="201" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Repeat a complete</text><text x="116" y="217" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">reprogramming</text><text x="116" y="231" font-size="11" text-anchor="middle" fill="#5f6770">healthy battery, quiet computer</text><rect x="6" y="276.5" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="303.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Program restored</text><rect x="274" y="99" width="220" height="48" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="384" y="120.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">No communication</text><text x="384" y="134.2" font-size="11" text-anchor="middle" fill="#5f6770">the ECU is called bricked</text><rect x="274" y="181" width="220" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="384" y="201" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Hardware boot mode of the</text><text x="384" y="217" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">microcontroller</text><text x="384" y="231" font-size="11" text-anchor="middle" fill="#5f6770">mode pin at reset, serial link</text><rect x="274" y="276.5" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="384" y="296.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Complete image written</text><text x="384" y="310.8" font-size="11" text-anchor="middle" fill="#5f6770">boot block included</text><text x="122" y="167.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="250" y="118" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><rect x="8" y="336.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="346.5" font-size="10" fill="#5f6770">processing</text><polygon points="108.4,336.5 126.4,336.5 129.4,342.5 126.4,348.5 108.4,348.5 105.4,342.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="346.5" font-size="10" fill="#5f6770">condition</text><rect x="194.7" y="336.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="224.7" y="346.5" font-size="10" fill="#5f6770">key step</text><rect x="282.1" y="336.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="312.1" y="346.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 3.</b> After an interrupted reprogramming. As long as the boot block answers, the operation is simply repeated in full; the hardware boot mode of the microcontroller is the last resort.</figcaption></figure>
+<p><strong>Why the boot block makes recovery possible.</strong> A reprogramming over the diagnostic connector never touches the boot block. After an interruption, the boot code still starts, finds no valid application, and stays able to answer a tool. The whole operation can then be repeated. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The sources agree: a failed flash "and all its blinking lights" is recoverable <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> RomDrop - Setup and usage</a>, and after an abort the ignition is cycled and the flash started again. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></p>
+<p>Two rules are given for this second attempt. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a></p>
+<ul>
+<li>Let the warning lamp finish blinking, switch the ignition off, then on again.</li>
+<li>Repeat a complete reprogramming, never a partial one. A partial one relies on a comparison with the last successful flash, which no longer describes what the flash contains. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p><strong>When the ECU no longer answers.</strong> The last resort is the boot program built into the microcontroller itself, selected by a mode pin at reset and used over a serial link with the programming tool of the chip maker. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, speeps</a> This method erases everything, the boot block included; the image written must therefore contain the boot block. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, speeps</a> It requires connections inside the case of the ECU. The ROM notes reach the same conclusion from the other side: this boot program is outside the image, and it is the only path left when the boot block does not answer. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="kam"><span class="secno">4</span>Keep-alive memory and learned values<a class="anchor" href="#kam" aria-label="Link to this section">#</a></h2>
+<h3 id="kam-content"><span class="secno">4.1</span>What it stores<a class="anchor" href="#kam-content" aria-label="Link to this section">#</a></h3>
+<p>The learned values are in a block of the internal RAM that stays powered, <code>0xFFFF2000</code>–<code>0xFFFF3FFF</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> No EEPROM and no flash is involved. The complete layout, address by address, is in <a href="memory-map.html#kam-layout">Memory map</a>. The main items:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF2000</code></td>
+<td>Master key <code>RAM_g_wKAM_MasterKey</code>, a 16-bit word. Valid when it equals <code>0xAA55</code>.</td>
+</tr>
+<tr>
+<td><code>0xFFFF203C</code></td>
+<td>Integrity flag <code>g_bRAM_IntegCheck_Flag</code>, a packed 16-bit value: <code>0xAA55</code> and its complement</td>
+</tr>
+<tr>
+<td><code>0xFFFF2070</code></td>
+<td><code>RAM_g_fTP_Closed_Learned</code>: learned position of the closed throttle, the base of the idle control</td>
+</tr>
+<tr>
+<td><code>0xFFFF218C</code></td>
+<td><code>RAM_g_fLTFT_CellTable</code>: long-term fuel trims, including the idle cell</td>
+</tr>
+<tr>
+<td>from <code>0xFFFF235C</code></td>
+<td>Learned zero of the cam phasing, latched cam-phasing faults</td>
+</tr>
+<tr>
+<td>from <code>0xFFFF2458</code></td>
+<td>Leak detection pump data, fault codes, freeze frames, distance counters</td>
+</tr>
+</tbody>
+</table></div>
+<p>The persistent data occupy mainly <code>0xFFFF2000</code>–<code>0xFFFF2BFF</code>. The end of the segment holds volatile drive-by-wire signals.</p>
+<h3 id="kam-redundancy"><span class="secno">4.2</span>Redundant storage<a class="anchor" href="#kam-redundancy" aria-label="Link to this section">#</a></h3>
+<p>Each value is stored with a second piece of information that allows a check. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>How it is stored</th>
+<th>Writer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Float (4 bytes)</td>
+<td>The value, plus the complement of the sum of its two half-words, duplicated</td>
+<td><code>WriteVerify_Locked_u32_VP</code> (<code>0x0001B806</code>)</td>
+</tr>
+<tr>
+<td>Byte</td>
+<td>The value, then its complement</td>
+<td></td>
+</tr>
+<tr>
+<td>16-bit word</td>
+<td>One 32-bit word: the value in the upper half, its complement in the lower half</td>
+<td><code>WriteVerify_Pack_u16</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-example"><div class="c-label">Example</div><p>The complement of a byte has every bit inverted. The byte <code>2A</code> is stored as the pair <code>2A</code>, <code>D5</code>. If a disturbance changes one of the two, they no longer match and the pair is rejected. A random content, as after a loss of supply, has almost no chance of passing this test on every pair.</p>
+</div>
+<p>The readers <code>ReadVerify_Locked_*</code> return the default value given by their caller when a pair is inconsistent, and raise the flag <code>RAM_g_bKAM_VerifyMismatch</code> (<code>0xFFFF5404</code>) through <code>VerifyStorage_SetMismatchFlag</code> (see <a href="memory-map.html#redundant">Memory map</a>). This storage depends neither on the calibration nor on the checksums of the flash. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="kam-validation"><span class="secno">4.3</span>Validation at start-up<a class="anchor" href="#kam-validation" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 490 591.5" width="490" height="591.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm34" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M113.5 52 L113.5 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M113.5 161 L113.5 195" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M113.5 267.5 L113.5 301.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M113.5 360.5 L113.5 487.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M221 123.5 L239 123.5 Q245 123.5 245 129.5 L245 146.6 Q245 152.6 251 152.6 L269 152.6" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M221 231.2 L239 231.2 Q245 231.2 245 225.2 L245 206.9 Q245 200.9 251 200.9 L269 200.9" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M376.5 267.5 L376.5 301.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M376.5 360.5 L376.5 394.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M376.5 453.5 L376.5 487.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><path d="M269 510.5 L221 510.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi34)"/><rect x="6" y="6" width="215" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Start of the ECU</text><polygon points="20,86 207,86 221,123.5 207,161 20,161 6,123.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Key at 0xFFFF2000 equals</text><text x="113.5" y="122" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0xAA55 ?</text><text x="113.5" y="136" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_KAM_MasterKey_Check</text><text x="113.5" y="149.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000EC68</text><polygon points="20,195 207,195 221,231.2 207,267.5 20,267.5 6,231.2" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="215" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Every redundant pair valid ?</text><text x="113.5" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_RAM_IntegrityCheck_</text><text x="113.5" y="242.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TopLevel</text><text x="113.5" y="256" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0001119E</text><rect x="6" y="301.5" width="215" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="113.5" y="335" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Learned values kept</text><rect x="6" y="487.5" width="215" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="514.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normal operation</text><rect x="269" y="86" width="215" height="181.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="376.5" y="167.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Error flag set</text><text x="376.5" y="181.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bRAM_Integrity_Error</text><text x="376.5" y="194.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF5133</text><rect x="269" y="301.5" width="215" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="321.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Memory test of the block</text><text x="376.5" y="335.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2000 to 0xFFFF3FFF</text><text x="376.5" y="349" font-size="11" text-anchor="middle" fill="#5f6770">key set to 0x55AA</text><rect x="269" y="394.5" width="215" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="376.5" y="414.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Every module back to defaults</text><text x="376.5" y="428.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_KAM_ColdInit_AllModules</text><text x="376.5" y="442" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0001299C</text><rect x="269" y="487.5" width="215" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="507.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Key set to 0xAA55</text><text x="376.5" y="521.8" font-size="11" text-anchor="middle" fill="#5f6770">written last</text><text x="119.5" y="181.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="119.5" y="288" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="251" y="141.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="251" y="219.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><rect x="8" y="547.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="557.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="547.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="557.5" font-size="10" fill="#5f6770">sensor / input</text><polygon points="219.8,547.5 237.8,547.5 240.8,553.5 237.8,559.5 219.8,559.5 216.8,553.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="246.8" y="557.5" font-size="10" fill="#5f6770">condition</text><rect x="306.1" y="547.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="336.1" y="557.5" font-size="10" fill="#5f6770">key step</text><rect x="8" y="567.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="38" y="577.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 4.</b> Validation of the keep-alive memory at start-up. The learned values are kept only if the key and every redundant pair are valid. The key is written back last, so an interrupted initialisation is done again.</figcaption></figure>
+<p>The sequence is run by <code>ECU_KAM_MasterKey_Check</code> (<code>0x0000EC68</code>), then <code>ECU_KAM_ColdInit_IfInvalid</code> (<code>0x0000ECC4</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>If the 16-bit word at <code>0xFFFF2000</code> is not <code>0xAA55</code>, the error flag <code>g_bRAM_Integrity_Error</code> (<code>0xFFFF5133</code>) is set to 1.</li>
+<li>Otherwise <code>ECU_RAM_IntegrityCheck_TopLevel</code> (<code>0x0001119E</code>) reads again all the redundant pairs of all the modules (cam phasing, drive-by-wire and the others) and checks the integrity flag at <code>0xFFFF203C</code>. One single invalid pair is enough: <code>RAM_Integrity_SetError</code> (<code>0x0000EB40</code>) sets <code>0xFFFF5133</code> to 1.</li>
+<li>If <code>0xFFFF5133</code> equals 1:<ul>
+<li>a destructive memory test is run on <code>0xFFFF2000</code>–<code>0xFFFF3FFF</code> (routine at <code>0x0000EF00</code>; the table of the RAM segments is at <code>0x00010B78</code>);</li>
+<li>the key is set to <code>0x55AA</code>, which means "initialisation in progress";</li>
+<li><code>ECU_KAM_ColdInit_AllModules</code> (<code>0x0001299C</code>) puts every module back to its defaults;</li>
+<li>the key is set to <code>0xAA55</code>.</li>
+</ul>
+</li>
+</ol>
+<p>The key is written last. If the initialisation is interrupted, the next start finds <code>0x55AA</code>, not <code>0xAA55</code>, and does it again.</p>
+<p><code>ECU_KAM_ColdInit_AllModules</code>, formerly named <code>ECU_Dispatch_PeriodicSubsystemGroup</code>, is not a periodic task: this path is its only caller. Among others it calls <code>DBW_KAM_Init_All</code> (<code>0x00022148</code>, <code>FUN_00022148</code> in older listings), which calls <code>DBW_ResetTPToDefault</code> (<code>0x00021008</code>): the learned closed-throttle position returns to the default of the calibration, stored at <code>0x000BB200</code>.</p>
+<h3 id="kam-runtime"><span class="secno">4.4</span>A second trigger while running<a class="anchor" href="#kam-runtime" aria-label="Link to this section">#</a></h3>
+<p><code>ECU_KAM_ResetAll_OnVerifyMismatch</code> (<code>0x0001AE08</code>) is called by <code>ECU_PeriodicTask_Main</code>. If the flag at <code>0xFFFF5404</code> equals 1, meaning that one <code>ReadVerify_*</code> reader has met an inconsistent pair, it resets all the modules (drive-by-wire, cam phasing, fuel level and the others) and rewrites the integrity flag at <code>0xFFFF203C</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="kam-all-or-nothing"><span class="secno">4.5</span>All or nothing<a class="anchor" href="#kam-all-or-nothing" aria-label="Link to this section">#</a></h3>
+<p>There is no selective erase. Whichever path fires, an invalid key or one corrupted pair, all the learned values return to their defaults: closed throttle and idle, long-term fuel trims, cam phasing, leak detection data, fault codes. The idle is not aimed at in particular; it is part of the batch. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="kam-idle"><span class="secno">4.6</span>Learned values related to idle<a class="anchor" href="#kam-idle" aria-label="Link to this section">#</a></h3>
+<p>The ECU has no idle correction learned by engine speed or by air flow: the idle is controlled through torque and throttle (see <a href="idle.html">Idle control</a> and <a href="drive-by-wire.html">Drive-by-wire</a>). What is learned for the idle is the position of the closed throttle, on the two channels of the throttle position sensor. The functions involved are <code>DBW_ComputeTPMotorTargets</code> (<code>0x0002062C</code>), <code>DBW_TPClosedOffset_Learn</code> (<code>0x00020376</code>, <code>FUN_00020376</code> in older listings), <code>DBW_Learned2080_Update</code> (<code>0x00020918</code>, <code>FUN_00020918</code>), <code>DBW_TrackTPClosedPos_Motor1</code> and its counterpart for the second motor.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Value</th>
+<th>Default from the calibration</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF2070</code></td>
+<td><code>RAM_g_fTP_Closed_Learned</code>: learned closed throttle, channel 1. Readable as data identifier <code>0x1169</code> (<code>TPCT</code>); divided by 21 it gives volts.</td>
+<td><code>TP_Closed_Default</code> at <code>0x000BB200</code> = 10.5</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF2078</code></td>
+<td><code>RAM_g_fTP_Closed_Learned_Ch2</code>: same, channel 2</td>
+<td><code>0x000BB200</code> = 10.5</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> channel deduced</td>
+</tr>
+<tr>
+<td><code>0xFFFF20A8</code>, <code>0xFFFF20B0</code></td>
+<td><code>RAM_g_fTP_ClosedOffset_Ch1</code> and <code>RAM_g_fTP_ClosedOffset_Ch2</code>: learned offset, added to the learned closed value within limits. Updated by <code>DBW_TPClosedOffset_Learn</code> when the throttle is stable at idle (a counter must reach a threshold).</td>
+<td>0.0</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> role deduced from the algorithm</td>
+</tr>
+<tr>
+<td><code>0xFFFF20A0</code>, <code>0xFFFF20A2</code>, <code>0xFFFF20A4</code>, <code>0xFFFF20A6</code>, <code>0xFFFF20C8</code></td>
+<td>Byte flags (value and complement) for the state of the learning, named <code>RAM_g_bDBW_LearnFlag_</code> followed by the address</td>
+<td>0</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF2080</code></td>
+<td>Bounded learned value (<code>DBW_Learned2080_Update</code>: grows or decays by steps)</td>
+<td><code>0x000BB224</code> = 100</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> physical meaning not proven</td>
+</tr>
+<tr>
+<td><code>0xFFFF2088</code>, <code>0xFFFF2090</code>, <code>0xFFFF2098</code>, <code>0xFFFF20B8</code>, <code>0xFFFF20C0</code></td>
+<td>Other drive-by-wire values reset to defaults, named <code>RAM_g_fDBW_Learned_</code> followed by the address</td>
+<td><code>0x000BB22C</code> = 16.1; <code>0x000BB154</code> and <code>0x000BB158</code> = 10.856 and 0</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Outside the drive-by-wire, the only other learned value that touches the idle is cell 0 of the long-term trim table at <code>0xFFFF218C</code> (see <a href="maf-ltft-grid.html">MAF breakpoints and trim grid</a>).</p>
+<p>The initialisation functions of the drive-by-wire module:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00022148</code></td>
+<td><code>DBW_KAM_Init_All</code></td>
+</tr>
+<tr>
+<td><code>0x00021E56</code></td>
+<td><code>DBW_KAM_Init_20B8_20C0</code></td>
+</tr>
+<tr>
+<td><code>0x00020FD2</code></td>
+<td><code>DBW_KAM_Init_Flag20A6</code></td>
+</tr>
+<tr>
+<td><code>0x00020FE6</code></td>
+<td><code>DBW_KAM_Init_2088_2098_2090</code></td>
+</tr>
+<tr>
+<td><code>0x00021046</code></td>
+<td><code>DBW_KAM_Init_2080</code></td>
+</tr>
+<tr>
+<td><code>0x00021050</code></td>
+<td><code>DBW_KAM_Init_ClosedOffsets</code></td>
+</tr>
+<tr>
+<td><code>0x00021008</code></td>
+<td><code>DBW_ResetTPToDefault</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="kam-loss"><span class="secno">4.7</span>Why a reprogramming or a battery disconnection resets them<a class="anchor" href="#kam-loss" aria-label="Link to this section">#</a></h3>
+<p><strong>Battery disconnection.</strong> The keep-alive memory is RAM. Without supply its content is lost; at the next start the key is no longer <code>0xAA55</code>, or a pair no longer matches, and the full initialisation runs. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> A deep voltage drop has the same effect.</p>
+<p><strong>Reprogramming.</strong> The community observes that the idle is unsettled after every flash (see <a href="#cross-check">the cross-check</a>), which is what a full initialisation would produce. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The ROM explains the mechanism, not the cause.</p>
+<ul>
+<li>The ROM contains no service that erases the keep-alive memory on a reprogramming. Only the key and the redundant pairs count. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The verification of the flash checksums (<code>ROM_BlockChecksum_Verify</code>, <code>0x0000EB4E</code>, result in <code>RAM_g_bROM_ChecksumFail</code> at <code>0xFFFF5132</code>) is independent of the keep-alive memory. A new image does not, by itself, invalidate the learned values. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>With the battery connected, the block can be lost only if something writes into <code>0xFFFF2000</code>–<code>0xFFFF3FFF</code> during the operation, destroying the key at the start of the block or one pair. The loader runs from the same internal RAM, which makes this a natural hypothesis. No evidence supports it at present. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>A supply drop during the operation, or a clearing of the RAM by the boot code or by the reset path, would have the same effect. These paths are not analysed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h3 id="kam-manual"><span class="secno">4.8</span>What the microcontroller manual says<a class="anchor" href="#kam-manual" aria-label="Link to this section">#</a></h3>
+<p>The term KAM does not exist in the manual of the SH7058. What the manual describes is the retention of the internal RAM. The page numbers below are those of the electronic document; the printed page number is 43 lower.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Section</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RAM retained in software standby and in sleep; in hardware standby if the bit <code>RAME</code> is 0</td>
+<td>24.1 Overview (on-chip RAM)</td>
+<td>984</td>
+</tr>
+<tr>
+<td>Details of the operation of the on-chip RAM</td>
+<td>24.2 Operation</td>
+<td>985</td>
+</tr>
+<tr>
+<td>Table of the standby states (RAM column: "Held")</td>
+<td>25.1</td>
+<td>987</td>
+</tr>
+<tr>
+<td>The RAM is retained as long as the specified voltage is supplied; clear <code>RAME</code> (in <code>SYSCR1</code>) before driving <code>HSTBY</code> low</td>
+<td>25.3 Hardware Standby Mode</td>
+<td>992–993</td>
+</tr>
+<tr>
+<td>Bit <code>RAME</code> of <code>SYSCR1</code> (bit 0, initial value 0)</td>
+<td>5.4.3 Related Register</td>
+<td>124</td>
+</tr>
+<tr>
+<td>Registers retained on a manual reset, initialised on a power-on reset</td>
+<td>9.2 (bus state controller)</td>
+<td>186</td>
+</tr>
+</tbody>
+</table></div>
+<p>The retention supposes a permanent supply of the microcontroller. The KAM is not a dedicated memory: it is the internal RAM, <code>0xFFFF0000</code>–<code>0xFFFFBFFF</code>, kept powered. The manual says nothing about the content: the key <code>0xAA55</code> and the validation are purely software. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="relearn"><span class="secno">4.9</span>What relearning means for the driver<a class="anchor" href="#relearn" aria-label="Link to this section">#</a></h3>
+<p>After a full initialisation, the ECU runs on factory defaults and learns again while the car is used.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Learned value</th>
+<th>Default after the initialisation</th>
+<th>What is felt</th>
+<th>How it comes back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Closed throttle, <code>RAM_g_fTP_Closed_Learned</code></td>
+<td>10.5, that is about 0.5 V; offsets at 0</td>
+<td>The idle can be unstable or high</td>
+<td>Warm engine, throttle stable, at idle <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Long-term fuel trims, <code>RAM_g_fLTFT_CellTable</code></td>
+<td>Defaults</td>
+<td>The short-term correction does all the work until the cells are learned again <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Normal driving in closed loop (see <a href="fuel-trims.html">Fuel trims</a>)</td>
+</tr>
+<tr>
+<td>Cam-phasing zero, <code>RAM_g_fVCT_LearnedZeroRef_deg</code></td>
+<td>Default</td>
+<td>Not described in the notes</td>
+<td>See <a href="vct.html">Variable cam timing</a></td>
+</tr>
+<tr>
+<td>Fault codes, freeze frames, readiness of the monitors</td>
+<td>Cleared</td>
+<td>The readiness monitors are incomplete for a while <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Complete drive cycles (see <a href="mil-dtc.html">Warning lamp and fault codes</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The forum describes the same thing from the driver's seat. The idle "always jumps around after a flash" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a>; it hunts between about 500 and 1000 rpm for some ten minutes <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, bleunetizen</a>, which is called "100% normal immediately following a flash or battery disconnect" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, skyavonee</a>; it usually takes about two ignition cycles to settle. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a></p>
+<div class="callout c-tuning"><div class="c-label">Tuning</div><p>A log taken just after a reprogramming shows an ECU that has forgotten everything. The long-term trims start from their defaults and the idle is still being learned. Fuel and idle should be judged only after the engine has warmed up and idled, and after some normal driving. See <a href="tuning-method.html">Tuning method</a>.</p>
+</div>
+<p>One user gives a routine to shorten the idle hunt: flash with the engine warm, start and let it idle for one minute, hold the clutch pedal down for one minute, then switch on the air conditioning and electrical loads for one minute. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.138, AlexE</a> It is consistent with the learning condition found in the ROM (throttle stable at idle), but its individual steps are not traced in the code. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="kam-symbols"><span class="secno">4.10</span>Symbols<a class="anchor" href="#kam-symbols" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x0000EC68</code></td>
+<td><code>ECU_KAM_MasterKey_Check</code></td>
+</tr>
+<tr>
+<td><code>0x0000ECC4</code></td>
+<td><code>ECU_KAM_ColdInit_IfInvalid</code></td>
+</tr>
+<tr>
+<td><code>0x0001119E</code></td>
+<td><code>ECU_RAM_IntegrityCheck_TopLevel</code></td>
+</tr>
+<tr>
+<td><code>0x0001299C</code></td>
+<td><code>ECU_KAM_ColdInit_AllModules</code>, formerly <code>ECU_Dispatch_PeriodicSubsystemGroup</code></td>
+</tr>
+<tr>
+<td><code>0x0001AE08</code></td>
+<td><code>ECU_KAM_ResetAll_OnVerifyMismatch</code></td>
+</tr>
+<tr>
+<td><code>0x0000EB4E</code></td>
+<td><code>ROM_BlockChecksum_Verify</code></td>
+</tr>
+<tr>
+<td><code>0x0000EB40</code></td>
+<td><code>RAM_Integrity_SetError</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF2000</code></td>
+<td><code>RAM_g_wKAM_MasterKey</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF203C</code></td>
+<td><code>g_bRAM_IntegCheck_Flag</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF5133</code></td>
+<td><code>g_bRAM_Integrity_Error</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF5404</code></td>
+<td><code>RAM_g_bKAM_VerifyMismatch</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF5132</code></td>
+<td><code>RAM_g_bROM_ChecksumFail</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The guide describes what the user does and sees. The forum thread adds the explanations given over the years by the author of the flashing tool and the experience of the users. The guide never mentions the keep-alive memory or a relearning; the forum speaks of a "battery reset" and of the idle after a flash.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two boot loaders</td>
+<td>A primary boot loader in a protected space downloads a secondary one and runs it from the RAM; the secondary flashes the ECU and leaves the primary untouched <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>The application has none of the download services and never touches the flash control registers. The boot block is a separate area with a recovery server.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Protected area</td>
+<td>The primary is "in the first 8k of the rom and is protected"; a flash over CAN does not overwrite it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, speeps</a></td>
+<td>Boot block <code>0x00000000</code>–<code>0x00001FFF</code>, 8 KiB.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>A failed flash is recoverable</td>
+<td>A failed flash "isn't the end of the world... it's recoverable" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> RomDrop - Setup and usage</a>; cycle the ignition and flash again <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>The boot block is never rewritten, so the procedure can probably be restarted. Inferred, not tested.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Complete flash after a failure</td>
+<td>"Do not fast flash over incomplete flashes" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a>; the complete flash is also for when "something went wrong" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Flashing your tune</a></td>
+<td>Not a ROM matter. Consistent with a sequential programming to the end of the flash.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Losing an ECU</td>
+<td>It is hard but possible: a virtual machine, a communication time-out, a crashed computer, a low battery, a wrong patch value <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.120, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.106, tom.nc</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Is it running well ?</a></td>
+<td>Between the erase and the end of the writing, no valid program exists. The ROM cannot say why the boot block would stop answering in these cases.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Symptom of a lost ECU</td>
+<td>"there is no cranking... it's just dead with no communication on the CAN" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a></td>
+<td>Not examined.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Hardware recovery</td>
+<td>Through the low-level boot mode of the chip, with the tool of the chip maker; it erases everything, the primary included <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, speeps</a></td>
+<td>The boot program of the microcontroller is selected by mode pins at reset and is outside the 1 MiB image.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Battery during a flash</td>
+<td>Check the battery first; one ECU was lost to a dying battery <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Is it running well ?</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Don't know where to start ?</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a></td>
+<td>Nothing in the application: it is not running during a reprogramming. A supply drop would also invalidate the keep-alive memory.</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>About 90 s for the entire flash; 88 s measured; about 9 s per block <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Functions</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.8, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a></td>
+<td>Durations cannot be read in the ROM. The block structure agrees (see <a href="rom-layout.html#cross-check">ROM layout</a>).</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Flash counter and limit</td>
+<td>Another flashing device was locked out after 100 flashes <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.2, speeps</a>; the ECU checks the count stored in the current image and refuses to load the secondary loader past the limit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a>; no such limit with the community tool <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.26, speeps</a></td>
+<td>A counter block exists at <code>0x000FFB00</code>. The limit is not in the notes used here.</td>
+<td>Agrees on the counter; limit not covered</td>
+</tr>
+<tr>
+<td>Idle after a flash</td>
+<td>The idle hunts after every flash, for about ten minutes or two ignition cycles; the same after a battery disconnection <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, skyavonee</a></td>
+<td>A full initialisation resets <code>RAM_g_fTP_Closed_Learned</code> to 10.5 and its offsets to 0.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Does every flash reset the learned values?</td>
+<td>Implied by "always" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a></td>
+<td>The ROM has no code that clears the keep-alive memory on a reprogramming. The cause of the reset is not established.</td>
+<td>Agrees on the effect; cause open</td>
+</tr>
+<tr>
+<td>What is learned</td>
+<td>The closed throttle position is adaptive, "Pretty sure this is why the idle stumbles a bit with a fresh flash"; the long-term trims; nothing for knock <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, speeps</a></td>
+<td>Closed throttle position and offsets, long-term trim cells, cam zero, leak detection data, fault codes.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Start value of the idle learning</td>
+<td>"From a clean start, it makes an assumption about how much throttle angle is needed for idle"; on a 2.5 L swap this start value is said to be too low, and a way to change it is asked for <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, shifty35</a></td>
+<td>The default is a calibration constant, <code>TP_Closed_Default</code> at <code>0x000BB200</code> = 10.5. It is the reading of the closed throttle, not an idle opening. The remark concerns another engine; the effect of changing the constant is not tested.</td>
+<td>Agrees, more precise; open for the 2.5 L</td>
+</tr>
+<tr>
+<td>Relearning routine</td>
+<td>Warm engine, one minute of idle, one minute with the clutch down, one minute with loads <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.138, AlexE</a></td>
+<td>The offsets are learned with the throttle stable at idle. The individual steps are not traced.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Spark is not learned</td>
+<td>Runs "fully adapted" and after a "battery reset" give the same timing <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.5, speeps</a></td>
+<td>No learned spark value identified in the keep-alive memory.</td>
+<td>Agrees</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The description given on the forum by the author of the flashing tool and the content of the ROM tell the same story from two sides: the application cannot reprogram itself, a protected boot block of 8 KiB survives everything done over the diagnostic connector, and this is why a failed flash is usually repaired by a second, complete one. On the learned values, the forum gives the symptom (the idle hunts after a flash or a battery disconnection) and the ROM gives the mechanism (one key, redundant pairs, all or nothing). Neither establishes why a reprogramming with the battery connected invalidates the block.</p>
+</div>
+<h2 id="open-points"><span class="secno">6</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Role of the extended mailbox <code>0x0FFFFFFE</code>: entry into the programming mode, or a manufacturer diagnostic. Only the handshake pattern is visible, not what follows. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Location of the code that serves the session, the unlock and the download before the loader runs: in the boot block or behind the extended mailbox. It can be settled by reading the boot block (<code>0x00000000</code>–<code>0x00001FFF</code>) for CAN receive code. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact link of service <code>0x27</code> in the application: which writes it unlocks. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The boot program built into the SH7058 (serial mode) is in a separate ROM, absent from the 1 MiB image. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Real cause of the reset of the keep-alive memory after a reprogramming. It can be settled with the memory-read service <code>0x23</code>: read <code>0xFFFF2000</code>–<code>0xFFFF2080</code> before the flash, then after the flash and before restarting the engine. A key <code>AA 55</code> before and another value after (often <code>55 AA</code>, the mark of a memory test or of an initialisation in progress) confirms that the block was disturbed during the procedure. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The same read allows a backup of <code>0xFFFF2000</code>–<code>0xFFFF3FFF</code>. The ROM has, however, no memory-write service to restore the block. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Physical meaning of the learned value at <code>0xFFFF2080</code> and of the other drive-by-wire values reset with it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="rom-layout.html"><span>Previous</span>ROM layout, identifiers and checksums</a><a class="next" href="architecture.html"><span>Next</span>Firmware architecture: scheduler and tasks</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#a-program-cannot-erase-the-ground-it-stands-on">A program cannot erase the ground it stands on</a></li><li><a href="#a-reprogramming-is-a-conversation">A reprogramming is a conversation</a></li><li><a href="#learned-values-need-a-place-and-a-proof">Learned values need a place and a proof</a></li></ul></li><li><a href="#boot">The boot block and boot-time services</a><ul><li><a href="#reset">Reset and vector table</a></li><li><a href="#boot-area">What is in the boot area</a></li><li><a href="#application-services">What the application can and cannot do</a></li><li><a href="#extended-mailbox">The extended CAN mailbox</a></li></ul></li><li><a href="#reflash">Reprogramming over the diagnostic connector</a><ul><li><a href="#why-sbl">Why a loader in the RAM</a></li><li><a href="#sequence">The sequence</a></li><li><a href="#full-dynamic">Complete and partial reprogramming</a></li><li><a href="#failure">What can go wrong</a></li></ul></li><li><a href="#kam">Keep-alive memory and learned values</a><ul><li><a href="#kam-content">What it stores</a></li><li><a href="#kam-redundancy">Redundant storage</a></li><li><a href="#kam-validation">Validation at start-up</a></li><li><a href="#kam-runtime">A second trigger while running</a></li><li><a href="#kam-all-or-nothing">All or nothing</a></li><li><a href="#kam-idle">Learned values related to idle</a></li><li><a href="#kam-loss">Why a reprogramming or a battery disconnection resets them</a></li><li><a href="#kam-manual">What the microcontroller manual says</a></li><li><a href="#relearn">What relearning means for the driver</a></li><li><a href="#kam-symbols">Symbols</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROM layout, identifiers and checksums · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/rom-layout.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu" open><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html" class="cur">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 2 · The ECU</div>
+<h1>ROM layout, identifiers and checksums</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> image is the content of the 1 MiB flash of the microcontroller: 1,048,576 bytes, big-endian, divided by the hardware into 16 erase blocks.</li>
+<li>It is organised in zones: a boot block of 8 KiB that a normal reprogramming never rewrites, the code, a main and a secondary calibration, a free area, a checksum table and the vectors.</li>
+<li>Several identifiers say what the image is: the boot identifier <code>LFH9</code>, the part reference <code>04C06000</code>, the software identifier <code>LFH9EE0W.Z02</code>, the calibration identifier <code>LFH9EE</code> and a patch revision.</li>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> checks its own flash with 35 additive checksums. Each stored value brings the sum of its range to the constant <code>0x5AA5A55A</code>. The ranges cover 98.1 % of the application area.</li>
+<li>Changing a table makes the checksum of its range wrong until it is corrected. A correct checksum proves that the image is consistent, not that the calibration is good.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="why-a-flash-is-organised-in-erase-blocks"><span class="secno">1.1</span>Why a flash is organised in erase blocks<a class="anchor" href="#why-a-flash-is-organised-in-erase-blocks" aria-label="Link to this section">#</a></h3>
+<p>A flash memory keeps its content without power, which is what an engine program needs. The price is the way it is written.</p>
+<ul>
+<li>An erased flash cell reads as 1. An erased byte therefore reads <code>FF</code>.</li>
+<li>Programming can only turn a 1 into a 0. It never turns a 0 back into a 1.</li>
+<li>The only way back to 1 is to erase, and the circuit can only erase a whole block at once.</li>
+</ul>
+<div class="callout c-example"><div class="c-label">Example</div><p>A byte holds <code>3C</code>, in binary 0011 1100. Programming can turn it into <code>1C</code> (0001 1100), because one bit goes from 1 to 0. It cannot turn it into <code>7C</code> (0111 1100), because one bit would have to go from 0 to 1. To write <code>7C</code>, the whole block that contains the byte must be erased, then every byte of the block written again.</p>
+</div>
+<p>Changing one value of one calibration table therefore means rewriting a complete block. The blocks are fixed by the hardware. The flash of the SH7058 has 16 of them, called EB0 to EB15: eight small blocks of 4 KiB at the bottom, one of 96 KiB, then seven of 128 KiB. <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> 23.2.5</a></p>
+<p>Three consequences shape everything that follows.</p>
+<ol>
+<li><strong>Time.</strong> A large block takes several seconds to erase and rewrite: about 9 seconds per block according to the author of the community flashing tool. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a> The fewer blocks are touched, the shorter the operation.</li>
+<li><strong>Wear.</strong> Each erase wears the cells a little. The number of erase cycles is limited.</li>
+<li><strong>Protection.</strong> A block that is never erased cannot be damaged by a failed operation. This is why the start-up code sits alone in the first small blocks (see <a href="#boot-block">Boot block</a>).</li>
+</ol>
+<figure class="fig fig-timing" id="fig-1"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm29" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="105.9" y1="26" x2="105.9" y2="128" stroke="#e3e6ea"/><text x="105.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="180.9" y1="26" x2="180.9" y2="128" stroke="#e3e6ea"/><text x="180.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">128</text><line x1="255.9" y1="26" x2="255.9" y2="128" stroke="#e3e6ea"/><text x="255.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">256</text><line x1="330.9" y1="26" x2="330.9" y2="128" stroke="#e3e6ea"/><text x="330.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">384</text><line x1="405.9" y1="26" x2="405.9" y2="128" stroke="#e3e6ea"/><text x="405.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">512</text><line x1="481" y1="26" x2="481" y2="128" stroke="#e3e6ea"/><text x="481" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">640</text><line x1="556" y1="26" x2="556" y2="128" stroke="#e3e6ea"/><text x="556" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">768</text><line x1="631" y1="26" x2="631" y2="128" stroke="#e3e6ea"/><text x="631" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">896</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1024</text><line x1="105.9" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="405.9" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Offset in the image (KiB)</text><text x="96.9" y="47" font-size="11" text-anchor="end" fill="#1f2328">Erase blocks</text><rect x="105.9" y="30" width="18.8" height="26" rx="2" fill="#59616b" stroke="#59616b"/><rect x="124.6" y="30" width="56.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="152.8" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">EB8</text><rect x="180.9" y="30" width="75" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="218.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">EB9</text><rect x="255.9" y="30" width="75" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="293.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">EB10</text><rect x="330.9" y="30" width="75" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="368.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">EB11</text><rect x="405.9" y="30" width="75" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="443.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">EB12</text><rect x="481" y="30" width="75" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="518.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">EB13</text><rect x="556" y="30" width="75" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="593.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">EB14</text><rect x="631" y="30" width="75" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="668.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">EB15</text><text x="96.9" y="81" font-size="11" text-anchor="end" fill="#1f2328">Zones</text><rect x="105.9" y="64" width="4.7" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><rect x="110.6" y="64" width="403.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="312.2" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Code and constants</text><rect x="513.8" y="64" width="21.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><rect x="534.9" y="64" width="143" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="606.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">Main calibration</text><rect x="677.9" y="64" width="16.4" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><rect x="694.3" y="64" width="11.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="96.9" y="115" font-size="11" text-anchor="end" fill="#1f2328">Checksum ranges</text><rect x="110.6" y="98" width="403.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="312.2" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Range 0</text><rect x="513.8" y="98" width="21.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><rect x="534.9" y="98" width="143" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="606.4" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">Range 19</text><rect x="677.9" y="98" width="16.4" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><line x1="110.6" y1="24" x2="110.6" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="110.6" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">boot block ends</text><line x1="534.9" y1="24" x2="534.9" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="534.9" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">calibration starts</text></svg></div><figcaption><b>Figure 1.</b> The 1 MiB image against the 16 erase blocks. The dark bar on the left is EB0 to EB7 (eight blocks of 4 KiB); the red bar under it is the boot block, the first two of them. The dashed bars are the zones and ranges made of small blocks of 2 KiB. The main calibration spans three large blocks, and the last block, EB15, also holds the checksum table.</figcaption></figure>
+<h3 id="what-a-checksum-is"><span class="secno">1.2</span>What a checksum is<a class="anchor" href="#what-a-checksum-is" aria-label="Link to this section">#</a></h3>
+<p>A checksum is a small number computed from a large amount of data and stored next to it. Later, the same computation is done again. If the result no longer fits, the data has changed.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>A toy version with small decimal numbers. The rule: the data and its check value must add up to 100.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Data words</th>
+<th>Sum of the data</th>
+<th>Check value</th>
+<th>Total</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The data is written</td>
+<td>20, 35, 17</td>
+<td>72</td>
+<td>100 - 72 = 28</td>
+<td>100</td>
+<td>consistent</td>
+</tr>
+<tr>
+<td>One word is damaged</td>
+<td>20, 39, 17</td>
+<td>76</td>
+<td>28</td>
+<td>104</td>
+<td>error detected</td>
+</tr>
+<tr>
+<td>Two errors cancel out</td>
+<td>22, 35, 15</td>
+<td>72</td>
+<td>28</td>
+<td>100</td>
+<td>not detected</td>
+</tr>
+<tr>
+<td>A word is edited and the check value recomputed</td>
+<td>20, 40, 17</td>
+<td>77</td>
+<td>23</td>
+<td>100</td>
+<td>consistent</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+<p>The ECU uses exactly this scheme, with larger numbers: the data is read as 32-bit words, the sum keeps only its lowest 32 bits, and the target is the constant <code>0x5AA5A55A</code> instead of 100.</p>
+<p>The four rows of the example show what such a checksum does and does not do.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>It detects</th>
+<th>It does not detect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A flash cell that has degraded</td>
+<td>Two errors that cancel each other, or two words exchanged</td>
+</tr>
+<tr>
+<td>A reprogramming that was interrupted</td>
+<td>A change made on purpose, followed by a new check value</td>
+</tr>
+<tr>
+<td>A file edited without correcting the check value</td>
+<td>A calibration that is consistent but wrong for the engine</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>An additive checksum protects against accidents, not against intent. It is not a signature: anyone who can change the data can also recompute the check value. This is precisely what a flashing tool does before it writes a modified calibration.</p>
+</div>
+<h2 id="image"><span class="secno">2</span>The 1 MiB image<a class="anchor" href="#image" aria-label="Link to this section">#</a></h2>
+<p>The reference is the stock LFH9EE image (NC1). A second factory image, <abbr title="software/calibration ID of a second ROM — Identifier of another LF-engine ROM used for comparison with LFH9EE in the ROM-structure study.">LF9VEB</abbr> <span class="acr">(software/calibration ID of a second ROM)</span> (NC2), was compared where noted.</p>
+<h3 id="erase-blocks"><span class="secno">2.1</span>Erase blocks<a class="anchor" href="#erase-blocks" aria-label="Link to this section">#</a></h3>
+<p>The user flash of the SH7058 is 1 MiB, that is <code>0x00100000</code> bytes, from <code>0x00000000</code> to <code>0x000FFFFF</code>. <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> 23.2.5</a> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Erase blocks</th>
+<th>Range</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EB0 to EB7</td>
+<td><code>0x00000000</code>–<code>0x00007FFF</code></td>
+<td>8 blocks of 4 KiB</td>
+</tr>
+<tr>
+<td>EB8</td>
+<td><code>0x00008000</code>–<code>0x0001FFFF</code></td>
+<td>96 KiB</td>
+</tr>
+<tr>
+<td>EB9 to EB15</td>
+<td><code>0x00020000</code>–<code>0x000FFFFF</code></td>
+<td>7 blocks of 128 KiB. They start at <code>0x00020000</code>, <code>0x00040000</code>, <code>0x00060000</code>, <code>0x00080000</code>, <code>0x000A0000</code>, <code>0x000C0000</code> and <code>0x000E0000</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For the large blocks, the start of the block that contains an address is the address with its low 17 bits cleared, that is, the address combined by a logical AND with <code>0x000E0000</code>.</p>
+<p>EB0 and EB1 (<code>0x00000000</code>–<code>0x00001FFF</code>) are never written by a reprogramming over the diagnostic connector (see <a href="boot-reflash.html#boot">Boot block, reprogramming principle and learned values</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="zones"><span class="secno">2.2</span>Zones<a class="anchor" href="#zones" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-memmap" id="fig-2"><div class="fig-body"><svg class="dg dg-memmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 376" width="720" height="376" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><text x="135.4" y="22.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00000000..0x00001FFF</text><rect x="143.4" y="4" width="198.8" height="30" fill="#faf2f0" stroke="#8f3a2b"/><text x="242.8" y="23" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Boot block</text><text x="354.2" y="23" font-size="11" fill="#5f6770">Reset vectors, start-up code, recovery server. Never rewritten.</text><text x="135.4" y="52.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00002000..0x0000203F</text><rect x="143.4" y="34" width="198.8" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="242.8" y="53" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Application header</text><text x="354.2" y="53" font-size="11" fill="#5f6770">Part reference and copyright, in text.</text><text x="135.4" y="82.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00002040..0x000ADFFF</text><rect x="143.4" y="64" width="198.8" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="242.8" y="83" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Code and constants</text><text x="354.2" y="83" font-size="11" fill="#5f6770">The firmware, about 690 KiB.</text><text x="135.4" y="112.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000AE000..0x000B6FFF</text><rect x="143.4" y="94" width="198.8" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="242.8" y="113" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Data, 18 blocks of 2 KiB</text><text x="354.2" y="113" font-size="11" fill="#5f6770">Role not determined.</text><text x="135.4" y="146.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000B7000..0x000F3FFF</text><rect x="143.4" y="124" width="198.8" height="38" fill="#eef3f8" stroke="#1f4e79"/><text x="242.8" y="147" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Main calibration</text><text x="354.2" y="140" font-size="11" fill="#5f6770">Most of the tables of the definition; software and calibration</text><text x="354.2" y="154" font-size="11" fill="#5f6770">identifiers.</text><text x="135.4" y="180.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000F4000..0x000FAFFF</text><rect x="143.4" y="162" width="198.8" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="242.8" y="181" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Secondary calibration</text><text x="354.2" y="181" font-size="11" fill="#5f6770">About 200 tables (settings, options), in 14 blocks of 2 KiB.</text><text x="135.4" y="210.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000FB000..0x000FF64F</text><rect x="143.4" y="192" width="198.8" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="242.8" y="211" font-size="12" text-anchor="middle" fill="#5f6770">Free area</text><text x="354.2" y="211" font-size="11" fill="#5f6770">Blank from the factory.</text><text x="135.4" y="240.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000FF650..0x000FF7FF</text><rect x="143.4" y="222" width="198.8" height="30" fill="#ffffff" stroke="#444c56"/><text x="242.8" y="241" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Checksum table</text><text x="354.2" y="241" font-size="11" fill="#5f6770">35 entries of 12 bytes.</text><text x="135.4" y="270.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000FF800..0x000FF9BF</text><rect x="143.4" y="252" width="198.8" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="242.8" y="271" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Miscellaneous data</text><text x="354.2" y="271" font-size="11" fill="#5f6770">About 450 bytes.</text><text x="135.4" y="300.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000FF9C0..0x000FFC4B</text><rect x="143.4" y="282" width="198.8" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="242.8" y="301" font-size="12" text-anchor="middle" fill="#5f6770">Miscellaneous, flash counter</text><text x="354.2" y="301" font-size="11" fill="#5f6770">A few isolated words; the counter block at 0x000FFB00.</text><text x="135.4" y="330.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000FFC4C..0x000FFC4F</text><rect x="143.4" y="312" width="198.8" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="242.8" y="331" font-size="12" text-anchor="middle" fill="#5f6770">ROM identifier</text><text x="354.2" y="331" font-size="11" fill="#5f6770">Patch revision; all FF from the factory.</text><text x="135.4" y="360.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000FFC50..0x000FFFFF</text><rect x="143.4" y="342" width="198.8" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="242.8" y="361" font-size="12" text-anchor="middle" fill="#5f6770">Vectors and trailer</text><text x="354.2" y="361" font-size="11" fill="#5f6770">Vector table of the application, then pointers read by the boot code.</text></svg></div><figcaption><b>Figure 2.</b> The zones of the image, from the lowest address to the highest. The red zone is the boot block. Grey and blue zones are covered by a checksum; the blue ones are the calibration that an editor changes. Dashed zones are covered by no checksum.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Range</th>
+<th>Zone</th>
+<th>Role</th>
+<th>Covered by a checksum</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00000000</code>–<code>0x00001FFF</code></td>
+<td>Boot block</td>
+<td>Reset vectors, boot code, recovery server</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>0x00002000</code>–<code>0x0000203F</code></td>
+<td>Application header</td>
+<td>Part reference in text (<code>04C06000</code>; <code>04N04100</code> on another image), then <code>Copr.DENSO200x</code></td>
+<td>yes, range 0</td>
+</tr>
+<tr>
+<td><code>0x00002040</code>–<code>0x000ADFFF</code></td>
+<td>Code and constants</td>
+<td>The firmware, about 690 KiB</td>
+<td>yes, range 0</td>
+</tr>
+<tr>
+<td><code>0x000AE000</code>–<code>0x000B6FFF</code></td>
+<td>Data in blocks of 2 KiB</td>
+<td>Role not determined; no table of the definition lies here</td>
+<td>yes, ranges 1 to 18</td>
+</tr>
+<tr>
+<td><code>0x000B7000</code>–<code>0x000F3FFF</code></td>
+<td>Main calibration</td>
+<td>About 1790 of the 1994 tables of the definition; software identifier block at <code>0x000B8000</code>, calibration identifier at <code>0x000B8046</code></td>
+<td>yes, range 19</td>
+</tr>
+<tr>
+<td><code>0x000F4000</code>–<code>0x000FAFFF</code></td>
+<td>Secondary calibration</td>
+<td>About 200 tables (settings, options), in 14 blocks of 2 KiB</td>
+<td>yes, ranges 20 to 33</td>
+</tr>
+<tr>
+<td><code>0x000FB000</code>–<code>0x000FF64F</code></td>
+<td>Free area</td>
+<td>Blank from the factory. The community patch places its code here.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>0x000FF650</code>–<code>0x000FF7FF</code></td>
+<td>Checksum table</td>
+<td>35 entries of 12 bytes</td>
+<td>not applicable</td>
+</tr>
+<tr>
+<td><code>0x000FF800</code>–<code>0x000FF9BF</code></td>
+<td>Miscellaneous data</td>
+<td>About 450 bytes</td>
+<td>yes, range 34</td>
+</tr>
+<tr>
+<td><code>0x000FF9C0</code>–<code>0x000FFAFF</code></td>
+<td>Miscellaneous</td>
+<td>A few isolated words</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>0x000FFB00</code>–<code>0x000FFB7F</code></td>
+<td>Flash counter block</td>
+<td>Blank from the factory; written during a reprogramming</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>0x000FFB80</code>–<code>0x000FFC4B</code></td>
+<td>Miscellaneous</td>
+<td>Blank</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>0x000FFC4C</code>–<code>0x000FFC4F</code></td>
+<td>ROM identifier</td>
+<td>Patch revision (<code>21053000</code>); <code>FFFFFFFF</code> from the factory</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>0x000FFC50</code>–<code>0x000FFFFF</code></td>
+<td>Vectors and trailer</td>
+<td>Vector table of the application, then pointers read by the boot code</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p>Coverage: 1,020,352 bytes out of the 1,040,384 bytes of the area <code>0x00002000</code>–<code>0x000FFFFF</code> lie inside a checksum range, that is 98.1 %. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Apart from the boot block, the areas that no checksum covers are <code>0x000FB000</code>–<code>0x000FF7FF</code> and <code>0x000FF9C0</code>–<code>0x000FFFFF</code>.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The free area from <code>0x000FB000</code> is covered by no checksum. An error in code placed there by a patch is detected by none of the 35 checks.</p>
+</div>
+<p>The last erase block, EB15 (<code>0x000E0000</code>–<code>0x000FFFFF</code>), gathers the checksum table, the flash counter, the ROM identifier, the vectors and the trailer. Any change of a checksummed zone changes the checksum table, so any reprogramming rewrites at least EB15. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h2 id="boot-block"><span class="secno">3</span>Boot block<a class="anchor" href="#boot-block" aria-label="Link to this section">#</a></h2>
+<p>The boot block is the first 8 KiB of the image, <code>0x00000000</code>–<code>0x00001FFF</code>. Its content, read in the stock LFH9EE and LF9VEB images: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><strong>Reset vector.</strong> The first 8 bytes are the address of the first instruction, then the initial value of the stack pointer. LFH9EE (NC1): <code>0x00000AAC</code> and <code>0xFFFFBFA0</code>. LF9VEB (NC2): <code>0x00000C0C</code> and <code>0xFFFFBFA0</code>. The two hardware generations of the ECU can therefore be told apart by the first word of the image.</li>
+<li><strong>Boot code.</strong> Initialisation of the bus, of the peripherals and of the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> controller, then a recovery server: the boot code stays able to answer diagnostic requests when the application is not valid. A text marker <code>*SBL_END</code> is present at <code>0x00001F68</code> in the LFH9EE image.</li>
+<li><strong>Boot identifier.</strong> The 4 characters at <code>0x00001FFC</code>–<code>0x00001FFF</code>: <code>LFH9</code> here, <code>LF9V</code> on LF9VEB.</li>
+</ul>
+<p>What the boot code checks before it starts the application, from a reading of the code at <code>0x0000066C</code>, with medium confidence: <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ol>
+<li>It reads the word at <code>0x000FFFFC</code>, the pointer to the application header, whose value is <code>0x00002000</code>. It refuses to continue if this word is <code>0xFFFFFFFF</code>, or if the word it points to, at <code>0x00002000</code>, is blank.</li>
+<li>It compares a flag in <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> with <code>0x5AA5A55A</code>. This is the same constant as the one of the checksums, used here as a marker of a warm start.</li>
+<li>It does not compute the checksums.</li>
+<li>It reads the entry point at <code>0x00001000</code> (value <code>0x000012C0</code>) and, failing that, at <code>0x000FFFF8</code> (value <code>0x0000EA54</code>).</li>
+</ol>
+<p>The application starts at <code>0x0000EA54</code>. Its first action is to load the vector base register with <code>0x000FFC50</code>, the address of its own vector table at the end of the image. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The role of the boot block in a reprogramming, and the reset sequence, are described in <a href="boot-reflash.html#boot">Boot block, reprogramming principle and learned values</a>.</p>
+<h2 id="identifiers"><span class="secno">4</span>Identifiers<a class="anchor" href="#identifiers" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Where</th>
+<th>Content in the factory LFH9EE image</th>
+<th>Remarks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Boot identifier</td>
+<td><code>0x00001FFC</code>, 4 bytes</td>
+<td><code>LFH9</code></td>
+<td>Names the boot block</td>
+</tr>
+<tr>
+<td>Part reference</td>
+<td><code>0x00002000</code>, text, padded with spaces up to <code>0x00002020</code></td>
+<td><code>04C06000</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Copyright</td>
+<td>from <code>0x00002023</code></td>
+<td><code>Copr.DENSO2005S</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Generation byte</td>
+<td><code>0x00002030</code></td>
+<td><code>0x35</code>, the character "5"</td>
+<td>Last digit of the copyright year</td>
+</tr>
+<tr>
+<td>Software identifier</td>
+<td><code>0x000B8000</code>, 16 bytes, and a version byte at <code>0x000B8010</code></td>
+<td><code>LFH9EE0W.Z02</code>, then <code>0x0C</code></td>
+<td>Copied to RAM, see <a href="#software-id-mirror">below</a></td>
+</tr>
+<tr>
+<td>Calibration identifier</td>
+<td><code>0x000B8046</code>, 6 bytes</td>
+<td><code>LFH9EE</code></td>
+<td>The name by which the community designates a calibration, its definition and its files. On some images the field is at <code>0x000C0046</code> instead. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>ROM identifier</td>
+<td><code>0x000FFC4C</code>, 4 bytes</td>
+<td><code>FFFFFFFF</code></td>
+<td>Patch revision: <code>21053000</code> after the community patch</td>
+</tr>
+<tr>
+<td>Flash counter</td>
+<td><code>0x000FFB00</code></td>
+<td>blank</td>
+<td><code>0001 FFFE 5F574453</code> in an image read back after a reprogramming over the diagnostic connector</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The generation byte at <code>0x00002030</code> follows the year of the copyright string: <code>0x35</code> for 2005, <code>0x36</code> for 2006, <code>0x37</code> for 2007.</li>
+<li>The ROM identifier is stored just before the vector table (<code>0x000FFC50</code>), in an unused vector slot. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The first 8 bytes of the flash counter block, <code>0x000FFB00</code>?<code>0x000FFB07</code>, read <code>0001 FFFE 5F574453</code> after a reprogramming: the value 1, its complement <code>FFFE</code>, and the four characters <code>_WDS</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Whether a given tool increments this counter or sets it back to 1 is not established here. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h3 id="software-id-mirror"><span class="secno">4.1</span>The software identifier and its RAM mirror<a class="anchor" href="#software-id-mirror" aria-label="Link to this section">#</a></h3>
+<p><code>SoftwareID_RefreshRAMMirror</code> (<code>0x0001A7C8</code>, <code>FUN_0001A7C8</code> in older listings) copies the software identifier from the flash to the RAM. It has no argument and returns nothing. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">for i = 0 to 15:
+    RAM_g_acSoftwareID_Mirror[i] = ROM[0x000B8000 + i]
+RAM_g_bSoftwareID_VersionByte = ROM[0x000B8010]
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Source, text</td>
+<td>ROM <code>0x000B8000</code>, 16 bytes</td>
+<td><code>LFH9EE0W.Z02</code> followed by 4 zero bytes</td>
+</tr>
+<tr>
+<td>Source, version</td>
+<td>ROM <code>0x000B8010</code> (<code>ROM_bSoftwareID_VersionByte</code>), 1 byte</td>
+<td><code>0x0C</code>, followed by the text <code>04C06000</code>, which is not copied</td>
+</tr>
+<tr>
+<td>Destination, text</td>
+<td>RAM <code>0xFFFF3FD0</code>–<code>0xFFFF3FDF</code> (<code>RAM_g_acSoftwareID_Mirror</code>)</td>
+<td>Copy of the 16 bytes</td>
+</tr>
+<tr>
+<td>Destination, version</td>
+<td>RAM <code>0xFFFF3FF0</code> (<code>RAM_g_bSoftwareID_VersionByte</code>, 32 bytes after the start of the mirror)</td>
+<td>Copy of the byte</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two write instructions are at <code>0x0001A7DA</code> and <code>0x0001A7EC</code>. The destination lies in RAM segment 2, <code>0xFFFF2000</code>–<code>0xFFFF3FFF</code>, the segment of the keep-alive memory (see <a href="memory-map.html#ram">Memory map</a>).</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 398.5" width="708" height="398.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm30" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M354 65 L354 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi30)"/><path d="M254 129.8 L112 129.8 Q106 129.8 106 135.8 L106 194.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi30)"/><path d="M454 129.8 L596 129.8 Q602 129.8 602 135.8 L602 194.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi30)"/><path d="M206 217.5 L321.3 217.5 Q327.3 217.5 327.3 223.5 L327.3 274.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi30)"/><path d="M502 217.5 L386.7 217.5 Q380.7 217.5 380.7 223.5 L380.7 274.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi30)"/><path d="M206 317.5 L254 317.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi30)"/><path d="M454 317.5 L502 317.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi30)"/><rect x="254" y="6" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Main task group</text><text x="354" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_Task_10ms_MainGroup</text><text x="354" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000114FC</text><polygon points="268,99 440,99 454,129.8 440,160.5 268,160.5 254,129.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flag</text><text x="354" y="135" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">g_bCAN_InitMode_Active</text><text x="354" y="149" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF5200</text><rect x="6" y="194.5" width="200" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="214.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Short list, 52 calls</text><text x="106" y="228.8" font-size="11" text-anchor="middle" fill="#5f6770">call site 0x00011664</text><rect x="502" y="194.5" width="200" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="214.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normal list</text><text x="602" y="228.8" font-size="11" text-anchor="middle" fill="#5f6770">call site 0x000127CC</text><rect x="6" y="274.5" width="200" height="86" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="274.5" width="5" height="86" rx="1.5" fill="#9aa2ab"/><text x="108" y="308" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Software identifier in flash</text><text x="108" y="322" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000B8000, 16 bytes</text><text x="108" y="335.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000B8010, version byte</text><rect x="254" y="274.5" width="200" height="86" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="354" y="308" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Copy</text><text x="354" y="322" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SoftwareID_RefreshRAMMirror</text><text x="354" y="335.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0001A7C8</text><rect x="502" y="274.5" width="200" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="602" y="294.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mirror in RAM</text><text x="602" y="308.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_acSoftwareID_Mirror</text><text x="602" y="322" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF3FD0</text><text x="602" y="335.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bSoftwareID_VersionByte</text><text x="602" y="349" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF3FF0</text><text x="180" y="124.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">not zero</text><text x="528" y="124.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">zero</text><rect x="8" y="374.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="384.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="374.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="374.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="384.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="374.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="384.5" font-size="10" fill="#5f6770">RAM variable</text><polygon points="339.1,374.5 357.1,374.5 360.1,380.5 357.1,386.5 339.1,386.5 336.1,380.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="384.5" font-size="10" fill="#5f6770">condition</text><rect x="425.4" y="374.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="455.4" y="384.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> The software identifier is copied from the flash to the RAM at every pass of the main task group, whichever of its two call lists runs.</figcaption></figure>
+<p><strong>Who calls it.</strong> The function is called without argument from <code>ECU_Task_10ms_MainGroup</code> (<code>0x000114FC</code>, see <a href="architecture.html">Architecture</a>), through indirect calls. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call site</th>
+<th>Pointer entry</th>
+<th>Branch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00011664</code></td>
+<td><code>0x00011750</code></td>
+<td><code>g_bCAN_InitMode_Active</code> is not zero: short list</td>
+</tr>
+<tr>
+<td><code>0x000127CC</code></td>
+<td><code>0x00012934</code></td>
+<td><code>g_bCAN_InitMode_Active</code> is zero: normal mode</td>
+</tr>
+</tbody>
+</table></div>
+<p>The group first clears <code>0xFFFF5204</code> and <code>0xFFFF5205</code>, then calls <code>FUN_00099E08</code> and <code>FUN_00099E2A</code>. The flag <code>g_bCAN_InitMode_Active</code> (<code>0xFFFF5200</code>) equals -1 if the byte at <code>0xFFFFA100</code> equals 1, and 0 otherwise.</p>
+<ul>
+<li>With the flag set, the group runs a short list of 52 pointers (<code>0x00011688</code>–<code>0x00011754</code>), which includes <code>CAN_Init_ReadMailboxBase</code>.</li>
+<li>Otherwise it runs the list of the normal mode (pointers <code>0x000119A4</code> to <code>0x00012998</code>), with <code>IO_PFDR_Bit0_RawRead</code>, the <code>CAN_RX_SignalDecode_*</code> functions and many others.</li>
+<li>Both lists end with <code>SoftwareID_RefreshRAMMirror</code>, then <code>FUN_000955E6</code>.</li>
+</ul>
+<p>The copy is therefore refreshed at every pass of the group, in both modes. It is not a one-time initialisation.</p>
+<p><code>FUN_00099E2A</code> sets <code>0xFFFFA100</code> to 1 when bit 0 of the port F data register <code>PFDR</code> (the ignition switch) equals 0 and two floats coming from <code>RTOS_TaskTable_Dispatcher</code> (<code>0xFFFFA0E4</code>, <code>0xFFFFA0E8</code>) are inside the band defined by the constant at <code>0x000DA590</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The functional meaning of this mode, a CAN standby or an initialisation, is not demonstrated. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>Who reads the copy.</strong> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ul>
+<li>No reference to <code>0xFFFF3FD0</code>–<code>0xFFFF3FDF</code> or to <code>0xFFFF3FF0</code> exists outside this function. The three data references to <code>0xFFFF3FD0</code> are constants of the CAN code, at <code>0x0001A87C</code>, <code>0x0001A9B0</code> and <code>0x0001A9E4</code>.</li>
+<li>The flash address <code>0x000B8000</code> is read by this function only.</li>
+<li>The memory-read service <code>0x23</code> (<code>OBD_Svc23_ReadMemByAddr_Handler</code>, see <a href="diagnostics.html">Diagnostic protocol</a>) can read any RAM address, so an external tool can read this mirror. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The identification service <code>0x21</code> (<code>OBD_Svc21_ReadEcuId_Handler</code>) does not go through it.</li>
+</ul>
+<p><strong>A block shared with the CAN code.</strong> The symbol at <code>0xFFFF3FD0</code>, formerly <code>HCAN_peripheral_base</code>, only marks the start of a larger block. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF3FD0</code>–<code>0xFFFF3FDF</code></td>
+<td>Mirror of the identifier</td>
+</tr>
+<tr>
+<td><code>0xFFFF3FF0</code></td>
+<td>Version byte</td>
+</tr>
+<tr>
+<td><code>0xFFFF3FF2</code>, <code>0xFFFF3FF4</code></td>
+<td>CAN state, written by <code>CAN_HCAN_ModeSwitch</code> (<code>0x0001A7EE</code>)</td>
+</tr>
+<tr>
+<td><code>0xFFFF3FF3</code>, <code>0xFFFF3FF8</code></td>
+<td>CAN state, read by <code>CAN_Init_Configure</code>, <code>FUN_0001A8E6</code>, <code>FUN_0001A90E</code>, <code>FUN_0001A9B8</code> and others</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="checksums"><span class="secno">5</span>The checksum table<a class="anchor" href="#checksums" aria-label="Link to this section">#</a></h2>
+<h3 id="checksum-format"><span class="secno">5.1</span>Format<a class="anchor" href="#checksum-format" aria-label="Link to this section">#</a></h3>
+<p>The table is at <code>0x000FF650</code>–<code>0x000FF7FB</code>. It has 35 entries of 12 bytes, big-endian. Entry number n is at <code>0x000FF650</code> + 12 x n. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">offset +0   start of the range (address)
+offset +4   end of the range (address of the LAST byte, included)
+offset +8   stored check value
+
+stored value = (0x5AA5A55A - sum of the 32-bit big-endian words of the range)   keeping the low 32 bits
+therefore      sum of the words + stored value = 0x5AA5A55A
+</code></pre>
+<h3 id="checksum-verify"><span class="secno">5.2</span>How the ECU verifies it<a class="anchor" href="#checksum-verify" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 515.3 511" width="515.3" height="511" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M111 65 L111 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi31)"/><path d="M111 158 L111 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi31)"/><path d="M111 267 L111 301" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi31)"/><path d="M111 360 L111 394" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi31)"/><path d="M216 330.5 L299.3 330.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi31)"/><path d="M404.3 301 L404.3 267" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi31)"/><path d="M299.3 229.5 L216 229.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi31)"/><path d="M404.3 360 L404.3 394" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi31)"/><rect x="6" y="6" width="210" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="111" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Self-test monitor</text><text x="111" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_Diag_ROMChecksum_Monitor</text><text x="111" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000252D4</text><rect x="6" y="99" width="210" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="99" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="113" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Read entry n of the table</text><text x="113" y="133" font-size="11" text-anchor="middle" fill="#5f6770">start, end, stored value</text><text x="113" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000FF650 + 12 x n</text><rect x="6" y="192" width="210" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="111" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Add the 32-bit words of the</text><text x="111" y="228" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">range</text><text x="111" y="242" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_BlockChecksum_Verify</text><text x="111" y="255.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000EB4E</text><polygon points="20,301 202,301 216,330.5 202,360 20,360 6,330.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="111" y="326.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sum + stored value =</text><text x="111" y="342.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x5AA5A55A ?</text><rect x="6" y="394" width="210" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="111" y="420.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Range valid</text><text x="111" y="434.8" font-size="11" text-anchor="middle" fill="#5f6770">next range, 35 in all</text><rect x="299.3" y="301" width="210" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="404.3" y="321" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Failure</text><text x="404.3" y="335" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bROM_ChecksumFail</text><text x="404.3" y="348.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF5132</text><rect x="299.3" y="192" width="210" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="404.3" y="233.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Failure counted, range retried</text><rect x="299.3" y="394" width="210" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="404.3" y="414" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Persistent error</text><text x="404.3" y="428" font-size="11" text-anchor="middle" fill="#5f6770">latch 0xFFFF20FC in the keep-alive</text><text x="404.3" y="441.5" font-size="11" text-anchor="middle" fill="#5f6770">memory</text><text x="117" y="380.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="257.6" y="325.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="257.6" y="224.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">a few times</text><text x="410.3" y="380.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">still wrong</text><rect x="8" y="467" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="477" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="467" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="467" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="477" font-size="10" fill="#5f6770">calibration table</text><polygon points="229.8,467 247.8,467 250.8,473 247.8,479 229.8,479 226.8,473" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="256.8" y="477" font-size="10" fill="#5f6770">condition</text><rect x="316.1" y="467" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="346.1" y="477" font-size="10" fill="#5f6770">key step</text><rect x="8" y="487" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="38" y="497" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 4.</b> Verification of the flash by the ECU itself. One range is summed at a time; a failure is counted and retried before it is latched.</figcaption></figure>
+<ul>
+<li><code>ROM_BlockChecksum_Verify</code> (<code>0x0000EB4E</code>, <code>FUN_0000EB4E</code> in older listings) verifies one range. It reads the start and the end at <code>0x000FF650</code> + 12 x n, adds the words from the start to the end with a loop "while the address is below the end", then compares the sum plus the value stored at <code>0x000FF658</code> + 12 x n with <code>0x5AA5A55A</code>. The result goes into the flag <code>RAM_g_bROM_ChecksumFail</code> (<code>0xFFFF5132</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The sum is made in chunks of <code>0x00020000</code> bytes, with a call to another routine between two chunks, probably the service of the watchdog. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><code>ECU_Diag_ROMChecksum_Monitor</code> (<code>0x000252D4</code>, <code>FUN_000252D4</code> in older listings) is one of the self-test monitors (see <a href="self-test.html">Self-test</a>). It calls the verifier for the <code>0x23</code> = 35 ranges, counts the failures, retries a few times, then sets status flags. A persistent error writes a record in the keep-alive memory, the latch at <code>0xFFFF20FC</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>A second copy of the verifier, without the chunks, is <code>FUN_0002561A</code>.</li>
+<li>A detail of the loop: the stored end is the address of the last byte, which ends in <code>FFF</code>. The loop "while the address is below the end" therefore does add the last aligned word, the one whose address ends in <code>FFC</code>.</li>
+</ul>
+<p>The check runs in the application, in the background. The boot code does not compute the checksums (see <a href="#boot-block">Boot block</a>). The exact effect of a persistent error on the vehicle is an <a href="#open-points">open point</a>.</p>
+<h3 id="checksum-ranges"><span class="secno">5.3</span>The 35 ranges<a class="anchor" href="#checksum-ranges" aria-label="Link to this section">#</a></h3>
+<p>The ranges are identical in LFH9EE and LF9VEB. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Range</th>
+<th>Addresses</th>
+<th>Size</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x00002000</code>–<code>0x000ADFFF</code></td>
+<td>704,512 bytes</td>
+<td>Header, code and constants</td>
+</tr>
+<tr>
+<td>1 to 18</td>
+<td><code>0x000AE000</code>–<code>0x000B6FFF</code>, in steps of <code>0x0800</code></td>
+<td>18 x 2048 bytes</td>
+<td>Data in blocks of 2 KiB</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>0x000B7000</code>–<code>0x000F3FFF</code></td>
+<td>249,856 bytes</td>
+<td>Main calibration</td>
+</tr>
+<tr>
+<td>20 to 33</td>
+<td><code>0x000F4000</code>–<code>0x000FAFFF</code>, in steps of <code>0x0800</code></td>
+<td>14 x 2048 bytes</td>
+<td>Secondary calibration</td>
+</tr>
+<tr>
+<td>34</td>
+<td><code>0x000FF800</code>–<code>0x000FF9BF</code></td>
+<td>448 bytes</td>
+<td>Miscellaneous data</td>
+</tr>
+</tbody>
+</table></div>
+<p>The small ranges of 2 KiB limit the effect of a change: touching a table of range 21 changes check value 21 only. No range contains the checksum table itself or the flash counter, so the computation never depends on its own result.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>Where does a byte fall? A byte at <code>0x000C1234</code> is in the main calibration: range 19, and erase block EB14, which starts at <code>0x000C0000</code>. A byte at <code>0x000F4810</code> is in the secondary calibration: it belongs to the second block of 2 KiB of that zone, range 21, and to erase block EB15.</p>
+</div>
+<h3 id="checksum-state"><span class="secno">5.4</span>State of real images<a class="anchor" href="#checksum-state" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Image</th>
+<th>Correct check values</th>
+<th>Wrong ranges</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock LFH9EE</td>
+<td>35 of 35</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Stock LF9VEB</td>
+<td>35 of 35</td>
+<td>none</td>
+</tr>
+<tr>
+<td>LF9VEB after the community patch (patch revision <code>21053000</code>), as the file is saved before flashing</td>
+<td>32 of 35</td>
+<td>0, 18 and 19: the patch changes code and calibration</td>
+</tr>
+</tbody>
+</table></div>
+<p>For this patched image, correcting the three ranges changes 12 bytes, the three check values, and nothing else:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Range</th>
+<th>Addresses</th>
+<th>Stored value in the file</th>
+<th>Correct value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x00002000</code>–<code>0x000ADFFF</code></td>
+<td><code>5109329B</code></td>
+<td><code>0FF5AC57</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>0x000B6800</code>–<code>0x000B6FFF</code></td>
+<td><code>993755CB</code></td>
+<td><code>8344A50A</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>0x000B7000</code>–<code>0x000F3FFF</code></td>
+<td><code>AD05A959</code></td>
+<td><code>D104F91C</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A range that contains a change (typically range 0 for code, range 19 for the main calibration, and one block of 2 KiB for a table of the secondary calibration) stays wrong until its check value is corrected. The flashing tool does this when it prepares the flash. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.22, speeps</a></p>
+<div class="callout c-note"><div class="c-label">Note</div><p>Two different checks exist and must not be confused. The 35 internal checksums are stored in the image and verified by the ECU. Separately, the patching step of the community tool checks that a file is, byte for byte, a known factory image. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.102, speeps</a> An image can pass that identification and still carry wrong internal checksums: this is the case of the patched LF9VEB file above.</p>
+</div>
+<h2 id="modifying"><span class="secno">6</span>What modifying an area implies<a class="anchor" href="#modifying" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Modified area</th>
+<th>Check values to recompute</th>
+<th>Erase blocks concerned</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A table in <code>0x000B7000</code>–<code>0x000F3FFF</code></td>
+<td>Range 19</td>
+<td>EB13, EB14 or EB15, according to the address: the block that contains the first changed byte</td>
+</tr>
+<tr>
+<td>A table in <code>0x000F4000</code>–<code>0x000FAFFF</code></td>
+<td>The range of its block of 2 KiB (20 to 33)</td>
+<td>EB15, from <code>0x000E0000</code></td>
+</tr>
+<tr>
+<td>Code in <code>0x00002000</code>–<code>0x000ADFFF</code></td>
+<td>Range 0</td>
+<td>According to the address. EB8 is one single block from <code>0x00008000</code> to <code>0x0001FFFF</code>.</td>
+</tr>
+<tr>
+<td>Code placed in the free area, from <code>0x000FB000</code></td>
+<td>None</td>
+<td>EB15, from <code>0x000E0000</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Four rules complete the table.</p>
+<ul>
+<li>The checksum table is in EB15, so EB15 is rewritten in every case.</li>
+<li>A reprogramming is sequential: it starts at an erase block and continues to the end of the flash, <code>0x000FFFFF</code>. A change in EB13 therefore rewrites EB13, EB14 and EB15. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a></li>
+<li>The flash counter block <code>0x000FFB00</code>–<code>0x000FFB7F</code> is managed by the reprogramming procedure. It is not part of what an edited image changes.</li>
+<li>Nothing is written below <code>0x00002000</code>. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, speeps</a></li>
+</ul>
+<p>Practical consequences for a calibration:</p>
+<ul>
+<li>A calibration editor changes the table and nothing else. The check value of the range is then wrong in the saved file. The flashing tool corrects the check values before it writes, so the ECU receives a consistent image; the file kept on disk is not consistent by itself.</li>
+<li>A correct checksum only proves that the image agrees with its own check table. A wrong calibration with correct check values is flashed and executed as it is.</li>
+<li>The areas that no checksum covers (the free area and the end of the image) get no protection at all from this mechanism.</li>
+</ul>
+<p>The effect of a reprogramming on the learned values is described in <a href="boot-reflash.html#kam">Boot block, reprogramming principle and learned values</a>.</p>
+<h2 id="cross-check"><span class="secno">7</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The guide treats the image as a file to read, patch, edit and flash; it does not describe its inner layout. The forum thread gives, over the years, many remarks by the author of the flashing tool that can be compared with the layout read in the image.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Size of the image</td>
+<td>1,048,576 bytes for an unencrypted file <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.29, speeps</a></td>
+<td>1 MiB, <code>0x00000000</code>–<code>0x000FFFFF</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Two parts</td>
+<td>The image is "a bootloader and the rest"; the primary boot loader is "in the first 8k of the rom and is protected" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, speeps</a></td>
+<td>Boot block <code>0x00000000</code>–<code>0x00001FFF</code>, 8 KiB, erase blocks EB0 and EB1.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>First bytes</td>
+<td>The first 4 bytes are <code>00 00 0A AC</code> on an NC1 and <code>00 00 0C 0C</code> on an NC2, "typically" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.81, speeps</a></td>
+<td>Reset vector <code>0x00000AAC</code> in LFH9EE (NC1), <code>0x00000C0C</code> in LF9VEB (NC2).</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Boot loaders by generation</td>
+<td>NC1 and NC2/3 have different boot loaders; calibrations should not be swapped between them <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.33, speeps</a></td>
+<td>Different reset vectors and boot identifiers (<code>LFH9</code>, <code>LF9V</code>). Only two images were compared.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Functions and data</td>
+<td>The ECU "can be thought of as two blocks", functions and data; only the data needs flashing when tables change <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.8, speeps</a></td>
+<td>Code and constants in <code>0x00002000</code>–<code>0x000ADFFF</code>; calibration in <code>0x000B7000</code>–<code>0x000FAFFF</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Erase blocks</td>
+<td>The chip erases in blocks; a block takes about 9 s; the data of an NC1 covers 3 blocks, that of an NC2 covers 2 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a></td>
+<td>Blocks of 128 KiB. The LFH9EE calibration starts at <code>0x000B7000</code>, inside EB13, and runs through EB14 and EB15: 3 blocks.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Checksums in the last block</td>
+<td>Any change of data also changes the last block, "due to the checksums living there" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a></td>
+<td>Checksum table at <code>0x000FF650</code>, in EB15.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Who corrects the checksums</td>
+<td>All checksums are corrected, if needed, by the flashing tool when it prepares the flash; a generic programming tool does not do it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.22, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, speeps</a></td>
+<td>35 additive checks. A patched file as saved has 32 of 35 correct.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Area near the end of the image</td>
+<td>A file with bytes at <code>0xFFA00</code> is refused by the patching step: "This area is clear in all stock factory roms" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.102, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, speeps</a></td>
+<td><code>0x000FF9C0</code>–<code>0x000FFAFF</code> holds only a few isolated words in the factory LFH9EE image and is covered by no internal checksum.</td>
+<td>Agrees; only a whole-file comparison can notice such bytes</td>
+</tr>
+<tr>
+<td>Free space</td>
+<td>A patch value moved to <code>0xFBA00</code>, "a safe location across all ROMs"; an earlier address was outside the boundaries of the checksum routines and did not work <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.32, speeps</a></td>
+<td><code>0x000FB000</code>–<code>0x000FF64F</code> is blank from the factory and covered by no checksum range.</td>
+<td>Agrees on the free area. The sentence about the boundaries is not explained by the ROM notes.</td>
+</tr>
+<tr>
+<td>Flash counter</td>
+<td>A raw read of the ECU includes the flash counter; it is stored in the data block; the ECU refuses to load the flash loader past a limit of 100 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.9, speeps</a></td>
+<td>Counter block at <code>0x000FFB00</code>–<code>0x000FFB7F</code>, blank in the factory file, value 1 with its complement after a reprogramming. The limit of 100 is not in the notes used here.</td>
+<td>Agrees on the place; the limit is not covered</td>
+</tr>
+<tr>
+<td>Calibration identifier</td>
+<td>The file read from the ECU is named after the "revision name" of the ROM, such as LF9VEB; a stock file circulates as SW-LFH9EE000 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Your first tune</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, kagiantas</a></td>
+<td><code>LFH9EE</code> at <code>0x000B8046</code>; software identifier <code>LFH9EE0W.Z02</code> at <code>0x000B8000</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Patch revision</td>
+<td>A patched file is named after the calibration and a revision, for example LF9VEB with <code>21053000</code>; "Version for ROM" displays it; an unpatched file shows <code>ffffff</code> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Patching your ROM</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Functions</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.102, speeps</a></td>
+<td>ROM identifier at <code>0x000FFC4C</code>: <code>FFFFFFFF</code> from the factory, <code>21053000</code> after the patch.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>A patch needs a full flash</td>
+<td>A patch "alters the logic area, and that always requires a full flash" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a>; the full flash is "required if you've just patched your stock ROM" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Functions</a></td>
+<td>A patch changes code in range 0 (from <code>0x00002000</code>), data in ranges 18 and 19, and adds code in the free area: the first changed byte is far below the calibration.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>The word "checksum" for fault P0601</td>
+<td>In the community, a "checksum fault" P0601 is tied to the throttle: a threshold on how fast the throttle changes <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a></td>
+<td>The 35 flash checksums are another mechanism. Which fault code a wrong range sets is not established.</td>
+<td>Different subjects under one word; open for the fault code</td>
+</tr>
+<tr>
+<td>Calibration verification number</td>
+<td>The number returned to an emissions tester is "essentially a checksum calculated across the calibration" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.95, speeps</a></td>
+<td>Not examined in the notes used here.</td>
+<td>Not covered</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The layout read in the image and the remarks of the forum fit together without contradiction: 1 MiB, a protected boot block of 8 KiB, code then data, blocks of 128 KiB, a calibration that spans three blocks on this NC1, and checksums in the last block. The ROM adds the exact table: 35 ranges, their bounds, the constant, and the areas that no check covers. One trap of vocabulary remains: the community "checksum fault" P0601 is a throttle plausibility check, not the verification of the flash.</p>
+</div>
+<h2 id="open-points"><span class="secno">8</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Exact role of the 18 blocks of 2 KiB at <code>0x000AE000</code>–<code>0x000B6FFF</code>, where no table of the definition lies, and of the block <code>0x000FF800</code>–<code>0x000FF9BF</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Meaning of the isolated words at <code>0x000FFAC0</code> and <code>0x000FFAF0</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Complete boot chain: the boot code jumps to <code>0x000012C0</code> if the word at <code>0x00001000</code> is programmed, otherwise to <code>0x0000EA54</code>. The link between the two paths has not been followed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact effect of a wrong checksum: fault code, degraded mode or refusal to start. It is inferred from the latch at <code>0xFFFF20FC</code> (see <a href="self-test.html">Self-test</a>), not from a test on a vehicle. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Possible structural differences between NC1 (reset vector <code>0x00000AAC</code>) and NC2 (<code>0x00000C0C</code>): the checksum table has the same 35 ranges in the two images compared, but only two images were compared. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Purpose of the RAM mirror of the software identifier (a check by a reprogramming tool, or an identification in a RAM dump), and meaning of the CAN mode that selects the short call list. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether the flash counter is incremented or set back to 1 by a reprogramming. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="memory-map.html"><span>Previous</span>Memory map and key symbols</a><a class="next" href="boot-reflash.html"><span>Next</span>Boot block, reprogramming principle and learned values</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#why-a-flash-is-organised-in-erase-blocks">Why a flash is organised in erase blocks</a></li><li><a href="#what-a-checksum-is">What a checksum is</a></li></ul></li><li><a href="#image">The 1 MiB image</a><ul><li><a href="#erase-blocks">Erase blocks</a></li><li><a href="#zones">Zones</a></li></ul></li><li><a href="#boot-block">Boot block</a></li><li><a href="#identifiers">Identifiers</a><ul><li><a href="#software-id-mirror">The software identifier and its RAM mirror</a></li></ul></li><li><a href="#checksums">The checksum table</a><ul><li><a href="#checksum-format">Format</a></li><li><a href="#checksum-verify">How the ECU verifies it</a></li><li><a href="#checksum-ranges">The 35 ranges</a></li><li><a href="#checksum-state">State of real images</a></li></ul></li><li><a href="#modifying">What modifying an area implies</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

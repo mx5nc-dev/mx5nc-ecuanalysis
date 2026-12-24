@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electronic throttle · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/drive-by-wire.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html" class="cur">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Torque and throttle</div>
+<h1>Electronic throttle</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>There is no cable between the pedal and the throttle. Two sensors measure the pedal, the <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> decides an angle, an electric motor moves the throttle plate, and two more sensors report the angle reached.</li>
+<li>The pedal position goes through a map chosen by the engaged gear (five maps <code>APP to TP Desired</code>), then through the torque chain. The result is an angle setpoint: (command + additive opening) x 0.85, limited to 85°.</li>
+<li>The stock second-gear map never asks for more than 50 % of throttle up to 4000 rpm.</li>
+<li>Everything that matters is computed twice. A monitoring computation, with its own copies of the tables (the "Data Integrity" block), watches the first one. A disagreement that lasts is latched as a fault and the throttle stops following the pedal.</li>
+<li>One of these checks is a slew-rate watchdog: the table <code>TP Delta - Fault Threshold</code> (5.6 to 22 in stock form) limits how fast the throttle value may change, with a confirmation of about 40 computations.</li>
+<li>A closing-delay ramp exists in the code but a fixed <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> byte disables it. The cruise control is a second, virtual pedal. The stability control never commands the throttle: it limits the torque.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="no-cable-a-pedal-a-computer-a-motor"><span class="secno">1.1</span>No cable: a pedal, a computer, a motor<a class="anchor" href="#no-cable-a-pedal-a-computer-a-motor" aria-label="Link to this section">#</a></h3>
+<p>On an older car a steel cable links the accelerator pedal to the throttle. The throttle is a round plate in the intake pipe: turned across the pipe it blocks the air, turned along the pipe it lets the air through. The driver's foot sets the plate angle directly.</p>
+<p>Drive-by-wire (<abbr title="Drive-By-Wire — Electronic throttle: no cable, the ECU drives the throttle motor from the pedal signals.">DBW</abbr>) removes the cable. Mazda calls the system electronic throttle control (<abbr title="Electronic Throttle Control — Same function as DBW; also the name of OBD variables ETC_DSD/ETC_ACT.">ETC</abbr>). It has three parts.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+<th>On this car</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pedal module</td>
+<td>Measures how far the pedal is pressed. It moves nothing.</td>
+<td>Two position sensors, read as two voltages</td>
+</tr>
+<tr>
+<td>ECU</td>
+<td>Turns the pedal position into an angle wanted for the plate, after all the limits</td>
+<td>The chain described in this chapter</td>
+</tr>
+<tr>
+<td>Throttle body</td>
+<td>A small electric motor turns the plate through gears, against return springs. Sensors on the shaft measure the real angle.</td>
+<td>One motor, two position sensors</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1035 183" width="1035" height="183" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi154" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha154" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr154" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm154" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M196 35.5 L283.7 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi154)"/><path d="M473.7 35.5 L561.3 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi154)"/><path d="M751.3 35.5 L839 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi154)"/><path d="M934 65 L934 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi154)"/><path d="M839 122 L384.7 122 Q378.7 122 378.7 116 L378.7 65" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi154)"/><rect x="6" y="6" width="190" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Accelerator pedal</text><text x="101" y="40" font-size="11" text-anchor="middle" fill="#5f6770">two position sensors</text><text x="101" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">no cable</text><rect x="283.7" y="6" width="190" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="378.7" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU</text><text x="378.7" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">wish, limits, angle setpoint</text><rect x="561.3" y="6" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="656.3" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Motor driver</text><text x="656.3" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">voltage in both directions</text><rect x="839" y="6" width="190" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="934" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle body</text><text x="934" y="40" font-size="11" text-anchor="middle" fill="#5f6770">motor, gears, plate</text><text x="934" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">return springs</text><rect x="839" y="99" width="190" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="934" y="119.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Plate position</text><text x="934" y="133.2" font-size="11" text-anchor="middle" fill="#5f6770">two sensors</text><text x="239.8" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">two voltages</text><text x="517.5" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">duty cycle</text><text x="608.8" y="117" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">measured angle</text><rect x="8" y="159" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="169" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="159" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="169" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="159" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="169" font-size="10" fill="#5f6770">actuator / output</text><rect x="341.4" y="159" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="371.4" y="169" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> Drive-by-wire in one picture. The pedal only measures the driver's wish. The ECU decides the angle, the motor moves the plate, and the sensors on the plate report the angle reached. The dashed arrow is the feedback that closes the loop.</figcaption></figure>
+<p>The benefit is that the ECU, not the foot, has the last word on the air. It can open the throttle a little by itself to hold the idle, hold a speed for the cruise control, close it when the stability control asks for less torque, and smooth a brutal pedal movement. The price is safety: a fault in a sensor, in the motor or in the computation could open the throttle without the driver. Most of the code described here exists to detect that.</p>
+<h3 id="why-the-pedal-to-throttle-relation-is-a-map"><span class="secno">1.2</span>Why the pedal-to-throttle relation is a map<a class="anchor" href="#why-the-pedal-to-throttle-relation-is-a-map" aria-label="Link to this section">#</a></h3>
+<p>A cable gives a fixed relation: so many millimetres of pedal, so many degrees of plate. With a motor the relation is free, and a straight line is a poor choice, for two reasons.</p>
+<p><strong>The engine does not answer in a straight line.</strong> The first degrees of opening free most of the air that the engine can use at low speed. Beyond that the plate is no longer the restriction. The figure shows the torque that the ECU expects for each opening, at three engine speeds.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp155"><rect x="49.6" y="33" width="634.4" height="244"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="276" stroke="#e3e6ea"/><text x="49.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="113.1" y1="34" x2="113.1" y2="276" stroke="#e3e6ea"/><text x="113.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="176.5" y1="34" x2="176.5" y2="276" stroke="#e3e6ea"/><text x="176.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="239.9" y1="34" x2="239.9" y2="276" stroke="#e3e6ea"/><text x="239.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="303.4" y1="34" x2="303.4" y2="276" stroke="#e3e6ea"/><text x="303.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="366.8" y1="34" x2="366.8" y2="276" stroke="#e3e6ea"/><text x="366.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="430.3" y1="34" x2="430.3" y2="276" stroke="#e3e6ea"/><text x="430.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="493.7" y1="34" x2="493.7" y2="276" stroke="#e3e6ea"/><text x="493.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="557.1" y1="34" x2="557.1" y2="276" stroke="#e3e6ea"/><text x="557.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="620.6" y1="34" x2="620.6" y2="276" stroke="#e3e6ea"/><text x="620.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="49.6" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="42.6" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">-40</text><line x1="49.6" y1="235.7" x2="684" y2="235.7" stroke="#e3e6ea"/><text x="42.6" y="239.2" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="195.3" x2="684" y2="195.3" stroke="#e3e6ea"/><text x="42.6" y="198.8" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="42.6" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="114.7" x2="684" y2="114.7" stroke="#e3e6ea"/><text x="42.6" y="118.2" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><line x1="49.6" y1="74.3" x2="684" y2="74.3" stroke="#e3e6ea"/><text x="42.6" y="77.8" font-size="10.5" text-anchor="end" fill="#5f6770">160</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><path d="M49.6 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Throttle opening (%)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (N·m)</text><path d="M49.6 257.9 L69.3 238.7 L89.6 196.3 L109.3 156 L128.9 131.8 L168.9 113.7 L208.2 106.6 L248.2 103.6 L287.5 102.6 L366.8 100.6 L525.4 98.5 L684 96.5" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp155)"/><path d="M49.6 262.9 L69.3 257.9 L89.6 243.7 L109.3 217.5 L128.9 191.3 L168.9 140.9 L208.2 102.6 L248.2 85.4 L287.5 75.3 L366.8 67.3 L525.4 63.2 L684 58.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp155)"/><path d="M49.6 271 L69.3 267.9 L89.6 261.9 L109.3 248.8 L128.9 228.6 L168.9 188.3 L208.2 140.9 L248.2 101.6 L287.5 77.4 L366.8 57.2 L525.4 46.1 L684 41.1" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp155)"/><line x1="208.2" y1="34" x2="208.2" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="213.2" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">a quarter open</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">1250 rpm</text><line x1="145.3" y1="13" x2="169.3" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="175.3" y="16.5" font-size="10.5" fill="#1f2328">3000 rpm</text><line x1="241" y1="13" x2="265" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="271" y="16.5" font-size="10.5" fill="#1f2328">5000 rpm</text></svg></div><figcaption><b>Figure 2.</b> Torque expected by the ECU against throttle opening, at three engine speeds, from the stock torque request table. At 1250 rpm a quarter of the opening already gives 93 % of the full-load torque; at 5000 rpm it gives only half.</figcaption></figure>
+<p>A straight pedal-to-throttle line would therefore give a car that jumps at the first touch of the pedal at low speed and feels flat in the second half of the travel.</p>
+<p><strong>The right answer depends on the situation.</strong> In first gear the torque at the wheels is multiplied by a large ratio, so a small pedal movement must stay gentle. In fifth gear on the motorway the same movement must give a clear answer. A cold engine, a low engine speed or a slippery road call for different answers again.</p>
+<p>A map solves both problems. A map is a table with two inputs, here the pedal position and the engine speed, and one output, the opening wanted. One map per gear gives each gear its own feel. The ECU reads between the cells by interpolation: for a pedal at 22 % it takes the cells at 20 % and 25 % and mixes them.</p>
+<h3 id="how-a-position-loop-works"><span class="secno">1.3</span>How a position loop works<a class="anchor" href="#how-a-position-loop-works" aria-label="Link to this section">#</a></h3>
+<p>Deciding an angle is not enough. The motor has to reach it and hold it against the springs, the air flow and the friction, whatever the battery voltage. This is done by a feedback loop.</p>
+<ol>
+<li>The ECU compares the angle wanted (the setpoint) with the angle measured. The difference is the error.</li>
+<li>A controller turns the error into a command for the motor. A large error gives a strong push; a small error that lasts gives a push that grows slowly, to remove the last fraction of a degree; a fast approach gives a braking action, to avoid overshooting.</li>
+<li>The command is applied as a duty cycle: the motor voltage is switched on and off very fast, and the share of the time spent on sets the average force. Reversing the polarity reverses the force.</li>
+<li>The plate moves, the sensors measure the new angle, and the cycle starts again, many times per second.</li>
+</ol>
+<pre><code class="language-text">error   = setpoint - measured angle
+command = proportional gain x error  +  integral gain x sum of the errors  +  derivative gain x change of the error
+</code></pre>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 290" width="700" height="290" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi156" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha156" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr156" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm156" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp156"><rect x="43.8" y="33" width="640.2" height="214"/></clipPath><rect x="171.8" y="34" width="192.1" height="212" fill="#f3f4f6"/><text x="267.8" y="239" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">large error: strong push</text><line x1="43.8" y1="34" x2="43.8" y2="246" stroke="#e3e6ea"/><text x="43.8" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="123.8" y1="34" x2="123.8" y2="246" stroke="#e3e6ea"/><text x="123.8" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">25</text><line x1="203.8" y1="34" x2="203.8" y2="246" stroke="#e3e6ea"/><text x="203.8" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="283.9" y1="34" x2="283.9" y2="246" stroke="#e3e6ea"/><text x="283.9" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">75</text><line x1="363.9" y1="34" x2="363.9" y2="246" stroke="#e3e6ea"/><text x="363.9" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="443.9" y1="34" x2="443.9" y2="246" stroke="#e3e6ea"/><text x="443.9" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">125</text><line x1="523.9" y1="34" x2="523.9" y2="246" stroke="#e3e6ea"/><text x="523.9" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">150</text><line x1="604" y1="34" x2="604" y2="246" stroke="#e3e6ea"/><text x="604" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">175</text><line x1="684" y1="34" x2="684" y2="246" stroke="#e3e6ea"/><text x="684" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="43.8" y1="246" x2="684" y2="246" stroke="#e3e6ea"/><text x="36.8" y="249.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="203.6" x2="684" y2="203.6" stroke="#e3e6ea"/><text x="36.8" y="207.1" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="161.2" x2="684" y2="161.2" stroke="#e3e6ea"/><text x="36.8" y="164.7" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="118.8" x2="684" y2="118.8" stroke="#e3e6ea"/><text x="36.8" y="122.3" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="76.4" x2="684" y2="76.4" stroke="#e3e6ea"/><text x="36.8" y="79.9" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><path d="M43.8 34 V246 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="282" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text transform="translate(13 140) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Throttle angle (degrees)</text><path d="M43.8 203.6 L171.8 203.6 L171.8 76.4 L684 76.4 L684 76.4" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp156)"/><path d="M43.8 203.6 L47.8 203.6 L51.8 203.6 L55.8 203.6 L59.8 203.6 L63.8 203.6 L67.8 203.6 L71.8 203.6 L75.8 203.6 L79.8 203.6 L83.8 203.6 L87.8 203.6 L91.8 203.6 L95.8 203.6 L99.8 203.6 L103.8 203.6 L107.8 203.6 L111.8 203.6 L115.8 203.6 L119.8 203.6 L123.8 203.6 L127.8 203.6 L131.8 203.6 L135.8 203.6 L139.8 203.6 L143.8 203.6 L147.8 203.6 L151.8 203.6 L155.8 203.6 L159.8 203.6 L163.8 203.6 L167.8 203.6 L171.8 203.6 L175.8 196.5 L179.8 189.5 L183.8 182.7 L187.8 176.1 L191.8 169.8 L195.8 163.6 L199.8 157.7 L203.8 152 L207.8 146.6 L211.8 141.4 L215.8 136.4 L219.8 131.7 L223.8 127.2 L227.8 123 L231.8 118.9 L235.8 115.1 L239.8 111.5 L243.8 108.2 L247.8 105 L251.8 102 L255.8 99.2 L259.8 96.6 L263.8 94.2 L267.8 92 L271.8 89.9 L275.8 88 L279.8 86.2 L283.9 84.6 L287.9 83.1 L291.9 81.7 L295.9 80.5 L299.9 79.3 L303.9 78.3 L307.9 77.4 L311.9 76.5 L315.9 75.8 L319.9 75.1 L323.9 74.6 L327.9 74 L331.9 73.6 L335.9 73.2 L339.9 72.9 L343.9 72.6 L347.9 72.4 L351.9 72.2 L355.9 72.1 L359.9 72 L363.9 71.9 L367.9 71.9 L371.9 71.8 L375.9 71.8 L379.9 71.9 L383.9 71.9 L387.9 72 L391.9 72.1 L395.9 72.2 L399.9 72.3 L403.9 72.4 L407.9 72.5 L411.9 72.6 L415.9 72.8 L419.9 72.9 L423.9 73 L427.9 73.2 L431.9 73.3 L435.9 73.5 L439.9 73.6 L443.9 73.7 L447.9 73.9 L451.9 74 L455.9 74.1 L459.9 74.3 L463.9 74.4 L467.9 74.5 L471.9 74.6 L475.9 74.8 L479.9 74.9 L483.9 75 L487.9 75.1 L491.9 75.2 L495.9 75.3 L499.9 75.4 L503.9 75.4 L507.9 75.5 L511.9 75.6 L515.9 75.7 L519.9 75.7 L523.9 75.8 L527.9 75.9 L531.9 75.9 L535.9 76 L539.9 76 L543.9 76.1 L547.9 76.1 L552 76.1 L556 76.2 L560 76.2 L564 76.2 L568 76.3 L572 76.3 L576 76.3 L580 76.3 L584 76.4 L588 76.4 L592 76.4 L596 76.4 L600 76.4 L604 76.4 L608 76.4 L612 76.4 L616 76.5 L620 76.5 L624 76.5 L628 76.5 L632 76.5 L636 76.5 L640 76.5 L644 76.5 L648 76.5 L652 76.5 L656 76.5 L660 76.5 L664 76.5 L668 76.5 L672 76.5 L676 76.5 L680 76.5 L684 76.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp156)"/><text x="459.9" y="106.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">small error: fine correction</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Setpoint</text><line x1="133.6" y1="13" x2="157.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="163.6" y="16.5" font-size="10.5" fill="#1f2328">Measured angle</text></svg></div><figcaption><b>Figure 3.</b> A position loop answering a step of the setpoint. Illustrative curves, not measured: the plate is driven hard while the error is large, then settles on the setpoint with a small overshoot.</figcaption></figure>
+<p>Two consequences matter for the rest of the chapter. The setpoint and the measured angle are never exactly equal while the plate moves, so every safety check needs a tolerance and a waiting time. And the loop needs a reference: the sensor voltage that means "plate closed". This reference drifts with wear and temperature, so the ECU learns it.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The pedal states a wish. The angle is a decision of the ECU. The motor carries it out, and the sensors prove that it did.</p>
+</div>
+<h3 id="why-two-sensors-on-the-pedal-and-on-the-plate"><span class="secno">1.4</span>Why two sensors on the pedal and on the plate<a class="anchor" href="#why-two-sensors-on-the-pedal-and-on-the-plate" aria-label="Link to this section">#</a></h3>
+<p>A position sensor turns an angle into a voltage. One sensor alone cannot be trusted: a broken wire, a short circuit to the 5 V supply or a worn track gives a voltage that looks like a real position. A pedal sensor stuck at a high voltage would read as "foot down".</p>
+<p>Each position is therefore measured twice, by two tracks with different characteristics. The workshop manual gives the voltages. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> PCM terminal voltages</a></p>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 337" width="700" height="337" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi157" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha157" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr157" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm157" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp157"><rect x="37.9" y="50" width="646.1" height="244"/></clipPath><line x1="37.9" y1="51" x2="37.9" y2="293" stroke="#e3e6ea"/><text x="37.9" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="167.1" y1="51" x2="167.1" y2="293" stroke="#e3e6ea"/><text x="167.1" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="296.3" y1="51" x2="296.3" y2="293" stroke="#e3e6ea"/><text x="296.3" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="425.6" y1="51" x2="425.6" y2="293" stroke="#e3e6ea"/><text x="425.6" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="554.8" y1="51" x2="554.8" y2="293" stroke="#e3e6ea"/><text x="554.8" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="684" y1="51" x2="684" y2="293" stroke="#e3e6ea"/><text x="684" y="309" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="37.9" y1="293" x2="684" y2="293" stroke="#e3e6ea"/><text x="30.9" y="296.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="37.9" y1="244.6" x2="684" y2="244.6" stroke="#e3e6ea"/><text x="30.9" y="248.1" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="37.9" y1="196.2" x2="684" y2="196.2" stroke="#e3e6ea"/><text x="30.9" y="199.7" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="37.9" y1="147.8" x2="684" y2="147.8" stroke="#e3e6ea"/><text x="30.9" y="151.3" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><line x1="37.9" y1="99.4" x2="684" y2="99.4" stroke="#e3e6ea"/><text x="30.9" y="102.9" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="37.9" y1="51" x2="684" y2="51" stroke="#e3e6ea"/><text x="30.9" y="54.5" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><path d="M37.9 51 V293 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="360.9" y="329" font-size="11.5" text-anchor="middle" fill="#1f2328">Accelerator pedal, from released to fully pressed (%)</text><text transform="translate(13 172) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Sensor voltage (V)</text><path d="M37.9 215.6 L684 104.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp157)"/><path d="M37.9 244.6 L684 128.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp157)"/><path d="M37.9 244.6 L684 75.2" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp157)"/><path d="M37.9 99.4 L684 268.8" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp157)"/><line x1="37.9" y1="13" x2="61.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="67.9" y="16.5" font-size="10.5" fill="#1f2328">Pedal, track 1 (terminal 1AO)</text><line x1="228.7" y1="13" x2="252.7" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="258.7" y="16.5" font-size="10.5" fill="#1f2328">Pedal, track 2 (terminal 1AP)</text><line x1="419.5" y1="13" x2="443.5" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="449.5" y="16.5" font-size="10.5" fill="#1f2328">Plate, track 1 (terminal 2AK)</text><line x1="37.9" y1="30" x2="61.9" y2="30" stroke="#8f3a2b" stroke-width="2.0" stroke-dasharray="6 4"/><text x="67.9" y="33.5" font-size="10.5" fill="#1f2328">Plate, track 2 (terminal 2AL)</text></svg></div><figcaption><b>Figure 4.</b> Voltages of the two tracks of each sensor, from pedal released to pedal fully pressed, ignition on. End points from the workshop manual, joined by straight lines. The two pedal tracks run in parallel with an offset; the two plate tracks cross. A pair of voltages that falls off these lines reveals a fault.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fault</th>
+<th>With one track only</th>
+<th>With two tracks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wire cut or shorted to ground: 0 V</td>
+<td>Detected, because a healthy track never reads 0 V. But the position is lost.</td>
+<td>The other track still gives the position</td>
+</tr>
+<tr>
+<td>Wire shorted to the supply: 5 V</td>
+<td>Detected in the same way; position lost</td>
+<td>The other track still gives the position</td>
+</tr>
+<tr>
+<td>Worn track or bad contact: a wrong voltage inside the normal range</td>
+<td>Not detectable: it looks like a real position</td>
+<td>The two tracks no longer keep their relation: an impossible pair</td>
+</tr>
+<tr>
+<td>The two signal wires shorted together</td>
+<td>Not applicable</td>
+<td>Two equal voltages, which the offset of the pedal tracks and the crossing slopes of the plate tracks make impossible over most of the travel</td>
+</tr>
+<tr>
+<td>Supply voltage drifting</td>
+<td>A position that drifts</td>
+<td>Each pedal track has its own supply and its own ground: one drifts, the other does not</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first two rows are range checks: the fault codes call them "circuit low input" and "circuit high input". The others compare two measurements of the same quantity to find an impossible combination. This is a plausibility check; the fault codes call it a "voltage correlation problem".</p>
+<h3 id="when-something-fails-limp-home"><span class="secno">1.5</span>When something fails: limp-home<a class="anchor" href="#when-something-fails-limp-home" aria-label="Link to this section">#</a></h3>
+<p>If the ECU can no longer trust the pedal, the plate or its own computation, it must not try to carry on normally. The usual answer has two stages.</p>
+<ul>
+<li><strong>Reduced operation.</strong> If only one track of a sensor fails, the other still gives the position. The system keeps working, with a fault code and often with a limited opening.</li>
+<li><strong>Limp-home.</strong> If the position can no longer be trusted at all, the motor is switched off. The return springs then bring the plate to a rest position that is slightly open, not fully closed. speeps describes it: the fail-safe "keeps the throttle cracked open via that other spring" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.111, speeps</a>. The engine runs at a fast idle and the car can be moved slowly, but the pedal has no effect. This degraded state is called limp-home, or limp mode on the forum.</li>
+</ul>
+<p>The supply of the motor goes through a relay that the ECU controls: the workshop manual lists a drive-by-wire relay on terminals 1AX and 1BF, with the voltage of 1BF falling below 1.0 V when the system malfunctions. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> PCM terminal voltages</a></p>
+<h3 id="a-second-computation-that-watches-the-first"><span class="secno">1.6</span>A second computation that watches the first<a class="anchor" href="#a-second-computation-that-watches-the-first" aria-label="Link to this section">#</a></h3>
+<p>Two sensors protect against a sensor fault. They do not protect against a fault inside the computer: a corrupted table, a variable stuck at a wrong value, a routine that is skipped. With healthy sensors, such a fault could still open the throttle.</p>
+<p>The usual defence is to compute the important values twice, by two pieces of code that share as little as possible: their own copies of the tables, their own variables, their own reading of the sensors. If the two results differ for too long, a fault is declared. A third layer checks the computer itself: memory tests, and a counter that proves that the steps of the safety code ran in the right order. This layered structure is the general practice for electronic throttles. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> LFH9EE follows it, and it explains why the calibration holds so many duplicated tables.</p>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The control is not a copy of the pedal onto the motor. It is a chain: pedal position, pedal map of the gear, torque, opening, angle, motor. The torque part of the chain (requested and estimated torque, ceilings, inversion) is the subject of <a href="torque.html">Torque model and torque management</a>. This chapter covers the pedal, the pedal maps, the angle setpoint, the actuator, the monitors, the role of the gear, the cruise control and the stability control.</p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 1027.5" width="860" height="1027.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi158" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha158" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr158" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm158" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M206 65 L206 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M206 158 L206 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M454 221.5 L406 221.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M206 251 L206 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M206 344 L206 378" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M454 407.5 L436 407.5 Q430 407.5 430 413.5 L430 423 Q430 429 424 429 L406 429" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi158)"/><path d="M454 494 L436 494 Q430 494 430 488 L430 472 Q430 466 424 466 L406 466" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M206 517 L206 551" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M206 610 L206 644" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M454 680.2 L406 680.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M206 716.5 L206 750.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M206 796.5 L206 830.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M206 876.5 L206 910.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M406 35.5 L760 35.5 Q766 35.5 766 41.5 L766 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M406 940 L760 940 Q766 940 766 934 L766 876.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M678 487.8 L660 487.8 Q654 487.8 654 493.8 L654 847.5 Q654 853.5 648 853.5 L630 853.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><path d="M454 853.5 L406 853.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi158)"/><rect x="6" y="6" width="400" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="206" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pedal sensors</text><text x="206" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_wAPP1_Sensor_Voltage 0xFFFF711C</text><text x="206" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_wAPP2_Sensor_Voltage 0xFFFF711E</text><rect x="6" y="99" width="400" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="206" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pedal position, in %</text><text x="206" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_wTP2_Scaled 0xFFFF56C8</text><text x="206" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">copied to g_fAPP_Pct 0xFFFF6CA4</text><rect x="6" y="192" width="400" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="192" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="208" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pedal map of the engaged gear</text><text x="208" y="226" font-size="11" text-anchor="middle" fill="#5f6770">APP to TP Desired, five maps</text><text x="208" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">result at 0xFFFF7234</text><rect x="454" y="192" width="176" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="542" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Gear detection</text><text x="542" y="226" font-size="11" text-anchor="middle" fill="#5f6770">from the speed ratio</text><text x="542" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">selector 0xFFFF722C</text><rect x="6" y="285" width="400" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="206" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Filter</text><text x="206" y="319" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_SignalProcess_G 0x000408AE</text><text x="206" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">result at 0xFFFF7244</text><rect x="6" y="378" width="400" height="139" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="206" y="438" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque chain</text><text x="206" y="452" font-size="11" text-anchor="middle" fill="#5f6770">request, arbitration, inversion</text><text x="206" y="465.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_TorqueTarget_Arbitrate 0x000972EE</text><rect x="454" y="378" width="176" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="542" y="398" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cruise control</text><text x="542" y="412" font-size="11" text-anchor="middle" fill="#5f6770">virtual pedal</text><text x="542" y="425.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fCC_APP_Output</text><rect x="454" y="471" width="176" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="542" y="491.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stability control, limiters</text><text x="542" y="505.2" font-size="11" text-anchor="middle" fill="#5f6770">ceilings in N·m</text><rect x="6" y="551" width="400" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="206" y="571" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle command, in %</text><text x="206" y="585" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDBW_TPCommand_Selected</text><text x="206" y="598.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7248</text><rect x="6" y="644" width="400" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="206" y="670.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Angle setpoint</text><text x="206" y="684.8" font-size="11" text-anchor="middle" fill="#5f6770">(command + additive) x 0.85, 0 to 85°</text><text x="206" y="698.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_ComputeThrottleAngleTarget 0x0001E2A4</text><rect x="454" y="644" width="176" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="542" y="664" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Additive opening</text><text x="542" y="678" font-size="11" text-anchor="middle" fill="#5f6770">idle air</text><text x="542" y="691.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDBW_AdditiveTP_Pct</text><text x="542" y="705" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6CA8</text><rect x="6" y="750.5" width="400" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="206" y="770.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM_g_fETC_DesiredAngle_deg</text><text x="206" y="784.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF54C0</text><rect x="6" y="830.5" width="400" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="206" y="850.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle motor and plate</text><text x="206" y="864.8" font-size="11" text-anchor="middle" fill="#5f6770">position loop</text><rect x="454" y="830.5" width="176" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="542" y="850.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fault latched</text><text x="542" y="864.8" font-size="11" text-anchor="middle" fill="#5f6770">throttle disabled</text><rect x="6" y="910.5" width="400" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="206" y="930.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Plate sensors</text><text x="206" y="944.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_wTP1_Sensor_ADC 0xFFFF7118</text><text x="206" y="958" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_wTP2_Sensor_ADC 0xFFFF711A</text><rect x="678" y="99" width="176" height="777.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="766" y="464.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Monitoring computation</text><text x="766" y="478.8" font-size="11" text-anchor="middle" fill="#5f6770">copies of the maps</text><text x="766" y="492.2" font-size="11" text-anchor="middle" fill="#5f6770">&quot;Data Integrity&quot; block</text><text x="766" y="505.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_RunControlTasks</text><text x="766" y="519.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000AEE3C</text><rect x="8" y="983.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="993.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="983.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="983.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="993.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="983.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="993.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="983.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="993.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="983.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="993.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="983.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="602.1" y="993.5" font-size="10" fill="#5f6770">other module</text><rect x="679.8" y="983.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="709.8" y="993.5" font-size="10" fill="#5f6770">key step</text><rect x="8" y="1003.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="38" y="1013.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 5.</b> From the pedal to the plate in LFH9EE. Left: the main chain. Middle: what joins it on the way. Right: the monitoring computation, which reads the same sensors and can disable the throttle. The dashed arrow marks a link that is not traced.</figcaption></figure>
+<p>The main functions are <code>DBW_RunControlTasks</code> (<code>0x000AEE3C</code>), <code>DBW_ComputeThrottleAngleTarget</code> (<code>0x0001E2A4</code>), <code>DBW_ComputeTPMotorTargets</code> (<code>0x0002062C</code>), <code>CC_APP_Control_Compute</code> (<code>0x00027448</code>) and <code>CC_APP_Output_Compute</code> (<code>0x00027206</code>). The symbol graph of the firmware links <code>DBW_ComputeThrottleAngleTarget</code>, <code>PTR_TABLE2D_DBW_PedalToAdditiveAngle_Normal_0001e5c8</code>, <code>ThrottleAngle_NormalizeToRatio</code>, <code>RAM_g_fETC_DesiredAngle_deg</code> and <code>PTR_TABLE3D_TorqueModel_Biquad_B0_00097388</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="pedal"><span class="secno">2.1</span>Pedal sensors and pedal position<a class="anchor" href="#pedal" aria-label="Link to this section">#</a></h3>
+<p>The two tracks of the pedal arrive on terminals 1AO and 1AP, on the analogue inputs AN4 and AN5 of the microcontroller (see <a href="pinout.html">Connector pinout</a>). They are stored as <code>g_wAPP1_Sensor_Voltage</code> (<code>0xFFFF711C</code>) and <code>RAM_g_wAPP2_Sensor_Voltage</code> (<code>0xFFFF711E</code>): 10-bit readings, volts = raw x 5 / 1024. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Some notes write the first one with the same prefix as the second, <code>RAM_g_wAPP1_Sensor_Voltage</code>.</p>
+<p>Both channels are visible from outside, which shows that they are acquired separately: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Access</th>
+<th>Identifier</th>
+<th>Content</th>
+<th>Handler</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Voltage of track 1</td>
+<td><abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x0914</code></td>
+<td>raw / 1024 x 5, in volts</td>
+<td><code>OBD_PID_22_APP1_V</code></td>
+</tr>
+<tr>
+<td>Voltage of track 2</td>
+<td>DID <code>0x0915</code></td>
+<td>raw / 1024 x 5, in volts</td>
+<td><code>OBD_PID_22_APP2_V</code></td>
+</tr>
+<tr>
+<td>Pedal position D and E</td>
+<td><abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x49</code>, PID <code>0x4A</code></td>
+<td>voltage x 20: a percentage of 5 V, not of the travel</td>
+<td><code>OBD_PID49_APP_D_Get</code> (<code>0x000783AA</code>), <code>OBD_PID4A_APP_E_Get</code> (<code>0x000783D6</code>)</td>
+</tr>
+<tr>
+<td>Pedal position</td>
+<td>DID <code>0x1340</code></td>
+<td>the pedal position in %, see below</td>
+<td><code>OBD_PID_22_APP</code></td>
+</tr>
+<tr>
+<td><abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span></td>
+<td>frame <code>0x201</code>, byte 6</td>
+<td>pedal position in steps of 0.5 %</td>
+<td>see <a href="can-bus.html">CAN bus</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>A lookup table named <code>CAN_TX_Signal_APP_LUT</code> also belongs to the pedal outputs on CAN. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The pedal position used by the rest of the firmware is a float in per cent, 0 when released and 100 when fully pressed. It is stored in <code>g_wTP2_Scaled</code> (<code>0xFFFF56C8</code>). The name is misleading: it is neither a 16-bit word nor a throttle position. The table definition describes it as a pedal demand published by the function at <code>0x00021BB4</code> and read by the pedal DID. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TABLE2D_DBW_PedalToAdditiveAngle_Normal</a> The function at <code>0x000387F8</code> copies it into <code>g_fAPP_Pct</code> (<code>0xFFFF6CA4</code>), the variable read by the torque chain, the fuel modes and the CAN frames. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TABLE2D_RequestMapping_HighMode_StaticCurve</a></p>
+<ul>
+<li>How the two voltages become one percentage, and how the two tracks are compared with each other, is not reconstructed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The pedal counts as released below 2.3 %: <code>Idle Validation Switch - APP Threshold</code> (<code>0x000BB674</code>), with a hysteresis of 1.0 (<code>0x000BB678</code>). <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Idle Validation Switch - APP Threshold</a> The flag that results is described in <a href="switches.html">Switch inputs</a> and <a href="idle.html">Idle speed control</a>.</li>
+</ul>
+<h3 id="pedal-map"><span class="secno">2.2</span>The pedal map of the engaged gear<a class="anchor" href="#pedal-map" aria-label="Link to this section">#</a></h3>
+<p>The pedal position does not go straight to the torque chain. It first goes through one of five maps named <code>APP to TP Desired</code> in the table definition: first gear, second gear, third gear, a common map for fourth to sixth, and neutral. Each map has 18 pedal points and 10 engine speeds. Their values are in <a href="#calibration">Calibration data</a>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The definition places these maps in the code. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TABLE2D_RequestMapping_HighMode_StaticCurve</a></p>
+<ol>
+<li><code>CAN_SignalProcess_C</code> (<code>0x0004057A</code>) reads a selector, the float at <code>0xFFFF722C</code>.</li>
+<li>According to the selector, it reads one of the five maps (descriptors <code>0x00093944</code> to <code>0x00093994</code>) with the engine speed and <code>g_fAPP_Pct</code>. When the selector is 10.5 or more, it reads instead a fixed curve without engine speed, <code>TABLE2D_RequestMapping_HighMode_StaticCurve</code>.</li>
+<li>The result is written to <code>0xFFFF7234</code>.</li>
+<li><code>CAN_SignalProcess_G</code> (<code>0x000408AE</code>) filters it into <code>0xFFFF7244</code>. This variable carries the label <code>g_fSVT_CamPos_CAN</code>; despite the name it is not a cam position.</li>
+</ol>
+<p>The value at <code>0xFFFF7244</code> is what the torque chapter calls the external contribution: the requested opening after the pedal map. This answers a question left open there, namely where the gear maps join the chain. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The limits of the selector are read in the copy of this code that belongs to the monitoring computation, <code>ComputeDesiredTP_ByGear</code> (<code>0x000AFC0E</code>). The main code is assumed to use the same limits. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Selector <code>0xFFFF722C</code></th>
+<th>Map read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>below 0.5</td>
+<td><code>APP to TP Desired - Neutral</code></td>
+</tr>
+<tr>
+<td>0.5 to 1.5</td>
+<td><code>APP to TP Desired - 1st Gear</code></td>
+</tr>
+<tr>
+<td>1.5 to 2.5</td>
+<td><code>APP to TP Desired - 2nd Gear</code></td>
+</tr>
+<tr>
+<td>2.5 to 3.5</td>
+<td><code>APP to TP Desired - 3rd Gear</code></td>
+</tr>
+<tr>
+<td>3.5 to 4.5</td>
+<td><code>APP to TP Desired - 4th, 5th, 6th Gear</code></td>
+</tr>
+<tr>
+<td>4.5 to 10.5</td>
+<td><code>APP to TP Desired - Neutral</code> again</td>
+</tr>
+<tr>
+<td>10.5 and above</td>
+<td>the fixed curve: one-to-one, with 0 up to 1.5 % of pedal</td>
+</tr>
+</tbody>
+</table></div>
+<p>The selector behaves like a gear number. Its exact meaning is not established: the definition warns that it is not one of the known gear-index variables, and the notes do not say which value fifth and sixth gear produce. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="callout c-example"><div class="c-label">Example</div><p>Third gear, 3000 rpm, pedal at 50 %: the map gives 52.5 %. Second gear, 3000 rpm, pedal at 80 %: the map gives 50 %, because the stock second-gear map is capped. Second gear, 5000 rpm, pedal at 80 %: the map gives 80 %.</p>
+</div>
+<h3 id="torque-chain"><span class="secno">2.3</span>Through the torque chain<a class="anchor" href="#torque-chain" aria-label="Link to this section">#</a></h3>
+<p>The requested opening is then turned into a torque, compared with every limit, and turned back into an opening. The detail is in <a href="torque.html">Torque model and torque management</a>; only the outline is repeated here.</p>
+<p>Four notions must be kept apart:</p>
+<ul>
+<li>the <strong>torque demand</strong>: what the driver or a function asks for;</li>
+<li>the <strong>allowed torque</strong>: the demand after the limits, the states and the faults;</li>
+<li>the <strong>estimated torque</strong>: what the engine model says the engine produces;</li>
+<li>the <strong>target throttle angle</strong>: the setpoint chosen for the actuator to reach the demand.</li>
+</ul>
+<p>The symbol table holds a large family of tables named <code>TorqueModel</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Tables</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Demand and conversion</td>
+<td><code>TABLE3D_TorqueModel_BMEP_RPM_Request</code>, <code>TABLE3D_TorqueModel_RequestSpeedMultiplier</code>, <code>TABLE3D_TorqueModel_BMEP_InverseReference</code>, <code>TABLE2D_TorqueModel_DirectRequestRemap</code></td>
+</tr>
+<tr>
+<td>Filtering and dynamics</td>
+<td><code>TABLE3D_TorqueModel_Biquad_B0</code>, <code>TABLE3D_TorqueModel_Biquad_B1</code>, <code>TABLE3D_TorqueModel_Biquad_B2</code>, <code>TABLE3D_TorqueModel_Biquad_A1</code>, <code>TABLE3D_TorqueModel_Biquad_A2</code>, <code>TABLE2D_TorqueModel_TransientGain_RPM</code>, <code>TABLE2D_TorqueModel_TransientGain_SpeedRatio</code>, <code>TABLE3D_TorqueModel_TransientGain_Gear_State</code>, <code>TABLE2D_TorqueModel_LagRetention_RPM</code>, <code>TABLE2D_TorqueModel_LowDemandThreshold_RPM</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>These names prove that the calibration contains torque tables. They do not prove that all of them are read on the same path. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The request and inversion tables express torque as a brake mean effective pressure (<abbr title="Brake Mean Effective Pressure — Average cylinder pressure equivalent of the engine&#x27;s torque output.">BMEP</abbr>), by engine speed and opening. The biquad and transient-gain tables form a filtering stage, so that a sudden change of demand does not give an abrupt response. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The symbol graph links these tables to the generic helpers <code>MapLookup_LinearInterpolate_1D</code>, <code>MapLookup_BilinearInterpolate</code> and <code>Math_Clamp_f32</code>, and to load variables such as <code>RAM_g_fLoad_Normalized</code> and <code>RAM_g_fLoad_Limit</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>No function is literally a "torque arbiter" in the throttle functions, but the arbitration exists: it is <code>DBW_TorqueTarget_Arbitrate</code> (<code>0x000972EE</code>). The strategy is oriented by demand and torque, not purely by angle. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>The chain ends with <code>RAM_g_fDBW_TPCommand_Selected</code> (<code>0xFFFF7248</code>), an opening in per cent. It is chosen by <code>DBW_TPCommand_SelectSource</code> (<code>0x00040998</code>). In stock form it is the opening found by inverting the torque target. If the torque-derived command is not selected, it is the value at <code>0xFFFF7244</code>, that is the output of the pedal map, without the detour through torque. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="angle"><span class="secno">2.4</span>The angle setpoint<a class="anchor" href="#angle" aria-label="Link to this section">#</a></h3>
+<p><code>DBW_ComputeThrottleAngleTarget</code> (<code>0x0001E2A4</code>) writes the setpoint: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fETC_DesiredAngle_deg = Math_Clamp_f32( (RAM_g_fDBW_AdditiveTP_Pct + RAM_g_fDBW_TPCommand_Selected) x 0.85,  0,  85.0 )
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Sum of two contributions</td>
+<td><code>RAM_g_fDBW_TPCommand_Selected</code> (<code>0xFFFF7248</code>), from the torque chain, and <code>RAM_g_fDBW_AdditiveTP_Pct</code> (<code>0xFFFF6CA8</code>), an opening added on top, probably the idle air (see <a href="idle.html">Idle speed control</a>). The listing of the function labels the two terms <code>RAM_g_fDBW_ThrottleDemandComponent_A</code> and <code>RAM_g_fDBW_ThrottleDemandComponent_B</code>.</td>
+</tr>
+<tr>
+<td>2. Scaling by 0.85</td>
+<td><code>Throttle_Angle_Conversion_Multiplier</code> (<code>0x000BB0D4</code>), also labelled <code>ROM_g_fDBW_ThrottleAngleConversionMultiplier</code>. It turns a percentage into degrees.</td>
+</tr>
+<tr>
+<td>3. Limit between 0 and 85°</td>
+<td><code>Throttle_Angle_Max</code> (<code>0x000BB2CC</code>), also labelled <code>ROM_g_fDBW_ThrottleAngleMax</code>. A request of 100 % is an opening of 85°.</td>
+</tr>
+<tr>
+<td>4. Storage</td>
+<td><code>RAM_g_fETC_DesiredAngle_deg</code>, at <code>0xFFFF54C0</code>, also labelled <code>g_wETC_DSD_Angle_Deg</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-example"><div class="c-label">Example</div><p>A command of 40 % with an additive opening of 3 % gives (40 + 3) x 0.85 = 36.6°. A command of 100 % with the same additive opening gives 87.6°, limited to 85°.</p>
+</div>
+<p>The setpoint is published as PID <code>0x4C</code>, commanded throttle: <code>ThrottleAngle_NormalizeToRatio</code> (<code>0x00078402</code>) divides it by <code>Throttle_Angle_Max</code>, so the PID reads in per cent, not in degrees (see <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The throttle is therefore treated as an angle setpoint, never as a direct mechanical command. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="direct-curve"><span class="secno">2.5</span>A direct pedal-to-angle curve<a class="anchor" href="#direct-curve" aria-label="Link to this section">#</a></h3>
+<p>The ROM holds a second route from the pedal to an angle, which does not go through the gear maps or through the torque. The table definition describes it as follows. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TABLE2D_DBW_PedalToAdditiveAngle_Normal</a></p>
+<ol>
+<li>The function at <code>0x0001E4B4</code> reads the pedal position <code>g_wTP2_Scaled</code> in the curve <code>TABLE2D_DBW_PedalToAdditiveAngle_Normal</code> (31 points, output 0 to 84.6). The result is limited to the value at <code>0x000BB2D4</code> (85.0) and stored at <code>0xFFFF550C</code>.</li>
+<li>A second curve, <code>TABLE2D_DBW_PedalToAdditiveAngle_Alternate</code>, is read only if the byte at <code>0x000BB2D0</code> is not 0 and the byte at <code>0xFFFF6DF6</code> is not 0. The byte at <code>0x000BB2D0</code> is 0 in the stock ROM.</li>
+<li>A history of 13 samples at <code>0xFFFF54CC</code> and a delay index at <code>0xFFFF5510</code> (0 to 12) give a delayed value at <code>0xFFFF5508</code>.</li>
+<li>The function at <code>0x0001E61C</code> filters it into <code>0xFFFF5500</code>, with a gain read by engine speed in one of three curves: <code>TABLE2D_DBW_DriverAngleFilterGain_Rising</code> when the target is more than 2 above the previous value, <code>TABLE2D_DBW_DriverAngleFilterGain_Falling</code> when it is 2 or more below, <code>TABLE2D_DBW_DriverAngleFilterGain_NearTarget</code> in between (limits at <code>0x000BB2E0</code> and <code>0x000BB2E4</code>). All stock gains are 1: the filter follows at once.</li>
+<li>The definition then states that <code>DBW_ComputeThrottleAngleTarget</code> adds <code>0xFFFF5500</code> to <code>0xFFFF8108</code> and limits the sum.</li>
+</ol>
+<p>Point 5 does not match the formula of the <a href="#angle">angle setpoint</a>, which adds the two variables <code>0xFFFF6CA8</code> and <code>0xFFFF7248</code>. The two descriptions come from two readings of the same function and are not reconciled in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> Two facts point to an inactive branch: the function contains blocks that the stock calibration can never reach (see <a href="#closing-delay">the closing delay</a>), and the first public definition by speeps listed a group "DBW - Throttle Angle Desired Alt (Disabled)" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a>. The likely reading is that the direct curve is an older or alternative path, computed but not used for the setpoint in LFH9EE. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The second term of that sum is better established. The value at <code>0xFFFF8108</code> is the source of <code>RAM_g_fDBW_AdditiveTP_Pct</code>: an opening read in <code>TABLE2D_DBW_SelectedDemandToAdditiveAngle</code> from an air demand, then limited between two curves by coolant temperature, <code>TABLE2D_DBW_AdditiveAngleLowerBound_ECT</code> and <code>TABLE2D_DBW_AdditiveAngleUpperBound_ECT</code>. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TABLE2D_DBW_SelectedDemandToAdditiveAngle</a> This is the air of the idle control and of the accessories.</p>
+<h3 id="closing-delay"><span class="secno">2.6</span>The closing delay<a class="anchor" href="#closing-delay" aria-label="Link to this section">#</a></h3>
+<p>A question often asked about electronic throttles is whether the ECU delays the closing of the plate when the driver lifts off, to soften the deceleration or to help the emissions. In this calibration the answer is no. The code contains such a mechanism, but a fixed ROM byte disables it. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>What runs.</strong> The listing of <code>DBW_ComputeThrottleAngleTarget</code> shows only the immediate computation of the <a href="#angle">angle setpoint</a>. Several blocks of the function are dropped from the pseudo-code as unreachable. They are still present in the binary and visible in the disassembly. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>What is disabled.</strong> Rebuilt from the disassembly, these blocks form a ramp driven by a counter:</p>
+<pre><code class="language-text">ramp = Math_LinearStep_u16(1.0, -512.0, counter at 0xFFFF69F8)          ramp = counter - 512
+if byte at 0x000BB2C8 = 0 :
+    if threshold &gt; ramp :
+        angle = clamp(raw demand, 0, cap at 0xFFFF66E0)                  held near the closed position
+    else :
+        other limits, chosen by other ROM flags
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Role</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_wDBW_ThrottleCloseRampCounter</code></td>
+<td><code>0xFFFF69F8</code></td>
+<td>A counter incremented at every cycle: a real time axis</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>RAM_g_fDBW_ThrottleNearClosedCap</code></td>
+<td><code>0xFFFF66E0</code></td>
+<td>Until the counter passes a threshold, the target angle is limited towards this near-closed value, whatever the demand</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>ROM_g_bDBW_ThrottleCloseRampGate</code></td>
+<td><code>0x000BB2C8</code></td>
+<td>The branch is taken only if this ROM byte is 0</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The byte at <code>0x000BB2C8</code> is not 0 in this calibration: it holds 1. The ramp branch can therefore never run, and the closing of the throttle follows the immediate computation, without intended delay. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Delays that do run, but are not closing delays.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>An activation delay. <code>DBW_ComputeTPMotorTargets</code> uses the counter <code>RAM_g_wDBW_TPMotorActivationCounter</code> (<code>0xFFFF567C</code>): once it exceeds 15, that is after about 16 cycles, the function leaves its fallback value of 10.5 for the computed values, and sets <code>RAM_g_bDBW_TPMotorActivationState</code>.</li>
+<li>A confirmation time for the faults. <code>DBW_CheckTP_ClosePosFault</code> and <code>DBW_CheckTP_ClosedDevFault</code> use three counters, at <code>0xFFFF633C</code>, <code>0xFFFF633E</code> and <code>0xFFFF6340</code> (<code>RAM_g_wDBW_ClosePositionFaultCounter_1</code> to <code>_3</code>). They are compared with limits that depend on the engine speed, <code>TABLE2D_LowModelPositionFaultCount_RPM</code> and <code>TABLE2D_HighModelPositionErrorFaultCount_RPM</code>, before a closed-position fault is declared. This delays the fault, not the actuator.</li>
+</ul>
+<p>A closing delay therefore probably exists in another calibration variant of the same code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="actuator"><span class="secno">2.7</span>The actuator and the closed position<a class="anchor" href="#actuator" aria-label="Link to this section">#</a></h3>
+<p><strong>Wiring.</strong> The motor of the throttle body is driven through terminals 2A and 2B, one for each polarity. The two tracks of the plate sensor arrive on terminals 2AK and 2AL, on the analogue inputs AN17 and AN18, and are stored as <code>g_wTP1_Sensor_ADC</code> (<code>0xFFFF7118</code>) and <code>RAM_g_wTP2_Sensor_ADC</code> (<code>0xFFFF711A</code>). Track 2 has an inverted slope. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The output of the microcontroller that drives the motor, and the one that drives the relay, are not identified (see <a href="pinout.html">Connector pinout</a>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>Two channels.</strong> <code>DBW_ComputeTPMotorTargets</code> (<code>0x0002062C</code>) shows a logic with two redundant channels. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>On an inhibit or a fault, the two values that it produces fall back to a safe default, 10.5.</li>
+<li>In allowed operation, and after the activation delay of about 16 cycles, the two values are computed and limited between 5.0 and 16.0.</li>
+<li>The results are written with the protected helpers <code>WriteVerify_Pack_u8</code> and <code>WriteVerify_Locked_u32_VP</code>. These helpers store a value together with a check copy, and the matching readers refuse a pair that does not agree.</li>
+</ol>
+<p>The structure is that of a two-channel throttle control: monitoring of the CAN state and of the inhibits, fault detection, fallback values, protected writes, and separate tracking of "motor 1" and "motor 2". <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>What the two values are.</strong> The function name speaks of motor targets, and the first notes left the unit of 10.5, 5.0 and 16.0 open. Two other sources narrow it down. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li>The notes on the keep-alive memory list the same function among those that maintain the learned closed position of the throttle, on two channels: <code>RAM_g_fTP_Closed_Learned</code> (<code>0xFFFF2070</code>) and <code>RAM_g_fTP_Closed_Learned_Ch2</code> (<code>0xFFFF2078</code>), with learned offsets <code>RAM_g_fTP_ClosedOffset_Ch1</code> (<code>0xFFFF20A8</code>) and <code>RAM_g_fTP_ClosedOffset_Ch2</code> (<code>0xFFFF20B0</code>). Their default is 10.5, and the value divided by 21 is a voltage: 0.5 V.</li>
+<li>The table definition has three constants with exactly these values: <code>TP Closed - Default</code> (10.5), <code>TP Closed - Max</code> (16.0) and <code>TP Closed - Min</code> (5.0). <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TP Closed - Default</a></li>
+</ul>
+<p>The two "targets" are therefore most probably the closed-plate reference of each sensor track: 0.5 V by default, accepted between 0.24 V and 0.76 V. This is the reference that the position loop needs. It is learned with the engine warm and the throttle steady at idle, and it is lost when the keep-alive memory is reset (see <a href="boot-reflash.html">Boot and reflash</a>).</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>The workshop manual gives about 1.0 V on track 1 with the pedal released and the ignition on. This is higher than the learned closed value of about 0.5 V. It fits the principle above: with the engine stopped, the plate rests on its springs, slightly open, not on its closed stop. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+</div>
+<p><strong>The loop itself.</strong> The computation that turns the setpoint and the measured angle into a duty cycle for the motor is not described in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="integrity"><span class="secno">2.8</span>Two computations<a class="anchor" href="#integrity" aria-label="Link to this section">#</a></h3>
+<p>The table definition has a set of categories whose name ends with "(Data Integrity)". They hold copies of tables that already exist elsewhere, in a separate area of the ROM (<code>0x000F4000</code> and above, the secondary calibration described in <a href="rom-layout.html">ROM layout</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Main table</th>
+<th>Address</th>
+<th>Copy</th>
+<th>Address of the copy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The five <code>APP to TP Desired</code> maps</td>
+<td><code>0x000C7EE4</code> to <code>0x000C8A24</code></td>
+<td>same names, category "DBW - Throttle Position (Data Integrity)"</td>
+<td><code>0x000F7C8C</code> to <code>0x000F87CC</code></td>
+</tr>
+<tr>
+<td>The fixed curve <code>TABLE2D_RequestMapping_HighMode_StaticCurve</code></td>
+<td><code>0x000C7E9C</code></td>
+<td>a curve named <code>TABLE2D_RawCommandFallbackShaping_ModeGE10p5</code></td>
+<td><code>0x000F789C</code></td>
+</tr>
+<tr>
+<td>The torque request grid</td>
+<td><code>0x000C5E1C</code></td>
+<td>two copies</td>
+<td><code>0x000F9250</code> and <code>0x000F9FFC</code></td>
+</tr>
+<tr>
+<td>The data of <code>TABLE2D_TorqueModel_LowDemandThreshold_RPM</code></td>
+<td><code>0x000C555C</code></td>
+<td>copy</td>
+<td><code>0x000F7B80</code></td>
+</tr>
+<tr>
+<td>Engine displacement, 1998</td>
+<td><code>0x000C93D8</code></td>
+<td>copy</td>
+<td><code>0x000F7644</code></td>
+</tr>
+<tr>
+<td>Angle factor, 0.85</td>
+<td><code>0x000BB0D4</code></td>
+<td>copy</td>
+<td><code>0x000F7638</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>In the stock ROM every copy is identical to its original, byte for byte. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The copies are not spares. They are read by a second set of functions, in a code range of their own, which mirrors the main computation. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> This chapter calls it the monitoring computation. The role is deduced from three facts: the name of the categories, the checks that this code contains, and the fault code that it raises. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li><code>DBW_RunControlTasks</code> (<code>0x000AEE3C</code>) is the entry of this second set. The periodic task calls it with two contexts: <code>FUN_00026556</code> runs context 1 and then the sequence test <code>FUN_000AE082</code>; <code>FUN_00026576</code> runs context 2. No enable test skips these calls. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>A context is a pair of blocks: a block of pointers in the ROM and a block of state in <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span>. The first context uses <code>0x000F4000</code> and <code>0xFFFF59CC</code>, the second <code>0x000F423C</code> and <code>0xFFFF5E88</code>. The functions reach every sensor value and every result through offsets in these blocks, not through fixed addresses. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TABLE2D_RawCommandFallbackShaping_ModeGE10p5</a></li>
+<li>The context rebuilds its own pedal value from two raw channels (<code>0xFFFF569C</code> and <code>0xFFFF56AC</code> in the first context), minus two stored references kept in the keep-alive memory (<code>0xFFFF20B8</code>, <code>0xFFFF20C0</code>), with a choice of the channel on a fault and a limit to a percentage. The result is at <code>0xFFFF59D4</code>. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> TABLE2D_RawCommandFallbackShaping_ModeGE10p5</a> These are probably the two pedal tracks and their learned released values. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><code>ComputeDesiredTP_ByGear</code> (<code>0x000AFC0E</code>) then reads the copy of the pedal map chosen by the selector and writes the result at <code>0xFFFF59D8</code>. This result feeds a difference stage, a mode classifier and a command filter (functions at <code>0x000AFD1A</code>, <code>0x000AFD80</code> and <code>0x000AFFE0</code>).</li>
+<li>Further on, <code>FUN_000B0066</code>, <code>FUN_000B016A</code> and <code>SparkTarget_Scale_Compute</code> (<code>0x000B0AAC</code>) compute a torque again, with the copy of the grid, the copy of the displacement and the copy of the 0.85 factor. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 787.2 382.5" width="787.2" height="382.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi159" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha159" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr159" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm159" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M286.1 29 L119.5 29 Q113.5 29 113.5 35 L113.5 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi159)"/><path d="M501.1 29 L667.7 29 Q673.7 29 673.7 35 L673.7 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi159)"/><path d="M113.5 158.5 L113.5 192.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi159)"/><path d="M673.7 158.5 L673.7 192.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi159)"/><path d="M221 222 L566.2 222" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi159)"/><path d="M673.7 251.5 L673.7 285.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi159)"/><path d="M566.2 315 L221 315" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi159)"/><rect x="286.1" y="6" width="215" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="393.6" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pedal and plate sensors</text><text x="393.6" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">two tracks each</text><rect x="6" y="86" width="215" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="112.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Main computation</text><text x="113.5" y="126.8" font-size="11" text-anchor="middle" fill="#5f6770">maps at 0x000C7EE4 and following</text><text x="113.5" y="140.2" font-size="11" text-anchor="middle" fill="#5f6770">torque grid at 0x000C5E1C</text><rect x="566.2" y="86" width="215" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="673.7" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Monitoring computation</text><text x="673.7" y="120" font-size="11" text-anchor="middle" fill="#5f6770">copies at 0x000F7C8C and following</text><text x="673.7" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">torque grids at 0x000F9250,</text><text x="673.7" y="147" font-size="11" text-anchor="middle" fill="#5f6770">0x000F9FFC</text><rect x="6" y="192.5" width="215" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="113.5" y="219.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Angle setpoint</text><text x="113.5" y="233.2" font-size="11" text-anchor="middle" fill="#5f6770">to the motor</text><polygon points="580.2,192.5 767.2,192.5 781.2,222 767.2,251.5 580.2,251.5 566.2,222" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="673.7" y="212.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Checks</text><text x="673.7" y="226.5" font-size="11" text-anchor="middle" fill="#5f6770">rate of change, closed position</text><text x="673.7" y="240" font-size="11" text-anchor="middle" fill="#5f6770">order of the steps</text><rect x="6" y="285.5" width="215" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="113.5" y="305.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Degraded mode</text><text x="113.5" y="319.5" font-size="11" text-anchor="middle" fill="#5f6770">the throttle no longer follows the</text><text x="113.5" y="333" font-size="11" text-anchor="middle" fill="#5f6770">pedal</text><rect x="566.2" y="285.5" width="215" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="673.7" y="312.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Latches in keep-alive memory</text><text x="673.7" y="326.2" font-size="11" text-anchor="middle" fill="#5f6770">fault code</text><text x="393.6" y="217" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">watched</text><rect x="8" y="358.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="368.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="358.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="368.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="358.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="368.5" font-size="10" fill="#5f6770">actuator / output</text><polygon points="344.4,358.5 362.4,358.5 365.4,364.5 362.4,370.5 344.4,370.5 341.4,364.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="371.4" y="368.5" font-size="10" fill="#5f6770">condition</text><rect x="430.7" y="358.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="460.7" y="368.5" font-size="10" fill="#5f6770">key step</text><rect x="518.1" y="358.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="548.1" y="368.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 6.</b> The two computations. Both start from the sensors and from the same kind of tables, stored twice. The monitoring side does not drive the motor: it checks, and it can latch a fault. Which values of the two sides are compared with each other is not traced.</figcaption></figure>
+<p>The functions that <code>DBW_RunControlTasks</code> runs, in order, are: the processing of the state inputs, two control tasks (<code>FUN_000AEFAC</code> and <code>FUN_000AF25C</code>), <code>DBW_UpdateFaultStateMachine</code>, <code>DBW_UpdateFaultState_Motor2</code>, <code>DBW_RunFaultCheckSequence</code>, and a final monitoring step (<code>FUN_000af630</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It uses the bits of <code>RAM_g_bVSS_StatusBits</code> and the cranking and fuel-cut bits of <code>RAM_g_u8FuelSys_Mode</code> to prepare its control and inhibit conditions. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>A counter proves the order of the steps.</strong> Each step of the sequence checks that the previous one ran, by means of a counter at <code>0xFFFF5E84</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>Function</th>
+<th>Counter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start of the sequence</td>
+<td><code>FUN_000AE052</code>, in <code>ECU_Task_10ms_MainGroup</code></td>
+<td>set to 4</td>
+</tr>
+<tr>
+<td>Control task</td>
+<td><code>FUN_000AEFAC</code></td>
+<td>5 becomes 6; any other value becomes <code>0xFFFF</code>. The step from 4 to 5 is not named in the notes.</td>
+</tr>
+<tr>
+<td>Control task</td>
+<td><code>FUN_000AF25C</code></td>
+<td>6 becomes 7</td>
+</tr>
+<tr>
+<td>A step not named in the notes; by its place in the sequence, probably <code>DBW_UpdateFaultStateMachine</code> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>none</td>
+<td>7 becomes 8</td>
+</tr>
+<tr>
+<td>Second channel</td>
+<td><code>DBW_UpdateFaultState_Motor2</code></td>
+<td>8 becomes 9</td>
+</tr>
+<tr>
+<td>Fault checks</td>
+<td><code>DBW_RunFaultCheckSequence</code></td>
+<td>9 becomes 10</td>
+</tr>
+<tr>
+<td>End of the cycle</td>
+<td><code>FUN_000AE082</code></td>
+<td>must be 10 (constant at <code>0x000DCB10</code>); the value found is copied to <code>0xFFFF59C6</code>, then the counter returns to 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>If a step is skipped or runs out of order, the counter is not 10 at the end. After 20 cycles in a row with a wrong value (<code>0x000DCB12</code>), a latch is set at <code>0xFFFF2120</code>; it is released only after 80 correct cycles (<code>0x000DCB14</code>). A second test, <code>FUN_000AEABA</code>, compares a count at <code>0xFFFF59C4</code> with the constant 477 (<code>0x000DCB80</code>) or with <code>0xFFFF62C0</code>; it sets a latch at <code>0xFFFF2122</code> after 16 mismatches in a row and re-arms after 63. It looks like a check of the execution rate of the throttle tasks. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Both latches raise fault code P0606, the processor error, described in <a href="self-test.html">ECU self-tests</a>. The value at <code>0xFFFF59C6</code> tells where the sequence stopped: 10 is normal, 0 means that the throttle tasks did not run, 4 that no step followed the start, <code>0xFFFF</code> that a step found a wrong count. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="watchdog"><span class="secno">2.9</span>The slew-rate watchdog<a class="anchor" href="#watchdog" aria-label="Link to this section">#</a></h3>
+<p>The slew rate of a signal is how fast it changes. A watchdog is a check that raises an alarm when a limit is crossed. The table <code>TP Delta - Fault Threshold</code> is the limit of a slew-rate watchdog for the throttle.</p>
+<p><strong>It is not a behaviour table.</strong> It does not say how far the throttle should open. It is a safety table: the largest change of the throttle value, from one computation to the next, that the ECU accepts before it declares a consistency fault. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Address</td>
+<td><code>0x000F6080</code></td>
+</tr>
+<tr>
+<td>Size</td>
+<td>29 x 12 = 348 cells</td>
+</tr>
+<tr>
+<td>First axis</td>
+<td><code>APP_6D1C</code>, a demand in per cent, 29 points, at <code>0x000F600C</code></td>
+</tr>
+<tr>
+<td>Second axis</td>
+<td><code>RPM_6DD8</code>, engine speed, 12 points, at <code>0x000F5FDC</code></td>
+</tr>
+<tr>
+<td>Category in the definition</td>
+<td>"DBW - Throttle Delta (Data Integrity)"</td>
+</tr>
+<tr>
+<td>Variant for the cruise control</td>
+<td><code>TP Delta - Fault Threshold | Cruise Control</code>, one value, at <code>0x000F44AC</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Three functions use it. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Address</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DBW_ComputeTPDeltaFaultThresholds</code></td>
+<td><code>0x000B5FDC</code></td>
+<td>Interpolates the thresholds by engine speed and requested opening. It fills four variables: <code>RAM_g_fTPDelta_FaultThresh_Open</code>, <code>RAM_g_fTPDelta_FaultThresh_OpenLow</code>, <code>RAM_g_fTPDelta_FaultThresh3</code> and <code>RAM_g_fTPDelta_FaultThresh4</code>. In cruise-control mode the opening thresholds are fixed constants instead of table values: <code>0x44FA0000</code>, which is 2000.0 as a float, and 90.0.</td>
+</tr>
+<tr>
+<td><code>DBW_MonitorTP_DeltaRate</code></td>
+<td><code>0x000B6064</code></td>
+<td>Watches the side conditions that switch the test on and off: CAN state, engine speed of at least 500 rpm, and others.</td>
+</tr>
+<tr>
+<td><code>DBW_CheckTPDeltaFault</code></td>
+<td><code>0x000B6182</code></td>
+<td>Applies the test.</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-7"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 774 462.5" width="774" height="462.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi160" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha160" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr160" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm160" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M117 65 L117 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi160)"/><path d="M657 65 L657 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi160)"/><path d="M117 171.5 L117 229 Q117 235 123 235 L276 235" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi160)"/><path d="M657 171.5 L657 229 Q657 235 651 235 L498 235" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi160)"/><path d="M387 65 L387 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi160)"/><path d="M387 264.5 L387 298.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi160)"/><path d="M387 344.5 L387 378.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi160)"/><rect x="6" y="6" width="222" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="117" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Two samples</text><text x="117" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fTP_Actual</text><text x="117" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fTP_Prev</text><rect x="276" y="6" width="222" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="387" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Enable conditions</text><text x="387" y="40" font-size="11" text-anchor="middle" fill="#5f6770">CAN state, 500 rpm at least</text><text x="387" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_MonitorTP_DeltaRate 0x000B6064</text><rect x="546" y="6" width="222" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="657" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed</text><text x="657" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fRPM_Filtered</text><text x="657" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">and throttle demand</text><rect x="6" y="99" width="222" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="117" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Change</text><text x="117" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">current minus previous</text><rect x="546" y="99" width="222" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="546" y="99" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="659" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Thresholds</text><text x="659" y="133" font-size="11" text-anchor="middle" fill="#5f6770">TP Delta - Fault Threshold</text><text x="659" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_ComputeTPDeltaFaultThresholds</text><text x="659" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000B5FDC</text><polygon points="290,205.5 484,205.5 498,235 484,264.5 290,264.5 276,235" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="387" y="225.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Test in both directions</text><text x="387" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_CheckTPDeltaFault</text><text x="387" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000B6182</text><rect x="276" y="298.5" width="222" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="387" y="318.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Confirmation</text><text x="387" y="332.8" font-size="11" text-anchor="middle" fill="#5f6770">more than 39 computations in a row</text><rect x="276" y="378.5" width="222" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="387" y="398.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fault latched</text><text x="387" y="412.8" font-size="11" text-anchor="middle" fill="#5f6770">protected bit at 0xFFFF2126</text><text x="393" y="285" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">in excess</text><rect x="8" y="438.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="448.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="438.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="438.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="448.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="438.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="448.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="438.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="448.5" font-size="10" fill="#5f6770">sensor / input</text><polygon points="450.5,438.5 468.5,438.5 471.5,444.5 468.5,450.5 450.5,450.5 447.5,444.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="477.5" y="448.5" font-size="10" fill="#5f6770">condition</text><rect x="536.8" y="438.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="566.8" y="448.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 7.</b> The slew-rate watchdog. The change between two samples is compared, in each direction, with a threshold that depends on the engine speed and on the demand. A fault needs about 40 computations in excess, one after the other.</figcaption></figure>
+<p>The test itself: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">change = RAM_g_fTP_Actual - RAM_g_fTP_Prev                       between two computations
+
+opening too fast :   change &gt;= RAM_g_fTPDelta_FaultThresh_Open
+closing too fast : - change &gt;= RAM_g_fTPDelta_FaultThresh3
+</code></pre>
+<p>If the excess lasts for about 40 computations in a row (the comparison is strict against <code>0x27</code>, 39), the fault is latched and a protected bit is set with <code>WriteVerify_Pack_u8</code>, at <code>0xFFFF2126</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>This is a watchdog on the rate of change of the throttle, indexed by engine speed and demand, with separate opening and closing directions and a confirmation of about 40 computations. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The unit of the table is probably degrees or per cent of throttle per computation. It is not confirmed: the definition gives no unit, only the stock range of 5.6 to 22. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="safety"><span class="secno">2.10</span>Fault checks and safety states<a class="anchor" href="#safety" aria-label="Link to this section">#</a></h3>
+<p>The notes establish the following checks around the throttle. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Where</th>
+<th>Confirmation</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rate of change</td>
+<td><code>DBW_CheckTPDeltaFault</code></td>
+<td>more than 39 computations in a row</td>
+<td>protected bit at <code>0xFFFF2126</code></td>
+</tr>
+<tr>
+<td>Closed position</td>
+<td><code>DBW_CheckTP_ClosePosFault</code>, <code>DBW_CheckTP_ClosedDevFault</code></td>
+<td>counters compared with limits by engine speed</td>
+<td>closed-position fault</td>
+</tr>
+<tr>
+<td>Order of the throttle steps</td>
+<td><code>FUN_000AE082</code></td>
+<td>20 cycles; released after 80</td>
+<td>latch at <code>0xFFFF2120</code>, code P0606</td>
+</tr>
+<tr>
+<td>Rate of the throttle tasks</td>
+<td><code>FUN_000AEABA</code></td>
+<td>16 cycles; released after 63</td>
+<td>latch at <code>0xFFFF2122</code>, code P0606</td>
+</tr>
+<tr>
+<td>Status bytes</td>
+<td>decoded by <code>FUN_0001F0E2</code></td>
+<td>not described</td>
+<td>six latches, code P0606 (see <a href="self-test.html">ECU self-tests</a>)</td>
+</tr>
+<tr>
+<td>Inhibit or fault seen by the actuator function</td>
+<td><code>DBW_ComputeTPMotorTargets</code></td>
+<td>immediate</td>
+<td>closed-position values back to 10.5</td>
+</tr>
+</tbody>
+</table></div>
+<p>The fault checks read redundant items stored between <code>0xFFFF20D0</code> and <code>0xFFFF2148</code>, in the keep-alive memory. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The latches survive an ignition cycle and a reflash. Those of P0606 return to 0 only when the fault codes are cleared with a diagnostic tool (<code>RAM_g_bDTC_ClearInProgress</code>) or when <code>g_bKAM_LatchClearFlag</code> is active. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-8"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 967 209.5" width="967" height="209.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi161" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha161" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr161" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm161" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M211 42.2 L381 42.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi161)"/><path d="M586 42.2 L756 42.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi161)" marker-start="url(#ahi161)"/><path d="M858.5 78.5 L858.5 112.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi161)"/><path d="M756 142 L586 142" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi161)"/><path d="M381 142 L211 142" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi161)"/><path d="M108.5 112.5 L108.5 78.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi161)"/><rect x="6" y="6" width="205" height="72.5" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108.5" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Start or inhibit</text><text x="108.5" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">closed-position values at 10.5</text><text x="108.5" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">activation counter at 0</text><rect x="381" y="6" width="205" height="72.5" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="483.5" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normal</text><text x="483.5" y="40" font-size="11" text-anchor="middle" fill="#5f6770">setpoint followed</text><text x="483.5" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">closed position kept between 5.0</text><text x="483.5" y="67" font-size="11" text-anchor="middle" fill="#5f6770">and 16.0</text><polygon points="770,6 947,6 961,42.2 947,78.5 770,78.5 756,42.2" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="858.5" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fault being confirmed</text><text x="858.5" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">a check fails</text><text x="858.5" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">its counter runs</text><polygon points="20,112.5 197,112.5 211,142 197,171.5 20,171.5 6,142" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108.5" y="139.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Codes cleared</text><text x="108.5" y="153.2" font-size="11" text-anchor="middle" fill="#5f6770">latches back to 0</text><rect x="381" y="112.5" width="205" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="483.5" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Degraded mode</text><text x="483.5" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">the throttle no longer follows the</text><text x="483.5" y="160" font-size="11" text-anchor="middle" fill="#5f6770">pedal</text><rect x="756" y="112.5" width="205" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="858.5" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fault latched</text><text x="858.5" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">protected bit or latch</text><text x="858.5" y="160" font-size="11" text-anchor="middle" fill="#5f6770">fault code</text><text x="296" y="37.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">16 computations</text><text x="671" y="37.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">a check fails, or passes again</text><text x="864.5" y="99" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">count reached</text><polygon points="11,185.5 29,185.5 32,191.5 29,197.5 11,197.5 8,191.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="195.5" font-size="10" fill="#5f6770">condition</text><rect x="97.3" y="185.5" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="127.3" y="195.5" font-size="10" fill="#5f6770">state</text><rect x="168.5" y="185.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="198.5" y="195.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 8.</b> The safety states of the throttle, as far as the notes establish them. A check that fails must fail for a set number of computations before the fault is latched. What the degraded mode does to the motor is reported by users, not traced in the code.</figcaption></figure>
+<p>What the driver sees in the degraded mode is described by the forum: a pedal without effect, a rough and high idle, the engine and stability-control lamps lit. What the code does to obtain it (motor switched off, relay opened, setpoint forced) is not traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>The fault codes of the pedal and of the throttle are listed in <a href="#fault-codes">Calibration data</a>. The check behind each of them has not been read.</p>
+<h3 id="gear"><span class="secno">2.11</span>The engaged gear<a class="anchor" href="#gear" aria-label="Link to this section">#</a></h3>
+<p>A manual gearbox has no gear sensor. The ECU deduces the gear from two things it knows: the engine speed and the vehicle speed. Their ratio is fixed in each gear, as long as the clutch does not slip. The ECU computes this ratio and looks for the nearest of the six ratios stored in the ROM.</p>
+<p>The functions and data involved are <code>VSS_GearRatio_Estimate</code>, <code>Gear_DetectFromRatioEstimate</code>, <code>GetCurrentGearRatio</code> (<code>0x0003C978</code>), the constants <code>ROM_Gear_Ratio_1st</code> to <code>ROM_Gear_Ratio_6th</code>, and the results <code>RAM_g_bCurrentGear</code> and <code>RAM_g_fCC_GearIndex</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The detection appears to rely on the ratio of engine speed to vehicle speed, compared with the ROM ratios, with a stability or confirmation state. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The gear acts in several places.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What depends on the gear</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pedal maps</td>
+<td>The map <code>APP to TP Desired</code> is chosen by the selector at <code>0xFFFF722C</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Torque model</td>
+<td><code>TABLE3D_TorqueModel_TransientGain_Gear_State</code> proves that the gear is an axis of the transient behaviour</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Cruise control</td>
+<td><code>RAM_g_fCC_GearIndex</code> is an axis of <code>TABLE3D_CC_APP_Reference_ActualSpeed_Gear</code>, <code>TABLE3D_CC_APP_DecreaseStep_TargetSpeed_Gear</code>, <code>TABLE3D_CC_APP_IncreaseStep_TargetSpeed_Gear</code>, and selects among the sensitivities from <code>CC_Correction_Sensitivity_1st_Gear</code> up to the one of sixth gear</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Other uses</td>
+<td>Filtering or retention of the demand, acceptable load limits, plausibility of conditions such as the in-gear state of the fuel cut (<code>RAM_g_bDFCO_InGearDetected</code>)</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The cruise control therefore does not apply the same correction in every gear. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="cruise"><span class="secno">2.12</span>Cruise control, a parallel demand<a class="anchor" href="#cruise" aria-label="Link to this section">#</a></h3>
+<p>The cruise control does not move the pedal. It produces a number that plays the role of a pedal position. The stalk switch, the states and the target speed are described in <a href="cruise.html">Cruise control</a>; only the output stage concerns the throttle.</p>
+<p><code>CC_APP_Output_Compute</code> (<code>0x00027206</code>) works in five steps. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>It computes the error between the target speed and the actual speed.</li>
+<li>It reads a gain in a table by speed and gear.</li>
+<li>It chooses a correction table according to the gear.</li>
+<li>It applies a correction that depends on the speed.</li>
+<li>It limits the output between -100 and +100.</li>
+</ol>
+<p>Its intermediate values are named <code>RAM_g_fCC_APP_BaseGain</code> and <code>RAM_g_fCC_APP_SpeedCorr</code>.</p>
+<p><code>CC_APP_Control_Compute</code> (<code>0x00027448</code>) adds the increase and decrease ramps, the sensitivities by gear and the inhibit conditions. The result is <code>RAM_g_fCC_APP_Output</code> (<code>0xFFFF5874</code>): a propulsion demand equivalent to a pedal position, not the physical pedal position. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The cruise control is therefore a second source of demand, next to the driver's pedal. How the two are arbitrated is not fully visible from the cruise functions; the torque model and its limits are the natural meeting point. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> One clue: the pedal value sent on CAN frame <code>0x201</code> is the larger of the pedal position and of the cruise equivalent (see <a href="can-bus.html">CAN bus</a>).</p>
+<p>The slew-rate watchdog knows about the cruise control: while it is active, the opening thresholds are fixed constants instead of table values (see <a href="#watchdog">the slew-rate watchdog</a>).</p>
+<h3 id="dsc"><span class="secno">2.13</span>Relation to the stability control<a class="anchor" href="#dsc" aria-label="Link to this section">#</a></h3>
+<p>The stability control unit (<abbr title="Dynamic Stability Control — Mazda&#x27;s stability control; it also requests engine torque reductions over CAN.">DSC</abbr> <span class="acr">(Dynamic Stability Control)</span>, which also does the anti-lock braking) is a separate computer on the CAN bus. In the throttle functions themselves it appears only indirectly. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>Its presence is supervised: the diagnostic list contains <code>C0121_Communication_error_to_ABS_HU_CM_or_DSC_HU_CM</code>, raised as <code>DTC_C0121_CommError_ABS_DSC</code>.</li>
+<li>The firmware keeps general speed and state items: <code>RAM_g_bVSS_StatusBits</code>, <code>RAM_g_fCC_VehicleSpeedCopy</code>, <code>RAM_g_u8FuelSys_Mode</code>.</li>
+<li><code>DBW_RunControlTasks</code> uses the speed status bits and the fuel mode to prepare its control and inhibit conditions.</li>
+</ul>
+<p>A torque reduction asked by the stability control does not act on the angle computation directly. It reaches the throttle through the torque arbitration. The torque limit of CAN frame <code>0x211</code> and the two requests of frame <code>0x21A</code> form a ceiling and a floor on the torque in <code>DBW_TorqueTarget_Arbitrate</code>; the final torque target is then inverted into the throttle command. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The chain, its variables, the injection cut and the spark retard that go with it are in <a href="torque.html">Torque model and torque management</a>; the frames are in <a href="can-bus.html">CAN bus</a>.</p>
+<p>It would be wrong to say that the stability control commands the throttle. It states a torque; the ECU chooses the opening. Whether <code>DBW_RunControlTasks</code> uses any other signal derived from the stability control, beyond the speed bits and the in-gear state, is not shown by the throttle functions. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values. All tables are 4-byte floats, big-endian. Names in plain words with spaces are those of the table definition.</p>
+<h3 id="pedal-maps"><span class="secno">3.1</span>Pedal maps<a class="anchor" href="#pedal-maps" aria-label="Link to this section">#</a></h3>
+<p>Axes: pedal position at <code>0x000B84D4</code> (0, 1.5, 5, 7.5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100 %); engine speed at <code>0x000B851C</code> (500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 7000 rpm). The copies have their own axes at <code>0x000D9BEC</code> and <code>0x000D9C34</code>, with the same values. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> APP to TP Desired</a></th>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Copy for the monitor</th>
+<th>Stock shape</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>APP to TP Desired - 1st Gear</code></td>
+<td><code>0x00093944</code></td>
+<td><code>0x000C7EE4</code></td>
+<td><code>0x000F7C8C</code></td>
+<td>soft at the start, one-to-one from 50 %; same at all engine speeds</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - 2nd Gear</code></td>
+<td><code>0x00093958</code></td>
+<td><code>0x000C81B4</code></td>
+<td><code>0x000F7F5C</code></td>
+<td>capped at 50 % in the columns 500 to 4000 rpm; open from 5000 rpm</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - 3rd Gear</code></td>
+<td><code>0x0009396C</code></td>
+<td><code>0x000C8484</code></td>
+<td><code>0x000F822C</code></td>
+<td>above one-to-one from 45 % of pedal; same at all engine speeds</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - 4th, 5th, 6th Gear</code></td>
+<td><code>0x00093980</code></td>
+<td><code>0x000C8754</code></td>
+<td><code>0x000F84FC</code></td>
+<td>the most direct; the start gets steeper with engine speed</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - Neutral</code></td>
+<td><code>0x00093994</code></td>
+<td><code>0x000C8A24</code></td>
+<td><code>0x000F87CC</code></td>
+<td>identical to first gear</td>
+</tr>
+</tbody>
+</table></div>
+<p>First and second gear are softer on purpose: fewer per cent of throttle per per cent of pedal, for traction and comfort. Third gear is more direct. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-9"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 397" width="700" height="397" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi162" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha162" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr162" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm162" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp162"><rect x="49.6" y="50" width="634.4" height="304"/></clipPath><line x1="49.6" y1="51" x2="49.6" y2="353" stroke="#e3e6ea"/><text x="49.6" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="113.1" y1="51" x2="113.1" y2="353" stroke="#e3e6ea"/><text x="113.1" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="176.5" y1="51" x2="176.5" y2="353" stroke="#e3e6ea"/><text x="176.5" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="239.9" y1="51" x2="239.9" y2="353" stroke="#e3e6ea"/><text x="239.9" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="303.4" y1="51" x2="303.4" y2="353" stroke="#e3e6ea"/><text x="303.4" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="366.8" y1="51" x2="366.8" y2="353" stroke="#e3e6ea"/><text x="366.8" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="430.3" y1="51" x2="430.3" y2="353" stroke="#e3e6ea"/><text x="430.3" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="493.7" y1="51" x2="493.7" y2="353" stroke="#e3e6ea"/><text x="493.7" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="557.1" y1="51" x2="557.1" y2="353" stroke="#e3e6ea"/><text x="557.1" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="620.6" y1="51" x2="620.6" y2="353" stroke="#e3e6ea"/><text x="620.6" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="684" y1="51" x2="684" y2="353" stroke="#e3e6ea"/><text x="684" y="369" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="49.6" y1="353" x2="684" y2="353" stroke="#e3e6ea"/><text x="42.6" y="356.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="322.8" x2="684" y2="322.8" stroke="#e3e6ea"/><text x="42.6" y="326.3" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="49.6" y1="292.6" x2="684" y2="292.6" stroke="#e3e6ea"/><text x="42.6" y="296.1" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="262.4" x2="684" y2="262.4" stroke="#e3e6ea"/><text x="42.6" y="265.9" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="49.6" y1="232.2" x2="684" y2="232.2" stroke="#e3e6ea"/><text x="42.6" y="235.7" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="202" x2="684" y2="202" stroke="#e3e6ea"/><text x="42.6" y="205.5" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="49.6" y1="171.8" x2="684" y2="171.8" stroke="#e3e6ea"/><text x="42.6" y="175.3" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="141.6" x2="684" y2="141.6" stroke="#e3e6ea"/><text x="42.6" y="145.1" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><line x1="49.6" y1="111.4" x2="684" y2="111.4" stroke="#e3e6ea"/><text x="42.6" y="114.9" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="81.2" x2="684" y2="81.2" stroke="#e3e6ea"/><text x="42.6" y="84.7" font-size="10.5" text-anchor="end" fill="#5f6770">90</text><line x1="49.6" y1="51" x2="684" y2="51" stroke="#e3e6ea"/><text x="42.6" y="54.5" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><path d="M49.6 51 V353 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="389" font-size="11.5" text-anchor="middle" fill="#1f2328">Accelerator pedal (%)</text><text transform="translate(13 202) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Requested opening (%)</text><path d="M49.6 353 L59.2 353 L81.4 347 L97.2 342.7 L113.1 337.9 L144.8 327.9 L176.5 316.8 L208.2 303.8 L239.9 289.6 L271.7 268.4 L303.4 250.3 L335.1 226.2 L366.8 202 L430.3 171.8 L493.7 141.6 L557.1 111.4 L620.6 81.2 L684 51" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp162)"/><path d="M49.6 353 L59.2 353 L81.4 345.4 L97.2 338.2 L113.1 331.9 L144.8 318.9 L176.5 304.7 L208.2 288.7 L239.9 271.5 L271.7 252.4 L303.4 232.2 L335.1 217.1 L366.8 202 L684 202" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp162)"/><path d="M49.6 353 L59.2 353 L81.4 345.4 L97.2 338.2 L113.1 331.9 L144.8 318.9 L176.5 304.7 L208.2 288.7 L239.9 271.5 L271.7 252.4 L303.4 232.2 L335.1 213.8 L366.8 194.4 L430.3 153.7 L493.7 120.5 L557.1 87.2 L620.6 54 L684 51" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp162)"/><path d="M49.6 353 L59.2 353 L81.4 333.4 L97.2 323.4 L113.1 313.7 L144.8 294.1 L176.5 274.5 L208.2 256.4 L239.9 239.8 L271.7 224 L303.4 208 L335.1 192.6 L366.8 177.8 L430.3 148.2 L493.7 118.3 L557.1 87.2 L620.6 54 L684 51" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp162)"/><path d="M49.6 353 L684 51" fill="none" stroke="#1f4e79" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="2 3" clip-path="url(#cp162)"/><text x="442.9" y="214.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">second-gear cap: 50 %</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">1st gear and neutral</text><line x1="196.4" y1="13" x2="220.4" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="226.4" y="16.5" font-size="10.5" fill="#1f2328">2nd gear, up to 4000 rpm</text><line x1="368.2" y1="13" x2="392.2" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="398.2" y="16.5" font-size="10.5" fill="#1f2328">3rd gear</text><line x1="457.8" y1="13" x2="481.8" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="487.8" y="16.5" font-size="10.5" fill="#1f2328">4th to 6th gear, 5000 rpm and above</text><line x1="49.6" y1="30" x2="73.6" y2="30" stroke="#1f4e79" stroke-width="1.2" stroke-dasharray="2 3"/><text x="79.6" y="33.5" font-size="10.5" fill="#1f2328">One-to-one</text></svg></div><figcaption><b>Figure 9.</b> The stock pedal maps of LFH9EE: requested opening against pedal position. First gear and neutral stay under the one-to-one line up to half travel; third gear and the upper gears go above it; second gear is cut at 50 % up to 4000 rpm.</figcaption></figure>
+<p>The second-gear map, where the cap is visible as a block of 35 cells:</p>
+<figure class="fig fig-map" id="fig-10"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Pedal (%)</span><span class="xl">Engine speed (rpm)</span></th><th>500</th><th>1000</th><th>1500</th><th>2000</th><th>2500</th><th>3000</th><th>4000</th><th>5000</th><th>6000</th><th>7000</th></tr></thead><tbody><tr><th>0</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>5</th><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td><td style="background:rgba(31,78,121,0.011)">2.5</td></tr><tr><th>10</th><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td><td style="background:rgba(31,78,121,0.032)">7</td></tr><tr><th>20</th><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td><td style="background:rgba(31,78,121,0.072)">16</td></tr><tr><th>30</th><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td><td style="background:rgba(31,78,121,0.122)">27</td></tr><tr><th>40</th><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td><td style="background:rgba(31,78,121,0.180)">40</td></tr><tr><th>45</th><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td><td style="background:rgba(31,78,121,0.203)">45</td></tr><tr><th>50</th><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td></tr><tr><th>60</th><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.270)">60</td><td style="background:rgba(31,78,121,0.270)">60</td><td style="background:rgba(31,78,121,0.270)">60</td></tr><tr><th>70</th><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.315)">70</td><td style="background:rgba(31,78,121,0.315)">70</td><td style="background:rgba(31,78,121,0.315)">70</td></tr><tr><th>80</th><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.360)">80</td><td style="background:rgba(31,78,121,0.360)">80</td><td style="background:rgba(31,78,121,0.360)">80</td></tr><tr><th>90</th><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.405)">90</td><td style="background:rgba(31,78,121,0.405)">90</td><td style="background:rgba(31,78,121,0.405)">90</td></tr><tr><th>100</th><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.225)">50</td><td style="background:rgba(31,78,121,0.450)">100</td><td style="background:rgba(31,78,121,0.450)">100</td><td style="background:rgba(31,78,121,0.450)">100</td></tr></tbody></table><div class="map-unit">Values in requested opening, %</div></div></div><figcaption><b>Figure 10.</b> Stock table APP to TP Desired - 2nd Gear, selected pedal rows. From 60 % of pedal the request stays at 50 % in the seven columns from 500 to 4000 rpm. Between 4000 and 5000 rpm the ECU interpolates.</figcaption></figure>
+<p>The map of the upper gears is the only other one that depends on the engine speed. From 50 % of pedal all its columns are equal: 58, 67.8, 77.7, 88, 99 and 100 % at 50, 60, 70, 80, 90 and 100 % of pedal. Below: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pedal (%)</th>
+<th>5</th>
+<th>7.5</th>
+<th>10</th>
+<th>15</th>
+<th>20</th>
+<th>25</th>
+<th>30</th>
+<th>35</th>
+<th>40</th>
+<th>45</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>500 to 2000 rpm</td>
+<td>5</td>
+<td>7.5</td>
+<td>10</td>
+<td>15</td>
+<td>20</td>
+<td>25</td>
+<td>30</td>
+<td>35</td>
+<td>40</td>
+<td>50.9</td>
+</tr>
+<tr>
+<td>2500 rpm</td>
+<td>5.5</td>
+<td>8.3</td>
+<td>11</td>
+<td>16.5</td>
+<td>22</td>
+<td>27.5</td>
+<td>33</td>
+<td>38.5</td>
+<td>44</td>
+<td>51.3</td>
+</tr>
+<tr>
+<td>3000 rpm</td>
+<td>6</td>
+<td>9</td>
+<td>12</td>
+<td>18</td>
+<td>24</td>
+<td>30</td>
+<td>36</td>
+<td>42</td>
+<td>48</td>
+<td>51.3</td>
+</tr>
+<tr>
+<td>4000 rpm</td>
+<td>6.3</td>
+<td>9.4</td>
+<td>12.5</td>
+<td>19.5</td>
+<td>26</td>
+<td>32</td>
+<td>37.5</td>
+<td>42.7</td>
+<td>48</td>
+<td>53.1</td>
+</tr>
+<tr>
+<td>5000 to 7000 rpm</td>
+<td>6.5</td>
+<td>9.8</td>
+<td>13</td>
+<td>19.5</td>
+<td>26</td>
+<td>32</td>
+<td>37.5</td>
+<td>42.7</td>
+<td>48</td>
+<td>53.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Related curves:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Stock values</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_RequestMapping_HighMode_StaticCurve</code></td>
+<td><code>0x00093938</code></td>
+<td><code>0x000C7E9C</code> (axis <code>0x000C7E54</code>)</td>
+<td>0 up to 1.5 % of pedal, then equal to the pedal</td>
+<td>read when the selector is 10.5 or more</td>
+</tr>
+<tr>
+<td><code>TABLE2D_RawCommandFallbackShaping_ModeGE10p5</code></td>
+<td><code>0x00095408</code></td>
+<td><code>0x000F789C</code> (axis <code>0x000F7854</code>)</td>
+<td>same values</td>
+<td>its copy for the monitor</td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - Max</code></td>
+<td>not listed</td>
+<td><code>0x000C7D7C</code> (axis <code>0x000C7D34</code>)</td>
+<td>16.5 up to 10 % of pedal, then 22, 28, 34, 40, 45, 50, 55, 60, 62, 80, 92, 100, 100</td>
+<td>not traced <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><code>APP to TP Desired - Min</code></td>
+<td>not listed</td>
+<td><code>0x000C7E0C</code> (axis <code>0x000C7DC4</code>)</td>
+<td>0 everywhere</td>
+<td>not traced <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="angle-limits-and-gear-ratios"><span class="secno">3.2</span>Angle, limits and gear ratios<a class="anchor" href="#angle-limits-and-gear-ratios" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Throttle_Angle_Conversion_Multiplier</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Throttle Angle - Conversion Multiplier</a></td>
+<td><code>0x000BB0D4</code></td>
+<td>0.85</td>
+</tr>
+<tr>
+<td><code>Throttle_Angle_Max</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Throttle Angle - Max</a></td>
+<td><code>0x000BB2CC</code></td>
+<td>85°</td>
+</tr>
+<tr>
+<td><code>ROM_g_bDBW_ThrottleCloseRampGate</code></td>
+<td><code>0x000BB2C8</code></td>
+<td>1: the closing ramp is disabled</td>
+</tr>
+<tr>
+<td><code>TP Commanded Limit - Max</code>, <code>TP Commanded Limit - Min</code></td>
+<td><code>0x000C55FC</code>, <code>0x000C5644</code></td>
+<td>see <a href="torque.html">Torque model</a></td>
+</tr>
+<tr>
+<td><code>Gear Ratio - 1st</code> to <code>Gear Ratio - 6th</code></td>
+<td><code>0x000C135C</code>, <code>0x000C1360</code>, <code>0x000C1364</code>, <code>0x000C1368</code>, <code>0x000C136C</code>, <code>0x000C1370</code></td>
+<td>3.709, 2.190, 1.536, 1.177, 1.000, 0.832</td>
+</tr>
+<tr>
+<td><code>Gear Ratio - Final Drive</code></td>
+<td><code>0x000C1358</code></td>
+<td>3.727</td>
+</tr>
+<tr>
+<td><code>Idle Validation Switch - APP Threshold</code>, <code>- APP Hysteresis</code></td>
+<td><code>0x000BB674</code>, <code>0x000BB678</code></td>
+<td>2.3 %, 1.0 %</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slew-rate-watchdog"><span class="secno">3.3</span>Slew-rate watchdog<a class="anchor" href="#slew-rate-watchdog" aria-label="Link to this section">#</a></h3>
+<p>In the stock ROM the table <code>TP Delta - Fault Threshold</code> (<code>0x000F6080</code>) has the same values at all twelve engine speeds, from 500 to 6000 rpm. It depends only on the demand. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Demand (%)</th>
+<th>0</th>
+<th>1.56</th>
+<th>3.13</th>
+<th>4.69</th>
+<th>6.25</th>
+<th>7.81</th>
+<th>9.38 and above</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Threshold</td>
+<td>5.6</td>
+<td>5.6</td>
+<td>5.79</td>
+<td>6.23</td>
+<td>10.19</td>
+<td>16.37</td>
+<td>22</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-11"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi163" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha163" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr163" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm163" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp163"><rect x="43.8" y="33" width="580.2" height="224"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="256" stroke="#e3e6ea"/><text x="43.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="140.5" y1="34" x2="140.5" y2="256" stroke="#e3e6ea"/><text x="140.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="237.2" y1="34" x2="237.2" y2="256" stroke="#e3e6ea"/><text x="237.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="333.9" y1="34" x2="333.9" y2="256" stroke="#e3e6ea"/><text x="333.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="430.6" y1="34" x2="430.6" y2="256" stroke="#e3e6ea"/><text x="430.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="527.3" y1="34" x2="527.3" y2="256" stroke="#e3e6ea"/><text x="527.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">25</text><line x1="624" y1="34" x2="624" y2="256" stroke="#e3e6ea"/><text x="624" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="43.8" y1="256" x2="624" y2="256" stroke="#e3e6ea"/><text x="36.8" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="211.6" x2="624" y2="211.6" stroke="#e3e6ea"/><text x="36.8" y="215.1" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="167.2" x2="624" y2="167.2" stroke="#e3e6ea"/><text x="36.8" y="170.7" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="122.8" x2="624" y2="122.8" stroke="#e3e6ea"/><text x="36.8" y="126.3" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="78.4" x2="624" y2="78.4" stroke="#e3e6ea"/><text x="36.8" y="81.9" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="43.8" y1="34" x2="624" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><path d="M43.8 34 V256 H624" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="333.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Demand (%)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Threshold (TP Delta - Fault Threshold)</text><path d="M43.8 231.1 L73.9 231.1 L104.3 230.3 L134.5 228.3 L164.6 210.8 L194.8 183.3 L225.2 158.3 L624 158.3" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp163)"/><path d="M43.8 206.3 L73.9 206.3 L104.3 204.6 L134.5 200.7 L164.6 165.5 L194.8 110.6 L225.2 60.6 L624 60.6" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp163)"/><text x="353.2" y="147.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">22</text><text x="353.2" y="49.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">44</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Stock</text><line x1="121.4" y1="13" x2="145.4" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="151.4" y="16.5" font-size="10.5" fill="#1f2328">A modified calibration: table x 2</text></svg></div><figcaption><b>Figure 11.</b> The stock slew-rate threshold against the demand. The tolerance is small near the closed position and constant above 9.4 % of demand. The dashed line is the same table doubled, as found in a modified calibration.</figcaption></figure>
+<p>The demand axis has 29 points: steps of 1.56 up to 25 %, of 3.13 up to 50 %, then 62.5, 75, 87.5 and 100 %. The value for the cruise control, <code>TP Delta - Fault Threshold | Cruise Control</code> (<code>0x000F44AC</code>), is 90. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It is probably the constant 90.0 seen in the code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="closed-position-and-additive-opening"><span class="secno">3.4</span>Closed position and additive opening<a class="anchor" href="#closed-position-and-additive-opening" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TP Closed - Default</code></td>
+<td>none</td>
+<td><code>0x000BB200</code></td>
+<td>10.5, that is 0.5 V</td>
+</tr>
+<tr>
+<td><code>TP Closed - Max</code></td>
+<td>none</td>
+<td><code>0x000BB204</code></td>
+<td>16.0</td>
+</tr>
+<tr>
+<td><code>TP Closed - Min</code></td>
+<td>none</td>
+<td><code>0x000BB208</code></td>
+<td>5.0</td>
+</tr>
+<tr>
+<td><code>TABLE2D_DBW_SelectedDemandToAdditiveAngle</code></td>
+<td><code>0x00092E10</code></td>
+<td><code>0x000BB6E8</code> (axis <code>0x000BB688</code>)</td>
+<td>24 points: demand 0 to 23284 gives 0 to 13.07</td>
+</tr>
+<tr>
+<td><code>TABLE2D_DBW_AdditiveAngleUpperBound_ECT</code></td>
+<td><code>0x00092E1C</code></td>
+<td><code>0x000BB788</code> (axis <code>0x000BB748</code>)</td>
+<td>60 at -30 °C, falling to 30 from 70 °C</td>
+</tr>
+<tr>
+<td><code>TABLE2D_DBW_AdditiveAngleLowerBound_ECT</code></td>
+<td><code>0x00092E28</code></td>
+<td><code>0x000BB808</code> (axis <code>0x000BB7C8</code>)</td>
+<td>4.5 at -30 °C, falling to 0 from 60 °C</td>
+</tr>
+<tr>
+<td><code>TABLE2D_LowModelPositionFaultCount_RPM</code>, <code>TABLE2D_HighModelPositionErrorFaultCount_RPM</code></td>
+<td>not listed</td>
+<td>not listed</td>
+<td>confirmation counts of the closed-position faults, by engine speed</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="direct-pedal-curve-and-its-filter"><span class="secno">3.5</span>Direct pedal curve and its filter<a class="anchor" href="#direct-pedal-curve-and-its-filter" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_DBW_PedalToAdditiveAngle_Normal</code></td>
+<td><code>0x00092DD4</code></td>
+<td><code>0x000BB364</code> (axis <code>0x000BB2E8</code>)</td>
+<td>31 points; 0 at 0.84 % of pedal, 9.0 at 19.4 %, 19.3 at 34 %, 38.3 at 46.5 %, 56.7 at 68.3 %, 84.6 at 100 %</td>
+</tr>
+<tr>
+<td><code>TABLE2D_DBW_PedalToAdditiveAngle_Alternate</code></td>
+<td><code>0x00092DE0</code></td>
+<td><code>0x000BB45C</code> (axis <code>0x000BB3E0</code>)</td>
+<td>same outputs; the pedal points from the seventeenth to the thirtieth are 1.5 % lower</td>
+</tr>
+<tr>
+<td><code>TABLE2D_DBW_DriverAngleFilterGain_Rising</code></td>
+<td><code>0x00092DEC</code></td>
+<td><code>0x000BB4F8</code> (axis <code>0x000BB4D8</code>)</td>
+<td>1 at every engine speed, 750 to 6000 rpm</td>
+</tr>
+<tr>
+<td><code>TABLE2D_DBW_DriverAngleFilterGain_Falling</code></td>
+<td><code>0x00092DF8</code></td>
+<td><code>0x000BB538</code> (axis <code>0x000BB518</code>)</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>TABLE2D_DBW_DriverAngleFilterGain_NearTarget</code></td>
+<td><code>0x00092E04</code></td>
+<td><code>0x000BB578</code> (axis <code>0x000BB558</code>)</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="torque-and-cruise-tables"><span class="secno">3.6</span>Torque and cruise tables<a class="anchor" href="#torque-and-cruise-tables" aria-label="Link to this section">#</a></h3>
+<p>The tables of the torque model, with their addresses and values, are in <a href="torque.html">Torque model and torque management</a>. The tables of the virtual pedal of the cruise control (<code>CC Sensitivity</code>, <code>CC Correction Sensitivity</code>, <code>TABLE3D_CC_APP_Reference_ActualSpeed_Gear</code> and the two step tables) are listed in <a href="cruise.html">Cruise control</a>.</p>
+<h3 id="fault-codes"><span class="secno">3.7</span>Fault codes of the pedal and of the throttle<a class="anchor" href="#fault-codes" aria-label="Link to this section">#</a></h3>
+<p>Each code has an activation byte in the calibration, 1 in the stock ROM. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DTC - Activation Flags</a> The meanings are those of the definition, reworded. The monitor behind each code has not been read (see <a href="mil-dtc.html">Check-engine lamp and fault codes</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>Activation byte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0122, P0123</td>
+<td>Throttle sensor 1, voltage low, voltage high</td>
+<td><code>0x000DD322</code>, <code>0x000DD323</code></td>
+</tr>
+<tr>
+<td>P0222, P0223</td>
+<td>Throttle sensor 2, voltage low, voltage high</td>
+<td><code>0x000DD324</code>, <code>0x000DD325</code></td>
+</tr>
+<tr>
+<td>P2135</td>
+<td>Throttle sensors 1 and 2, voltage correlation</td>
+<td><code>0x000DD326</code></td>
+</tr>
+<tr>
+<td>P2122, P2123</td>
+<td>Pedal sensor 1, voltage low, voltage high</td>
+<td><code>0x000DD327</code>, <code>0x000DD328</code></td>
+</tr>
+<tr>
+<td>P2127, P2128</td>
+<td>Pedal sensor 2, voltage low, voltage high</td>
+<td><code>0x000DD329</code>, <code>0x000DD32A</code></td>
+</tr>
+<tr>
+<td>P2138</td>
+<td>Pedal sensors 1 and 2, voltage correlation</td>
+<td><code>0x000DD32B</code></td>
+</tr>
+<tr>
+<td>P0638</td>
+<td>Throttle actuator control, range or performance</td>
+<td><code>0x000DD349</code></td>
+</tr>
+<tr>
+<td>P2101</td>
+<td>Throttle actuator circuit, range or performance</td>
+<td><code>0x000DD34A</code></td>
+</tr>
+<tr>
+<td>P2107, P2108</td>
+<td>Throttle actuator control module, processor error, performance error</td>
+<td><code>0x000DD34B</code>, <code>0x000DD34C</code></td>
+</tr>
+<tr>
+<td>P2109</td>
+<td>Throttle sensor, minimum stop, range or performance</td>
+<td><code>0x000DD34D</code></td>
+</tr>
+<tr>
+<td>P2112</td>
+<td>Throttle actuator control system, range or performance</td>
+<td><code>0x000DD34E</code></td>
+</tr>
+<tr>
+<td>P2119</td>
+<td>Throttle body, range or performance</td>
+<td><code>0x000DD34F</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). Floats are 4 bytes, big-endian. The identifiers are detailed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format and identifier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pedal, track 1</td>
+<td><code>g_wAPP1_Sensor_Voltage</code></td>
+<td><code>0xFFFF711C</code></td>
+<td>16 bits x 5/1024 V; DID <code>0x0914</code></td>
+</tr>
+<tr>
+<td>Pedal, track 2</td>
+<td><code>RAM_g_wAPP2_Sensor_Voltage</code></td>
+<td><code>0xFFFF711E</code></td>
+<td>16 bits x 5/1024 V; DID <code>0x0915</code></td>
+</tr>
+<tr>
+<td>Pedal position</td>
+<td><code>g_wTP2_Scaled</code></td>
+<td><code>0xFFFF56C8</code></td>
+<td>float, %; DID <code>0x1340</code></td>
+</tr>
+<tr>
+<td>Pedal position, copy read by the torque chain</td>
+<td><code>g_fAPP_Pct</code></td>
+<td><code>0xFFFF6CA4</code></td>
+<td>float, %</td>
+</tr>
+<tr>
+<td>Map selector</td>
+<td>none</td>
+<td><code>0xFFFF722C</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Output of the pedal map</td>
+<td>none</td>
+<td><code>0xFFFF7234</code></td>
+<td>float, %</td>
+</tr>
+<tr>
+<td>Same, filtered</td>
+<td><code>g_fSVT_CamPos_CAN</code></td>
+<td><code>0xFFFF7244</code></td>
+<td>float, %</td>
+</tr>
+<tr>
+<td>Throttle command</td>
+<td><code>RAM_g_fDBW_TPCommand_Selected</code></td>
+<td><code>0xFFFF7248</code></td>
+<td>float, %</td>
+</tr>
+<tr>
+<td>Additive opening</td>
+<td><code>RAM_g_fDBW_AdditiveTP_Pct</code></td>
+<td><code>0xFFFF6CA8</code></td>
+<td>float, %</td>
+</tr>
+<tr>
+<td>Angle setpoint</td>
+<td><code>RAM_g_fETC_DesiredAngle_deg</code></td>
+<td><code>0xFFFF54C0</code></td>
+<td>float, degrees; PID <code>0x4C</code> in % of 85°</td>
+</tr>
+<tr>
+<td>Plate, track 1</td>
+<td><code>g_wTP1_Sensor_ADC</code></td>
+<td><code>0xFFFF7118</code></td>
+<td>16 bits x 5/1024 V; DID <code>0x0917</code>; PID <code>0x11</code></td>
+</tr>
+<tr>
+<td>Plate, track 2</td>
+<td><code>RAM_g_wTP2_Sensor_ADC</code></td>
+<td><code>0xFFFF711A</code></td>
+<td>16 bits x 5/1024 V, inverted slope; DID <code>0x0918</code>; PID <code>0x47</code></td>
+</tr>
+<tr>
+<td>Learned closed position, channel 1</td>
+<td><code>RAM_g_fTP_Closed_Learned</code></td>
+<td><code>0xFFFF2070</code></td>
+<td>float, divided by 21 gives volts; DID <code>0x1169</code></td>
+</tr>
+<tr>
+<td>Learned closed position, channel 2</td>
+<td><code>RAM_g_fTP_Closed_Learned_Ch2</code></td>
+<td><code>0xFFFF2078</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Activation counter</td>
+<td><code>RAM_g_wDBW_TPMotorActivationCounter</code></td>
+<td><code>0xFFFF567C</code></td>
+<td>16 bits; above 15 in normal operation</td>
+</tr>
+<tr>
+<td>Closed-position fault counters</td>
+<td><code>RAM_g_wDBW_ClosePositionFaultCounter_1</code></td>
+<td><code>0xFFFF633C</code></td>
+<td>16 bits; the next two at <code>0xFFFF633E</code> and <code>0xFFFF6340</code></td>
+</tr>
+<tr>
+<td>Closing-ramp counter, inactive</td>
+<td><code>RAM_g_wDBW_ThrottleCloseRampCounter</code></td>
+<td><code>0xFFFF69F8</code></td>
+<td>16 bits</td>
+</tr>
+<tr>
+<td>Near-closed cap, inactive</td>
+<td><code>RAM_g_fDBW_ThrottleNearClosedCap</code></td>
+<td><code>0xFFFF66E0</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Rate fault</td>
+<td>none</td>
+<td><code>0xFFFF2126</code></td>
+<td>protected byte</td>
+</tr>
+<tr>
+<td>Sequence counter, last value</td>
+<td>none</td>
+<td><code>0xFFFF59C6</code></td>
+<td>16 bits; 10 is normal</td>
+</tr>
+<tr>
+<td>Latches of the sequence and rate tests</td>
+<td>none</td>
+<td><code>0xFFFF2120</code></td>
+<td>protected byte; the second at <code>0xFFFF2122</code></td>
+</tr>
+<tr>
+<td>Virtual pedal of the cruise control</td>
+<td><code>RAM_g_fCC_APP_Output</code></td>
+<td><code>0xFFFF5874</code></td>
+<td>float, -100 to +100</td>
+</tr>
+</tbody>
+</table></div>
+<p>The torque variables between the pedal map and the command (<code>RAM_g_fDBW_DriverTorqueReq_Nm</code>, <code>RAM_g_fDBW_FinalTorqueTarget</code>, <code>RAM_g_fDBW_TPCommand</code>) are listed in <a href="torque.html">Torque model and torque management</a>.</p>
+<p>A useful first log for a pedal or throttle question: <code>g_fAPP_Pct</code>, the value at <code>0xFFFF7244</code>, <code>RAM_g_fDBW_TPCommand_Selected</code>, the angle setpoint and the voltage of plate track 1. It shows in turn what the foot asks, what the map makes of it, what the torque chain lets through, and what the plate does.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p><code>RAM_g_fTP_Actual</code> and <code>RAM_g_fTP_Prev</code>, the two samples of the slew-rate test, have no verified address. The name <code>RAM_g_fTP_Actual</code> was also a former label of the driver torque request at <code>0xFFFF3858</code>, which is a torque and not a throttle position. The two uses must be told apart before the name is relied on.</p>
+</div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide treats the electronic throttle in two short sections: the second-gear limiter and the pedal feel. The forum says much more, in posts by speeps spread over several years, and in one late post by shifty35 about the throttle body. shifty35 and albuquerquefx are two different contributors. The table compares each statement with the LFH9EE notes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Order of the chain</td>
+<td>Pedal map, plus compensations, then torque request, then back to a throttle value sent to the throttle body; "It's a closed loop system so error is calculated based on the discrepancies between desired and actual" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a>. The first category list gives the same order <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>Pedal position, map of the gear, filter, torque chain, command, angle setpoint. The position loop itself is not in the notes</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Maps by gear</td>
+<td>Tables <code>APP to TP Desired</code> for each gear, in the group "DBW - Throttle Position" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a></td>
+<td>Five maps and one fixed curve, chosen by a selector at <code>0xFFFF722C</code></td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Second-gear limiter</td>
+<td>The second-gear table limits the opening to 50 % below 6000 rpm; copy the values of the 6000 rpm column <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a></td>
+<td>Cap at 50 % in the columns 500 to 4000 rpm; the 5000 rpm column is already open</td>
+<td>Agrees on the mechanism; the engine speed differs, the guide shows another calibration</td>
+</tr>
+<tr>
+<td>Same, on calibration LFFCED</td>
+<td>A user removes the cap by copying "the 5000RPM 60%-100% values" into the columns 500 to 4000 rpm, on a later 2.0 L car <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.104, SMNMiata</a></td>
+<td>Exactly the layout of LFH9EE: 35 cells, pedal rows 60 to 100 %, seven columns</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Nature of the limiter</td>
+<td>"it's just a torque limiter", perhaps for traction when second is engaged at full throttle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a>; a torque limit through the throttle only <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, speeps</a></td>
+<td>Second and third gear differ only by their pedal maps; no other limiter is found on this path</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Pedal feel</td>
+<td>The stock tables are aggressive: most of the power comes early in the travel; a progressive table by Skyavonee gives 26.8 % of throttle at half pedal, 3000 rpm <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - DBW (accelerator feel)</a></td>
+<td>Stock third gear gives 52.5 % at half pedal. The torque table explains the feel: at 3000 rpm half an opening already gives 167 of 176 N·m</td>
+<td>Agrees on the cause; the table is from another calibration</td>
+</tr>
+<tr>
+<td>What the "Data Integrity" tables are</td>
+<td>"a duplicate set of tables indexed to a big block of memory", read by "a completely separate set of functions that mirror the original functions", through offsets from one location; they lead back to the P0606 code <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a></td>
+<td>Copies in the secondary calibration; a second set of functions that works through a pair of context blocks; a sequence counter in these functions latches P0606</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Must the copies follow the main maps?</td>
+<td>Yes <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - DBW (accelerator feel)</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, speeps</a>. Not sure it is needed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.13, speeps</a>. Some calibrations then raise P0606: leave them stock <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a>. On LFFCED the second-gear copy alone raises it, "I believe this is a factory bug" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a>. On the same calibration, removing only the cap in both tables works, but copying the third-gear values into both raises P0606 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.104, SMNMiata</a></td>
+<td>The stock copies equal the originals. A modified LFH9EE calibration changes both second-gear tables. What compares a main map with its copy is not traced</td>
+<td>Open: the sources disagree with each other</td>
+</tr>
+<tr>
+<td>Role of the delta table</td>
+<td>The change of the throttle target allowed between two calls of the throttle routine; a safeguard against sudden acceleration; "large deltas mean the throttle is opening faster" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.13, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a></td>
+<td>Same role. The test works in both directions and needs about 40 computations in excess</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Which signal is tested</td>
+<td>The throttle target <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a></td>
+<td>The notes read a difference between two samples named <code>RAM_g_fTP_Actual</code> and <code>RAM_g_fTP_Prev</code>, whose address is not verified</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Values to use</td>
+<td>22 or 44 everywhere <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a>; 22 everywhere to start with <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a>; values above 22 are possible <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, speeps</a>; 100 as a test only, since it switches the check off <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, speeps</a></td>
+<td>Stock range 5.6 to 22: "22 everywhere" only raises the cells below 9.4 % of demand. A modified calibration doubles the table: 11.2 to 44</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>A pedal that is too dead</td>
+<td>The throttle can also be deadened too much, "which can trigger a fault because the throttle isn't responsive enough" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a></td>
+<td>The test has a closing direction and two more thresholds whose use is not described. No test of a throttle that is too slow is described</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Code raised</td>
+<td>P0601 for the delta table, P0606 for the other throttle checks <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, speeps</a>; P0601 and limp mode <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a></td>
+<td>P0606: two of its nine latches belong to the throttle sequence. The rate fault sets a protected bit at <code>0xFFFF2126</code>; its code is not established. P0601 is traced only to the ROM checksum</td>
+<td>Agrees for P0606; not found in the ROM for P0601</td>
+</tr>
+<tr>
+<td>Symptom</td>
+<td>The car "loses throttle completely", the stability-control and engine lamps light, and a restart is needed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, Red Rocket</a>; a rough high idle without throttle, after a change of a throttle compensation table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, germansupercharger</a></td>
+<td>A latched fault; the notes call the bit persistent. That a restart restores the throttle is not explained by the notes</td>
+<td>Agrees on the fault; the reset differs</td>
+</tr>
+<tr>
+<td>Closed position</td>
+<td>The closed throttle position is adaptive; the stop in the throttle body is the zero reference; controls for its default, minimum and maximum were announced <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.111, speeps</a></td>
+<td><code>TP Closed - Default</code>, <code>- Max</code> and <code>- Min</code>: 10.5, 16.0 and 5.0, the three values found in <code>DBW_ComputeTPMotorTargets</code>; learned values in the keep-alive memory</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Second processor</td>
+<td>The ECU has a secondary processor that checks the throttle sensors by itself and can cut the drive-by-wire relay; code P2135 comes from it, over a serial link; the main ROM has its own correlation check, set never to trip. Found while fitting another throttle body <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.135, shifty35</a></td>
+<td>The comparison of the tracks is not reconstructed. Six of the nine P0606 latches come from status bytes decoded by <code>FUN_0001F0E2</code>, whose origin is not traced. The workshop manual lists a drive-by-wire relay</td>
+<td>Not found in the ROM; nothing contradicts it</td>
+</tr>
+<tr>
+<td>Setpoint in per cent, angle in degrees</td>
+<td>The commanded value is reported in per cent, the actual value in degrees <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.126, speeps</a>; a category "DBW - Throttle Angle Conversion" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>Setpoint in degrees, at most 85; PID <code>0x4C</code> is the setpoint divided by 85°; factor 0.85</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Disabled alternative</td>
+<td>A category "DBW - Throttle Angle Desired Alt (Disabled)" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>A direct pedal-to-angle curve with a delay and a filter, and a closing ramp disabled by a ROM byte</td>
+<td>Consistent; the identity is not proven</td>
+</tr>
+<tr>
+<td>Additive opening</td>
+<td>Compensations for power steering, air conditioning, in-gear state and purge, summed by an aggregate table; this is what keeps the engine from stalling at idle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a>. The compensations are summed as an air flow, turned into a volume flow and read in that table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, speeps</a></td>
+<td><code>RAM_g_fDBW_AdditiveTP_Pct</code>, read in <code>TABLE2D_DBW_SelectedDemandToAdditiveAngle</code> from an air demand and limited by coolant temperature</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Gear detection</td>
+<td>A manual car has no gear sensor; the ECU uses the ratios and the vehicle speed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.108, speeps</a>; ratios 3.709, 2.190, 1.536, 1.177, 1.000, 0.832 and 3.727 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Transmission &amp; Drivetrain</a></td>
+<td><code>Gear_DetectFromRatioEstimate</code> and the same seven values</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Brake override</td>
+<td>A "Brake Override System" appears in the first definition <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a>: with brake and accelerator pressed together, the accelerator is ignored <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.88, shifty35</a>. It exists only in the later ROMs, not in any NC1 ROM <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.88, AlexE</a></td>
+<td>No such table in the LFH9EE definition and nothing in the notes</td>
+<td>Not found in the ROM, as AlexE states</td>
+</tr>
+<tr>
+<td>Coolant override</td>
+<td>An "<abbr title="Engine Coolant Temperature — Coolant temperature, used by warm-up, VCT and many enable conditions.">ECT</abbr> <span class="acr">(Engine Coolant Temperature)</span> Override System", untested, said to restrict the throttle above a coolant threshold <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>Not in the LFH9EE definition, not in the notes</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Closing delay</td>
+<td>Nothing</td>
+<td>A ramp present in the code, disabled by the byte at <code>0x000BB2C8</code></td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Stability control</td>
+<td>The answer of the unit is processed "for both throttle and spark" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a></td>
+<td>A torque ceiling in the arbitration, then the inversion; see <a href="torque.html">Torque model</a></td>
+<td>Agrees</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The forum and the ROM describe the same architecture, and each fills a gap of the other. The ROM gives what speeps could only describe from outside: the two contexts of the monitoring code, the sequence counter behind P0606, the two directions and the 40 computations of the rate test, and the closed-position constants. The forum gives what the notes lack: the code raised by the rate test, the symptoms of the degraded mode, and the existence of a second processor that watches the plate sensors. The question of the copies of the pedal maps stays open on both sides: the reports contradict each other from one calibration to the next, and the code that compares the copies is not traced.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method, with the tables to change and the order of the tests, is in <a href="tuning-driveability.html">Driveability, limiters and protections</a>. The points below follow from the mechanism.</p>
+<ul>
+<li><strong>A pedal map changes a request, not an angle.</strong> Its output still goes through the torque chain, the limits and the additive opening before it becomes a setpoint. A change of the map is felt as long as no ceiling acts.</li>
+<li><strong>Every pedal map exists twice.</strong> The monitoring computation reads the copy. The sources disagree on whether the copy must follow the main map. If a fault appears with identical copies, the first test is to return the copies to stock.</li>
+<li><strong>The slew-rate table is a safeguard against a throttle that opens by itself.</strong> A steeper map makes the throttle value change faster for the same pedal movement, at the same engine speed and demand. In some cells the change then exceeds a threshold that is still sized for the softer stock map, the test counts about 40 computations and the fault latches. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Raising the cells concerned brings the change back under the threshold. Whether 44 is the right value for a given map is road experience, not something the code proves. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> A value such as 100 switches the check off.</li>
+<li><strong>The stock second-gear cap is 35 cells.</strong> Removing it gives more torque in second gear at low speed, hence less traction on a wet road.</li>
+<li><strong>A selector of 10.5 or more bypasses the gear maps.</strong> The fixed one-to-one curve is then used. A modified gear map has no effect in that state.</li>
+<li><strong>Leave the sensor and closed-position constants alone.</strong> <code>TP Closed - Default</code>, <code>- Max</code> and <code>- Min</code>, <code>Throttle Angle - Max</code> and the 0.85 factor describe the throttle body, not a preference. A different throttle body is a hardware project in itself: shifty35 reports that the independent check of the plate sensors could not be satisfied with another body <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.135, shifty35</a>.</li>
+<li><strong>The closing ramp is not a tuning lever in this calibration.</strong> The byte that would enable it also opens branches that were never exercised here.</li>
+<li><strong>Shaping the pedal in torque</strong> is possible through the request table. This second way, and its constraints, are described in <a href="torque.html">Torque model and torque management</a>.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>How the two pedal tracks are converted and compared: follow the readers of <code>g_wAPP1_Sensor_Voltage</code> and <code>RAM_g_wAPP2_Sensor_Voltage</code>, starting with the function at <code>0x00021BB4</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Meaning of the selector at <code>0xFFFF722C</code>, and which value it takes in fifth and sixth gear: the range 4.5 to 10.5 reads the neutral map. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>How the output of the pedal map and the raw pedal position combine in the driver torque request. The torque notes take the smaller of two torques, one read with <code>g_fAPP_Pct</code> and one with the value at <code>0xFFFF7244</code>. If both readings hold, a map cell above the pedal percentage would have no effect, which no source reports. A log of <code>g_fAPP_Pct</code>, of the value at <code>0xFFFF7244</code> and of <code>RAM_g_fDBW_TPCommand</code> settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Status of the direct pedal-to-angle curve: the definition has it added to the setpoint, the notes on the angle function do not. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Unit of the constants 10.5, 5.0 and 16.0 of <code>DBW_ComputeTPMotorTargets</code>: most probably the closed-position reference, in volts x 21. A log of <code>RAM_g_fTP_Closed_Learned</code> next to the voltage of plate track 1 at idle settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Unit of <code>TP Delta - Fault Threshold</code>, and identity of the two samples compared. A change at or above the threshold during 40 computations in a row would be a very long travel for a real plate; the two samples may therefore not be two successive positions of the plate. The exact address and the producer of <code>RAM_g_fTP_Actual</code> must be found first. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Fault code raised by the protected bit at <code>0xFFFF2126</code>, and what clears it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>What the degraded mode does to the motor and to the relay; which output drives each of them. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The position loop: where the duty cycle of the motor is computed, with which gains, and what part a second processor plays. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>What compares a pedal map with its copy, and why some calibrations accept identical copies and others do not. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Final arbitration between the pedal demand and <code>RAM_g_fCC_APP_Output</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether another calibration variant enables the closing ramp: the gate byte at <code>0x000BB2C8</code> holds 1 in the stock ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether <code>DBW_RunControlTasks</code> uses a signal derived from the stability control beyond the speed bits and the in-gear state. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="torque.html"><span>Previous</span>Torque model and torque management</a><a class="next" href="idle.html"><span>Next</span>Idle speed control</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#no-cable-a-pedal-a-computer-a-motor">No cable: a pedal, a computer, a motor</a></li><li><a href="#why-the-pedal-to-throttle-relation-is-a-map">Why the pedal-to-throttle relation is a map</a></li><li><a href="#how-a-position-loop-works">How a position loop works</a></li><li><a href="#why-two-sensors-on-the-pedal-and-on-the-plate">Why two sensors on the pedal and on the plate</a></li><li><a href="#when-something-fails-limp-home">When something fails: limp-home</a></li><li><a href="#a-second-computation-that-watches-the-first">A second computation that watches the first</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#pedal">Pedal sensors and pedal position</a></li><li><a href="#pedal-map">The pedal map of the engaged gear</a></li><li><a href="#torque-chain">Through the torque chain</a></li><li><a href="#angle">The angle setpoint</a></li><li><a href="#direct-curve">A direct pedal-to-angle curve</a></li><li><a href="#closing-delay">The closing delay</a></li><li><a href="#actuator">The actuator and the closed position</a></li><li><a href="#integrity">Two computations</a></li><li><a href="#watchdog">The slew-rate watchdog</a></li><li><a href="#safety">Fault checks and safety states</a></li><li><a href="#gear">The engaged gear</a></li><li><a href="#cruise">Cruise control, a parallel demand</a></li><li><a href="#dsc">Relation to the stability control</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#pedal-maps">Pedal maps</a></li><li><a href="#angle-limits-and-gear-ratios">Angle, limits and gear ratios</a></li><li><a href="#slew-rate-watchdog">Slew-rate watchdog</a></li><li><a href="#closed-position-and-additive-opening">Closed position and additive opening</a></li><li><a href="#direct-pedal-curve-and-its-filter">Direct pedal curve and its filter</a></li><li><a href="#torque-and-cruise-tables">Torque and cruise tables</a></li><li><a href="#fault-codes">Fault codes of the pedal and of the throttle</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

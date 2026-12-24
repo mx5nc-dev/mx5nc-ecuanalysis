@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engine start: ignition, starter, first revolution · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/startup.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture" open><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html" class="cur">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 3 · Architecture</div>
+<h1>Engine start: ignition, starter, first revolution</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> sees a single key position, ON, on terminal 1AY. The accessory position reads as "ignition off" and the START position is invisible to it.</li>
+<li>The ECU does not engage the starter. It authorises the start: once the immobiliser accepts the key, it sets two outputs (very probably the starter relay), allows the fuel pump relay and releases the injection.</li>
+<li>The first rotation is recognised from the crankshaft signal itself. The first timer captures clear <code>RAM_g_bEngine_CrankMode</code> (<code>0xFFFF6D88</code>); the engine speed becomes available and the after-start timer is armed.</li>
+<li>Until 500 rpm the fuel mode stays <code>0x80</code>: open loop, with a start-up fuel quantity that depends on the coolant temperature. <code>IPW Cranking Target</code> goes from 85 at -40 °C to 6 at 80 °C.</li>
+<li>At 500 rpm the power state <code>RAM_g_u8Pwr_EngineState</code> (<code>0xFFFF72C6</code>) goes from <code>0x40</code> to <code>0x20</code>. This is the moment the ECU considers the engine started.</li>
+<li>The path from the first tooth to the first injection and the first spark (tooth pattern, cam synchronisation, cylinder identification) is not traced.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="what-a-start-needs"><span class="secno">1.1</span>What a start needs<a class="anchor" href="#what-a-start-needs" aria-label="Link to this section">#</a></h3>
+<p>A stopped petrol engine cannot start by itself. Four things must come together.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>In plain words</th>
+<th>Who provides it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Permission</td>
+<td>The ignition is on and the key is the right one.</td>
+<td>Ignition switch, immobiliser, ECU</td>
+</tr>
+<tr>
+<td>Rotation</td>
+<td>Something must turn the crankshaft, so the pistons draw air in and compress it.</td>
+<td>Starter motor, driven by the key and a relay</td>
+</tr>
+<tr>
+<td>Position</td>
+<td>The ECU must know where each piston is, to inject and to spark at the right moment.</td>
+<td>Crankshaft and camshaft sensors</td>
+</tr>
+<tr>
+<td>Fuel and spark</td>
+<td>The first charges need more fuel than a warm running engine, above all when cold.</td>
+<td>ECU, injectors, coils</td>
+</tr>
+</tbody>
+</table></div>
+<p>The starter is an electric motor. It turns the engine slowly, typically at 200 to 300 rpm. This is far below the idle speed. The engine counts as started when the combustions take over and the speed climbs by itself.</p>
+<h3 id="why-the-ecu-must-find-the-engine-position"><span class="secno">1.2</span>Why the ECU must find the engine position<a class="anchor" href="#why-the-ecu-must-find-the-engine-position" aria-label="Link to this section">#</a></h3>
+<p>A four-stroke engine needs two crankshaft revolutions, 720°, for one cycle of each cylinder: intake, compression, combustion, exhaust. The spark must come at the end of the compression, a few degrees before the piston reaches the top (top dead centre). The fuel must be injected for the right intake stroke. A spark or an injection at the wrong angle gives nothing, or a backfire.</p>
+<p>The ECU has no sensor that reads an angle directly. It has two toothed wheels and two sensors.</p>
+<ul>
+<li><strong>The crankshaft wheel</strong> carries teeth at regular spacing. Each tooth that passes the sensor gives an electrical edge. Counting the teeth gives the angle travelled. Somewhere on the wheel the pattern is broken, for instance by missing teeth. This gap is the reference: it marks one known angle per revolution.</li>
+<li><strong>The camshaft wheel</strong> turns at half the crankshaft speed, once per cycle. The crankshaft passes the same angle twice in a cycle: once at the end of the compression and once at the end of the exhaust. The crank signal is identical in both cases. The cam signal is not: it tells which of the two revolutions is in progress. This is the phase.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-1"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 254" width="800" height="254" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi45" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha45" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr45" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm45" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="101.2" y1="26" x2="101.2" y2="212" stroke="#e3e6ea"/><text x="101.2" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="186.8" y1="26" x2="186.8" y2="212" stroke="#e3e6ea"/><text x="186.8" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="272.4" y1="26" x2="272.4" y2="212" stroke="#e3e6ea"/><text x="272.4" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="358" y1="26" x2="358" y2="212" stroke="#e3e6ea"/><text x="358" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">270</text><line x1="443.6" y1="26" x2="443.6" y2="212" stroke="#e3e6ea"/><text x="443.6" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">360</text><line x1="529.2" y1="26" x2="529.2" y2="212" stroke="#e3e6ea"/><text x="529.2" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">450</text><line x1="614.8" y1="26" x2="614.8" y2="212" stroke="#e3e6ea"/><text x="614.8" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">540</text><line x1="700.4" y1="26" x2="700.4" y2="212" stroke="#e3e6ea"/><text x="700.4" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">630</text><line x1="786" y1="26" x2="786" y2="212" stroke="#e3e6ea"/><text x="786" y="227" font-size="10.5" text-anchor="middle" fill="#5f6770">720</text><line x1="101.2" y1="212" x2="786" y2="212" stroke="#444c56" stroke-width="1.2"/><text x="443.6" y="246" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle (degrees)</text><text x="92.2" y="47" font-size="11" text-anchor="end" fill="#1f2328">Crank sensor</text><line x1="101.2" y1="53" x2="786" y2="53" stroke="#e3e6ea"/><path d="M101.2 33 L115.5 33 L115.5 53 L158.3 53 L158.3 33 L172.6 33 L172.6 53 L186.8 53 L186.8 33 L201.1 33 L201.1 53 L215.4 53 L215.4 33 L229.6 33 L229.6 53 L243.9 53 L243.9 33 L258.2 33 L258.2 53 L272.4 53 L272.4 33 L286.7 33 L286.7 53 L301 53 L301 33 L315.2 33 L315.2 53 L329.5 53 L329.5 33 L343.8 33 L343.8 53 L358 53 L358 33 L372.3 33 L372.3 53 L386.6 53 L386.6 33 L400.8 33 L400.8 53 L415.1 53 L415.1 33 L429.4 33 L429.4 53 L443.6 53 L443.6 33 L457.9 33 L457.9 53 L500.7 53 L500.7 33 L515 33 L515 53 L529.2 53 L529.2 33 L543.5 33 L543.5 53 L557.8 53 L557.8 33 L572 33 L572 53 L586.3 53 L586.3 33 L600.5 33 L600.5 53 L614.8 53 L614.8 33 L629.1 33 L629.1 53 L643.3 53 L643.3 33 L657.6 33 L657.6 53 L671.9 53 L671.9 33 L686.1 33 L686.1 53 L700.4 53 L700.4 33 L714.7 33 L714.7 53 L728.9 53 L728.9 33 L743.2 33 L743.2 53 L757.5 53 L757.5 33 L771.7 33 L771.7 53 L786 53" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="92.2" y="81" font-size="11" text-anchor="end" fill="#1f2328">Cam sensor</text><line x1="101.2" y1="87" x2="786" y2="87" stroke="#e3e6ea"/><path d="M101.2 87 L120.3 87 L120.3 67 L205.9 67 L205.9 87 L786 87" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="92.2" y="115" font-size="11" text-anchor="end" fill="#1f2328">Crank alone</text><rect x="101.2" y="98" width="342.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="272.4" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">one revolution</text><rect x="443.6" y="98" width="342.4" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="614.8" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">the same signal again</text><text x="92.2" y="165" font-size="11" text-anchor="end" fill="#1f2328">Cylinder 1</text><rect x="101.2" y="148" width="171.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="186.8" y="164.5" font-size="10.5" text-anchor="middle" fill="#1f2328">intake</text><rect x="272.4" y="148" width="171.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="358" y="164.5" font-size="10.5" text-anchor="middle" fill="#1f2328">compression</text><rect x="443.6" y="148" width="171.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="529.2" y="164.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">combustion</text><rect x="614.8" y="148" width="171.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="700.4" y="164.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exhaust</text><text x="92.2" y="199" font-size="11" text-anchor="end" fill="#1f2328">Spark, cylinder 1</text><line x1="101.2" y1="195" x2="786" y2="195" stroke="#e3e6ea"/><path d="M434.1 186 V204" stroke="#8f3a2b" stroke-width="2.2"/><text x="439.1" y="198.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">spark</text><line x1="137.4" y1="24" x2="137.4" y2="212" stroke="#7a828c" stroke-dasharray="4 3"/><text x="137.4" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">gap, cam high</text><line x1="479.8" y1="24" x2="479.8" y2="212" stroke="#7a828c" stroke-dasharray="4 3"/><text x="479.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">gap, cam low</text></svg></div><figcaption><b>Figure 1.</b> Why two sensors are needed. Illustrative and simplified: a wheel with 12 tooth positions and one gap per revolution. The crank signal repeats every 360°; only the cam level at the gap tells the two revolutions apart. The real tooth pattern of this engine is not part of the notes.</figcaption></figure>
+<p>The consequence for a start is a short delay. When the starter begins to turn, the ECU sees edges but does not know which tooth they belong to. It must wait for the gap, then for the cam reference. Only then can it place an injection and a spark for a given cylinder. This is why an engine never fires on the very first tooth.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The ECU does not measure angles. It measures the time of each tooth edge, with a hardware timer. Angles come from counting edges after the reference gap. Speed comes from the time between edges.</p>
+</div>
+<h3 id="how-the-engine-speed-is-measured"><span class="secno">1.3</span>How the engine speed is measured<a class="anchor" href="#how-the-engine-speed-is-measured" aria-label="Link to this section">#</a></h3>
+<p>The time between two edges gives the speed. Example: at 1000 rpm one revolution takes 60 ms and one full cycle 120 ms. At a cranking speed of 200 rpm one cycle takes 600 ms.</p>
+<p>During cranking the speed is very irregular: the starter slows down at each compression and speeds up after it. A speed computed from one tooth to the next would jump all the time. The ECU therefore adds several successive intervals and computes the speed from the sum.</p>
+<h3 id="cranking-fuel-and-why-a-cold-engine-needs-more"><span class="secno">1.4</span>Cranking fuel, and why a cold engine needs more<a class="anchor" href="#cranking-fuel-and-why-a-cold-engine-needs-more" aria-label="Link to this section">#</a></h3>
+<p>Petrol burns only as a vapour mixed with air. The injector delivers liquid droplets into the intake port. On a warm engine the droplets evaporate on the hot valve and the hot walls. On a cold engine most of the petrol stays liquid: it wets the cold walls and reaches the cylinder late, or not at all. Only the lightest part of the fuel evaporates.</p>
+<p>To get enough vapour for a first combustion, the ECU must inject much more liquid fuel than the air charge would need in theory. The colder the engine, the larger the excess.</p>
+<p>Two more facts make cranking a special case.</p>
+<ul>
+<li>The air-flow meter is of little use at 200 rpm: the flow is small and pulsating. A fuel quantity computed from the measured air mass would be unreliable.</li>
+<li>The oxygen sensor is cold and gives no usable signal. There is no feedback.</li>
+</ul>
+<p>The usual answer, and the one this ECU uses, is a dedicated table: a start-up injection quantity indexed by the coolant temperature. This is the cranking fuel. It applies until the engine runs. A short extra enrichment then covers the first seconds of running, while the walls are still wet and cold: the after-start enrichment.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>In the stock table the cranking value is 6 at 80 °C, 22.3 at 20 °C and 85 at -40 °C. A start at 20 °C asks for almost four times the fuel of a hot start. A start at -40 °C asks for fourteen times.</p>
+</div>
+<h3 id="when-the-engine-counts-as-started"><span class="secno">1.5</span>When the engine counts as started<a class="anchor" href="#when-the-engine-counts-as-started" aria-label="Link to this section">#</a></h3>
+<p>The ECU needs a simple criterion to leave the start-up fuel and switch to normal operation. It uses the engine speed, with a hysteresis. Hysteresis means two thresholds instead of one: the state switches on above the higher one and switches off only below the lower one, so it does not flicker when the value sits near the limit.</p>
+<p>Here the flag "engine running" switches on at 500 rpm and off at 312.5 rpm. The starter alone does not reach 500 rpm, so crossing it means that the combustions have taken over. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The start is not one function. It is a chain of five independent mechanisms, described in this order.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Question answered</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#ignition">Ignition switch detection</a></td>
+<td>Is the key at ON?</td>
+<td><code>RAM_g_bIgnitionSwitch_On</code> (<code>0xFFFF70EA</code>)</td>
+</tr>
+<tr>
+<td><a href="#power-states">Power states</a></td>
+<td>Off, stopped or running?</td>
+<td><code>RAM_g_u8Pwr_EngineState</code> (<code>0xFFFF72C6</code>)</td>
+</tr>
+<tr>
+<td><a href="#starter">Starter authorisation</a></td>
+<td>Is the key accepted?</td>
+<td>Outputs PE5 and PE6, <code>g_bImmo_StartAllowed</code> (<code>0xFFFFA02B</code>)</td>
+</tr>
+<tr>
+<td><a href="#first-rotation">First rotation</a></td>
+<td>Is the crankshaft turning?</td>
+<td><code>RAM_g_bEngine_CrankMode</code> (<code>0xFFFF6D88</code>)</td>
+</tr>
+<tr>
+<td><a href="#first-fuel-spark">First injection and spark</a></td>
+<td>What fuel, from when?</td>
+<td>Fuel mode <code>0x80</code>, then normal operation at 500 rpm</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ignition"><span class="secno">2.1</span>Ignition switch detection<a class="anchor" href="#ignition" aria-label="Link to this section">#</a></h3>
+<p><strong>The ECU sees only one key position: ON.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>Terminal 1AY, "Ignition switch on", carries the battery voltage with the key at ON and less than 1 V otherwise. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 1AY</a></li>
+<li>There is no accessory-position (ACC) terminal and no START terminal among the inputs of the ECU. Terminal 1B, "Starter relay control", is an output. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 1B</a></li>
+<li>In the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> a single bit reads the ignition switch: bit <code>0x01</code> of <code>PFDR</code>, the data register of port F, at <code>0xFFFFF74E</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>No <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frame carries the key position. The frames <code>0x046</code>, <code>0x211</code>, <code>0x21A</code>, <code>0x430</code> and <code>0x4B0</code> were checked. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>Two consequences follow. The accessory position is seen as "ignition off". The START position is not detected as such: the ECU infers the cranking from the crankshaft signal and the engine speed, as described in <a href="#first-rotation">First rotation</a>.</p>
+<p>The software chain from the pin to the main relay: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Function</th>
+<th>What it does</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Filter</td>
+<td><code>IO_SerialInputs_SampleDebounce</code> (<code>0x0000C2CC</code>)</td>
+<td>Samples port F and keeps the majority of the samples, so a glitch does not count</td>
+<td>Filtered port F at <code>0xFFFF4ECE</code></td>
+</tr>
+<tr>
+<td>2. Ignition flag</td>
+<td><code>Switch_Ignition_Update</code> (<code>0x0003DE8C</code>)</td>
+<td>Copies bit <code>0x01</code>, with a verification</td>
+<td><code>RAM_g_bIgnitionSwitch_On</code> (<code>0xFFFF70EA</code>)</td>
+</tr>
+<tr>
+<td>3. Switch-off delay</td>
+<td><code>Pwr_IgnitionDebounce_Update</code> (<code>0x00040C8A</code>)</td>
+<td>Key on: reloads a counter with <code>CAL_u8Pwr_IgnOffDebounce_Ticks</code> and sets the flag. Key off: decrements the counter at each call and clears the flag at zero</td>
+<td><code>RAM_g_bPwr_IgnitionOn_Debounced</code> (<code>0xFFFF72C8</code>)</td>
+</tr>
+<tr>
+<td>4. Power state</td>
+<td><code>Pwr_EngineState_Encode</code> (<code>0x00040D1E</code>)</td>
+<td>Encodes off, stopped or running</td>
+<td><code>RAM_g_u8Pwr_EngineState</code> (<code>0xFFFF72C6</code>)</td>
+</tr>
+<tr>
+<td>5. Main relay</td>
+<td><code>Pwr_MainRelayHoldReq_Compute</code> (<code>0x00040DB4</code>), <code>Pwr_MainRelayOutput_Update</code> (<code>0x00040EA6</code>)</td>
+<td>Keeps the supply relay of the ECU closed</td>
+<td>Pin PF3, bit <code>0x0008</code> of <code>0xFFFFF74E</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The delay of step 3 acts on switch-off only. Switching on is immediate; switching off is confirmed after the counter has run down, which filters a short loss of the ignition supply.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>Two functions with names that suggest the CAN bus are not CAN functions. <code>IO_PFDR_Bit0_RawRead</code> (<code>0x0003DE5C</code>) and <code>IO_PFDR_Bit5_Bit2_RawRead</code> (<code>0x0003DEB4</code>) read the raw port F: the ignition bit and the two brake switch bits (<abbr title="Brake Pedal (second switch) — Second, inverted brake pedal switch input.">BPA</abbr> <span class="acr">(Brake Pedal (second switch))</span> and <abbr title="Brake On/Off (switch) — Brake pedal switch input.">BOO</abbr> <span class="acr">(Brake On/Off (switch))</span>). The flags they write, <code>g_CAN0_State_Reg0/2</code>, keep a misleading name.</p>
+</div>
+<h3 id="power-states"><span class="secno">2.2</span>Power states<a class="anchor" href="#power-states" aria-label="Link to this section">#</a></h3>
+<p><code>RAM_g_u8Pwr_EngineState</code> holds one of three values. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Meaning</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x80</code></td>
+<td>Ignition off, or shutdown in progress (the constant is <code>DAT_00040E2C</code>)</td>
+<td><code>RAM_g_bPwr_IgnitionOn_Debounced</code> = 0, or shutdown started</td>
+</tr>
+<tr>
+<td><code>0x40</code></td>
+<td>Ignition on; engine stopped, cranking or stalled</td>
+<td>Engine speed below 500 rpm, or fuel mode <code>0x80</code></td>
+</tr>
+<tr>
+<td><code>0x20</code></td>
+<td>Engine running</td>
+<td>Engine speed at or above 500 rpm and fuel mode no longer <code>0x80</code></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-2"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 738.6 436" width="738.6" height="436" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi46" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha46" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr46" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm46" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M369.3 52 L369.3 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><path d="M369.3 132 L369.3 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><path d="M369.3 225 L369.3 259" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><path d="M369.3 318 L369.3 352" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><path d="M471.3 375 L624.6 375 Q630.6 375 630.6 369 L630.6 318" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><path d="M630.6 259 L630.6 201.5 Q630.6 195.5 624.6 195.5 L471.3 195.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><path d="M267.3 195.5 L210 195.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><path d="M267.3 375 L114 375 Q108 375 108 369 L108 225" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><path d="M108 166 L108 35 Q108 29 114 29 L267.3 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi46)"/><text x="369.3" y="26.2" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">ECU not powered</text><text x="369.3" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">main relay open</text><polygon points="281.3,86 457.3,86 471.3,109 457.3,132 281.3,132 267.3,109" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="369.3" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Key to ON</text><text x="369.3" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">terminal 1AY at battery voltage</text><rect x="267.3" y="166" width="204" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="369.3" y="186" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x40</text><text x="369.3" y="200" font-size="11" text-anchor="middle" fill="#5f6770">ignition on</text><text x="369.3" y="213.5" font-size="11" text-anchor="middle" fill="#5f6770">engine stopped, cranking or stalled</text><polygon points="281.3,259 457.3,259 471.3,288.5 457.3,318 281.3,318 267.3,288.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="369.3" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Speed flag at 1</text><text x="369.3" y="293" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bRPM_GE_500</text><text x="369.3" y="306.5" font-size="11" text-anchor="middle" fill="#5f6770">and fuel mode no longer 0x80</text><rect x="267.3" y="352" width="204" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="369.3" y="372.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x20</text><text x="369.3" y="386.2" font-size="11" text-anchor="middle" fill="#5f6770">engine running</text><polygon points="542.6,259 718.6,259 732.6,288.5 718.6,318 542.6,318 528.6,288.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="630.6" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Speed flag at 0</text><text x="630.6" y="293" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bRPM_GE_500</text><text x="630.6" y="306.5" font-size="11" text-anchor="middle" fill="#5f6770">or fuel mode 0x80 again</text><rect x="6" y="166" width="204" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="186" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">0x80</text><text x="108" y="200" font-size="11" text-anchor="middle" fill="#5f6770">ignition off</text><text x="108" y="213.5" font-size="11" text-anchor="middle" fill="#5f6770">shutdown in progress</text><text x="551" y="370" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">stall</text><text x="238.7" y="190.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">key off</text><text x="187.7" y="370" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">key off</text><text x="187.7" y="24" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">relay opens</text><polygon points="11,412 29,412 32,418 29,424 11,424 8,418" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="422" font-size="10" fill="#5f6770">condition</text><rect x="97.3" y="412" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="127.3" y="422" font-size="10" fill="#5f6770">state</text><rect x="168.5" y="412" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="198.5" y="422" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 2.</b> The three power states and what moves the ECU from one to the next. The state 0x20 is the only one in which the ECU treats the engine as running. The speed flag has a hysteresis: on at 500 rpm, off at 312.5 rpm.</figcaption></figure>
+<ul>
+<li><strong>At power-up</strong> <code>Pwr_EngineState_Init</code> (<code>0x00040C60</code>) assumes directly "ignition on, engine stopped": state <code>0x40</code>, filtered ignition flag at 1. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>From stopped to running.</strong> The state goes from <code>0x40</code> to <code>0x20</code> when <code>RAM_g_bRPM_GE_500</code> (<code>0xFFFF520D</code>) is 1 and the fuel mode has left <code>0x80</code>. A stall with the key still on brings it back to <code>0x40</code>.</li>
+<li><strong>Key off.</strong> The filtered ignition flag drops after its delay. <code>RAM_g_bPwr_ShutdownStarted</code> then goes to 1 after <code>CAL_wPwr_KeyOffDelay</code> = 8 calls. The shutdown sequence <code>Pwr_ShutdownSequencer</code> runs and the main relay is cut at its end.</li>
+<li><strong>Main relay.</strong> The relay is held as long as the state is <code>0x40</code> or <code>0x20</code>, or the ignition is on, or a post-run request is active.</li>
+</ul>
+<p>The conditions that hold the main relay and the three phases of the shutdown are detailed in <a href="fuel-modes.html">Fuel modes</a>, which also explains why this byte is not a fuel status despite its history.</p>
+<h3 id="starter"><span class="secno">2.3</span>Starter authorisation<a class="anchor" href="#starter" aria-label="Link to this section">#</a></h3>
+<p><strong>No code in the ROM engages the starter from a START position</strong>, since there is no START input. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The driver's hand on the key closes the starter circuit. The ECU only authorises the start, through the immobiliser.</p>
+<p>An immobiliser is an anti-theft function. A small transponder chip in the key identifies it. If the key is not recognised, the engine electronics refuse to start, even if the key turns in the lock. In this ECU the check is a challenge and response: a random number, the seed, is turned into a key by a secret rule, and the key received on the CAN bus is compared with the key computed inside. In such a scheme the seed changes every time, so a recorded exchange cannot simply be replayed.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 732 673.5" width="732" height="673.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi47" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha47" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr47" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm47" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M110 65 L110 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi47)"/><path d="M110 174 L110 208" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi47)"/><path d="M262 238.8 L214 238.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi47)" marker-start="url(#ahi47)"/><path d="M110 269.5 L110 303.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi47)"/><path d="M214 333 L262 333" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi47)"/><path d="M110 362.5 L110 396.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi47)"/><path d="M366 362.5 L366 396.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi47)"/><path d="M470 333 L616 333 Q622 333 622 339 L622 396.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi47)"/><path d="M110 455.5 L110 489.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi47)"/><path d="M262 512.5 L214 512.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi47)"/><path d="M110 535.5 L110 569.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi47)"/><rect x="6" y="6" width="208" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="110" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ignition on</text><text x="110" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bIgnitionSwitch_On</text><text x="110" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF70EA</text><rect x="6" y="99" width="208" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="110" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Evaluate, if no shutdown is</text><text x="110" y="135" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">running</text><text x="110" y="149" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Immo_EvalBypassAndAuth</text><text x="110" y="162.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0008F1FC</text><polygon points="20,208 200,208 214,238.8 200,269.5 20,269.5 6,238.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="110" y="228" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Key received = key</text><text x="110" y="244" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">computed?</text><text x="110" y="258" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Immo_KeyCompare_StateMachine</text><rect x="262" y="208" width="208" height="61.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="366" y="229.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Immobiliser on the CAN bus</text><text x="366" y="243.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x046 received</text><text x="366" y="256.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x040 and 0x4FF sent</text><rect x="6" y="303.5" width="208" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="110" y="323.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Authorisation outputs</text><text x="110" y="337.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Immo_SetAuthorized</text><text x="110" y="351" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00090014</text><rect x="262" y="303.5" width="208" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="366" y="323.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Start-allowed flag</text><text x="366" y="337.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Immo_SetStartAllowed 0x0008F280</text><text x="366" y="351" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_bImmo_StartAllowed 0xFFFFA02B</text><rect x="6" y="396.5" width="208" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="110" y="416.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pins PE5 and PE6</text><text x="110" y="430.5" font-size="11" text-anchor="middle" fill="#5f6770">PEDR 0xFFFFF754</text><text x="110" y="444" font-size="11" text-anchor="middle" fill="#5f6770">bits 0x20 and 0x40</text><rect x="262" y="396.5" width="208" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="366" y="416.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel pump relay, terminal 1H</text><text x="366" y="430.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FuelPump_Relay_Update</text><text x="366" y="444" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00054AD6</text><rect x="518" y="396.5" width="208" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="622" y="416.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injection event bitmap</text><text x="622" y="430.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF770E</text><text x="622" y="444" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF while not authorised</text><rect x="6" y="489.5" width="208" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="110" y="509.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Starter relay</text><text x="110" y="523.8" font-size="11" text-anchor="middle" fill="#5f6770">terminal 1B</text><rect x="262" y="489.5" width="208" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366" y="509.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Key at START, clutch switch</text><text x="366" y="523.8" font-size="11" text-anchor="middle" fill="#5f6770">wiring outside the ECU</text><rect x="6" y="569.5" width="208" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="110" y="589.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Starter motor</text><text x="110" y="603.8" font-size="11" text-anchor="middle" fill="#5f6770">turns the crankshaft</text><text x="116" y="290" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">match or mismatch</text><rect x="8" y="629.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="639.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="629.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="639.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="629.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="639.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="629.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="356.1" y="639.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="450.7" y="629.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="480.7" y="639.5" font-size="10" fill="#5f6770">other module</text><polygon points="561.4,629.5 579.4,629.5 582.4,635.5 579.4,641.5 561.4,641.5 558.4,635.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="588.4" y="639.5" font-size="10" fill="#5f6770">condition</text><rect x="8" y="649.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="38" y="659.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> The starter authorisation chain. The ECU does not turn the starter: it enables the starter relay and the fuel once the key is accepted. Dashed arrows are logical links: the terminal behind PE5 and PE6 is inferred, and the notes do not state which function sets the start-allowed flag or which flag the injection bitmap tests.</figcaption></figure>
+<p>The steps, with what is proven and what is inferred:</p>
+<ol>
+<li><strong>Evaluation.</strong> <code>Immo_EvalBypassAndAuth</code> (<code>0x0008F1FC</code>) evaluates only if <code>RAM_g_bIgnitionSwitch_On</code> is 1 and no shutdown is in progress. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Key check.</strong> The key received in the CAN frame <code>0x046</code> is compared with the key computed from the seed, in <code>Immo_KeyCompare_StateMachine</code>. Then <code>Immo_OnKeyMatch</code> or <code>Immo_OnKeyMismatch</code> calls <code>Immo_SetAuthorized</code> (<code>0x00090014</code>). The ECU answers on the frames <code>0x040</code> and <code>0x4FF</code> (see <a href="can-bus.html">CAN bus</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Authorisation output.</strong> <code>Immo_SetAuthorized</code> writes bits <code>0x20</code> and <code>0x40</code> of <code>PEDR</code>, the data register of port E, at <code>0xFFFFF754</code>. Both bits are 1 if the key is recognised, both are 0 otherwise. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> They are also set when the calibration byte <code>Patch_Immobilizer_Bypass</code> holds its patched value; this is the immobiliser patch of the community definition, described in <a href="#tuning">Tuning notes</a>.</li>
+<li><strong>Starter relay.</strong> The outputs PE5 and PE6 are very probably the starter authorisation, terminal 1B "Starter relay control". <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> It is the only output of the ECU tied to the immobiliser, but the ROM does not prove which pin goes to which terminal (see <a href="pinout.html">Connector, sensors and actuators</a>). The manual states that terminal 1B measures less than 1 V "under any condition" <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 1B</a>. This is consistent with a relay ground that is simply enabled when the key is authorised.</li>
+<li><strong>Fuel pump.</strong> <code>Immo_SetStartAllowed</code> (<code>0x0008F280</code>) sets <code>g_bImmo_StartAllowed</code> (<code>0xFFFFA02B</code>). <code>FuelPump_Relay_Update</code> (<code>0x00054AD6</code>, terminal 1H) activates the fuel pump relay only if this flag is 1, or if an override is active. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The manual describes the visible result: with the ignition on and the engine stopped, the relay is released once "a certain period" has elapsed; it is driven again during cranking and at idle. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 1H</a> The first run builds the fuel pressure before the start: it is the priming.</li>
+<li><strong>Injection.</strong> The bitmap of the four injection channels, <code>RAM_g_wRTOS_SysTickBitmap</code> (<code>0xFFFF770E</code>), is forced to <code>0xFFFF</code> while the immobiliser authorisation is absent. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> In that state the four channel services do not run (see <a href="architecture.html">Firmware architecture</a>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Clutch and neutral.</strong> The clutch switch (<abbr title="Clutch Pedal Position (switch) — Clutch pedal switch input.">CPP</abbr>) and the neutral switch (<abbr title="Park/Neutral Position (switch) — Neutral/park position switch input.">PNP</abbr> <span class="acr">(Park/Neutral Position (switch))</span>, in-gear flag) exist as inputs of the ECU (see <a href="switches.html">Switch inputs</a>). No condition "clutch required to start" was found in the authorisation chain. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ol>
+<div class="callout c-note"><div class="c-label">Note</div><p>A refused key therefore acts in three places at once: the starter relay (inferred), the fuel pump and the injection. An engine that is pushed or towed with a refused key gets no fuel. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+</div>
+<h3 id="first-rotation"><span class="secno">2.4</span>First rotation<a class="anchor" href="#first-rotation" aria-label="Link to this section">#</a></h3>
+<p>There is no "starter active" test. The rotation is detected by the hardware capture of the crankshaft signal. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>An input capture is a timer function of the microcontroller: when an edge arrives on a pin, the hardware copies the current timer value into a register and raises an interrupt. The software reads a precise time stamp, without having to watch the pin. The timer block of this microcontroller is the <abbr title="Advanced Timer Unit — SH7058 timer peripheral (ATU-II) used for input capture, injection/ignition timing and PWM outputs.">ATU</abbr> <span class="acr">(Advanced Timer Unit)</span> (see <a href="hardware.html">The microcontroller and its peripherals</a>).</p>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 762.8 569" width="762.8" height="569" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi48" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha48" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr48" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm48" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M108 52 L108 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M108 145 L108 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M108 251.5 L108 285.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M108 358 L108 392" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M210 215.2 L279.4 215.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M381.4 251.5 L381.4 285.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M654.8 251.5 L654.8 285.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M552.8 321.8 L483.4 321.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M381.4 358 L381.4 392" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M279.4 421.5 L210 421.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M381.4 451 L381.4 485" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><path d="M483.4 421.5 L648.8 421.5 Q654.8 421.5 654.8 427.5 L654.8 485" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi48)"/><rect x="6" y="6" width="204" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Crank and cam sensors</text><text x="108" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">terminals 2W and 2S</text><rect x="6" y="86" width="204" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Timer input captures</text><text x="108" y="120" font-size="11" text-anchor="middle" fill="#5f6770">ICR0A 0xFFFFF434</text><text x="108" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">ICR10A 0xFFFFF6D0</text><rect x="6" y="179" width="204" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Capture interrupts</text><text x="108" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureISR_Main 0x00009164</text><text x="108" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureISR_Secondary</text><text x="108" y="240" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00009194</text><rect x="6" y="285.5" width="204" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="108" y="305.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Intervals, sum of six</text><text x="108" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureSamples_</text><text x="108" y="333" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">UpdateAndMeasureInterval</text><text x="108" y="346.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4CE8</text><rect x="6" y="392" width="204" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="108" y="412" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed</text><text x="108" y="426" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fRPM_Filtered</text><text x="108" y="439.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6D5C</text><rect x="279.4" y="179" width="204" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="381.4" y="205.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Capture seen: flag = 0</text><text x="381.4" y="219.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureTimeout_ClearOnEvent</text><text x="381.4" y="233.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00009B48</text><rect x="279.4" y="285.5" width="204" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="381.4" y="312.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Time-out flag</text><text x="381.4" y="326.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bATU_CaptureTimeout</text><text x="381.4" y="339.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4CEC</text><rect x="279.4" y="392" width="204" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="381.4" y="412" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Crank-mode flag</text><text x="381.4" y="426" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bEngine_CrankMode</text><text x="381.4" y="439.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6D88</text><rect x="552.8" y="179" width="204" height="72.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="654.8" y="205.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Timer comparator</text><text x="654.8" y="219.8" font-size="11" text-anchor="middle" fill="#5f6770">TSR10 0xFFFFF6E8</text><text x="654.8" y="233.2" font-size="11" text-anchor="middle" fill="#5f6770">bit 0, CMF10A</text><rect x="552.8" y="285.5" width="204" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="654.8" y="312.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">No capture: flag = 1</text><text x="654.8" y="326.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureTimeout_Poll</text><text x="654.8" y="339.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00009AF0</text><rect x="279.4" y="485" width="204" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="381.4" y="505.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ignition event index</text><text x="381.4" y="519.2" font-size="11" text-anchor="middle" fill="#5f6770">held at 0 while the flag is 1</text><rect x="552.8" y="485" width="204" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="654.8" y="505.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">After-start timer</text><text x="654.8" y="519.2" font-size="11" text-anchor="middle" fill="#5f6770">armed when the flag falls</text><text x="244.7" y="416.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0 while 1</text><rect x="8" y="545" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="555" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="545" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="555" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="545" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="555" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="545" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="356.1" y="555" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> Detection of the first rotation. Each capture clears a time-out flag; a periodic poll sets it again when the timer comparator shows that no capture came. The crank-mode flag is a copy of this time-out flag: 1 means "no crankshaft signal".</figcaption></figure>
+<p><strong>The capture chain.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Function</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Set-up</td>
+<td><code>ATU_Capture_Init</code> (<code>0x00009084</code>)</td>
+<td>Configures the capture module: <code>ICR0A</code> (<code>0xFFFFF434</code>) and <code>ICR10A</code> (<code>0xFFFFF6D0</code>)</td>
+</tr>
+<tr>
+<td>Main interrupt, <code>0x000055A2</code></td>
+<td><code>ATU_CaptureISR_Main</code> (<code>0x00009164</code>)</td>
+<td>Calls <code>ATU_CaptureTimeout_ClearOnEvent</code> (<code>0x00009B48</code>), which sets <code>RAM_g_bATU_CaptureTimeout</code> (<code>0xFFFF4CEC</code>) to 0, then <code>ATU_CaptureSamples_UpdateAndMeasureInterval</code> (<code>0x000093D4</code>), which measures the interval; the sum of 6 intervals goes to <code>0xFFFF4CE8</code></td>
+</tr>
+<tr>
+<td>Second interrupt, <code>0x00004DFE</code></td>
+<td><code>ATU_CaptureISR_Secondary</code> (<code>0x00009194</code>)</td>
+<td>Calls <code>ATU_CaptureTimeout_ClearOnEvent2</code> (<code>0x00009B6A</code>)</td>
+</tr>
+<tr>
+<td>Periodic poll</td>
+<td><code>ATU_Capture_PeriodicPoll</code> (<code>0x0000910E</code>), then <code>ATU_CaptureTimeout_Poll</code> (<code>0x00009AF0</code>)</td>
+<td>Reads bit 0 of <code>TSR10</code> (<code>0xFFFFF6E8</code>), the flag CMF10A: the comparator was reached, so no capture came since the last clear. If so, and if <code>RAM_g_bATU_CaptureTimeout</code> is 0, the flag goes to 1 and the capture module is initialised again</td>
+</tr>
+<tr>
+<td>Copy</td>
+<td><code>Engine_CrankMode_UpdateFromCaptureFlag</code> (<code>0x00039260</code>)</td>
+<td><code>RAM_g_bEngine_CrankMode</code> (<code>0xFFFF6D88</code>) = 1 if <code>RAM_g_bATU_CaptureTimeout</code> is not 0</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>How to read the flag.</strong> <code>RAM_g_bEngine_CrankMode</code> is 1 as long as no crankshaft capture activity is detected. Its initial value is 1, set by <code>Engine_CrankMode_Init</code> (<code>0x00038F94</code>). It falls to 0 as soon as the first captures arrive, that is at the first rotation. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Three effects confirm this sense:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RPM_Filtered_ResetWhileCrankMode</code> (<code>0x00038E1C</code>)</td>
+<td>While the flag is 1, <code>g_fRPM_Filtered</code> is 0: no rotation, zero engine speed</td>
+</tr>
+<tr>
+<td><code>Ign_EventIndex_ResetWhileCrankMode</code> (<code>0x00039162</code>)</td>
+<td>While the flag is 1, the ignition event index is reset to 0</td>
+</tr>
+<tr>
+<td><code>Engine_AfterStartTimer_Update</code> (<code>0x0003928E</code>)</td>
+<td>On the falling edge, 1 to 0, hence at the first detected rotation, <code>RAM_g_u8Engine_AfterStartTimer</code> is loaded for the after-start enrichment, then counted down</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>CAN_RxTimeout_ClearWhileCrankMode</code> (<code>0x00039218</code>) reads the flag too; its name describes its role, which the notes do not detail.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The name "crank mode" is misleading. The flag is the "cranking phase" bit of the fuel-mode logic (fuel mode <code>0x80</code>, see <a href="fuel-modes.html">Fuel modes</a>), but its origin is the presence or absence of the capture signal, not a state of the starter. It is 1 with the engine at rest and 0 while the starter turns the engine. During the cranking itself the fuel mode <code>0x80</code> is kept by another flag, <code>RAM_g_bEngine_Stalled</code>, described below.</p>
+</div>
+<p><strong>From the first tooth to 500 rpm.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>RAM_g_bRPM_GE_500</code> (<code>0xFFFF520D</code>) goes to 1 at 500 rpm and back to 0 at 312.5 rpm.</li>
+<li><code>Engine_StallFlag_Update</code> (<code>0x0003C5A8</code>) sets <code>RAM_g_bEngine_Stalled</code> to 1 when the speed is below 500 rpm and <code>RAM_g_bEngine_CrankMode</code> is 0: the engine turns, but not fast enough. This covers both a slow cranking and a stall.</li>
+<li><code>FuelSys_Mode_Arbitrate</code> stays in mode <code>0x80</code>, open loop for cranking or stall, as long as <code>RAM_g_bEngine_CrankMode</code> is 1 or the speed is below 500 rpm.</li>
+<li><code>Pwr_EngineState_Encode</code> moves the state from <code>0x40</code> to <code>0x20</code> when the speed is at or above 500 rpm and mode <code>0x80</code> is cleared. This is the moment the ECU considers the engine started.</li>
+</ul>
+<h3 id="synchronisation"><span class="secno">2.5</span>Synchronisation on crank and cam<a class="anchor" href="#synchronisation" aria-label="Link to this section">#</a></h3>
+<p>The notes establish the path of the time stamps, not the angular meaning of each of them. What is known:</p>
+<ul>
+<li><code>ATU_CaptureSamples_UpdateAndMeasureInterval</code> reads the two capture registers <code>ICR0A</code> and <code>ICR10A</code>. The difference between two successive captures of channel 0A is the interval between two engine events. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>ATU_CaptureInterval_24Phase_Dispatch</code> (<code>0x0000988C</code>) follows an event index from 0 to 23 and calls <code>ATU_CaptureInterval_SixSampleSum_Update</code> (<code>0x00009BF4</code>). This function stores the intervals in six slots used in rotation. Once the series is primed, their sum is written to <code>0xFFFF4CE8</code>, and a ratio "constant divided by sum" to <code>0xFFFF4CE0</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The ratio is the form of a speed computation: a speed is a constant divided by a time.</li>
+<li>The series must be primed: the sum is valid only after six intervals. The engine speed is therefore not available on the very first edge. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The ignition event index <code>RAM_g_u8Ign_EventIndex</code> (<code>0xFFFF6D82</code>) takes eight values. It is produced by <code>EnginePhase_StatusMod8_FromEventIndex</code> (<code>0x00039236</code>) as <code>((argument + 12) / 3) &amp; 7</code> when <code>0xFFFF6D8E</code> is not 0, and is 0 otherwise. The knock detection, the misfire monitor and the cam phase measurement all use it to know which cylinder event is in progress (see <a href="knock.html">Knock detection</a>, <a href="misfire.html">Misfire detection</a>, <a href="vct.html">Variable cam timing</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>What is not known: which of the two captures receives the crankshaft sensor (terminal 2W) and which the camshaft sensor (terminal 2S); the tooth pattern and the angle of one event; how the cam reference selects the start of the 24 events; which index value belongs to which cylinder. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="first-fuel-spark"><span class="secno">2.6</span>First injection and spark<a class="anchor" href="#first-fuel-spark" aria-label="Link to this section">#</a></h3>
+<p>The notes do not follow the first injection and the first spark instruction by instruction. They establish the conditions around them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>State before the first rotation</th>
+<th>What changes it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fuel pressure</td>
+<td>Pump relay closed after the key check, for the priming</td>
+<td><code>g_bImmo_StartAllowed</code> = 1</td>
+</tr>
+<tr>
+<td>Injection channels</td>
+<td>Blocked while the key is not accepted</td>
+<td>Immobiliser authorisation</td>
+</tr>
+<tr>
+<td>Engine position</td>
+<td>Event index held at 0</td>
+<td>First captures clear <code>RAM_g_bEngine_CrankMode</code></td>
+</tr>
+<tr>
+<td>Fuel quantity</td>
+<td>Fuel mode <code>0x80</code>: open loop, start-up fuel</td>
+<td>Speed at or above 500 rpm</td>
+</tr>
+<tr>
+<td>Mixture feedback</td>
+<td>None: during this phase the value of the air-fuel ratio (A/F) sensor is forced to lambda 1</td>
+<td>End of the phase, then the closed-loop conditions (see <a href="fuel-modes.html">Fuel modes</a>)</td>
+</tr>
+<tr>
+<td>After-start enrichment</td>
+<td>Timer <code>RAM_g_u8Engine_AfterStartTimer</code> at rest</td>
+<td>Loaded when <code>RAM_g_bEngine_CrankMode</code> falls, then counted down</td>
+</tr>
+</tbody>
+</table></div>
+<p>The start-up fuel comes from the table <code>IPW Cranking Target</code>, indexed by the coolant temperature (see <a href="#calibration">Calibration data</a>). <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> IPW Cranking Target</a> The function that reads this table, the number of injections made with it and the spark advance used below 500 rpm are not described in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="timeline"><span class="secno">2.7</span>Timeline of a start<a class="anchor" href="#timeline" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-timing" id="fig-5"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 474" width="820" height="474" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi49" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha49" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr49" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm49" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="160.1" y1="26" x2="160.1" y2="432" stroke="#e3e6ea"/><text x="160.1" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="231.9" y1="26" x2="231.9" y2="432" stroke="#e3e6ea"/><text x="231.9" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="303.6" y1="26" x2="303.6" y2="432" stroke="#e3e6ea"/><text x="303.6" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="375.4" y1="26" x2="375.4" y2="432" stroke="#e3e6ea"/><text x="375.4" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="447.2" y1="26" x2="447.2" y2="432" stroke="#e3e6ea"/><text x="447.2" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="518.9" y1="26" x2="518.9" y2="432" stroke="#e3e6ea"/><text x="518.9" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="590.7" y1="26" x2="590.7" y2="432" stroke="#e3e6ea"/><text x="590.7" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="662.5" y1="26" x2="662.5" y2="432" stroke="#e3e6ea"/><text x="662.5" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="734.2" y1="26" x2="734.2" y2="432" stroke="#e3e6ea"/><text x="734.2" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="806" y1="26" x2="806" y2="432" stroke="#e3e6ea"/><text x="806" y="447" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="160.1" y1="432" x2="806" y2="432" stroke="#444c56" stroke-width="1.2"/><text x="483" y="466" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (seconds, illustrative)</text><text x="151.1" y="47" font-size="11" text-anchor="end" fill="#1f2328">Key position</text><rect x="160.1" y="30" width="35.9" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="178" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">OFF</text><rect x="196" y="30" width="215.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="303.6" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">ON</text><rect x="411.3" y="30" width="208.1" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="515.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">START</text><rect x="619.4" y="30" width="186.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="712.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">ON</text><text x="151.1" y="81" font-size="11" text-anchor="end" fill="#1f2328">Terminal 1AY</text><line x1="160.1" y1="87" x2="806" y2="87" stroke="#e3e6ea"/><path d="M160.1 87 L196 87 L196 67 L806 67" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="151.1" y="115" font-size="11" text-anchor="end" fill="#1f2328">Immobiliser</text><rect x="196" y="98" width="64.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="228.3" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">key check</text><rect x="260.6" y="98" width="545.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="533.3" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">key accepted</text><text x="151.1" y="149" font-size="11" text-anchor="end" fill="#1f2328">Fuel pump relay</text><rect x="260.6" y="132" width="107.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="314.4" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">priming</text><rect x="368.2" y="132" width="43.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="389.8" y="148.5" font-size="10.5" text-anchor="middle" fill="#5f6770">off</text><rect x="411.3" y="132" width="394.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="608.6" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">on</text><text x="151.1" y="199" font-size="11" text-anchor="end" fill="#1f2328">Starter turning</text><line x1="160.1" y1="205" x2="806" y2="205" stroke="#e3e6ea"/><path d="M160.1 205 L411.3 205 L411.3 185 L619.4 185 L619.4 205 L806 205" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="151.1" y="233" font-size="11" text-anchor="end" fill="#1f2328">Crank captures</text><rect x="196" y="216" width="287.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="339.5" y="232.5" font-size="10.5" text-anchor="middle" fill="#5f6770">none</text><rect x="483" y="216" width="323" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="644.5" y="232.5" font-size="10.5" text-anchor="middle" fill="#1f2328">captures arrive</text><text x="151.1" y="267" font-size="11" text-anchor="end" fill="#1f2328">RAM_g_bEngine_CrankMode</text><rect x="196" y="250" width="287.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="339.5" y="266.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1: no signal</text><rect x="483" y="250" width="323" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="644.5" y="266.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0</text><text x="151.1" y="301" font-size="11" text-anchor="end" fill="#1f2328">RAM_g_bEngine_Stalled</text><rect x="196" y="284" width="287.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="339.5" y="300.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0</text><rect x="483" y="284" width="107.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="536.9" y="300.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="590.7" y="284" width="215.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="698.4" y="300.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0</text><text x="151.1" y="335" font-size="11" text-anchor="end" fill="#1f2328">RAM_g_bRPM_GE_500</text><rect x="196" y="318" width="394.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="393.3" y="334.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0</text><rect x="590.7" y="318" width="215.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="698.4" y="334.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">1</text><text x="151.1" y="385" font-size="11" text-anchor="end" fill="#1f2328">Fuel mode</text><rect x="196" y="368" width="394.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="393.3" y="384.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0x80</text><rect x="590.7" y="368" width="215.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="698.4" y="384.5" font-size="10.5" text-anchor="middle" fill="#1f2328">normal modes</text><text x="151.1" y="419" font-size="11" text-anchor="end" fill="#1f2328">Power state</text><rect x="196" y="402" width="394.7" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="393.3" y="418.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0x40</text><rect x="590.7" y="402" width="215.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="698.4" y="418.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0x20: engine running</text><line x1="196" y1="24" x2="196" y2="432" stroke="#7a828c" stroke-dasharray="4 3"/><text x="196" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">key ON</text><line x1="260.6" y1="24" x2="260.6" y2="432" stroke="#7a828c" stroke-dasharray="4 3"/><text x="260.6" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">key accepted</text><line x1="411.3" y1="24" x2="411.3" y2="432" stroke="#7a828c" stroke-dasharray="4 3"/><text x="411.3" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">START</text><line x1="483" y1="24" x2="483" y2="432" stroke="#7a828c" stroke-dasharray="4 3"/><text x="483" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">first captures</text><line x1="590.7" y1="24" x2="590.7" y2="432" stroke="#7a828c" stroke-dasharray="4 3"/><text x="590.7" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">500 rpm</text></svg></div><figcaption><b>Figure 5.</b> A start seen from the ECU. Illustrative time scale, not measured: only the order of the events and the conditions of each change come from the ROM. Once the key is accepted, PE5 and PE6 are at 1. Fuel mode 0x80 is the start-up fuel. The fuel pump lane follows the workshop manual.</figcaption></figure>
+<ol>
+<li><strong>Key to ON.</strong> Terminal 1AY rises to the battery voltage. <code>RAM_g_bIgnitionSwitch_On</code> = 1, power state <code>0x40</code>, fuel mode <code>0x80</code>, <code>RAM_g_bEngine_CrankMode</code> = 1, engine speed 0.</li>
+<li><strong>Immobiliser authentication</strong>, on the CAN frames <code>0x046</code>, <code>0x040</code> and <code>0x4FF</code>. <code>Immo_SetAuthorized</code> sets PE5 and PE6 to 1 and <code>g_bImmo_StartAllowed</code> goes to 1. The fuel pump is activated for the priming.</li>
+<li><strong>Key to START.</strong> The ECU does not see it. The starter turns. The crankshaft produces timer captures, <code>RAM_g_bATU_CaptureTimeout</code> goes to 0 and <code>RAM_g_bEngine_CrankMode</code> follows. The after-start timer is armed. The engine speed is computed from the sum of the 6 intervals.</li>
+<li><strong>Speed at or above 500 rpm.</strong> The power state becomes <code>0x20</code> and the fuel mode leaves <code>0x80</code>. The driver releases the key; the ECU does not cut the starter at this point. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Key to OFF.</strong> <code>RAM_g_bPwr_IgnitionOn_Debounced</code> drops after its delay. The shutdown sequence <code>Pwr_ShutdownSequencer</code> runs, then the main relay is cut.</li>
+</ol>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CAL_u8Pwr_IgnOffDebounce_Ticks</code>: switch-off delay of the ignition flag</td>
+<td><code>0x000BB684</code></td>
+<td>2 calls</td>
+</tr>
+<tr>
+<td><code>CAL_wPwr_KeyOffDelay</code>: delay before the shutdown starts</td>
+<td><code>0x000BB260</code></td>
+<td>8 calls</td>
+</tr>
+<tr>
+<td>Threshold of <code>RAM_g_bRPM_GE_500</code></td>
+<td>see <a href="fuel-modes.html">Fuel modes</a></td>
+<td>on at 500 rpm, off at 312.5 rpm</td>
+</tr>
+<tr>
+<td><code>IPW Cranking Target</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> IPW Cranking Target</a></td>
+<td>values <code>0x000CAC2C</code>, coolant temperature axis <code>0x000CABF0</code></td>
+<td>15 values, 85 down to 6</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ipw-cranking-target"><span class="secno">3.1</span><code>IPW Cranking Target</code><a class="anchor" href="#ipw-cranking-target" aria-label="Link to this section">#</a></h3>
+<p>The table has 15 points by coolant temperature, stored as floating-point numbers. The definition gives a range of 6 to 85 and no unit. The name (<abbr title="Injector Pulse Width — Duration of the injector opening command, which sets the fuel quantity.">IPW</abbr>, injector pulse width) and the range point to milliseconds. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Coolant (°C)</th>
+<th>-40</th>
+<th>-30</th>
+<th>-20</th>
+<th>-10</th>
+<th>0</th>
+<th>10</th>
+<th>20</th>
+<th>30</th>
+<th>40</th>
+<th>50</th>
+<th>60</th>
+<th>70</th>
+<th>80</th>
+<th>90</th>
+<th>100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Value</td>
+<td>85</td>
+<td>80</td>
+<td>66.6</td>
+<td>55.8</td>
+<td>52.7</td>
+<td>32.4</td>
+<td>22.3</td>
+<td>17.4</td>
+<td>16.4</td>
+<td>13.6</td>
+<td>11.2</td>
+<td>8.8</td>
+<td>6.0</td>
+<td>6.5</td>
+<td>6.5</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi50" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha50" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr50" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm50" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp50"><rect x="43.8" y="33" width="640.2" height="244"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="276" stroke="#e3e6ea"/><text x="43.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-40</text><line x1="135.2" y1="34" x2="135.2" y2="276" stroke="#e3e6ea"/><text x="135.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-20</text><line x1="226.7" y1="34" x2="226.7" y2="276" stroke="#e3e6ea"/><text x="226.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="318.1" y1="34" x2="318.1" y2="276" stroke="#e3e6ea"/><text x="318.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="409.6" y1="34" x2="409.6" y2="276" stroke="#e3e6ea"/><text x="409.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="501.1" y1="34" x2="501.1" y2="276" stroke="#e3e6ea"/><text x="501.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="592.5" y1="34" x2="592.5" y2="276" stroke="#e3e6ea"/><text x="592.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="43.8" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="36.8" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="249.1" x2="684" y2="249.1" stroke="#e3e6ea"/><text x="36.8" y="252.6" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="222.2" x2="684" y2="222.2" stroke="#e3e6ea"/><text x="36.8" y="225.7" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="195.3" x2="684" y2="195.3" stroke="#e3e6ea"/><text x="36.8" y="198.8" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="168.4" x2="684" y2="168.4" stroke="#e3e6ea"/><text x="36.8" y="171.9" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="43.8" y1="141.6" x2="684" y2="141.6" stroke="#e3e6ea"/><text x="36.8" y="145.1" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="43.8" y1="114.7" x2="684" y2="114.7" stroke="#e3e6ea"/><text x="36.8" y="118.2" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="43.8" y1="87.8" x2="684" y2="87.8" stroke="#e3e6ea"/><text x="36.8" y="91.3" font-size="10.5" text-anchor="end" fill="#5f6770">70</text><line x1="43.8" y1="60.9" x2="684" y2="60.9" stroke="#e3e6ea"/><text x="36.8" y="64.4" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">90</text><path d="M43.8 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Coolant temperature (°C)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">IPW Cranking Target (ms, inferred unit)</text><path d="M43.8 47.4 L89.5 60.9 L135.2 96.9 L181 126 L226.7 134.3 L272.4 188.9 L318.1 216 L363.9 229.2 L409.6 231.9 L455.3 239.4 L501.1 245.9 L546.8 252.3 L592.5 259.9 L638.3 258.5 L684 258.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp50)"/><circle cx="43.8" cy="47.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="89.5" cy="60.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="135.2" cy="96.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="181" cy="126" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="226.7" cy="134.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="272.4" cy="188.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="318.1" cy="216" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="363.9" cy="229.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="409.6" cy="231.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="455.3" cy="239.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="501.1" cy="245.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="546.8" cy="252.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="592.5" cy="259.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="638.3" cy="258.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="258.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="43.8" y1="245.9" x2="684" y2="245.9" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="240.9" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">full cylinder when running, about 11.2 ms</text><text x="327.3" y="206.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">20 °C: 22.3</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="55.8" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">IPW Cranking Target</text></svg></div><figcaption><b>Figure 6.</b> IPW Cranking Target, stock values. The start-up injection quantity falls steeply as the coolant warms up. For comparison, the normal fuel computation gives about 11.2 ms for a full cylinder at stoichiometry (load 1.0).</figcaption></figure>
+<p>Three things can be read from the curve.</p>
+<ul>
+<li>The value at 20 °C is about twice the pulse of a full cylinder in normal running, which is 10.4924 x 1.065 = 11.2 ms (see <a href="load-model.html">Engine load model</a>). The value at -40 °C is almost eight times that pulse. This is the cold-wall effect described in <a href="#principle">The principle</a>.</li>
+<li>The curve is not regular between -10 °C and 10 °C: 55.8, 52.7, then 32.4. The value at 0 °C sits high.</li>
+<li>The lowest value is at 80 °C. At 90 °C and 100 °C the table asks for slightly more, 6.5.</li>
+</ul>
+<p>The definition also holds a group "Fuel Comp - After Start Enrichment": base values and rates of return to normal fuelling by coolant and intake air temperature, and a multiplier. The timer that opens this phase is the one armed at the first rotation. The computation itself is not described in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service on a patched ROM (see <a href="polling.html">Logging throughput</a>). The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ignition switch, after the filter</td>
+<td><code>RAM_g_bIgnitionSwitch_On</code></td>
+<td><code>0xFFFF70EA</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Ignition, with the switch-off delay</td>
+<td><code>RAM_g_bPwr_IgnitionOn_Debounced</code></td>
+<td><code>0xFFFF72C8</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Power state</td>
+<td><code>RAM_g_u8Pwr_EngineState</code></td>
+<td><code>0xFFFF72C6</code></td>
+<td>byte: <code>0x80</code>, <code>0x40</code>, <code>0x20</code></td>
+</tr>
+<tr>
+<td>Start allowed by the immobiliser</td>
+<td><code>g_bImmo_StartAllowed</code></td>
+<td><code>0xFFFFA02B</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Fuel pump relay</td>
+<td><code>RAM_g_bFuelPump_Relay</code>, or <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1718</code> bit <code>0x01</code></td>
+<td><code>0xFFFF7F2C</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>No crankshaft signal</td>
+<td><code>RAM_g_bATU_CaptureTimeout</code></td>
+<td><code>0xFFFF4CEC</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Crank-mode flag</td>
+<td><code>RAM_g_bEngine_CrankMode</code></td>
+<td><code>0xFFFF6D88</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Sum of six capture intervals</td>
+<td>none</td>
+<td><code>0xFFFF4CE8</code></td>
+<td>timer counts; format not stated in the notes</td>
+</tr>
+<tr>
+<td>Engine speed</td>
+<td><code>g_fRPM_Filtered</code></td>
+<td><code>0xFFFF6D5C</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Speed at or above 500 rpm</td>
+<td><code>RAM_g_bRPM_GE_500</code></td>
+<td><code>0xFFFF520D</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Turning below 500 rpm</td>
+<td><code>RAM_g_bEngine_Stalled</code></td>
+<td><code>0xFFFF6FC8</code></td>
+<td>byte, 0 or 1</td>
+</tr>
+<tr>
+<td>Fuel mode</td>
+<td><code>RAM_g_u8FuelSys_Mode</code></td>
+<td><code>0xFFFF7346</code></td>
+<td>byte; <code>0x80</code> during the start</td>
+</tr>
+<tr>
+<td>After-start timer</td>
+<td><code>RAM_g_u8Engine_AfterStartTimer</code></td>
+<td><code>0xFFFF6D85</code></td>
+<td>byte, counts down</td>
+</tr>
+<tr>
+<td>Ignition event index</td>
+<td><code>RAM_g_u8Ign_EventIndex</code></td>
+<td><code>0xFFFF6D82</code></td>
+<td>byte, 0 to 7</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-example"><div class="c-label">Example</div><p>A log of one start with <code>RAM_g_bEngine_CrankMode</code>, <code>RAM_g_bEngine_Stalled</code>, <code>g_fRPM_Filtered</code>, <code>RAM_g_u8FuelSys_Mode</code> and <code>RAM_g_u8Pwr_EngineState</code> is enough to check the reading given above. Expected order: crank mode 1 to 0 when the starter begins to turn; stalled 1 while the speed is below 500 rpm; then fuel mode away from <code>0x80</code> and power state <code>0x20</code> together.</p>
+</div>
+<p>Some of these items carried other names in earlier descriptions of this ROM. Several of the old names suggest the CAN bus, although none of these functions is a CAN function. The correspondence helps when reading an older listing.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Older name</th>
+<th>Name used here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x0003DE8C</code></td>
+<td><code>IO_CopyFlagWithVerify</code></td>
+<td><code>Switch_Ignition_Update</code></td>
+</tr>
+<tr>
+<td><code>0x0003DE5C</code></td>
+<td><code>CAN_RX_CheckBit0Status</code></td>
+<td><code>IO_PFDR_Bit0_RawRead</code></td>
+</tr>
+<tr>
+<td><code>0x0003DEB4</code></td>
+<td><code>CAN_RX_CheckBit5Status</code></td>
+<td><code>IO_PFDR_Bit5_Bit2_RawRead</code></td>
+</tr>
+<tr>
+<td><code>0x00039260</code></td>
+<td><code>CAN_RX_BroadcastMsg</code></td>
+<td><code>Engine_CrankMode_UpdateFromCaptureFlag</code></td>
+</tr>
+<tr>
+<td><code>0x00039218</code></td>
+<td><code>CAN_RX_CheckReceiveReady</code></td>
+<td><code>CAN_RxTimeout_ClearWhileCrankMode</code></td>
+</tr>
+<tr>
+<td><code>0x00038F94</code></td>
+<td><code>FUN_00038f94</code></td>
+<td><code>Engine_CrankMode_Init</code></td>
+</tr>
+<tr>
+<td><code>0x00038E1C</code></td>
+<td><code>FUN_00038e1c</code></td>
+<td><code>RPM_Filtered_ResetWhileCrankMode</code></td>
+</tr>
+<tr>
+<td><code>0x00039162</code></td>
+<td><code>FUN_00039162</code></td>
+<td><code>Ign_EventIndex_ResetWhileCrankMode</code></td>
+</tr>
+<tr>
+<td><code>0x00009AF0</code></td>
+<td><code>CAN_HW_TxStatusRead</code></td>
+<td><code>ATU_CaptureTimeout_Poll</code></td>
+</tr>
+<tr>
+<td><code>0x00009B48</code></td>
+<td><code>CAN_HW_TxMailboxCheck</code></td>
+<td><code>ATU_CaptureTimeout_ClearOnEvent</code></td>
+</tr>
+<tr>
+<td><code>0x00009B6A</code></td>
+<td><code>CAN_HW_TxCounterReset</code></td>
+<td><code>ATU_CaptureTimeout_ClearOnEvent2</code></td>
+</tr>
+<tr>
+<td><code>0x00009164</code></td>
+<td><code>FUN_00009164</code></td>
+<td><code>ATU_CaptureISR_Main</code></td>
+</tr>
+<tr>
+<td><code>0x00009194</code></td>
+<td><code>FUN_00009194</code></td>
+<td><code>ATU_CaptureISR_Secondary</code></td>
+</tr>
+<tr>
+<td><code>0x00009084</code></td>
+<td><code>FUN_00009084</code></td>
+<td><code>ATU_Capture_Init</code></td>
+</tr>
+<tr>
+<td><code>0x0000910E</code></td>
+<td><code>FUN_0000910e</code></td>
+<td><code>ATU_Capture_PeriodicPoll</code></td>
+</tr>
+<tr>
+<td><code>0x00054AD6</code></td>
+<td><code>FUN_00054ad6</code></td>
+<td><code>FuelPump_Relay_Update</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF4CEC</code></td>
+<td><code>can_rx_mailbox2_data</code></td>
+<td><code>RAM_g_bATU_CaptureTimeout</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The community sources say little about the start sequence itself. They are precise on three neighbouring subjects: how the engine speed is computed, the cranking fuel table, and the immobiliser patches. Nothing was found on the single ignition input, on the detection of the first rotation by a capture time-out, or on the 500 rpm criterion.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mode <code>0x80</code></td>
+<td>"80 (128): Key On Engine Off" in the list of drive status modes <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Drive Status Modes</a></td>
+<td>Fuel mode <code>0x80</code> with the key on and the engine at rest, but also during the cranking and after a stall, until 500 rpm</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Engine speed formula</td>
+<td>"<abbr title="Revolutions Per Minute — Engine speed.">RPM</abbr> <span class="acr">(Revolutions Per Minute)</span> is calculated as 120000000 / x", where x is the time in microseconds of one engine cycle, added up over 6 blocks believed to be 120° each <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 24, speeps</a>; 120000000 microseconds is two minutes <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 25, speeps</a></td>
+<td>Six interval slots used in rotation, their sum at <code>0xFFFF4CE8</code>, and a ratio "constant divided by sum" at <code>0xFFFF4CE0</code>. The value of the constant and the angle of one slot are not in the notes</td>
+<td>Agrees on the structure; the constant and the 120° are not confirmed</td>
+</tr>
+<tr>
+<td>Nature of one interval</td>
+<td>An earlier post took the interval for a tooth-to-tooth time <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a>; the author later called this incorrect <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 24, speeps</a></td>
+<td>An event index from 0 to 23 drives the six-slot sum; the angle of one event is not established</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Cranking fuel table</td>
+<td>It "represents the amount of fuel to be injected during cranking" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Cranking - IPW Cranking Target</a></td>
+<td><code>IPW Cranking Target</code>, 15 points by coolant temperature, 85 to 6; fuel mode <code>0x80</code> up to 500 rpm. The function that reads the table is not traced</td>
+<td>Agrees; reader not traced</td>
+</tr>
+<tr>
+<td>Cranking fuel is separate</td>
+<td>"Cranking PW is separate" from the base pulse width <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, speeps</a>; "Crank sits all by itself and isn't scaled by anything" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a>, in answer to shifty35</td>
+<td>Nothing in the notes links the table to the base pulse width or to the measured air</td>
+<td>Agrees with what is known</td>
+</tr>
+<tr>
+<td>Cranking pulse in a log</td>
+<td>The injector pulse follows the cranking target, then drops when the engine starts; calibration LFJ1EF with a 2.5 L engine <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, AlexE</a></td>
+<td>Start-up fuel while the mode is <code>0x80</code>, normal fuel computation after 500 rpm</td>
+<td>Agrees; another calibration</td>
+</tr>
+<tr>
+<td>Shape of the table near 0 °C</td>
+<td>On LFLNEC the value at 0 °C looks abnormally high to a user <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.127, yonkinator</a>; the next revision has it too, about 10 % more fuel, and it is not necessarily a mistake <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, speeps</a></td>
+<td>LFH9EE: 55.8 at -10 °C, 52.7 at 0 °C, 32.4 at 10 °C. The value at 0 °C sits high as well</td>
+<td>Agrees; other calibrations</td>
+</tr>
+<tr>
+<td>After-start enrichment</td>
+<td>"a very brief enrichment at start up" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a>; the two multiplier tables of the group go through a maximum, and the one by idle speed is thought to be zero <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.127, speeps</a></td>
+<td>A timer loaded at the first rotation, then counted down. The enrichment computation is not in the notes</td>
+<td>Agrees on the existence; not traced</td>
+</tr>
+<tr>
+<td>Clutch pedal and starter</td>
+<td>The ECU reads the top clutch switch; the bottom one is not reported and only prevents cranking with the pedal released <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, speeps</a></td>
+<td>No clutch condition in the authorisation chain; the START position is not an input</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Parts of the immobiliser</td>
+<td>Three things are needed: a key cut for the lock, a chip known to the instrument cluster, and a synchronisation between the ECU and the cluster; interpretation by Dave Jobes <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling the immobilizer (ECU swap)</a></td>
+<td>The ECU receives <code>0x046</code>, answers on <code>0x040</code> and <code>0x4FF</code>, and compares a received key with a computed key. The unit on the other side is not visible in the ROM</td>
+<td>Agrees; partner not visible</td>
+</tr>
+<tr>
+<td>Immobiliser patches</td>
+<td>Two entries under "Engine Control - Immobilizer": PARTIAL keeps the function without tying it to one ECU, FULL bypasses it <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling the immobilizer (ECU swap)</a>. The first patch was meant to allow an ECU swap and keep the theft protection <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.42, speeps</a></td>
+<td><code>Immo_SetAuthorized</code> also sets the outputs when <code>Patch_Immobilizer_Bypass</code> holds its patched value. The definition has the two entries</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>What a refused key blocks</td>
+<td>A car without key hardware "will not even spin the starter", with code P1260, on <abbr title="software/calibration ID of a second ROM — Identifier of another LF-engine ROM used for comparison with LFH9EE in the ROM-structure study.">LF9VEB</abbr> <span class="acr">(software/calibration ID of a second ROM)</span> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, jpjammin72</a>. After an incomplete flash on LFLMED the lamp blinks and the engine turns over "but it never starts" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.114, Kwheels</a></td>
+<td>The authorisation drives PE5 and PE6 (starter relay, inferred), the fuel pump relay and the injection bitmap</td>
+<td>The first report supports the starter relay; the second shows a starter turning without authorisation. Open</td>
+</tr>
+<tr>
+<td>ECU not running</td>
+<td>With a failed flash there is "no cranking", no CAN traffic and a blinking immobiliser lamp <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a></td>
+<td>PE5 and PE6 can only be set by the running firmware</td>
+<td>Agrees with the inferred starter relay</td>
+</tr>
+<tr>
+<td>Immobiliser lamp</td>
+<td>With the function disabled the lamp does not blink <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.114, speeps</a>; with the FULL patch it blinks <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.118, kagiantas</a>, for the first minutes of driving <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.118, Kwheels</a>; the guide expects a red key lamp with FULL <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling the immobilizer (ECU swap)</a></td>
+<td>The lamp belongs to the instrument cluster; nothing about it in the notes</td>
+<td>Not found in the ROM; the sources differ among themselves</td>
+</tr>
+<tr>
+<td>Crankshaft sensor code at start</td>
+<td>P0335 appears at some starts after a reflash of a calibration modified for a throttle-based load <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, AlexE</a></td>
+<td>The code is in the catalogue (see <a href="mil-dtc.html">Fault codes and the warning lamp</a>); its monitor is not traced</td>
+<td>Not found in the ROM notes</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The sources and the ROM agree where they overlap: a six-interval speed measurement, a cranking fuel table indexed by coolant temperature and independent of the normal fuel computation, an immobiliser that authorises the start. The ROM adds the mechanics that the sources do not describe: one ignition input only, a start detected by the crankshaft signal and not by the starter, and a "started" criterion at 500 rpm. The sources add two things that the notes lack: the constant of the speed formula, and the fact that the clutch interlock is in the wiring, not in the ECU. Whether a refused key always stops the starter remains open, since the two reports differ.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method is in <a href="tuning-fuel.html">Fuel tuning</a> and <a href="tuning-driveability.html">Driveability, limiters and protections</a>. The points below follow from the mechanism.</p>
+<ul>
+<li><strong>The cranking table does not follow the injector scaling.</strong> It is a quantity in its own right. With larger injectors the same value delivers more fuel, and a cold start floods. The guide scales the whole column by the ratio of the new to the old base pulse width, both multiplied by the global multiplier: with 5.5888 against 11.1780 the factor is about 0.5. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Formula to change IPW Cranking target</a> speeps gives the same advice for large injectors. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, speeps</a></li>
+<li><strong>Ethanol.</strong> Cold ethanol evaporates poorly, so the guide raises the cranking quantity on a ROM patched for a flex-fuel sensor. The table to adjust is <code>[Flex] IPW Cranking Target</code>; the stock table must already suit the injectors, and <code>[Flex] IPW Cranking Blend</code> is left alone. The goal stated is a start within 1 to 2 seconds of cranking, without stumbling or flooding. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Cranking</a></li>
+<li><strong>A start problem is read on the fuel mode.</strong> As long as <code>RAM_g_u8FuelSys_Mode</code> is <code>0x80</code>, the normal fuel tables, the trims and the closed loop play no part. A fault that appears only after the mode leaves <code>0x80</code> is not a cranking fuel fault.</li>
+<li><strong>Immobiliser after an ECU or cluster swap.</strong> A patched ROM offers two entries under "Engine Control - Immobilizer". PARTIAL keeps the immobiliser but no longer ties the ECU to one cluster: it suits a replacement ECU. FULL bypasses the immobiliser: it suits a replaced cluster, a racing dashboard or a key without a working chip, and the key lamp may stay on. In both cases a key that turns in the lock is still needed. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling the immobilizer (ECU swap)</a> The practical side is in <a href="tuning-driveability.html">Driveability, limiters and protections</a>.</li>
+</ul>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The cranking values are large because most of the fuel stays on the walls. Too much fuel wets the spark plugs and washes the oil off the cylinder walls. Changes to this table are checked on real cold starts, one temperature range at a time.</p>
+</div>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The pin-to-terminal correspondence of the outputs PE5 and PE6 (terminal 1B, "Starter relay control") is not proven by the ROM. It can be settled on the harness, with a meter on terminal 1B while the immobiliser authorises. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether the ECU ever interrupts the starter (cut-out after the start, clutch or neutral requirement) is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><code>ECU_Task_10ms_MainGroup</code> (<code>0x000114FC</code>, reached through the thunk <code>0x0001118C</code>) has only one static caller, <code>TASK_Init_Startup</code>, and contains <code>Pwr_EngineState_Init</code>, <code>Engine_CrankMode_Init</code>, <code>DBW_InitMotorController</code> and others. It is the start-up initialisation group rather than a 10 ms task. The name is kept until its periodicity is checked (see <a href="architecture.html">Firmware architecture</a>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Which capture, <code>ICR0A</code> or <code>ICR10A</code>, receives the crankshaft sensor and which the camshaft sensor; the tooth pattern; the angle of one of the 24 events; the way the cam reference selects the first event. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The function that reads <code>IPW Cranking Target</code>, the number of injections made with it, the spark advance below 500 rpm and the after-start enrichment computation. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The reading of <code>RAM_g_bEngine_CrankMode</code> (1 = no crankshaft signal) rests on its effects. A log of one start settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Its write is <code>Engine_CrankMode_UpdateFromCaptureFlag</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The duration of the fuel pump priming and the code that times it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The value of the constant in the ratio at <code>0xFFFF4CE0</code>. The forum gives 120000000 for a time in microseconds. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="tables.html"><span>Previous</span>Calibration tables and interpolation</a><a class="next" href="can-bus.html"><span>Next</span>CAN bus: frames, identifiers and signals</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#what-a-start-needs">What a start needs</a></li><li><a href="#why-the-ecu-must-find-the-engine-position">Why the ECU must find the engine position</a></li><li><a href="#how-the-engine-speed-is-measured">How the engine speed is measured</a></li><li><a href="#cranking-fuel-and-why-a-cold-engine-needs-more">Cranking fuel, and why a cold engine needs more</a></li><li><a href="#when-the-engine-counts-as-started">When the engine counts as started</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#ignition">Ignition switch detection</a></li><li><a href="#power-states">Power states</a></li><li><a href="#starter">Starter authorisation</a></li><li><a href="#first-rotation">First rotation</a></li><li><a href="#synchronisation">Synchronisation on crank and cam</a></li><li><a href="#first-fuel-spark">First injection and spark</a></li><li><a href="#timeline">Timeline of a start</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#ipw-cranking-target">IPW Cranking Target</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

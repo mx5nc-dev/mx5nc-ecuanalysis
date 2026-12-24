@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metrics and formulas: reading a log · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/metrics.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement" open><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html" class="cur">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 5 · Measurements and metrics</div>
+<h1>Metrics and formulas: reading a log</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>A metric is a number computed from logged values that answers one question about the engine: how full the cylinders are, how far the mixture is from its target, how close the spark is to knock.</li>
+<li>A metric is only as good as its inputs. Four things decide its quality: the resolution of each value, its sample rate, its delay, and which internal variable the identifier really reads.</li>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> thinks in ratios: lambda for the mixture, load for the air, per cent for the corrections. Air-fuel ratio, grams and duty cycle are conversions made afterwards.</li>
+<li>Most community formulas are found again in the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>, constant for constant: 120, 1998 cm³, 0.0012 g/cm³, 1/255, 10.4924 ms, 1.065. A few are logger arithmetic that the ECU never computes, and a few differ.</li>
+<li>The community target for a healthy engine is a total fuel trim within 5 %, steady, in closed loop. Almost every other "normal value" depends on the calibration and must be compared with a baseline log of the same car.</li>
+<li>A table at the end of the chapter goes from a question to the variables to log, the metric to compute and the chapter that explains it.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="what-a-metric-is"><span class="secno">1.1</span>What a metric is<a class="anchor" href="#what-a-metric-is" aria-label="Link to this section">#</a></h3>
+<p>A log is a table of raw columns: engine speed, air flow, lambda, pulse width. A raw column rarely answers a question by itself. Thirty grams of air per second is a light load at 6000 rpm and a heavy one at 2000 rpm.</p>
+<p>A metric is a number computed from one or several columns so that it means the same thing in every situation. The load is the classic example: it turns "grams per second" and "revolutions per minute" into "how full is each cylinder".</p>
+<p>Two kinds of metric exist.</p>
+<ul>
+<li><strong>Computed by the ECU, read by the logger.</strong> Load, fuel trims, knock retard, estimated torque. The formula is in the ROM; the log only shows the result, more or less rounded.</li>
+<li><strong>Computed afterwards from the log.</strong> Total fuel trim, lambda error, injector duty cycle, air mass per cylinder, knock margin. The formula is applied by the logger or in a spreadsheet. The guide calls them calculated fields and notes that they cost no logging time. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a></li>
+</ul>
+<p>How a value gets into the log is described in <a href="logging.html">What can be measured, and how</a>. The identifiers and their scalings are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>. The request rates are in <a href="polling.html">Logging throughput</a>. This chapter does not repeat those lists: it says what to compute with the values, and how far the result can be trusted.</p>
+<h3 id="four-questions-to-ask-of-every-input"><span class="secno">1.2</span>Four questions to ask of every input<a class="anchor" href="#four-questions-to-ask-of-every-input" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>What it means</th>
+<th>Example on this ECU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resolution</td>
+<td>The smallest step the value can take once it has been rounded for the diagnostic answer</td>
+<td>A fuel trim read by <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x06</code> moves in steps of 0.78 %. The knock retard read by <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1746</code> moves in steps of 0.35°. A pressure read by PID <code>0x0B</code> or <code>0x33</code> moves in steps of 1 kPa. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Sample rate</td>
+<td>How many times per second the value is refreshed in the log</td>
+<td>The guide logs more than 20 parameters at 25 samples per second. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample rate</a> At 6000 rpm the engine fires 200 times per second.</td>
+</tr>
+<tr>
+<td>Delay</td>
+<td>The time between the event and its trace in the column</td>
+<td>The measured lambda reached a new target 70 to 80 ms late in one forum test. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, dbuzz</a> The trims lag behind the lambda in their turn. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, albuquerquefx</a></td>
+</tr>
+<tr>
+<td>Source</td>
+<td>Which internal variable the identifier really reads</td>
+<td>PID <code>0x10</code> is the output of the sensor curve, before any correction. PID <code>0x43</code> is the normalised load, not the raw load that indexes the load-scaling map. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>A metric is only as good as its inputs. A formula does not add information: it combines the errors of the columns it uses. Two columns read 80 ms apart, one rounded to 0.78 % and the other delayed by the exhaust, give a number with many decimals and little meaning. Before trusting a metric, check the four questions for each of its inputs.</p>
+</div>
+<p>Three short examples show the effect.</p>
+<ul>
+<li><strong>Resolution.</strong> The total trim is the sum of two bytes of 0.78 % each. It can only take multiples of 0.78 %. A "variation" of 0.8 % between two rows is one count of one byte, not a change of the engine.</li>
+<li><strong>Delay.</strong> The lambda error compares the measured lambda with the target. For about a second after the target changes, the error describes the transport of the gas, not the calibration (see the figure in <a href="logging.html">What can be measured, and how</a>).</li>
+<li><strong>Source.</strong> At 3000 rpm and a raw load of 0.25 the load-scaling map multiplies the load by 1.056. The fuel is therefore computed for 5.6 % more air than PID <code>0x10</code> shows. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A metric built on PID <code>0x10</code> and a metric built on PID <code>0x43</code> do not describe the same air.</li>
+</ul>
+<h3 id="from-the-raw-signals-to-the-metrics"><span class="secno">1.3</span>From the raw signals to the metrics<a class="anchor" href="#from-the-raw-signals-to-the-metrics" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1057.9 624" width="1057.9" height="624" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi223" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha223" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr223" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm223" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="6" width="220" height="580" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">RAW SIGNALS</text><rect x="281.3" y="6" width="495.3" height="580" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="290.3" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">COMPUTED BY THE ECU</text><rect x="831.9" y="6" width="220" height="580" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="840.9" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">COMPUTED FROM THE LOG</text><path d="M214 49 L293.3 49" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M214 129 L293.3 129" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M214 209 L293.3 209" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M214 388.5 L293.3 388.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M214 555 L293.3 555" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M489.3 49 L523 49 Q529 49 529 55 L529 81.8 Q529 87.8 535 87.8 L568.6 87.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M489.3 129 L568.6 129" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M489.3 209 L523 209 Q529 209 529 203 L529 176.2 Q529 170.2 535 170.2 L568.6 170.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M666.6 232 L666.6 266" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M764.6 129 L843.9 129" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M666.6 359 L666.6 325" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M489.3 388.5 L568.6 388.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M764.6 295.5 L843.9 295.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M764.6 388.5 L843.9 388.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M764.6 475 L843.9 475" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M391.3 418 L391.3 429 Q391.3 435 397.3 435 L935.9 435 Q941.9 435 941.9 441 L941.9 452" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><path d="M489.3 555 L843.9 555" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi223)"/><rect x="18" y="26" width="196" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="46.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air-flow meter</text><text x="116" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">voltage</text><rect x="18" y="106" width="196" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="126.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Crank sensor</text><text x="116" y="140.2" font-size="11" text-anchor="middle" fill="#5f6770">time between teeth</text><rect x="18" y="186" width="196" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="206.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Barometer, air and</text><text x="116" y="220.2" font-size="11" text-anchor="middle" fill="#5f6770">coolant temperature</text><rect x="18" y="359" width="196" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="385.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Upstream A/F sensor</text><text x="116" y="399.8" font-size="11" text-anchor="middle" fill="#5f6770">pump current</text><rect x="18" y="532" width="196" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="552.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock sensor</text><text x="116" y="566.2" font-size="11" text-anchor="middle" fill="#5f6770">vibration of the block</text><rect x="293.3" y="26" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.3" y="46.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air flow</text><text x="391.3" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x10, g/s</text><rect x="293.3" y="106" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.3" y="126.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed</text><text x="391.3" y="140.2" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x0C, rpm</text><rect x="293.3" y="186" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.3" y="206.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air density</text><text x="391.3" y="220.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6ECC, g/cm3</text><rect x="293.3" y="359" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.3" y="385.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Actual lambda</text><text x="391.3" y="399.8" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x34</text><rect x="293.3" y="532" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.3" y="552.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Noise and threshold</text><text x="391.3" y="566.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4E3C, 0xFFFF4E58</text><rect x="568.6" y="26" width="196" height="206" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="666.6" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load</text><text x="666.6" y="120" font-size="11" text-anchor="middle" fill="#5f6770">flow per filling, against</text><text x="666.6" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">a cylinder of ambient air;</text><text x="666.6" y="147" font-size="11" text-anchor="middle" fill="#5f6770">then scaled, capped, normalised</text><text x="666.6" y="160.5" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x43</text><rect x="568.6" y="266" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="666.6" y="286" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injector pulse width</text><text x="666.6" y="300" font-size="11" text-anchor="middle" fill="#5f6770">load x base time x corrections</text><text x="666.6" y="313.5" font-size="11" text-anchor="middle" fill="#5f6770">DID 0x1410</text><rect x="568.6" y="359" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="666.6" y="379" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel trims</text><text x="666.6" y="393" font-size="11" text-anchor="middle" fill="#5f6770">short-term PID 0x06</text><text x="666.6" y="406.5" font-size="11" text-anchor="middle" fill="#5f6770">long-term PID 0x07</text><rect x="568.6" y="452" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="666.6" y="472.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Desired lambda</text><text x="666.6" y="486.2" font-size="11" text-anchor="middle" fill="#5f6770">PID 0x44</text><rect x="843.9" y="106" width="196" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="941.9" y="126.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air per cylinder</text><text x="941.9" y="140.2" font-size="11" text-anchor="middle" fill="#5f6770">load x 0.60 g</text><rect x="843.9" y="266" width="196" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="941.9" y="292.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injector duty cycle</text><text x="941.9" y="306.8" font-size="11" text-anchor="middle" fill="#5f6770">speed x width / 1200</text><rect x="843.9" y="359" width="196" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="941.9" y="385.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Total trim</text><text x="941.9" y="399.8" font-size="11" text-anchor="middle" fill="#5f6770">short-term + long-term</text><rect x="843.9" y="452" width="196" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="941.9" y="472.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lambda error</text><text x="941.9" y="486.2" font-size="11" text-anchor="middle" fill="#5f6770">actual / desired - 1</text><rect x="843.9" y="532" width="196" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="941.9" y="552.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock margin</text><text x="941.9" y="566.2" font-size="11" text-anchor="middle" fill="#5f6770">threshold - noise</text><text x="529" y="383.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">closed loop</text><rect x="8" y="600" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="38" y="610" font-size="10" fill="#5f6770">RAM variable</text><rect x="117.3" y="600" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="147.3" y="610" font-size="10" fill="#5f6770">sensor / input</text><rect x="228.7" y="600" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="258.7" y="610" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> How the main metrics derive from the raw signals. Left: what the sensors give. Middle: what the ECU computes and publishes, with the identifier to log. Right: what is computed afterwards from the log. An error in a box on the left or in the middle goes through to the right.</figcaption></figure>
+<h3 id="three-levels-of-confidence-for-a-formula"><span class="secno">1.4</span>Three levels of confidence for a formula<a class="anchor" href="#three-levels-of-confidence-for-a-formula" aria-label="Link to this section">#</a></h3>
+<p>Each formula of this chapter belongs to one of three classes. The <a href="#cross-check">cross-check</a> gives the class of every formula, number by number.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Meaning</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Confirmed by the ROM notes</td>
+<td>The same operation, with the same constants, is read in the LFH9EE code or data</td>
+<td>Base load, normalised load, calculated load, corrected air flow, base pulse width, sum of the trims</td>
+</tr>
+<tr>
+<td>Community knowledge only</td>
+<td>The formula is logger arithmetic or workshop practice. The ECU does not compute it, or the ROM notes do not hold it</td>
+<td>Air-fuel ratio from lambda, injector duty cycle, injector flow conversion, air density constants, healthy ranges</td>
+</tr>
+<tr>
+<td>Differs</td>
+<td>The source and the ROM do not say the same thing</td>
+<td>Order of the load limit and the load scaling, the "g/rev" label of the load, the step of the knock retard</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>The addresses, constants and stock values are those of the stock LFH9EE calibration. The healthy ranges come from the community: they were observed on other cars, often with other calibrations, and are given with their source. No baseline log of a stock LFH9EE car is part of the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+</div>
+<h2 id="mixture"><span class="secno">2</span>Mixture: lambda, air-fuel ratio, trims<a class="anchor" href="#mixture" aria-label="Link to this section">#</a></h2>
+<h3 id="lambda-air-fuel-ratio-equivalence-ratio"><span class="secno">2.1</span>Lambda, air-fuel ratio, equivalence ratio<a class="anchor" href="#lambda-air-fuel-ratio-equivalence-ratio" aria-label="Link to this section">#</a></h3>
+<p>The physics is explained in <a href="fuel-modes.html#principle">Fuel modes</a>. Three numbers describe the same mixture.</p>
+<pre><code class="language-text">lambda            = actual air-fuel ratio / stoichiometric air-fuel ratio of the fuel
+air-fuel ratio    = lambda x stoichiometric ratio of the fuel          petrol: lambda x 14.7
+equivalence ratio = 1 / lambda                                         strict definition: above 1 is rich
+</code></pre>
+<p>The ECU works in lambda and in per cent of fuel. It does not compute an air-fuel ratio. speeps puts it this way: a value of 1 targets the stoichiometric mixture "for whatever fuel is being used". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a></p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The diagnostic standard names PIDs <code>0x34</code> and <code>0x44</code> "equivalence ratio", and the community logs call them EQ_RATIO_ACT and EQ_RATIO_DSD. The number they carry on this ECU is lambda: 0.85 is rich, 1.05 is lean. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging</a> It is not the strict equivalence ratio, which would read 1.18 for the same rich mixture.</p>
+</div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>Desired lambda: the mixture the ECU aims at. Actual lambda: the mixture measured by the upstream air-fuel sensor.</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>A ratio without unit. Below 1 is rich, above 1 is lean.</td>
+</tr>
+<tr>
+<td>To log, desired</td>
+<td>PID <code>0x44</code>: two bytes x 2/65536, read from <code>g_fSTFT_FIFO_Current</code> (<code>0xFFFF7880</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> In open loop, the target ramp <code>RAM_g_fOL_LambdaTarget</code> (<code>0xFFFF7738</code>) can be read by address.</td>
+</tr>
+<tr>
+<td>To log, actual</td>
+<td>PID <code>0x34</code>: first two bytes x 2/65536, read from <code>RAM_g_fAFS_EqRatio_Reported</code> (<code>0xFFFF6E34</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> DID <code>0x174F</code> gives the instantaneous value <code>RAM_g_fAFS_EqRatio_Instant</code> (<code>0xFFFF8830</code>), but on one byte: steps of 0.0078.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>Closed loop cycles about 3 % around the stoichiometric mixture. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, speeps</a> At full load a naturally aspirated engine is usually tuned to lambda 0.85, an air-fuel ratio of 12.5. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - AFR</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.28, speeps</a> Above 20:1 on deceleration is normal: the injectors are off. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.28, speeps</a></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>An air-fuel ratio means nothing without the fuel. The sensor answers late. During a fuel cut the reading describes air, not a mixture. In closed loop the desired lambda is not exactly 1.000: the variable behind PID <code>0x44</code> also carries small terms derived from the downstream sensor. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Which stoichiometric ratio.</strong> The sources do not agree on the constant, which is one more reason to stay in lambda.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Where it comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14.7</td>
+<td>The usual value for petrol; used by speeps in his conversions <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a></td>
+</tr>
+<tr>
+<td>14.71</td>
+<td>The constant of the guide's calculated field "<abbr title="Air-Fuel Ratio — Mass ratio of air to fuel (about 14.7:1 is stoichiometric for gasoline).">AFR</abbr> <span class="acr">(Air-Fuel Ratio)</span>" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a></td>
+</tr>
+<tr>
+<td>14.57</td>
+<td>"The ecu references 14.57", according to speeps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a>. Not found in the ROM notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>14.13</td>
+<td>Petrol with 10 % ethanol, a remark of albuquerquefx reported by speeps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The fuel target tables of the ROM are stored as a percentage of extra fuel. The conversion is an inverse law. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Conversions</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a></p>
+<pre><code class="language-text">lambda = 1 / (1 + x / 100)          x = raw table value, per cent of extra fuel
+x      = (1 / lambda - 1) x 100
+
+x = 0      lambda 1.000             x = 17.65   lambda 0.850
+x = 6.25   lambda 0.941             x = 25      lambda 0.800
+</code></pre>
+<p>The ROM confirms this law on one constant: the threshold <code>Spark Target - High Fuel Demand Lambda Threshold</code> (<code>0x000CE390</code>) holds the raw value 6.25, which the table definition shows as lambda 0.94. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="desired-against-actual-the-lambda-error"><span class="secno">2.2</span>Desired against actual: the lambda error<a class="anchor" href="#desired-against-actual-the-lambda-error" aria-label="Link to this section">#</a></h3>
+<p>The lambda error says how far the measured mixture is from the target, in per cent.</p>
+<pre><code class="language-text">lambda error (%) = (actual lambda / desired lambda - 1) x 100
+                   positive: leaner than commanded, fuel is missing
+                   negative: richer than commanded, there is too much fuel
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>Relative gap between measured and desired lambda. The guide calls the quality of this match "fuel tracking". <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a></td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>Per cent.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>PID <code>0x34</code>, PID <code>0x44</code>, and PID <code>0x03</code> to know the fuel state of each row.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>The guide rates a measured 0.846 for a target of 0.85 as great (0.5 %), and 0.80 or 0.90 as poor (6 %). <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>Usable only on steady rows. In closed loop the trims hide the error: a perfect lambda with a total trim of +12 % is not a healthy engine. In open loop nothing corrects it, so the error is the calibration error itself.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-example"><div class="c-label">Example</div><p>The guide takes a target of 12.5:1 and a measurement of 11.9:1. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> What's closed loop</a> The error is 11.9 / 12.5 - 1 = -4.8 %: the engine runs 4.8 % rich. In closed loop the ECU would answer with a trim of about -5 %.</p>
+</div>
+<h3 id="fuel-trims-short-term-long-term-total"><span class="secno">2.3</span>Fuel trims: short-term, long-term, total<a class="anchor" href="#fuel-trims-short-term-long-term-total" aria-label="Link to this section">#</a></h3>
+<p>A fuel trim is the correction, in per cent, that the ECU applies to the fuel to bring the measured lambda back to the target. +5 % means that the ECU adds 5 % of fuel; -5 % means that it removes 5 %. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a> The mechanism is the subject of <a href="fuel-trims.html">Fuel trims and injector pulse width</a>.</p>
+<pre><code class="language-text">short-term trim (%) = 100 / (base factor + feedback correction) - 100       STFT_UpdateCorrectionPct, 0x000467A6
+fuel multiplier     = (100 + short-term + long-term + other corrections) / 100
+                                                                            IPW_FuelTrimCorrection_Combine, 0x00045A1A
+total trim (%)      = short-term trim + long-term trim                      computed from the log
+</code></pre>
+<ul>
+<li>The base factor is <code>g_fSTFT_FIFO_Current</code> (<code>0xFFFF7880</code>), the variable that PID <code>0x44</code> publishes as the desired lambda. The feedback correction is <code>g_fLTFT_Learned</code> (<code>0xFFFF794C</code>), whose name misleads: it is the output of the fast controller. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The law is inverse, like the fuel target: a factor of 0.95 gives +5.26 %, a factor of 1.05 gives -4.76 %. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>IPW_FuelTrimCorrection_Combine</code> adds the two trims and the other percentage corrections to 100, then applies two multipliers and a limit. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The total trim is therefore a plain sum, as the guide and the forum compute it. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a></li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Short-term trim</th>
+<th>Long-term trim</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The fast correction of the closed-loop controller</td>
+<td>The slow correction, read from an adaptive memory by air-flow range (see <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a>)</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>Per cent of fuel</td>
+<td>Per cent of fuel</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>PID <code>0x06</code>: (A - 128) x 100/128, from <code>RAM_g_fSTFT_pct</code> (<code>0xFFFF75E0</code>) <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>PID <code>0x07</code>: same formula, from <code>RAM_g_fLTFT_pct</code> (<code>0xFFFF75F0</code>) <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>Moves all the time around 0</td>
+<td>Stable for a given air flow</td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>Can sit at exactly 0 % for about half a second while the controller is held: not a logging fault <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>One value per air-flow range: it changes when the engine crosses a breakpoint</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Total trim</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>Short-term plus long-term: what the ECU had to add or remove in all.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>PID <code>0x06</code> and PID <code>0x07</code>, with PID <code>0x03</code> or <code>RAM_g_bFuelSys_ClosedLoopActive</code> (<code>0xFFFF75E8</code>) to keep the closed-loop rows only. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging</a></td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>Within 5 %. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.28, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.34, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.33, IND</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Methodology / How to do it.</a> speeps adds that his stock calibration "will occasionally hit 7%". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.28, speeps</a></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>Valid in closed loop only. Step of 0.78 %. Changes with the fuel tank and the temperature, so chasing 0 % is pointless. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fuels trims and load scaling</a> The identifier of the downstream sensor "trim", DID <code>0x163E</code>, must not be added: speeps describes it as a raw closed-loop target, not a trim. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.28, speeps</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>A modified calibration can change what PID <code>0x06</code> returns. One known case returns the total correction instead of the short-term trim (see <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>). Adding PID <code>0x07</code> to it then counts the long-term trim twice.</p>
+</div>
+<p>From a trim to a correction: a total trim of +x % on a steady point means that the fuel computed there was x % too small. The correction factor for the table that is being calibrated is <code>1 + x / 100</code>. Which table deserves it is a tuning question, treated in <a href="tuning-fuel.html">Fuel tuning</a>.</p>
+<h2 id="air"><span class="secno">3</span>Air: flow, load, mass per cylinder, density<a class="anchor" href="#air" aria-label="Link to this section">#</a></h2>
+<h3 id="air-mass-flow"><span class="secno">3.1</span>Air mass flow<a class="anchor" href="#air-mass-flow" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The mass of air that passes the air-flow meter per second.</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td>Sensor voltage read through the sensor curve. The ECU also computes a corrected flow from the final load: <code>LoadFinal_SD x 1998 x density x rpm / 120</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>Grams per second.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>PID <code>0x10</code>: two bytes x 0.01 g/s, from <code>RAM_g_fMAFScaling_CurveOutput</code> (<code>0xFFFF6E78</code>). The voltage is DID <code>0x1177</code>, two bytes / 4096 V. The corrected flow is <code>RAM_g_fAirflow_Theoretical_gps</code> (<code>0xFFFF6E7C</code>), by address only. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>About 125 g/s at the redline in third gear on a stock 2.0 L. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.99, tom.nc</a> About 3 g/s at idle was judged correct, on a car fitted with a forced-induction kit. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.63, shifty35</a> The stock sensor curve ends at 213.6 g/s for 5 V. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>PID <code>0x10</code> is the raw lookup of the sensor curve, not the air the ECU uses for the fuel. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.75, speeps</a> The long-term trim ranges are chosen with the corrected flow, not with PID <code>0x10</code>. The flow alone does not say how full the cylinders are.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A quick plausibility check: a load of 0.9 at 7000 rpm corresponds to 0.9 x 1998 x 0.0012 x 7000 / 120 = 126 g/s, which matches the forum figure for a stock engine.</p>
+<h3 id="load"><span class="secno">3.2</span>Load<a class="anchor" href="#load" aria-label="Link to this section">#</a></h3>
+<p>The load is the mass of air trapped in one cylinder, divided by the mass the same cylinder holds when full of air at a reference density. The full explanation and the chain are in <a href="load-model.html">Engine load model</a>.</p>
+<pre><code class="language-text">base load        = 120 x air flow / (1998 x ambient density x engine speed)
+final load       = min(raw load x scale factor, load limit)
+normalised load  = final load x ambient density / 0.0012
+calculated load  = 0.0012 x normalised load x 100 / (load limit x ambient density)       per cent
+</code></pre>
+<p>The four lines are read in the code, with these constants. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Several loads live in memory, and a log must say which one it shows.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Load</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Identifier</th>
+<th>What it tells</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raw load</td>
+<td><code>RAM_g_fRawLoad_SD</code></td>
+<td><code>0xFFFF6E58</code></td>
+<td>none</td>
+<td>How well the engine breathes, before the map. Axis of <code>Load_Scaling</code>.</td>
+</tr>
+<tr>
+<td>Final load</td>
+<td><code>RAM_g_fLoadFinal_SD</code></td>
+<td><code>0xFFFF6E44</code></td>
+<td>none</td>
+<td>Raw load x factor, capped by the limit</td>
+</tr>
+<tr>
+<td>Load limit</td>
+<td><code>RAM_g_fLoad_Limit</code></td>
+<td><code>0xFFFF6E60</code></td>
+<td>none</td>
+<td>The cap of the final load at this engine speed</td>
+</tr>
+<tr>
+<td>Normalised load, "absolute load"</td>
+<td><code>RAM_g_fLoad_Normalized</code></td>
+<td><code>0xFFFF6EC8</code></td>
+<td>PID <code>0x43</code>: two bytes x 100/255 %</td>
+<td>Proportional to the grams of air per filling. Axis of most tables.</td>
+</tr>
+<tr>
+<td>Relative load</td>
+<td><code>RAM_g_fLoad_Relative</code></td>
+<td><code>0xFFFF6F88</code></td>
+<td>none</td>
+<td>Axis of the power-enrichment target, and the load compared with the open-loop threshold</td>
+</tr>
+<tr>
+<td>Calculated load</td>
+<td>computed on request</td>
+<td>none</td>
+<td>PID <code>0x04</code>: one byte x 100/255 %</td>
+<td>The present load against the largest load allowed at this speed</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>A ratio without unit. 1.0, or 100 %, is one cylinder full of air at 0.0012 g/cm³.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>PID <code>0x43</code> for the tables that read the normalised load. <code>0xFFFF6E58</code> to place a point in the load-scaling map. <code>0xFFFF6E44</code> with <code>0xFFFF6E60</code> to see a clipped load.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>About 0.25 at idle and light cruise, 0.9 to 1.0 at full throttle on a naturally aspirated engine (typical values, see <a href="load-model.html#principle">Engine load model</a>). One owner reports 0.20 to 0.28 at idle. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, yonkinator</a> The stock limit lies between 0.76 and 1.03 according to the engine speed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>The load is not "g/rev", although a public logger configuration labels it so: it is a cylinder-fill ratio. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a> A final load equal to the limit is clipped: the fuel no longer follows the air. PID <code>0x04</code> is a ratio made for display, and speeps advises to ignore it. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>At altitude or in hot air the limit can clip the load without the absolute load showing it, because the limit acts before the density ratio. speeps explains a case at 5000 ft in exactly this way. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a> The check is <code>RAM_g_fLoadFinal_SD</code> against <code>RAM_g_fLoad_Limit</code>, not PID <code>0x43</code> against the table.</p>
+</div>
+<h3 id="air-mass-per-cylinder"><span class="secno">3.3</span>Air mass per cylinder<a class="anchor" href="#air-mass-per-cylinder" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The grams of air that one cylinder traps for one combustion.</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td>From the load: <code>normalised load x 0.60</code>. From the sensor: <code>30 x air flow / engine speed</code>, for four cylinders.</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>Grams per filling. One revolution holds two fillings: a load of 1.0 is 1.2 g per revolution.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>PID <code>0x43</code>; or PID <code>0x10</code> with PID <code>0x0C</code>.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>0.15 g at a load of 0.25; 0.54 to 0.60 g at full throttle. These are the load figures above multiplied by 0.60 g.</td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>The two formulas agree only in steady running and without correction: the first includes the load-scaling map and the limit, the second does not. Their ratio on a steady point is the scale factor applied by the ECU.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The constant 0.60 g is one cylinder of 499.5 cm³ at 0.0012 g/cm³. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <strong>Example:</strong> 30 g/s at 3000 rpm gives 30 x 30 / 3000 = 0.30 g per filling, a load of 0.50.</p>
+<h3 id="air-density"><span class="secno">3.4</span>Air density<a class="anchor" href="#air-density" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The mass of one cubic centimetre of the air that the engine breathes.</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td>In the ROM: computed by <code>LoadModel_ComputeAirDensityFactor</code> (<code>0x0003AF00</code>) from the barometric pressure, the intake air temperature and sometimes the coolant temperature. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Published by speeps: <code>353 x BARO / (101320 x ((ECT - IAT) x 0.1992 + IAT + 273))</code>, pressure in kPa, temperatures in °C. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Air density</a></td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>g/cm³. The reference is <code>Air_Density_g_cm3</code> (<code>0x000CA964</code>) = 0.0012. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>To log</td>
+<td><code>RAM_g_fAirDensity_BaroTempFactor</code> (<code>0xFFFF6ECC</code>), by address. The inputs have identifiers: PID <code>0x33</code> (<code>RAM_g_fBaro_kPa</code>, <code>0xFFFF4F64</code>), PID <code>0x0F</code>, PID <code>0x05</code>.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>No community range. With the published formula at 101.32 kPa: 0.001205 with air and coolant at 20 °C; 0.001150 with air at 20 °C and coolant at 90 °C; 0.000959 at 84.5 kPa (about 1500 m) with the same temperatures. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>The constants of the published formula were not read in the code. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The unit of <code>0xFFFF6ECC</code> is inferred: the load formulas use it as a density, but the identifier list describes it as a factor between 0.6 and 1.2. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> A logged value near 0.0012 settles it. PID <code>0x33</code> has a step of 1 kPa, about 1 % of the density.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The published formula is the ideal gas law. 353 is 101325 / 287, the reference pressure divided by the gas constant of air, and the bracket is a temperature between that of the intake air and that of the coolant: the air warms up on its way to the cylinder. With the published weight, a warm engine sees air about 14 °C hotter than the intake sensor at 20 °C.</p>
+<h2 id="fuel-delivery"><span class="secno">4</span>Fuel delivery: pulse width and duty cycle<a class="anchor" href="#fuel-delivery" aria-label="Link to this section">#</a></h2>
+<h3 id="injector-pulse-width"><span class="secno">4.1</span>Injector pulse width<a class="anchor" href="#injector-pulse-width" aria-label="Link to this section">#</a></h3>
+<p>The pulse width is the time during which the ECU holds an injector open for one combustion.</p>
+<pre><code class="language-text">pulse width (ms) = normalised load x IPW_Base x Injector_Scaling_Global_Multiplier x fuel correction (%) / 100
+                 = normalised load x 10.4924 x 1.065 x fuel correction / 100            IPW_BaseFromLoad_Compute, 0x00042E04
+dead time (ms)   = Injector Battery Offset(supply voltage, manifold vacuum)             ComputeInjectorBatteryOffsetTicks, 0x000446EA
+</code></pre>
+<ul>
+<li><code>IPW_Base</code> (<code>0x000CB62C</code>) = 10.4924 ms is the time needed to feed one full reference cylinder at lambda 1. <code>Injector_Scaling_Global_Multiplier</code> (<code>0x000CAAD4</code>) = 1.065. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Their product is 11.18 ms.</li>
+<li>The fuel correction is the sum described <a href="#mixture">above</a>: the two trims, the open-loop and transient corrections, with 100 added. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The dead time is the delay before the injector really flows. It is read in the table <code>Injector Battery Offset</code> (<code>0x000CB71C</code>) by supply voltage and manifold vacuum, and converted into timer ticks of a quarter of a microsecond: 1 ms is 4000 ticks. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The community formula has one more factor, the injector scaling by manifold pressure: <code>Injector Scaling</code> (<code>0x000CB678</code>) in the table definition. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector pulse width</a> speeps states that this core computation happens before the low-level routine that handles the dead time. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.129, speeps</a></li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>Milliseconds.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>DID <code>0x1410</code>: two bytes x 0.008 ms, read from the buffer <code>g_fIPW_FloatBuf_OBD</code> (<code>0xFFFF73A0</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Supply voltage PID <code>0x42</code> next to it, to place the point in the dead-time table.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>No community range: the width follows the load. Computed with the stock constants, before injector scaling and dead time: 2.8 ms at a load of 0.25, 5.6 ms at 0.50, 11.6 ms at a load of 0.9 and lambda 0.87. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The guide advises never to set the minimum pulse width below 0.4 ms. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Min &gt; IPW Min</a></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>A computed width is not a pulse delivered. Whether DID <code>0x1410</code> includes the dead time is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> At short widths the dead time dominates: an error of 0.1 ms is 1 % of a 10 ms pulse and 10 % of a 1 ms pulse. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>Two addresses are easily taken for the pulse width. <code>RAM_g_wIPW_InjPulseWidth_OBD</code> (<code>0xFFFF7417</code>) is an index from 0 to 4 into a buffer. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <code>RAM_g_fIPW_Final_ms</code> (<code>0xFFFF7484</code>, listed as <code>g_fIPW_Computed</code> in the identifier chapter) is named as the final pulse width, but the notes on the pulse-width computation show it multiplied by the load and by the global multiplier, in the place of the base time. It may therefore be the base time after injector scaling, about 10 ms whatever the load. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> A log at idle and at full load settles it. Until then, DID <code>0x1410</code> is the value to use.</p>
+</div>
+<h3 id="injector-duty-cycle"><span class="secno">4.2</span>Injector duty cycle<a class="anchor" href="#injector-duty-cycle" aria-label="Link to this section">#</a></h3>
+<p>The duty cycle is the share of the engine cycle during which an injector is open.</p>
+<pre><code class="language-text">duty cycle (%) = pulse width (ms) / cycle duration (ms) x 100
+               = pulse width x engine speed / 1200              cycle duration = 120 000 / engine speed
+</code></pre>
+<p>This is the guide's calculated field: engine speed x FUEL_PW x 0.00083333, and 0.00083333 is 1/1200. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a> The formula assumes one injection per cylinder and per cycle of two revolutions.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>Per cent.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>DID <code>0x1410</code> and PID <code>0x0C</code>.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>The guide sizes injectors for 85 % at the power goal. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector right sizing</a> A tuned 2.5 L reports 73 % at most. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.44, nassso</a> Computed with the stock constants on petrol: about 58 % at a load of 0.9 and 6000 rpm, 67 % at 7000 rpm, dead time not included. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>The ECU does not compute this value: it is logger arithmetic, and the ROM notes do not describe the injection scheduling it assumes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> Pulse width and engine speed are read at different instants. Near 100 % the injector no longer closes between two cycles and the fuel stops following the command.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The guide states that a stock 2.0 L reaches 100 % around 6000 rpm, in its section on fuel with a high ethanol content. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Flex fuel, Hardware requirements</a> The computation with the stock constants gives about 58 % on petrol at that speed, and about 75 % with 30 % more fuel, dead time not included: lower than the guide's figure. Neither number is measured here. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="ignition"><span class="secno">5</span>Ignition: advance, knock retard, knock margin<a class="anchor" href="#ignition" aria-label="Link to this section">#</a></h2>
+<h3 id="spark-advance"><span class="secno">5.1</span>Spark advance<a class="anchor" href="#spark-advance" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The crank angle before top dead centre at which the spark fires. A negative value is after top dead centre.</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td><code>min(target, limit) - retards</code>, then a rate limit and a trim per cylinder (see <a href="spark-timing.html">Spark timing</a>).</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>Crank degrees before top dead centre.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>PID <code>0x0E</code>: one byte, A/2 - 64, from <code>RAM_g_fSparkFinal_Published</code> (<code>0xFFFF7AA0</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The four values after the cylinder trims are in <code>RAM_afSparkFinal_PerCylinder</code> (<code>0xFFFF7AC8</code>).</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>At idle "normally between 8-12". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a> Stock full-load target: 14.6° at 3000 rpm, 17.3° at 7000 rpm. Stock limit at a load of 0.25 and 3000 rpm: 41.3°. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>Step of 0.5°. The published value is the advance before the cylinder trims. At idle the advance is the output of the speed controller, about 0.13° per rpm of error: it never stays still, and this is normal. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The useful metric is rarely the advance itself. It is the gap between the advance and what the tables ask for at the same speed and load: that gap is the sum of the retards. The variables that split it are listed in <a href="spark-timing.html#variables">Spark timing</a>.</p>
+<h3 id="knock-retard"><span class="secno">5.2</span>Knock retard<a class="anchor" href="#knock-retard" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The spark retard added after a knock detection, common to the four cylinders.</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td>+1.70° per call of the periodic task while knock is validated, up to 8°; held, then -0.17° per call (see <a href="knock.html">Knock detection and HiDet mode</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>Crank degrees of retard.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>DID <code>0x1746</code>: one byte x 0.3515625°. <code>RAM_g_fKR_Retard</code> (<code>0xFFFF7C20</code>) by address for the exact value. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>No numeric range was found in the sources. The mechanism gives the reading: 0 most of the time; a retard below 2.8° is never counted towards HiDet; a counted sum of 11.25° switches to the HiDet tables. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>A slow log can "completely miss real <abbr title="Knock Retard — Spark retard applied after knock is detected.">KR</abbr> <span class="acr">(Knock Retard)</span> events". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a> The identifier rounds to 0.35°: the return at 0.17° per call is invisible half of the time. One knock event can add several steps.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A companion metric tells how close the ECU is to changing tables: <code>RAM_g_fHiDet_KRAccum</code> (<code>0xFFFF7C30</code>) divided by 11.25. HiDet itself is <code>RAM_g_bHiDet_Mode</code> (<code>0xFFFF7C40</code>), or bit <code>0x01</code> of DID <code>0x1706</code>.</p>
+<h3 id="knock-margin"><span class="secno">5.3</span>Knock margin<a class="anchor" href="#knock-margin" aria-label="Link to this section">#</a></h3>
+<p>The knock retard says that the ECU reacted. The knock margin says how close it was to reacting.</p>
+<pre><code class="language-text">knock margin = threshold - background noise          RAM_g_fKS_Threshold_Cur - RAM_g_fKS_Background_Cur
+headroom     = threshold - magnitude                 RAM_g_fKS_Threshold_Cur - RAM_g_fKS_Mag, one combustion
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>Units of knock magnitude, 0 to 319. No physical unit.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td><code>RAM_g_fKS_Threshold_Cur</code> (<code>0xFFFF4E58</code>), <code>RAM_g_fKS_Background_Cur</code> (<code>0xFFFF4E3C</code>), <code>RAM_g_fKS_Mag</code> (<code>0xFFFF4E20</code>) and <code>RAM_g_u8KS_CylIndex</code> (<code>0xFFFF4E82</code>). One read of 72 bytes at <code>0xFFFF4E14</code> returns them together.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>From the stock tables: about 12 at the least, 85 at the most. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A margin under 20 together with detections points to false knock. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The community gives the threshold formula, not a range. <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>The values are rewritten at every combustion: each row of the log shows a random cylinder. The margin collapses when the noise approaches 319. See <a href="knock.html#variables">Knock detection and HiDet mode</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="others"><span class="secno">6</span>Cam, torque, states, voltage<a class="anchor" href="#others" aria-label="Link to this section">#</a></h2>
+<h3 id="cam-angle-target-against-actual"><span class="secno">6.1</span>Cam angle: target against actual<a class="anchor" href="#cam-angle-target-against-actual" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The advance of the intake camshaft, and the gap between what the ECU asks for and what the phaser gives.</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td><code>cam error = target - actual</code>. The target has no identifier, but it can be rebuilt: <code>target = actual + error</code>.</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>Degrees; inferred to be crank degrees. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>To log</td>
+<td>Actual: DID <code>0x16CD</code>, signed 16 bits x 0.0625°, from <code>RAM_g_fVCT_ActualAngle</code> (<code>0xFFFF81FC</code>). Error: DID <code>0x16CE</code>, same format, from <code>RAM_g_fVCT_AngleError</code> (<code>0xFFFF8220</code>). Target: <code>RAM_g_fVCT_DesiredAngle</code> (<code>0xFFFF8204</code>), by address. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>0° with the coolant below 63 °C ; up to 25° with the stock map. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a> A forum log shows the angle falling to 0° when the pedal is released. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.127, shifty35</a> The phaser itself reaches 34° to 35°. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, David Ferguson</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, dbuzz</a></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>Both identifiers are signed. A logger that reads them as unsigned shows about 4096 for a small negative value. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.92, nnamssorxela</a> An engine without phaser makes the logger fail. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Logging</a> A lasting error means that the phaser does not follow; a short one after a load change is the normal response time.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="estimated-torque"><span class="secno">6.2</span>Estimated torque<a class="anchor" href="#estimated-torque" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The torque that the ECU believes the engine produces, from a model fed with load, engine speed and spark advance (see <a href="torque.html">Torque model</a>).</td>
+</tr>
+<tr>
+<td>Formula</td>
+<td>Model: <code>Peak - Curvature x (Vertex - advance)²</code>. Request path: <code>torque = BMEP x 1998 / (4 x pi x 1000)</code>, pressure in kPa. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>N·m.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td><code>RAM_g_fTorqueModel_Est_Base_Nm</code> (<code>0xFFFF6FF4</code>), by address. No diagnostic identifier. The torque published to the stability control is on <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frame <code>0x200</code>: raw value - 10000, 1 N·m per bit (<code>RAM_g_CAN_0x200_signal_bytes45_f32</code>, <code>0xFFFF7018</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>The stock tables peak at 1214 kPa, 193.1 N·m, at 5000 rpm. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The rated torque of the engine is 189 N·m at 5000 rpm. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Engines</a></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>It is a model of the stock engine, not a measurement. speeps warns that the torque request "has absolutely nothing to do with real world engine torque". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a> The estimate is normalised to 101.3 kPa and 293 K. On a modified engine the number keeps describing the stock one.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="fuel-system-status-and-drive-status-modes"><span class="secno">6.3</span>Fuel-system status and drive status modes<a class="anchor" href="#fuel-system-status-and-drive-status-modes" aria-label="Link to this section">#</a></h3>
+<p>These two values are not metrics. They are the labels that say which rows of a log a metric may use.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>To log</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fuel-system status</td>
+<td>PID <code>0x03</code>, first byte</td>
+<td><code>0x01</code> open loop, closed loop not yet active; <code>0x02</code> closed loop; <code>0x04</code> open loop from driving conditions; <code>0x08</code> open loop, fault; <code>0x10</code> closed loop, fault <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Fuel mode, the "drive status" of the forum</td>
+<td><code>RAM_g_u8FuelSys_Mode</code> (<code>0xFFFF7346</code>), by address</td>
+<td><code>0x80</code> cranking, <code>0x40</code> limiter cut, <code>0x20</code> maximum speed, <code>0x10</code> deceleration cut, <code>0x08</code> deceleration without cut, <code>0x04</code> high load, <code>0x02</code> normal <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Closed-loop flag</td>
+<td><code>RAM_g_bFuelSys_ClosedLoopActive</code> (<code>0xFFFF75E8</code>), by address</td>
+<td>1 = closed loop <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Derived metric</td>
+<td>Share of the rows spent in each state; length of each stay in status <code>0x01</code> after a deceleration.</td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>In daily driving the mode moves between 2, 4 and 10 (hexadecimal). <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Drive Status Modes</a> A status of <code>0x01</code> after a deceleration is the normal wait before closed loop, up to 220 calls near zero air flow. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>Logs show the mode in decimal: 16 is <code>0x10</code>, 64 is <code>0x40</code>, 128 is <code>0x80</code>. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a> A public logger configuration scales PID <code>0x03</code> by 1/256 to keep its first byte. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, kagiantas</a> <code>RAM_g_u8Pwr_EngineState</code> (<code>0xFFFF72C6</code>) uses the same kind of coding but is the power state of the ECU, not a fuel state. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The meaning of each mode is in <a href="fuel-modes.html">Fuel modes</a>.</p>
+<h3 id="battery-voltage"><span class="secno">6.4</span>Battery voltage<a class="anchor" href="#battery-voltage" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definition</td>
+<td>The supply voltage seen by the ECU.</td>
+</tr>
+<tr>
+<td>Unit</td>
+<td>Volts.</td>
+</tr>
+<tr>
+<td>To log</td>
+<td>PID <code>0x42</code>: two bytes x 0.001 V, from <code>RAM_g_fBattery_Voltage</code> (<code>0xFFFF6C5C</code>). The alternator voltage is DID <code>0x16E9</code> (steps of 0.125 V) and its target DID <code>0x097C</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Healthy range</td>
+<td>13.8 to 13.9 V with a warm engine on one car, 13.2 to 13.5 V on others. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, AlexE</a></td>
+</tr>
+<tr>
+<td>Trap</td>
+<td>The voltage is an input of the injector dead time: a sagging supply lengthens the dead time and shifts the mixture at short pulse widths. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It changes slowly, so a slow sample group is enough. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a> A weak battery is also a risk when flashing. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Is it running well ?</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="charts"><span class="secno">7</span>Reading the classic charts<a class="anchor" href="#charts" aria-label="Link to this section">#</a></h2>
+<p>A metric becomes useful when it is drawn against the quantity that organises it. Three charts cover most of the fuel work of the guide and the forum.</p>
+<h3 id="trims-against-air-flow"><span class="secno">7.1</span>Trims against air flow<a class="anchor" href="#trims-against-air-flow" aria-label="Link to this section">#</a></h3>
+<p>The long-term trim is stored by air-flow range, and the sensor curve is a function of air flow. Drawing the total trim against the air flow therefore shows at once whether the error follows the flow.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340" width="700" height="340" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi224" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha224" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr224" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm224" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp224"><rect x="50.3" y="33" width="633.7" height="264"/></clipPath><rect x="50.3" y="99.5" width="633.7" height="131" fill="#f3f4f6"/><text x="678" y="112.5" font-size="10" text-anchor="end" fill="#5f6770">community target: within 5 %</text><line x1="50.3" y1="34" x2="50.3" y2="296" stroke="#e3e6ea"/><text x="50.3" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="103.1" y1="34" x2="103.1" y2="296" stroke="#e3e6ea"/><text x="103.1" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="155.9" y1="34" x2="155.9" y2="296" stroke="#e3e6ea"/><text x="155.9" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="208.7" y1="34" x2="208.7" y2="296" stroke="#e3e6ea"/><text x="208.7" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="261.5" y1="34" x2="261.5" y2="296" stroke="#e3e6ea"/><text x="261.5" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="314.3" y1="34" x2="314.3" y2="296" stroke="#e3e6ea"/><text x="314.3" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="367.1" y1="34" x2="367.1" y2="296" stroke="#e3e6ea"/><text x="367.1" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="419.9" y1="34" x2="419.9" y2="296" stroke="#e3e6ea"/><text x="419.9" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="472.8" y1="34" x2="472.8" y2="296" stroke="#e3e6ea"/><text x="472.8" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="525.6" y1="34" x2="525.6" y2="296" stroke="#e3e6ea"/><text x="525.6" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="578.4" y1="34" x2="578.4" y2="296" stroke="#e3e6ea"/><text x="578.4" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="631.2" y1="34" x2="631.2" y2="296" stroke="#e3e6ea"/><text x="631.2" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="684" y1="34" x2="684" y2="296" stroke="#e3e6ea"/><text x="684" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="50.3" y1="296" x2="684" y2="296" stroke="#e3e6ea"/><text x="43.3" y="299.5" font-size="10.5" text-anchor="end" fill="#5f6770">-10</text><line x1="50.3" y1="263.2" x2="684" y2="263.2" stroke="#e3e6ea"/><text x="43.3" y="266.8" font-size="10.5" text-anchor="end" fill="#5f6770">-7.5</text><line x1="50.3" y1="230.5" x2="684" y2="230.5" stroke="#e3e6ea"/><text x="43.3" y="234" font-size="10.5" text-anchor="end" fill="#5f6770">-5</text><line x1="50.3" y1="197.8" x2="684" y2="197.8" stroke="#e3e6ea"/><text x="43.3" y="201.2" font-size="10.5" text-anchor="end" fill="#5f6770">-2.5</text><line x1="50.3" y1="165" x2="684" y2="165" stroke="#e3e6ea"/><text x="43.3" y="168.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="50.3" y1="132.2" x2="684" y2="132.2" stroke="#e3e6ea"/><text x="43.3" y="135.8" font-size="10.5" text-anchor="end" fill="#5f6770">2.5</text><line x1="50.3" y1="99.5" x2="684" y2="99.5" stroke="#e3e6ea"/><text x="43.3" y="103" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="50.3" y1="66.8" x2="684" y2="66.8" stroke="#e3e6ea"/><text x="43.3" y="70.2" font-size="10.5" text-anchor="end" fill="#5f6770">7.5</text><line x1="50.3" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="43.3" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><path d="M50.3 34 V296 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="367.1" y="332" font-size="11.5" text-anchor="middle" fill="#1f2328">Air flow, PID 0x10 (g/s)</text><text transform="translate(13 165) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Total fuel trim (%)</text><circle cx="67.7" cy="203" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="68.8" cy="204.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="69.3" cy="218.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="69.8" cy="230.5" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="70.3" cy="225.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="73.5" cy="217.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="81.4" cy="233.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="83.5" cy="246.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="86.2" cy="252.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="86.7" cy="233.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="90.4" cy="226.6" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="91.5" cy="183.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="97.3" cy="234.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="105.2" cy="225.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="120.5" cy="244.9" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="122.6" cy="193.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="123.1" cy="182" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="131.1" cy="210.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="132.1" cy="206.9" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="134.8" cy="208.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="140.6" cy="209.5" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="144.3" cy="227.9" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="146.9" cy="159.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="156.4" cy="197.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="159.1" cy="200.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="168.6" cy="172.9" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="172.3" cy="193.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="194.4" cy="189.9" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="199.2" cy="197.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="199.7" cy="182" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="206.6" cy="178.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="208.2" cy="178.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="234.6" cy="174.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="240.4" cy="186" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="253.6" cy="170.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="257.8" cy="149.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="300.1" cy="153.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="309" cy="162.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="311.2" cy="180.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="329.1" cy="142.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="333.3" cy="121.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="352.3" cy="171.6" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="354.5" cy="133.6" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="369.2" cy="153.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="372.4" cy="157.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="387.2" cy="125.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="483.8" cy="72" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="536.7" cy="132.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="581.5" cy="78.5" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="614.3" cy="66.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="637.5" cy="69.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><path d="M50.3 229.2 L657.6 60.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp224)"/><text x="60.8" y="277.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">idle</text><text x="177" y="246.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cruise</text><text x="493.9" y="47.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">full load: few rows</text><circle cx="62.3" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="80.3" y="16.5" font-size="10.5" fill="#1f2328">One row of the log</text><line x1="190.3" y1="13" x2="214.3" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="220.3" y="16.5" font-size="10.5" fill="#1f2328">Trend line</text></svg></div><figcaption><b>Figure 2.</b> Total fuel trim against air flow, closed-loop rows of one drive. Illustrative points, not measured. The cloud is not flat: the engine is rich at low flow and lean at high flow. A slope points to something that depends on the flow or on the pulse width; a flat offset points to something global. The points above 80 g/s are too few to be trusted.</figcaption></figure>
+<p>How to read it:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Shape of the cloud</th>
+<th>What it suggests</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flat, inside the band</td>
+<td>Nothing to correct</td>
+<td>Target of 5 % <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.34, speeps</a></td>
+</tr>
+<tr>
+<td>Flat, but offset</td>
+<td>A global error: fuel pressure, base pulse width, air-flow meter calibration (see <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a>)</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Sloped with the flow</td>
+<td>The air-flow curve, or the load scaling in the cells crossed. One member corrects the sensor curve from the trims, "from -4% idle to -1% at around 50g/s".</td>
+<td><a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.106, Vazimolo</a></td>
+</tr>
+<tr>
+<td>Bent at the low end only</td>
+<td>The injector dead time, which weighs most at short pulse widths</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector fine tuning, How it works</a></td>
+</tr>
+<tr>
+<td>Wide scatter</td>
+<td>Transients, or rows that are not in closed loop</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Histogram filtering</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The guide draws the same cloud against the pulse width instead of the air flow, to judge the injector characterisation: a good one shows the trims gathered "tightly around a center line with a very flat trend line". It adds that the dead time acts on the short pulse widths, and the base pulse width shifts and tilts the whole line. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Before you start, know what to look for</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector fine tuning, How it works</a></p>
+<h3 id="a-histogram"><span class="secno">7.2</span>A histogram<a class="anchor" href="#a-histogram" aria-label="Link to this section">#</a></h3>
+<p>A histogram replaces the cloud by one number per bin. It is easier to turn into a correction, and easier to misread.</p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi225" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha225" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr225" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm225" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp225"><rect x="43.8" y="33" width="640.2" height="244"/></clipPath><rect x="417.2" y="34" width="266.8" height="242" fill="#f3f4f6"/><line x1="43.8" y1="34" x2="43.8" y2="276" stroke="#e3e6ea"/><text x="43.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="97.1" y1="34" x2="97.1" y2="276" stroke="#e3e6ea"/><text x="97.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="150.5" y1="34" x2="150.5" y2="276" stroke="#e3e6ea"/><text x="150.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="203.8" y1="34" x2="203.8" y2="276" stroke="#e3e6ea"/><text x="203.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="257.2" y1="34" x2="257.2" y2="276" stroke="#e3e6ea"/><text x="257.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="310.5" y1="34" x2="310.5" y2="276" stroke="#e3e6ea"/><text x="310.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="363.9" y1="34" x2="363.9" y2="276" stroke="#e3e6ea"/><text x="363.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="417.2" y1="34" x2="417.2" y2="276" stroke="#e3e6ea"/><text x="417.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="470.6" y1="34" x2="470.6" y2="276" stroke="#e3e6ea"/><text x="470.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="523.9" y1="34" x2="523.9" y2="276" stroke="#e3e6ea"/><text x="523.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="577.3" y1="34" x2="577.3" y2="276" stroke="#e3e6ea"/><text x="577.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="630.6" y1="34" x2="630.6" y2="276" stroke="#e3e6ea"/><text x="630.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="43.8" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="36.8" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="245.8" x2="684" y2="245.8" stroke="#e3e6ea"/><text x="36.8" y="249.2" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="43.8" y1="215.5" x2="684" y2="215.5" stroke="#e3e6ea"/><text x="36.8" y="219" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="43.8" y1="185.2" x2="684" y2="185.2" stroke="#e3e6ea"/><text x="36.8" y="188.8" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="43.8" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="36.8" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><line x1="43.8" y1="124.8" x2="684" y2="124.8" stroke="#e3e6ea"/><text x="36.8" y="128.2" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="94.5" x2="684" y2="94.5" stroke="#e3e6ea"/><text x="36.8" y="98" font-size="10.5" text-anchor="end" fill="#5f6770">12</text><line x1="43.8" y1="64.2" x2="684" y2="64.2" stroke="#e3e6ea"/><text x="36.8" y="67.8" font-size="10.5" text-anchor="end" fill="#5f6770">14</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">16</text><path d="M43.8 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Air flow bin (g/s)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Rows in the bin</text><path d="M43.8 79.4 L97.1 79.4 L97.1 124.8 L150.5 124.8 L150.5 139.9 L203.8 139.9 L203.8 215.5 L257.2 215.5 L257.2 230.6 L310.5 230.6 L310.5 215.5 L363.9 215.5 L363.9 230.6 L417.2 230.6 L417.2 276 L470.6 276 L470.6 260.9 L523.9 260.9 L523.9 260.9 L577.3 260.9 L577.3 245.8 L630.6 245.8 L630.6 260.9 L684 260.9 L684 260.9 L684 276 L43.8 276 z" fill="#1f4e79" fill-opacity="0.08" clip-path="url(#cp225)"/><path d="M43.8 79.4 L97.1 79.4 L97.1 124.8 L150.5 124.8 L150.5 139.9 L203.8 139.9 L203.8 215.5 L257.2 215.5 L257.2 230.6 L310.5 230.6 L310.5 215.5 L363.9 215.5 L363.9 230.6 L417.2 230.6 L417.2 276 L470.6 276 L470.6 260.9 L523.9 260.9 L523.9 260.9 L577.3 260.9 L577.3 245.8 L630.6 245.8 L630.6 260.9 L684 260.9 L684 260.9" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp225)"/><text x="550.6" y="139.9" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">bins with too few rows</text><text x="70.4" y="71.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">-4.5 %</text><text x="123.8" y="117.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">-3.2 %</text><text x="177.1" y="132.3" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">-1.7 %</text><text x="230.5" y="207.9" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">-0.4 %</text><text x="283.9" y="223.1" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0.0 %</text><text x="337.2" y="207.9" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+1.7 %</text><text x="390.6" y="223.1" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+1.5 %</text><text x="497.3" y="253.3" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+7.1 %</text><text x="550.6" y="253.3" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+2.5 %</text><text x="604" y="238.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+7.0 %</text><text x="657.3" y="253.3" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+7.3 %</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Rows per bin</text></svg></div><figcaption><b>Figure 3.</b> The same rows as a histogram: one bar per 10 g/s of air flow. The height is the number of rows in the bin; the label above is their average total trim. Illustrative. The average of a bin with one or two rows is not a measurement.</figcaption></figure>
+<p>The guide builds its histogram in two dimensions: load by engine speed, with the total trim as the value, weighted averages, and axes set to those of the load-scaling table. Each cell is then used as a correction factor for the same cell of the table. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Histogram / Correction factor</a></p>
+<figure class="fig fig-map" id="fig-4"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Engine speed (rpm)</span><span class="xl">Raw load</span></th><th>0.25</th><th>0.375</th><th>0.5</th><th>0.625</th><th>0.75</th><th>0.875</th><th>1.0</th></tr></thead><tbody><tr><th>1000</th><td style="background:rgba(143,58,43,0.115)">-3.9</td><td style="background:rgba(143,58,43,0.092)">-3.1</td><td style="background:rgba(143,58,43,0.068)">-2.3</td><td style="background:rgba(143,58,43,0.035)">-1.2</td><td style="background:rgba(31,78,121,0.012)">0.4</td><td style="background:rgba(31,78,121,0.024)">0.8</td><td style="background:rgba(31,78,121,0.033)">1.1</td></tr><tr><th>2000</th><td style="background:rgba(143,58,43,0.101)">-3.4</td><td style="background:rgba(143,58,43,0.077)">-2.6</td><td style="background:rgba(143,58,43,0.044)">-1.5</td><td style="background:rgba(31,78,121,0.009)">0.3</td><td style="background:rgba(31,78,121,0.062)">2.1</td><td style="background:rgba(31,78,121,0.086)">2.9</td><td style="background:rgba(31,78,121,0.065)">2.2</td></tr><tr><th>3000</th><td style="background:rgba(143,58,43,0.083)">-2.8</td><td style="background:rgba(143,58,43,0.056)">-1.9</td><td style="background:rgba(31,78,121,0.006)">0.2</td><td style="background:rgba(31,78,121,0.101)">3.4</td><td style="background:rgba(31,78,121,0.180)">6.1</td><td style="background:rgba(31,78,121,0.201)">6.8</td><td style="background:rgba(31,78,121,0.118)">4.0</td></tr><tr><th>4000</th><td style="background:rgba(143,58,43,0.062)">-2.1</td><td style="background:rgba(143,58,43,0.030)">-1.0</td><td style="background:rgba(31,78,121,0.033)">1.1</td><td style="background:rgba(31,78,121,0.115)">3.9</td><td style="background:rgba(31,78,121,0.189)">6.4</td><td style="background:rgba(31,78,121,0.213)">7.2</td><td style="background:rgba(31,78,121,0.136)">4.6</td></tr><tr><th>5000</th><td style="background:rgba(143,58,43,0.047)">-1.6</td><td style="background:rgba(143,58,43,0.012)">-0.4</td><td style="background:rgba(31,78,121,0.027)">0.9</td><td style="background:rgba(31,78,121,0.053)">1.8</td><td style="background:rgba(31,78,121,0.077)">2.6</td><td style="background:rgba(31,78,121,0.092)">3.1</td><td style="background:rgba(31,78,121,0.071)">2.4</td></tr><tr><th>6000</th><td style="background:rgba(31,78,121,0.420)">14.2</td><td style="background:rgba(143,58,43,0.024)">-0.8</td><td style="background:rgba(31,78,121,0.015)">0.5</td><td style="background:rgba(31,78,121,0.035)">1.2</td><td style="background:rgba(31,78,121,0.056)">1.9</td><td style="background:rgba(31,78,121,0.065)">2.2</td><td style="background:rgba(31,78,121,0.053)">1.8</td></tr></tbody></table><div class="map-unit">Values in per cent of total fuel trim (illustrative)</div></div></div><figcaption><b>Figure 4.</b> A two-dimensional histogram in the manner of the guide: average total trim per cell. Illustrative values. A coherent patch (3000 to 4000 rpm at high load) is a real error of the air model. The isolated value at 6000 rpm and low load is an outlier: deceleration rows that were not filtered out.</figcaption></figure>
+<p>Three rules make a histogram trustworthy.</p>
+<ol>
+<li><strong>Filter before averaging.</strong> The guide removes: a cold engine (coolant below 80 °C), the idle region (pedal at 0 and below 1000 rpm), an air-fuel ratio out of range, deceleration (pedal at 0 with the vehicle moving), open-loop rows, first gear and sometimes second. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Histogram filtering</a> Its rule of thumb: a large discrepancy between neighbouring cells is probably not valid.</li>
+<li><strong>Look at the weight of each cell.</strong> The guide asks for quantity: many rows smooth the outliers. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging</a> speeps logs only three values for this purpose, engine speed, uncorrected load and total trim, to get the highest rate. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a></li>
+<li><strong>Use the right axis.</strong> The load-scaling map is read with the raw load <code>RAM_g_fRawLoad_SD</code> (<code>0xFFFF6E58</code>), not with the load of PID <code>0x43</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A histogram built on the logged load places the corrections in neighbouring cells; see <a href="load-scaling.html#cross-check">Load scaling</a>.</li>
+</ol>
+<p>The ROM gives a reason for two of the guide's filters. Below 63 °C of coolant the cam control is off and the cam compensation of the load is 0: the trims of a cold engine describe another state of the air model. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> During a deceleration cut the fuel factor is 0 and the sensor reads air. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h2 id="cheat-sheet"><span class="secno">8</span>Conversion cheat sheet<a class="anchor" href="#cheat-sheet" aria-label="Link to this section">#</a></h2>
+<p>The last column says where the formula stands: <strong>ROM</strong> when the same operation is read in the LFH9EE notes, <strong>community</strong> when it is only given by the guide or the forum, <strong>arithmetic</strong> when it follows from definitions.</p>
+<h3 id="mixture-2"><span class="secno">8.1</span>Mixture<a class="anchor" href="#mixture-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>To</th>
+<th>Formula</th>
+<th>Example</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lambda</td>
+<td>Air-fuel ratio, petrol</td>
+<td>lambda x 14.7</td>
+<td>0.85 gives 12.5</td>
+<td>community <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a></td>
+</tr>
+<tr>
+<td>Air-fuel ratio</td>
+<td>Lambda</td>
+<td>ratio / 14.7</td>
+<td>13.36 gives 0.909</td>
+<td>community</td>
+</tr>
+<tr>
+<td>Lambda</td>
+<td>Equivalence ratio</td>
+<td>1 / lambda</td>
+<td>0.85 gives 1.18</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>Raw fuel target (%)</td>
+<td>Lambda</td>
+<td>1 / (1 + x / 100)</td>
+<td>17.65 gives 0.85</td>
+<td>ROM, on one constant <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Conversions</a></td>
+</tr>
+<tr>
+<td>Raw fuel target (%)</td>
+<td>Air-fuel ratio</td>
+<td>100 / (x + 100) x 14.7</td>
+<td>10 gives 13.36</td>
+<td>community <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+</tr>
+<tr>
+<td>Lambda</td>
+<td>Raw fuel target (%)</td>
+<td>(1 / lambda - 1) x 100</td>
+<td>0.94 gives 6.4</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>Two lambdas</td>
+<td>Lambda error (%)</td>
+<td>(actual / desired - 1) x 100</td>
+<td>0.90 for 0.85 gives +5.9</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>Trims</td>
+<td>Total trim (%)</td>
+<td>short-term + long-term</td>
+<td>+2.3 and -5.5 give -3.2</td>
+<td>ROM <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a></td>
+</tr>
+<tr>
+<td>Total trim (%)</td>
+<td>Correction factor</td>
+<td>1 + x / 100</td>
+<td>+6 gives 1.06</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>Controller factor</td>
+<td>Short-term trim (%)</td>
+<td>100 / factor - 100</td>
+<td>0.95 gives +5.26</td>
+<td>ROM</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="air-and-load"><span class="secno">8.2</span>Air and load<a class="anchor" href="#air-and-load" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>To</th>
+<th>Formula</th>
+<th>Example</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Air flow, engine speed</td>
+<td>Base load</td>
+<td>120 x flow / (1998 x density x speed)</td>
+<td>30 g/s at 3000 rpm gives 0.50</td>
+<td>ROM <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a></td>
+</tr>
+<tr>
+<td>Final load</td>
+<td>Normalised load</td>
+<td>load x density / 0.0012</td>
+<td>0.264 at 0.00113 gives 0.2485</td>
+<td>ROM</td>
+</tr>
+<tr>
+<td>Normalised load</td>
+<td>Calculated load (%)</td>
+<td>0.0012 x load x 100 / (limit x density)</td>
+<td>0.50 for a limit of 0.913, at the reference density, gives 54.8</td>
+<td>ROM <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a></td>
+</tr>
+<tr>
+<td>Final load</td>
+<td>Corrected air flow (g/s)</td>
+<td>load x 1998 x density x speed / 120</td>
+<td>0.9 at 7000 rpm gives 126</td>
+<td>ROM <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, MAF corrected</a></td>
+</tr>
+<tr>
+<td>Normalised load</td>
+<td>Air per cylinder (g)</td>
+<td>load x 0.60</td>
+<td>0.50 gives 0.30</td>
+<td>arithmetic, from ROM constants</td>
+</tr>
+<tr>
+<td>Air flow, engine speed</td>
+<td>Air per cylinder (g)</td>
+<td>30 x flow / speed</td>
+<td>30 g/s at 3000 rpm gives 0.30</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>Normalised load</td>
+<td>Air per revolution (g)</td>
+<td>load x 1.2</td>
+<td>1.0 gives 1.2</td>
+<td>arithmetic, from ROM constants</td>
+</tr>
+<tr>
+<td>PID <code>0x43</code> raw value</td>
+<td>Load ratio</td>
+<td>raw / 255</td>
+<td>128 gives 0.50</td>
+<td>ROM <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, kagiantas</a></td>
+</tr>
+<tr>
+<td>Pressure, temperatures</td>
+<td>Air density (g/cm³)</td>
+<td>353 x <abbr title="Barometric pressure — Ambient atmospheric pressure used to correct air density.">BARO</abbr> <span class="acr">(Barometric pressure)</span> / (101320 x ((<abbr title="Engine Coolant Temperature — Coolant temperature, used by warm-up, VCT and many enable conditions.">ECT</abbr> <span class="acr">(Engine Coolant Temperature)</span> - <abbr title="Intake Air Temperature — Temperature of the air entering the engine.">IAT</abbr> <span class="acr">(Intake Air Temperature)</span>) x 0.1992 + IAT + 273))</td>
+<td>101.32 kPa, 20 °C and 20 °C give 0.001205</td>
+<td>community <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+</tr>
+<tr>
+<td>Manifold and barometric pressure</td>
+<td>Manifold vacuum, boost</td>
+<td>barometric - manifold; (manifold - barometric) x 0.145038 for psi</td>
+<td>101 and 35 kPa give 66 kPa of vacuum</td>
+<td>community <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="fuel-and-injectors"><span class="secno">8.3</span>Fuel and injectors<a class="anchor" href="#fuel-and-injectors" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>To</th>
+<th>Formula</th>
+<th>Example</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Load</td>
+<td>Base pulse width (ms)</td>
+<td>load x 10.4924 x 1.065</td>
+<td>0.50 gives 5.59</td>
+<td>ROM <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a></td>
+</tr>
+<tr>
+<td>Pulse width, engine speed</td>
+<td>Duty cycle (%)</td>
+<td>width x speed / 1200</td>
+<td>11.6 ms at 6000 rpm gives 58</td>
+<td>community <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a></td>
+</tr>
+<tr>
+<td>Dead time (ms)</td>
+<td>Timer ticks</td>
+<td>ms x 4000</td>
+<td>0.5 gives 2000</td>
+<td>ROM</td>
+</tr>
+<tr>
+<td>Injector flow at one pressure</td>
+<td>Flow at another pressure</td>
+<td>flow x sqrt(new pressure / old pressure)</td>
+<td>300 cm³/min at 4 bar gives 260 at 3 bar</td>
+<td>community <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector flow rate conversion</a></td>
+</tr>
+<tr>
+<td>Injector size</td>
+<td>Base pulse width for another size</td>
+<td>base x old flow / new flow, both at the same pressure</td>
+<td>11.178 ms for 300 gives 5.589 ms for 600</td>
+<td>community <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Formula to change IPW base</a></td>
+</tr>
+<tr>
+<td>Injector size on petrol</td>
+<td>Size for fuel with 85 % ethanol</td>
+<td>size x 1.3</td>
+<td>500 gives 650</td>
+<td>community <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector right sizing, Fuel type</a></td>
+</tr>
+<tr>
+<td>Engine power</td>
+<td>Wheel power</td>
+<td>power x 0.85</td>
+<td>200 gives 170</td>
+<td>community <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector right sizing, Power goal</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The pressure pair of the example is the guide's own figure for the stock injector: 300 cm³/min at 4 bar (58 psi) and 260 cm³/min at 3 bar. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Stock fuel system, Injectors</a> The square-root law reproduces it: 300 x sqrt(3/4) = 259.8.</p>
+<h3 id="engine-time-and-units"><span class="secno">8.4</span>Engine, time and units<a class="anchor" href="#engine-time-and-units" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>To</th>
+<th>Formula</th>
+<th>Example</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Crank period</td>
+<td>Engine speed (rpm)</td>
+<td>120 000 000 / period</td>
+<td>120 000 gives 1000</td>
+<td>community, agrees with the capture routine <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a></td>
+</tr>
+<tr>
+<td>Engine speed</td>
+<td>Duration of one cycle (ms)</td>
+<td>120 000 / speed</td>
+<td>3000 rpm gives 40</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>Engine speed</td>
+<td>Combustions per second, four cylinders</td>
+<td>speed / 30</td>
+<td>6000 rpm gives 200</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>Engine speed</td>
+<td>Crank degrees per millisecond</td>
+<td>speed x 0.006</td>
+<td>3000 rpm gives 18</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td><abbr title="Brake Mean Effective Pressure — Average cylinder pressure equivalent of the engine&#x27;s torque output.">BMEP</abbr> <span class="acr">(Brake Mean Effective Pressure)</span> (kPa)</td>
+<td>Torque (N·m)</td>
+<td>BMEP x 1998 / (4 x pi x 1000)</td>
+<td>1214 gives 193.1</td>
+<td>ROM <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+</tr>
+<tr>
+<td>N·m</td>
+<td>lb-ft</td>
+<td>x 0.7376</td>
+<td>193.1 gives 142.4</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>kPa</td>
+<td>psi</td>
+<td>x 0.145038</td>
+<td>400 gives 58</td>
+<td>arithmetic</td>
+</tr>
+<tr>
+<td>Hexadecimal mode</td>
+<td>Decimal value in a log</td>
+<td><code>0x02</code>, <code>0x04</code>, <code>0x08</code>, <code>0x10</code>, <code>0x20</code>, <code>0x40</code>, <code>0x80</code></td>
+<td>2, 4, 8, 16, 32, 64, 128</td>
+<td><a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Drive Status Modes</a></td>
+</tr>
+<tr>
+<td>Identifier raw value</td>
+<td>Physical value</td>
+<td>raw x step + offset</td>
+<td>see <a href="pid-did.html">PIDs, DIDs and RAM addresses</a></td>
+<td>ROM</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="questions"><span class="secno">9</span>From a question to the variables<a class="anchor" href="#questions" aria-label="Link to this section">#</a></h2>
+<p>This table gathers the sections "Variables to observe" of the function chapters. Each row gives a small set to log, the metric to compute and the chapter that explains it. The base set of every log (time, engine speed, load, pedal position, coolant temperature) is not repeated. Addresses are those of LFH9EE and need the memory-read service; identifiers work on any NC calibration that has them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Variables to log</th>
+<th>Metric</th>
+<th>Chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Is the mixture on target in closed loop?</td>
+<td>PID <code>0x03</code>, PID <code>0x44</code>, PID <code>0x34</code>, PID <code>0x06</code>, PID <code>0x07</code>, PID <code>0x10</code></td>
+<td>Total trim on closed-loop rows, by air flow and by cell</td>
+<td><a href="fuel-modes.html#variables">Fuel modes</a>, <a href="fuel-trims.html">Fuel trims</a></td>
+</tr>
+<tr>
+<td>Is the mixture on target at full load?</td>
+<td>PID <code>0x44</code> or <code>RAM_g_fOL_LambdaTarget</code> (<code>0xFFFF7738</code>), PID <code>0x34</code>, <code>RAM_g_u8FuelSys_Mode</code> (<code>0xFFFF7346</code>), <code>g_fAPP_Pct</code> (<code>0xFFFF6CA4</code>)</td>
+<td>Lambda error on steady open-loop rows</td>
+<td><a href="fuel-modes.html#variables">Fuel modes</a></td>
+</tr>
+<tr>
+<td>Why does the ECU leave closed loop, or wait before returning to it?</td>
+<td><code>RAM_g_u8FuelSys_Mode</code> (<code>0xFFFF7346</code>), <code>RAM_g_bFuelSys_ClosedLoopActive</code> (<code>0xFFFF75E8</code>), <code>RAM_g_bFuelSys_CL_ConditionsMet</code> (<code>0xFFFF75EA</code>), <code>RAM_g_u8FuelSys_CL_ReentryDelay</code> (<code>0xFFFF75E5</code>), <code>RAM_g_fFuelSys_OL_LoadThreshold</code> (<code>0xFFFF72FC</code>), <code>RAM_g_fLoad_Relative</code> (<code>0xFFFF6F88</code>), <code>RAM_g_bAFS_SensorActive</code> (<code>0xFFFF6E3C</code>)</td>
+<td>Share of time per state; length of the stays in status <code>0x01</code></td>
+<td><a href="fuel-modes.html#variables">Fuel modes</a></td>
+</tr>
+<tr>
+<td>Does the air chain add up, from the sensor to the load?</td>
+<td><code>RAM_g_fMAF_VoltageScaled</code> (<code>0xFFFF6E40</code>), <code>RAM_g_fMAFScaling_CurveOutput</code> (<code>0xFFFF6E78</code>), <code>RAM_g_fLoadBase_GeoCalc</code> (<code>0xFFFF6E70</code>), <code>RAM_g_fRawLoad_SD</code> (<code>0xFFFF6E58</code>), <code>RAM_g_fAirDensity_BaroTempFactor</code> (<code>0xFFFF6ECC</code>), <code>g_fRPM_Filtered</code> (<code>0xFFFF6D5C</code>)</td>
+<td>Base load recomputed from the flow, against the logged one, on steady rows</td>
+<td><a href="load-model.html#variables">Engine load model</a></td>
+</tr>
+<tr>
+<td>Which cell of the load-scaling map is in use, and is the load clipped?</td>
+<td><code>RAM_g_fRawLoad_SD</code> (<code>0xFFFF6E58</code>), <code>RAM_g_fLoadScale_SD</code> (<code>0xFFFF6E48</code>), <code>RAM_g_fLoadFinal_SD</code> (<code>0xFFFF6E44</code>), <code>RAM_g_fLoad_Limit</code> (<code>0xFFFF6E60</code>), <code>RAM_g_fVCT_Comp_SD</code> (<code>0xFFFF6E54</code>)</td>
+<td>Limit minus final load; total trim per cell of raw load and engine speed</td>
+<td><a href="load-scaling.html#variables">Load scaling</a></td>
+</tr>
+<tr>
+<td>Does the cam reach its target?</td>
+<td><code>RAM_g_fVCT_TargetLoad_Filt</code> (<code>0xFFFF821C</code>), <code>RAM_g_fVCT_DesiredAngle</code> (<code>0xFFFF8204</code>), <code>RAM_g_fVCT_ActualAngle</code> (<code>0xFFFF81FC</code>) or DID <code>0x16CD</code>, DID <code>0x16CE</code></td>
+<td>Cam error, and the time it takes to vanish</td>
+<td><a href="vct.html#variables">Variable cam timing</a></td>
+</tr>
+<tr>
+<td>What triggers this knock retard?</td>
+<td>The block of 72 bytes at <code>0xFFFF4E14</code>, <code>RAM_g_u8KS_CylIndex</code> (<code>0xFFFF4E82</code>), <code>RAM_g_fKR_Retard</code> (<code>0xFFFF7C20</code>) or DID <code>0x1746</code></td>
+<td>Knock margin and headroom, per cylinder, against engine speed and load</td>
+<td><a href="knock.html#variables">Knock detection and HiDet mode</a></td>
+</tr>
+<tr>
+<td>Is the ECU close to the HiDet tables?</td>
+<td><code>RAM_g_fHiDet_KRAccum</code> (<code>0xFFFF7C30</code>), <code>RAM_g_bHiDet_Mode</code> (<code>0xFFFF7C40</code>) or DID <code>0x1706</code> bit <code>0x01</code>, <code>RAM_g_fKR_Retard</code> (<code>0xFFFF7C20</code>)</td>
+<td>Accumulated retard against the limit of 11.25°</td>
+<td><a href="knock.html#variables">Knock detection and HiDet mode</a></td>
+</tr>
+<tr>
+<td>Why is the advance lower than the map?</td>
+<td><code>RAM_g_fSparkFinal_Published</code> (<code>0xFFFF7AA0</code>) or PID <code>0x0E</code>, <code>RAM_g_fKR_Retard</code> (<code>0xFFFF7C20</code>), <code>RAM_g_fSparkTransient_RequestFinal</code> (<code>0xFFFF7984</code>), <code>RAM_g_fSparkFromStop_RetardRequest</code> (<code>0xFFFF7DA0</code>), <code>RAM_g_u8SparkMode</code> (<code>0xFFFF7A94</code>)</td>
+<td>Advance minus the table value at the same speed and load; share of each retard</td>
+<td><a href="spark-timing.html#variables">Spark timing</a></td>
+</tr>
+<tr>
+<td>Why does the idle speed differ from the table, or the idle advance move?</td>
+<td><code>g_fIdle_Speed_Target</code> (<code>0xFFFF7130</code>) or DID <code>0x096E</code>, <code>g_fIdle_Speed_Calculated</code> (<code>0xFFFF7140</code>), <code>RAM_g_fIdle_TargetFloor_Max</code> (<code>0xFFFF7144</code>), <code>RAM_g_fIdle_SparkCorrection</code> (<code>0xFFFF7D44</code>), DID <code>0x1101</code></td>
+<td>Idle speed error: engine speed minus target; advance against that error</td>
+<td><a href="idle.html#variables">Idle control</a></td>
+</tr>
+<tr>
+<td>Does the fuel cut and return cleanly on deceleration?</td>
+<td><code>RAM_g_fDFCO_FuelMultiplier</code> (<code>0xFFFF7560</code>), <code>g_wAPP1_Sensor_Voltage</code> (<code>0xFFFF711C</code>), <code>g_wTP1_Sensor_ADC</code> (<code>0xFFFF7118</code>), <code>RAM_g_fLoad_Normalized</code> (<code>0xFFFF6EC8</code>), DID <code>0x1410</code></td>
+<td>Duration of the cut and of the return ramp; order of the events</td>
+<td><a href="dfco.html#variables">Deceleration fuel cut-off</a></td>
+</tr>
+<tr>
+<td>Is something limiting the torque, or closing the throttle?</td>
+<td><code>RAM_g_fDBW_DriverTorqueReq_Nm</code> (<code>0xFFFF3858</code>), <code>RAM_g_fDBW_FinalTorqueTarget</code> (<code>0xFFFF38F4</code>), <code>RAM_g_fDBW_TPCommand</code> (<code>0xFFFF385C</code>), <code>RAM_g_fDSC_TorqueLimit</code> (<code>0xFFFF7024</code>), <code>RAM_g_bDSC_TorqueReductionActive</code> (<code>0xFFFF7064</code>)</td>
+<td>Request minus target: above zero, a ceiling is acting</td>
+<td><a href="torque.html#variables">Torque model</a></td>
+</tr>
+<tr>
+<td>How much torque does the ECU believe it makes?</td>
+<td><code>RAM_g_fTorqueModel_Est_Base_Nm</code> (<code>0xFFFF6FF4</code>), <code>RAM_g_fTorqueModel_SparkInput_deg</code> (<code>0xFFFF7AB0</code>), PID <code>0x0C</code>, PID <code>0x43</code></td>
+<td>Estimated torque against engine speed, compared between two logs</td>
+<td><a href="torque.html#variables">Torque model</a></td>
+</tr>
+<tr>
+<td>At which temperature do the fans switch?</td>
+<td>PID <code>0x05</code>, DID <code>0x1103</code> bits <code>0x04</code> and <code>0x08</code>, DID <code>0x0967</code>, <code>RAM_g_u8Fan_StageRequested</code> (<code>0xFFFF9FFF</code>), <code>RAM_g_u8Fan_StageApplied</code> (<code>0xFFFF9FFE</code>)</td>
+<td>Coolant temperature at each switch-on and switch-off</td>
+<td><a href="fan-control.html#variables">Fan control</a></td>
+</tr>
+<tr>
+<td>Are the injectors near their limit?</td>
+<td>DID <code>0x1410</code>, PID <code>0x0C</code></td>
+<td>Injector duty cycle</td>
+<td><a href="fuel-trims.html">Fuel trims</a></td>
+</tr>
+<tr>
+<td>Is the injector characterisation right?</td>
+<td>DID <code>0x1410</code>, PID <code>0x06</code>, PID <code>0x07</code>, PID <code>0x42</code></td>
+<td>Total trim against pulse width</td>
+<td><a href="tuning-fuel.html">Fuel tuning</a></td>
+</tr>
+<tr>
+<td>Is the supply healthy?</td>
+<td>PID <code>0x42</code>, DID <code>0x16E9</code>, DID <code>0x097C</code></td>
+<td>Voltage with the engine warm, and its sag under load</td>
+<td><a href="pid-did.html#variables">PIDs, DIDs and RAM addresses</a></td>
+</tr>
+<tr>
+<td>Which variable does this identifier really read?</td>
+<td>none</td>
+<td>none</td>
+<td><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></td>
+</tr>
+<tr>
+<td>How fast can this set be logged?</td>
+<td>none</td>
+<td>Refresh rate of each column</td>
+<td><a href="polling.html">Logging throughput</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-note"><div class="c-label">Note</div><p>A question about a fast event (knock, a fuel cut, a throttle closing) needs the few variables of its row and nothing else. A question about a slow drift (trims, idle, fans) tolerates a long list. The trade-off is explained in <a href="logging.html">What can be measured, and how</a>.</p>
+</div>
+<h2 id="cross-check"><span class="secno">10</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The guide gathers its formulas in the section "Math and formulas", most of them copied from a post by speeps. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a> The table compares each formula and each constant with what the ROM notes establish, as stated in the function chapters. The result column uses one extra wording, "Community only", when the formula is not an ECU computation or is absent from the notes.</p>
+<h3 id="mixture-and-trims"><span class="secno">10.1</span>Mixture and trims<a class="anchor" href="#mixture-and-trims" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Per cent to lambda</td>
+<td>lambda = 1 / (1 + x x 0.01) <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Conversions</a>; the native targets and trims "are all percentage based" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a></td>
+<td>The definition scales the raw 6.25 at <code>0x000CE390</code> to lambda 0.94, and the short-term trim uses the same inverse form, 100 / factor - 100.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Raw target to air-fuel ratio</td>
+<td>(100 / (x + 100)) x 14.7; raw targets run from 0 to about 40 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>The percentage part is the law above. No air-fuel ratio is computed in the notes.</td>
+<td>Agrees for the law; 14.7 is community only</td>
+</tr>
+<tr>
+<td>Stoichiometric constant</td>
+<td>14.7 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a>; 14.71 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a>; "The ecu references 14.57" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a>; 14.13 for petrol with 10 % ethanol <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+<td>No stoichiometric ratio is identified in the notes. The fuel computations use lambda and per cent.</td>
+<td>Not found in the ROM; the sources differ among themselves</td>
+</tr>
+<tr>
+<td>Example for fuel with 85 % ethanol</td>
+<td>Lambda 0.85 is 12.5 on pump fuel and 9.8 on that fuel <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a></td>
+<td>Not an ECU matter. The pair implies a stoichiometric ratio of 11.5 for that fuel; this number is not checked here.</td>
+<td>Community only; to be verified</td>
+</tr>
+<tr>
+<td>Meaning of a trim</td>
+<td>+5 % means the ECU adds 5 % of fuel <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a>; positive trims mean lean <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector fine tuning, How it works</a></td>
+<td>The trims are added to 100 in <code>IPW_FuelTrimCorrection_Combine</code> and the result multiplies the pulse width.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Total trim</td>
+<td>Short-term + long-term <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a></td>
+<td>Same sum in the ROM, together with other corrections.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Short-term trim formula</td>
+<td>(100 / (EqRatioDsd + P0133 Monitor + <abbr title="Short-Term Fuel Trim — Fast closed-loop fuel correction driven by the oxygen sensor.">STFT</abbr> <span class="acr">(Short-Term Fuel Trim)</span>) - 100) + Trans to <abbr title="Closed Loop — Fuel control using oxygen-sensor feedback.">CL</abbr> <span class="acr">(Closed Loop)</span> Comp <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Short term targeting</a></td>
+<td>100 / (<code>g_fSTFT_FIFO_Current</code> + <code>g_fLTFT_Learned</code>) - 100. The first variable is the one PID <code>0x44</code> publishes as desired lambda; the second is the controller output. The monitor term and the transition term are not identified.</td>
+<td>Agrees on the structure</td>
+</tr>
+<tr>
+<td>Desired lambda in closed loop</td>
+<td>Target + a term from the downstream-sensor trims + a term from a catalyst monitor <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, EQ ratio desired</a></td>
+<td><code>g_fSTFT_FIFO_Current</code> is a sum: 1.0, a first component, a factor derived from the downstream sensor and a factor tied to the adaptation.</td>
+<td>Agrees on the structure; terms not matched one by one</td>
+</tr>
+<tr>
+<td>Downstream sensor "trim"</td>
+<td>Not a trim: a raw closed-loop target in per cent; lambda = 100 / (100 + value); a combined trim that includes it is wrong during transitions <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.28, speeps</a></td>
+<td>DID <code>0x163E</code>: signed 16 bits x 0.012207, from a variable named as the trim of the downstream sensor. Role open.</td>
+<td>Open; the symbol name and speeps differ</td>
+</tr>
+<tr>
+<td>Healthy trims</td>
+<td>Within 5 % <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.28, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.33, IND</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Methodology / How to do it.</a></td>
+<td>No such threshold in the notes.</td>
+<td>Community only</td>
+</tr>
+<tr>
+<td>Closed-loop swing</td>
+<td>About 3 % around the stoichiometric mixture <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, speeps</a></td>
+<td>Not derived in the notes.</td>
+<td>Community only</td>
+</tr>
+<tr>
+<td>Trim example</td>
+<td>12.5 desired, 11.9 measured: about 5 %, hence a trim of -5 % <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> What's closed loop</a></td>
+<td>Arithmetic: 12.5 / 11.9 = 1.050; 11.9 / 12.5 - 1 = -4.8 %.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Closed-loop filter</td>
+<td>Keep the rows where the status is 2 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging</a></td>
+<td>PID <code>0x03</code> returns <code>0x02</code> when the closed-loop flag is set and no fault is latched.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Status and modes</td>
+<td>Seven drive status modes and three status values <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Drive Status Modes</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, speeps</a></td>
+<td>Same values, bit for bit; two more status values for faults.</td>
+<td>Agrees, more precise</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="air-and-load-2"><span class="secno">10.2</span>Air and load<a class="anchor" href="#air-and-load-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine speed</td>
+<td>120,000,000 / <abbr title="Crankshaft Position — Crankshaft position sensor: engine speed and angle reference.">CKP</abbr> <span class="acr">(Crankshaft Position)</span> delta <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Calculated inputs</a>; example 120000000 / 120000 = 1000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a></td>
+<td>The capture routine sums six intervals and the engine speed is derived from this sum (see <a href="hardware.html">Hardware</a>). The constant itself is not quoted in the notes.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Base load</td>
+<td>(120 x <abbr title="Mass Air Flow — Sensor measuring the air mass entering the engine; its voltage is the main input of the air-load model.">MAF</abbr> <span class="acr">(Mass Air Flow)</span>) / (displacement x air density x <abbr title="Revolutions Per Minute — Engine speed.">RPM</abbr> <span class="acr">(Revolutions Per Minute)</span>) <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Load</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a></td>
+<td>Same formula: constant 120.0 at <code>0x0003AAA4</code>, displacement 1998 at <code>0x000C93D8</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Load A</td>
+<td>min(load base, load limit) x load scaling <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Load</a></td>
+<td>min(scale factor x raw load, limit): the limit comes after the scaling, as speeps wrote later. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.75, speeps</a></td>
+<td>Differs on the order</td>
+</tr>
+<tr>
+<td>Corrected load</td>
+<td>Air density x load / 0.0012 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Load</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a></td>
+<td><code>RAM_g_fLoad_Normalized</code> = final load x density / <code>Air_Density_g_cm3</code> (0.0012).</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Reference density</td>
+<td>0.0012 g/cc; an earlier calculator used 0.001225 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a></td>
+<td>0.0012 at <code>0x000CA964</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Air density formula</td>
+<td>353, 101320, 0.1992 and 273 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Air density</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+<td>The inputs are the same. The four constants were not read in the code. 353 x 101.32 / (101320 x 293) = 0.001205, consistent with the gas law and with the reference.</td>
+<td>Agrees on the inputs; constants community only</td>
+</tr>
+<tr>
+<td>Corrected air flow</td>
+<td>Load B x displacement x air density x RPM / 120, used for the breakpoints of the trims and for the delay to closed loop <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, MAF corrected</a></td>
+<td><code>MAF_ComputeTheoreticalAirflow</code>: same formula, with the final load; used for the long-term trim ranges and for the re-entry delay.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Logged air flow</td>
+<td>The scan-tool value is the lookup of the sensor table, not corrected <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.75, speeps</a></td>
+<td>PID <code>0x10</code> returns <code>RAM_g_fMAFScaling_CurveOutput</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Absolute load scaling</td>
+<td>Two bytes x 0.0039215684, labelled "g/rev" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, kagiantas</a></td>
+<td>0.0039215684 is 1/255; the source is a ratio. For this engine 1.0 is 1.2 g per revolution.</td>
+<td>Agrees on the number; differs on the unit</td>
+</tr>
+<tr>
+<td>Calculated load</td>
+<td>load_corr x 0.0012 x 100 / (air_density x load_limit); used only for that identifier <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a></td>
+<td>Same formula in <code>Load_Compute_NormalizedRatio</code> (<code>0x00077CEC</code>). The result also fills a byte of CAN frame <code>0x240</code>.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Definition of load</td>
+<td>A percentage of the maximum power, "measure in g/sec"; 1 is full power <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Terminology</a></td>
+<td>A ratio of air masses without unit; the stock engine is capped between 0.76 and 1.03.</td>
+<td>Differs</td>
+</tr>
+<tr>
+<td>Histogram axis</td>
+<td>Load against engine speed, with the logged load <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Histogram / Correction factor</a></td>
+<td>The map is indexed by the raw load, not by the logged one. speeps logs the uncorrected load for this. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a></td>
+<td>Differs; the forum agrees with the ROM</td>
+</tr>
+<tr>
+<td>Histogram size</td>
+<td>15 rows and 17 columns <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Histogram / Correction factor</a></td>
+<td>The stock LFH9EE map has 14 rows and 17 columns.</td>
+<td>Differs for the stock ROM</td>
+</tr>
+<tr>
+<td>Peak air flow</td>
+<td>About 125 g/s at the redline, stock 2.0 L <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.99, tom.nc</a></td>
+<td>A load of 0.9 at 7000 rpm gives 126 g/s with the ROM constants.</td>
+<td>Agrees</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="fuel-delivery-ignition-torque"><span class="secno">10.3</span>Fuel delivery, ignition, torque<a class="anchor" href="#fuel-delivery-ignition-torque" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pulse width</td>
+<td>Base <abbr title="Injector Pulse Width — Duration of the injector opening command, which sets the fuel quantity.">IPW</abbr> <span class="acr">(Injector Pulse Width)</span> x <abbr title="Manifold Absolute Pressure — Intake manifold pressure.">MAP</abbr> <span class="acr">(Manifold Absolute Pressure)</span> scaling x load x fuel demand change x global constant <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector pulse width</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a></td>
+<td>Normalised load x base time x global multiplier x correction / 100. The injector scaling by manifold vacuum is in the definition; its place in the product is not detailed in the notes.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Base pulse width</td>
+<td>10.494 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a>; 10.4924 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, Robert C</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.36, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Formula to change IPW base</a></td>
+<td>10.4924 ms at <code>0x000CB62C</code>.</td>
+<td>Agrees with the later value; the first differs in the fourth digit</td>
+</tr>
+<tr>
+<td>Global constant</td>
+<td>1.065 for the 2.0 L, 1.079 for the 1.8 L, role unknown <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector pulse width</a>; 1.065344, and 11.178015 for the product with the base <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.36, speeps</a></td>
+<td>1.065 at <code>0x000CAAD4</code>, a plain multiplier of the base time: the product is 11.18 ms. The 1.8 L value belongs to another calibration.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Dead time</td>
+<td>Applied after the core computation <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.129, speeps</a>; it matters most when the fuel demand is low <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Battery Offset &gt; Injector Battery offset</a></td>
+<td>A separate function reads the table by voltage and vacuum and converts milliseconds to timer ticks.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Duty cycle</td>
+<td>Engine speed x FUEL_PW x 0.00083333 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a>; a stock 2.0 L reaches 100 % around 6000 rpm, said about fuel with a high ethanol content <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Flex fuel, Hardware requirements</a></td>
+<td>Not computed by the ECU. 0.00083333 is 1/1200, exact for one injection per cycle. With the stock constants: about 58 % on petrol at a load of 0.9 and 6000 rpm, dead time not included.</td>
+<td>Community only; the 100 % figure is not confirmed</td>
+</tr>
+<tr>
+<td>Injector sizing</td>
+<td>85 % of duty cycle at the power goal <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector right sizing</a>; size x 1.3 for fuel with 85 % ethanol, with the example "735cc = 500cc * 1.3" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector right sizing, Fuel type</a></td>
+<td>Not an ECU matter. 500 x 1.3 is 650.</td>
+<td>Community only; the example number of the guide does not follow its formula</td>
+</tr>
+<tr>
+<td>Flow conversion</td>
+<td>New flow = old flow x sqrt(new pressure / old pressure) <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector flow rate conversion</a></td>
+<td>Not an ECU computation. The guide's own pair, 300 at 4 bar and 260 at 3 bar, follows the law.</td>
+<td>Community only; self-consistent</td>
+</tr>
+<tr>
+<td>New base pulse width</td>
+<td>Base x global multiplier x current size / new size; the worked example writes a square root of the size ratio but its result, 5.2478, is the plain ratio <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Formula to change IPW base</a></td>
+<td>The fuel is proportional to the base time, so the plain ratio is the consistent one.</td>
+<td>Community only; the guide's example text and number differ</td>
+</tr>
+<tr>
+<td>Stock injector size</td>
+<td>300 cm³/min at 58 psi <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Stock fuel system, Injectors</a>; about 286 in another section <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fuel consumption for larger injectors</a></td>
+<td>Not in the ROM: the ECU knows a base time, not a flow.</td>
+<td>Community only; two values in the guide</td>
+</tr>
+<tr>
+<td>Spark advance scaling</td>
+<td>One byte x 0.5 - 64 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, kagiantas</a></td>
+<td>PID <code>0x0E</code>: A/2 - 64.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Knock retard step</td>
+<td>Increments of 0.35, from memory <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock detection strategy, Logging</a>; 1.70 elsewhere <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Knock retard (KR)</a></td>
+<td>1.70° per call; 0.35° is the resolution of the identifier.</td>
+<td>Differs on the first statement</td>
+</tr>
+<tr>
+<td>Knock retard scaling</td>
+<td>One byte x 0.3521126761 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, kagiantas</a></td>
+<td>One byte x 0.3515625.</td>
+<td>Differs by 0.16 %</td>
+</tr>
+<tr>
+<td>Cam angle scaling</td>
+<td>16 bits x 0.0625 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.123, tom.nc</a></td>
+<td>Signed 16 bits x 0.0625.</td>
+<td>Agrees, with the sign</td>
+</tr>
+<tr>
+<td>Torque from pressure</td>
+<td>The request tables hold a BMEP in kPa, converted with the stored displacement <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a></td>
+<td>BMEP x 1998 / (4 x pi x 1000).</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Sample rate</td>
+<td>20 parameters at 25 samples per second <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample rate</a>; about 4 per second on 17 parameters in an earlier set-up <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a></td>
+<td>Not an ECU constant; see <a href="polling.html">Logging throughput</a>.</td>
+<td>Open</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>Every formula of the guide that describes an ECU computation is found in the ROM notes with the same constants: 120, 1998, 0.0012, 1/255, 10.4924, 1.065. The formulas that the ROM does not confirm are of another kind: logger arithmetic (air-fuel ratio, duty cycle, total trim as a display), workshop rules (injector sizing, flow conversion) and the constants of the air density, which were not read in the code. Three points differ and matter when reading a log: the load limit acts after the scaling, the load is a ratio and not grams per revolution, and a histogram for the load-scaling map needs the raw load. The stoichiometric constant is the one number on which the sources themselves disagree.</p>
+</div>
+<h2 id="open-points"><span class="secno">11</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>No baseline log of a stock LFH9EE car is part of the notes. The healthy ranges of this chapter are community figures or values computed from the stock constants. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Constants of the air density computation, and unit of <code>RAM_g_fAirDensity_BaroTempFactor</code> (<code>0xFFFF6ECC</code>): density in g/cm³ according to the load formulas, factor according to the identifier list. One logged value settles the unit. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>What <code>0xFFFF7484</code> holds: the final pulse width or the base time after injector scaling. Whether DID <code>0x1410</code> includes the dead time. A log at idle and at full load, with the supply voltage, settles both. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether a stoichiometric ratio of 14.57 exists as a constant in the ROM, and what uses it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Injection scheduling: one injection per cylinder and per cycle is assumed by the duty-cycle formula and is not described in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Role of DID <code>0x163E</code>: trim of the downstream sensor or closed-loop target. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Delay between injection and the reading of the upstream sensor, by engine speed and load; real call rates of the periodic tasks. Both set how many rows after a change must be discarded. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="live-control.html"><span>Previous</span>Actuator tests and live calibration</a><a class="next" href="tuning-method.html"><span>Next</span>Method and order of work</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#what-a-metric-is">What a metric is</a></li><li><a href="#four-questions-to-ask-of-every-input">Four questions to ask of every input</a></li><li><a href="#from-the-raw-signals-to-the-metrics">From the raw signals to the metrics</a></li><li><a href="#three-levels-of-confidence-for-a-formula">Three levels of confidence for a formula</a></li></ul></li><li><a href="#mixture">Mixture: lambda, air-fuel ratio, trims</a><ul><li><a href="#lambda-air-fuel-ratio-equivalence-ratio">Lambda, air-fuel ratio, equivalence ratio</a></li><li><a href="#desired-against-actual-the-lambda-error">Desired against actual: the lambda error</a></li><li><a href="#fuel-trims-short-term-long-term-total">Fuel trims: short-term, long-term, total</a></li></ul></li><li><a href="#air">Air: flow, load, mass per cylinder, density</a><ul><li><a href="#air-mass-flow">Air mass flow</a></li><li><a href="#load">Load</a></li><li><a href="#air-mass-per-cylinder">Air mass per cylinder</a></li><li><a href="#air-density">Air density</a></li></ul></li><li><a href="#fuel-delivery">Fuel delivery: pulse width and duty cycle</a><ul><li><a href="#injector-pulse-width">Injector pulse width</a></li><li><a href="#injector-duty-cycle">Injector duty cycle</a></li></ul></li><li><a href="#ignition">Ignition: advance, knock retard, knock margin</a><ul><li><a href="#spark-advance">Spark advance</a></li><li><a href="#knock-retard">Knock retard</a></li><li><a href="#knock-margin">Knock margin</a></li></ul></li><li><a href="#others">Cam, torque, states, voltage</a><ul><li><a href="#cam-angle-target-against-actual">Cam angle: target against actual</a></li><li><a href="#estimated-torque">Estimated torque</a></li><li><a href="#fuel-system-status-and-drive-status-modes">Fuel-system status and drive status modes</a></li><li><a href="#battery-voltage">Battery voltage</a></li></ul></li><li><a href="#charts">Reading the classic charts</a><ul><li><a href="#trims-against-air-flow">Trims against air flow</a></li><li><a href="#a-histogram">A histogram</a></li></ul></li><li><a href="#cheat-sheet">Conversion cheat sheet</a><ul><li><a href="#mixture-2">Mixture</a></li><li><a href="#air-and-load">Air and load</a></li><li><a href="#fuel-and-injectors">Fuel and injectors</a></li><li><a href="#engine-time-and-units">Engine, time and units</a></li></ul></li><li><a href="#questions">From a question to the variables</a></li><li><a href="#cross-check">Cross-check with the community sources</a><ul><li><a href="#mixture-and-trims">Mixture and trims</a></li><li><a href="#air-and-load-2">Air and load</a></li><li><a href="#fuel-delivery-ignition-torque">Fuel delivery, ignition, torque</a></li></ul></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

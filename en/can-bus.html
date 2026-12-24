@@ -1,0 +1,2235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAN bus: frames, identifiers and signals · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/can-bus.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture" open><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html" class="cur">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 3 · Architecture</div>
+<h1>CAN bus: frames, identifiers and signals</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> shares one <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus at 500 kbit/s with the stability control and <abbr title="Anti-lock Braking System — Brake control system that also supplies wheel speeds over CAN.">ABS</abbr> <span class="acr">(Anti-lock Braking System)</span> unit, the instrument cluster, the immobiliser and the diagnostic tool. The two CAN channels of the microcontroller handle 26 mailbox descriptors.</li>
+<li>It broadcasts eleven frames without being asked: torques for the stability control (<code>0x200</code>, <code>0x215</code>), engine speed, vehicle speed and pedal (<code>0x201</code>), engine quantities (<code>0x240</code>), data for the cluster (<code>0x420</code>, <code>0x4EC</code>), configuration and immobiliser frames.</li>
+<li>Transmission is driven by a table: one mailbox per frame, one frame every 10, 25 or 100 calls of the transmit scheduler. The duration of one call is not measured.</li>
+<li>Reception is polled, not interrupt-driven. Each received frame has a timeout of 20 calls, armed 60 calls after the engine pulls vacuum.</li>
+<li>The most important input is frame <code>0x4B0</code>: the vehicle speed is built from the two rear wheel speeds sent by the stability control unit. Without this frame the speed falls to 0 km/h.</li>
+<li>The stability control limits the engine through <code>0x211</code> (torque limit, status bits) and <code>0x21A</code> (torque requests). The cluster sends the fuel level in <code>0x430</code>.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="one-pair-of-wires-for-everybody"><span class="secno">1.1</span>One pair of wires for everybody<a class="anchor" href="#one-pair-of-wires-for-everybody" aria-label="Link to this section">#</a></h3>
+<p>A modern car holds several computers: engine, brakes, instruments, immobiliser. They need each other's data. The engine ECU needs the wheel speeds measured by the brake unit; the instrument cluster needs the engine speed and the coolant temperature. Wiring every signal separately would take dozens of wires. The CAN bus replaces them with two.</p>
+<p>CAN means Controller Area Network. Its ideas are few.</p>
+<ul>
+<li><strong>Two wires, one signal.</strong> The two wires are called CAN high and CAN low. They are twisted together. A bit is the voltage difference between them, not the voltage of one wire. A disturbance hits both wires equally and cancels out in the difference. This is a differential link.</li>
+<li><strong>Two bit states.</strong> A node that sends a 0 actively pulls the wires apart: this is the dominant state. A node that sends a 1 does nothing: this is the recessive state. If one node sends 0 while another sends 1, the bus shows 0. The 0 always wins.</li>
+<li><strong>Everybody hears everything.</strong> There is no sender address and no receiver address. A message is called a frame. Each frame starts with an identifier that says what the data is: <code>0x4B0</code> means "wheel speeds", whoever needs them. Every node receives every frame and keeps only the identifiers it is interested in.</li>
+<li><strong>Short frames.</strong> A frame carries 0 to 8 data bytes. The number of bytes is written in the frame and is called the data length code.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-1"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 256" width="720" height="256" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="108" y1="10" x2="108" y2="214" stroke="#e3e6ea"/><text x="108" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="150.7" y1="10" x2="150.7" y2="214" stroke="#e3e6ea"/><text x="150.7" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="193.4" y1="10" x2="193.4" y2="214" stroke="#e3e6ea"/><text x="193.4" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="236.1" y1="10" x2="236.1" y2="214" stroke="#e3e6ea"/><text x="236.1" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">24</text><line x1="278.8" y1="10" x2="278.8" y2="214" stroke="#e3e6ea"/><text x="278.8" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">32</text><line x1="321.5" y1="10" x2="321.5" y2="214" stroke="#e3e6ea"/><text x="321.5" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="364.3" y1="10" x2="364.3" y2="214" stroke="#e3e6ea"/><text x="364.3" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">48</text><line x1="407" y1="10" x2="407" y2="214" stroke="#e3e6ea"/><text x="407" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">56</text><line x1="449.7" y1="10" x2="449.7" y2="214" stroke="#e3e6ea"/><text x="449.7" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">64</text><line x1="492.4" y1="10" x2="492.4" y2="214" stroke="#e3e6ea"/><text x="492.4" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">72</text><line x1="535.1" y1="10" x2="535.1" y2="214" stroke="#e3e6ea"/><text x="535.1" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="577.8" y1="10" x2="577.8" y2="214" stroke="#e3e6ea"/><text x="577.8" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">88</text><line x1="620.6" y1="10" x2="620.6" y2="214" stroke="#e3e6ea"/><text x="620.6" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">96</text><line x1="663.3" y1="10" x2="663.3" y2="214" stroke="#e3e6ea"/><text x="663.3" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">104</text><line x1="706" y1="10" x2="706" y2="214" stroke="#e3e6ea"/><text x="706" y="229" font-size="10.5" text-anchor="middle" fill="#5f6770">112</text><line x1="108" y1="214" x2="706" y2="214" stroke="#444c56" stroke-width="1.2"/><text x="407" y="248" font-size="11.5" text-anchor="middle" fill="#1f2328">Bit position in the frame</text><text x="99" y="31" font-size="11" text-anchor="end" fill="#1f2328">Start</text><rect x="108" y="14" width="5.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="118.3" y="30.5" font-size="10.5" fill="#1f2328" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1 bit</text><text x="99" y="65" font-size="11" text-anchor="end" fill="#1f2328">Identifier</text><rect x="113.3" y="48" width="58.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="177" y="64.5" font-size="10.5" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">11 bits: content and priority</text><text x="99" y="99" font-size="11" text-anchor="end" fill="#1f2328">Control</text><rect x="172" y="82" width="37.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="214.4" y="98.5" font-size="10.5" fill="#1f2328" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">7 bits, with the length code</text><text x="99" y="133" font-size="11" text-anchor="end" fill="#1f2328">Data</text><rect x="209.4" y="116" width="341.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="380.3" y="132.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0 to 8 bytes: here 8 bytes, 64 bits</text><text x="99" y="167" font-size="11" text-anchor="end" fill="#1f2328">Checksum</text><rect x="551.2" y="150" width="85.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="593.9" y="166.5" font-size="10.5" text-anchor="middle" fill="#1f2328">16 bits</text><text x="99" y="201" font-size="11" text-anchor="end" fill="#1f2328">Acknowledge, end</text><rect x="636.6" y="184" width="48.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="660.6" y="200.5" font-size="10.5" text-anchor="middle" fill="#5f6770">2 + 7</text></svg></div><figcaption><b>Figure 1.</b> Anatomy of a standard CAN data frame with 8 data bytes: 108 bits, followed by 3 idle bits. The checksum (CRC) lets every receiver detect a corrupted frame; the acknowledge bit is set by the receivers. At 500 kbit/s one bit lasts 2 microseconds, so the whole frame takes about 0.22 ms.</figcaption></figure>
+<p>The identifier has 11 bits in the standard format (values <code>0x000</code> to <code>0x7FF</code>) and 29 bits in the extended format. This ECU uses standard identifiers, with one exception described in <a href="#ext-id">Extended identifier</a>.</p>
+<h3 id="arbitration-who-speaks-first"><span class="secno">1.2</span>Arbitration: who speaks first<a class="anchor" href="#arbitration-who-speaks-first" aria-label="Link to this section">#</a></h3>
+<p>Two nodes may start a frame at the same instant. CAN solves the conflict without losing any time. Each node sends its identifier bit by bit, most significant bit first, and reads the bus back at each bit. A node that sends a 1 and reads a 0 knows that another node is sending a lower identifier. It stops at once and tries again after the frame. The other node has not noticed anything.</p>
+<p>The lowest identifier therefore always wins. The identifier is also a priority: <code>0x200</code> (torque) passes before <code>0x420</code> (cluster data).</p>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi52" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha52" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr52" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm52" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="133.4" y1="26" x2="133.4" y2="128" stroke="#e3e6ea"/><text x="133.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="185.4" y1="26" x2="185.4" y2="128" stroke="#e3e6ea"/><text x="185.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="237.5" y1="26" x2="237.5" y2="128" stroke="#e3e6ea"/><text x="237.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="289.5" y1="26" x2="289.5" y2="128" stroke="#e3e6ea"/><text x="289.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="341.6" y1="26" x2="341.6" y2="128" stroke="#e3e6ea"/><text x="341.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="393.7" y1="26" x2="393.7" y2="128" stroke="#e3e6ea"/><text x="393.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="445.7" y1="26" x2="445.7" y2="128" stroke="#e3e6ea"/><text x="445.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="497.8" y1="26" x2="497.8" y2="128" stroke="#e3e6ea"/><text x="497.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="549.8" y1="26" x2="549.8" y2="128" stroke="#e3e6ea"/><text x="549.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="601.9" y1="26" x2="601.9" y2="128" stroke="#e3e6ea"/><text x="601.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="653.9" y1="26" x2="653.9" y2="128" stroke="#e3e6ea"/><text x="653.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">11</text><line x1="133.4" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="419.7" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Identifier bit, most significant first</text><text x="124.4" y="47" font-size="11" text-anchor="end" fill="#1f2328">ECU sends 0x201</text><line x1="133.4" y1="53" x2="706" y2="53" stroke="#e3e6ea"/><path d="M133.4 53 L185.4 53 L185.4 33 L237.5 33 L237.5 53 L653.9 53 L653.9 33 L706 33" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="124.4" y="81" font-size="11" text-anchor="end" fill="#1f2328">Other unit sends 0x211</text><line x1="133.4" y1="87" x2="706" y2="87" stroke="#e3e6ea"/><path d="M133.4 87 L185.4 87 L185.4 67 L237.5 67 L237.5 87 L445.7 87 L445.7 67 L706 67" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="124.4" y="115" font-size="11" text-anchor="end" fill="#1f2328">Level on the bus</text><line x1="133.4" y1="121" x2="706" y2="121" stroke="#e3e6ea"/><path d="M133.4 121 L185.4 121 L185.4 101 L237.5 101 L237.5 121 L653.9 121 L653.9 101 L706 101" fill="none" stroke="#1f2328" stroke-width="1.6"/><line x1="471.7" y1="24" x2="471.7" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="471.7" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0 beats 1: 0x211 waits</text></svg></div><figcaption><b>Figure 2.</b> Arbitration between two frames that start together: the ECU sends 0x201 and the stability control unit sends 0x211. The first six bits are equal. At the seventh bit the stability control unit sends a 1, reads a 0 and backs off. Low level is the dominant bit 0.</figcaption></figure>
+<h3 id="broadcast-and-request-and-response"><span class="secno">1.3</span>Broadcast, and request and response<a class="anchor" href="#broadcast-and-request-and-response" aria-label="Link to this section">#</a></h3>
+<p>Two styles of traffic share the bus.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Style</th>
+<th>How it works</th>
+<th>On this ECU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Periodic broadcast</td>
+<td>A node sends a frame at a fixed rhythm, whether or not somebody listens. The data is always fresh, nobody has to ask.</td>
+<td>All the frames of the <a href="#inventory">inventory</a> except the diagnostic ones</td>
+</tr>
+<tr>
+<td>Request and response</td>
+<td>A tool sends a question to one identifier. The ECU answers on another one. Nothing is sent if nobody asks.</td>
+<td>Identifiers <code>0x7DF</code>, <code>0x7E0</code> and <code>0x7E8</code>, see <a href="diagnostics.html">Diagnostic protocol</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>A logger can use both. Listening to the broadcast frames costs nothing and disturbs nobody. Asking for a value costs one exchange per value. The comparison is made in <a href="polling.html">Logging throughput</a>.</p>
+<h3 id="packing"><span class="secno">1.4</span>From a physical value to bytes<a class="anchor" href="#packing" aria-label="Link to this section">#</a></h3>
+<p>A frame carries bytes, not km/h. The sender and the receiver must agree on three things for each value, called a signal.</p>
+<ol>
+<li><strong>Where it is:</strong> which bytes, or which bits, of the frame.</li>
+<li><strong>The scale and the offset:</strong> <code>physical value = raw number x scale + offset</code>. The scale sets the resolution. The offset allows negative values with unsigned numbers.</li>
+<li><strong>The byte order:</strong> a number above 255 needs two bytes. Here the high byte always comes first. This order is called big-endian, or Motorola order.</li>
+</ol>
+<p>A special raw value is usually reserved for "no valid data": here <code>0xFF</code> for one byte and <code>0xFFFF</code> for two bytes.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>Frame <code>0x201</code> with the engine at a steady 3000 rpm, the car at 87.5 km/h and the pedal at 30 %. The values are computed from the encoding rules of <a href="#tx-201">frame 0x201</a>, not captured on a car.</p>
+<ul>
+<li>Engine speed: scale 0.25 rpm, no offset. Raw = 3000 / 0.25 = 12000, hexadecimal <code>2E E0</code>.</li>
+<li>Rate of change of the engine speed: scale 0.25, offset -8000. A steady speed gives raw = (0 + 8000) / 0.25 = 32000, hexadecimal <code>7D 00</code>.</li>
+<li>Vehicle speed: scale 0.01 km/h, offset -100. Raw = (87.5 + 100) / 0.01 = 18750, hexadecimal <code>49 3E</code>.</li>
+<li>Pedal: scale 0.5 %. Raw = 30 / 0.5 = 60, hexadecimal <code>3C</code>.</li>
+</ul>
+</div>
+<pre><code class="language-text">Identifier 0x201, 8 data bytes
+byte     0  1    2  3    4  5    6    7
+        2E E0   7D 00   49 3E   3C   FF
+        engine  rate    vehicle pedal constant
+        speed           speed
+</code></pre>
+<p>The offset of -100 km/h explains a value met often in this chapter: the raw number 10000 (<code>0x2710</code>) means 0 km/h.</p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi53" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha53" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr53" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm53" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp53"><rect x="53.3" y="33" width="610.7" height="224"/></clipPath><line x1="53.3" y1="34" x2="53.3" y2="256" stroke="#e3e6ea"/><text x="53.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="129.7" y1="34" x2="129.7" y2="256" stroke="#e3e6ea"/><text x="129.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="206" y1="34" x2="206" y2="256" stroke="#e3e6ea"/><text x="206" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10000</text><line x1="282.3" y1="34" x2="282.3" y2="256" stroke="#e3e6ea"/><text x="282.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">15000</text><line x1="358.7" y1="34" x2="358.7" y2="256" stroke="#e3e6ea"/><text x="358.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20000</text><line x1="435" y1="34" x2="435" y2="256" stroke="#e3e6ea"/><text x="435" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">25000</text><line x1="511.3" y1="34" x2="511.3" y2="256" stroke="#e3e6ea"/><text x="511.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">30000</text><line x1="587.7" y1="34" x2="587.7" y2="256" stroke="#e3e6ea"/><text x="587.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">35000</text><line x1="664" y1="34" x2="664" y2="256" stroke="#e3e6ea"/><text x="664" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40000</text><line x1="53.3" y1="256" x2="664" y2="256" stroke="#e3e6ea"/><text x="46.3" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">-100</text><line x1="53.3" y1="228.2" x2="664" y2="228.2" stroke="#e3e6ea"/><text x="46.3" y="231.8" font-size="10.5" text-anchor="end" fill="#5f6770">-50</text><line x1="53.3" y1="200.5" x2="664" y2="200.5" stroke="#e3e6ea"/><text x="46.3" y="204" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="53.3" y1="172.8" x2="664" y2="172.8" stroke="#e3e6ea"/><text x="46.3" y="176.2" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="53.3" y1="145" x2="664" y2="145" stroke="#e3e6ea"/><text x="46.3" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="53.3" y1="117.2" x2="664" y2="117.2" stroke="#e3e6ea"/><text x="46.3" y="120.8" font-size="10.5" text-anchor="end" fill="#5f6770">150</text><line x1="53.3" y1="89.5" x2="664" y2="89.5" stroke="#e3e6ea"/><text x="46.3" y="93" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="53.3" y1="61.8" x2="664" y2="61.8" stroke="#e3e6ea"/><text x="46.3" y="65.2" font-size="10.5" text-anchor="end" fill="#5f6770">250</text><line x1="53.3" y1="34" x2="664" y2="34" stroke="#e3e6ea"/><text x="46.3" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">300</text><path d="M53.3 34 V256 H664" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="358.7" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Raw value in the frame (16 bits)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Speed (km/h)</text><path d="M53.3 256 L57.1 254.6 L60.9 253.2 L64.8 251.8 L68.6 250.4 L72.4 249.1 L76.2 247.7 L80 246.3 L83.8 244.9 L87.7 243.5 L91.5 242.1 L95.3 240.7 L99.1 239.3 L102.9 238 L106.7 236.6 L110.6 235.2 L114.4 233.8 L118.2 232.4 L122 231 L125.8 229.6 L129.7 228.2 L133.5 226.9 L137.3 225.5 L141.1 224.1 L144.9 222.7 L148.7 221.3 L152.6 219.9 L156.4 218.5 L160.2 217.2 L164 215.8 L167.8 214.4 L171.6 213 L175.5 211.6 L179.3 210.2 L183.1 208.8 L186.9 207.4 L190.7 206.1 L194.5 204.7 L198.4 203.3 L202.2 201.9 L206 200.5 L209.8 199.1 L213.6 197.7 L217.4 196.3 L221.3 194.9 L225.1 193.6 L228.9 192.2 L232.7 190.8 L236.5 189.4 L240.3 188 L244.2 186.6 L248 185.2 L251.8 183.8 L255.6 182.5 L259.4 181.1 L263.2 179.7 L267.1 178.3 L270.9 176.9 L274.7 175.5 L278.5 174.1 L282.3 172.8 L286.1 171.4 L290 170 L293.8 168.6 L297.6 167.2 L301.4 165.8 L305.2 164.4 L309 163 L312.9 161.7 L316.7 160.3 L320.5 158.9 L324.3 157.5 L328.1 156.1 L331.9 154.7 L335.8 153.3 L339.6 151.9 L343.4 150.6 L347.2 149.2 L351 147.8 L354.8 146.4 L358.7 145 L362.5 143.6 L366.3 142.2 L370.1 140.8 L373.9 139.4 L377.7 138.1 L381.6 136.7 L385.4 135.3 L389.2 133.9 L393 132.5 L396.8 131.1 L400.6 129.7 L404.5 128.3 L408.3 127 L412.1 125.6 L415.9 124.2 L419.7 122.8 L423.5 121.4 L427.4 120 L431.2 118.6 L435 117.2 L438.8 115.9 L442.6 114.5 L446.4 113.1 L450.3 111.7 L454.1 110.3 L457.9 108.9 L461.7 107.5 L465.5 106.2 L469.3 104.8 L473.2 103.4 L477 102 L480.8 100.6 L484.6 99.2 L488.4 97.8 L492.2 96.4 L496.1 95.1 L499.9 93.7 L503.7 92.3 L507.5 90.9 L511.3 89.5 L515.1 88.1 L519 86.7 L522.8 85.3 L526.6 83.9 L530.4 82.6 L534.2 81.2 L538 79.8 L541.9 78.4 L545.7 77 L549.5 75.6 L553.3 74.2 L557.1 72.8 L560.9 71.5 L564.8 70.1 L568.6 68.7 L572.4 67.3 L576.2 65.9 L580 64.5 L583.8 63.1 L587.7 61.8 L591.5 60.4 L595.3 59 L599.1 57.6 L602.9 56.2 L606.7 54.8 L610.6 53.4 L614.4 52 L618.2 50.7 L622 49.3 L625.8 47.9 L629.6 46.5 L633.5 45.1 L637.3 43.7 L641.1 42.3 L644.9 40.9 L648.7 39.6 L652.5 38.2 L656.4 36.8 L660.2 35.4 L664 34" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp53)"/><line x1="206" y1="34" x2="206" y2="256" stroke="#7a828c" stroke-dasharray="4 3"/><text x="211" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">raw 10000 = 0 km/h</text><line x1="53.3" y1="200.5" x2="664" y2="200.5" stroke="#7a828c" stroke-dasharray="4 3"/><text x="526.6" y="100.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">raw 30000 = 200 km/h</text><line x1="53.3" y1="13" x2="77.3" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="83.3" y="16.5" font-size="10.5" fill="#1f2328">km/h = raw x 0.01 - 100</text></svg></div><figcaption><b>Figure 3.</b> Decoding of a wheel speed word of frame 0x4B0: speed = raw x 0.01 - 100. The raw value 10000 is a standstill; 65535 is reserved for "invalid".</figcaption></figure>
+<h2 id="controller"><span class="secno">2</span>The CAN controller and its driver<a class="anchor" href="#controller" aria-label="Link to this section">#</a></h2>
+<h3 id="the-controller"><span class="secno">2.1</span>The controller<a class="anchor" href="#the-controller" aria-label="Link to this section">#</a></h3>
+<p>The microcontroller contains a CAN controller with two channels (<abbr title="Hitachi CAN controller — The SH7058&#x27;s on-chip CAN module (HCAN-II).">HCAN</abbr>). Both are connected to the same bus through pins PL10 and PL11 and ECU terminals 1AI and 1AM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The workshop manual names terminal 1AM "CAN_H" and gives no test voltage for either terminal. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> PCM terminals 1AI and 1AM</a> See <a href="pinout.html">Connector and pin functions</a>.</p>
+<p>The bit timing registers give 500 kbit/s: <code>BCR1 = 0xE320</code> and <code>BCR0 = 1</code>, which is 20 time slices per bit with a 20 MHz peripheral clock. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The controller works with mailboxes. A mailbox is a small set of registers that holds one frame: its identifier, its length and its 8 data bytes. A transmit mailbox sends its content when a "pending" bit is set. A receive mailbox catches the frames whose identifier matches its own and raises a "received" bit.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Channel 0</th>
+<th>Channel 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register base</td>
+<td><code>0xFFFFD000</code></td>
+<td><code>0xFFFFD800</code></td>
+</tr>
+<tr>
+<td>Mailboxes (32 bytes each, data at +8)</td>
+<td><code>0xFFFFD100 + N*0x20</code></td>
+<td><code>0xFFFFD900 + N*0x20</code></td>
+</tr>
+<tr>
+<td>TXPR (transmit pending request) / TXCR (transmit cancel) / TXACK (transmit acknowledge) / ABACK (abort acknowledge)</td>
+<td>+0x20 / +0x28 / +0x30 / +0x38</td>
+<td>same</td>
+</tr>
+<tr>
+<td>RXPR (receive pending) / RFPR (remote-frame pending) / MBIMR (mailbox interrupt mask) / UMSR (unread message status)</td>
+<td>+0x40 / +0x48 / +0x50 / +0x58</td>
+<td>same</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two mailbox tables of the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> use mailbox numbers 0 to 46. Mailboxes 32 and above are addressed in the <code>+0x800</code> block by <code>HCAN_GetMailboxRegAddr</code> (<code>0x0000CEDC</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The controller is initialised at reset by <code>HCAN_Driver_Init</code> (<code>0x0000066C</code>), and the kernel then masks the CAN interrupts: this is why reception is polled. The sequence is described in <a href="architecture.html">Firmware architecture</a>.</p>
+<h3 id="driver-functions"><span class="secno">2.2</span>Driver functions<a class="anchor" href="#driver-functions" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Address</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HCAN_ConfigMailboxesFromTable</code></td>
+<td><code>0x000081AC</code></td>
+<td>Configures N mailboxes from a descriptor table</td>
+</tr>
+<tr>
+<td><code>HCAN_SetupMailboxDirectionFromDescriptor</code></td>
+<td><code>0x0000CA72</code></td>
+<td>Flag 0 sets the mailbox control field to 0 (transmit); flag 1 sets it to 3 (receive a data frame)</td>
+</tr>
+<tr>
+<td><code>HCAN_GetMailboxRegAddr</code></td>
+<td><code>0x0000CEDC</code></td>
+<td>Address of a register that has one bit per mailbox (+2 if the mailbox number is below 16, +0x800 if it is 32 or more)</td>
+</tr>
+<tr>
+<td><code>HCAN_ReadMailboxReg</code></td>
+<td><code>0x0000CF6A</code></td>
+<td>Returns the bit mask of the mailbox</td>
+</tr>
+<tr>
+<td><code>HCAN_GetMailboxFieldAddr</code></td>
+<td><code>0x0000CF3E</code></td>
+<td><code>mailbox_base + offset</code></td>
+</tr>
+<tr>
+<td><code>HCAN_TX_WriteMailbox</code></td>
+<td><code>0x0000847C</code></td>
+<td>Transmission: checks TXPR and TXACK, copies the data, sets TXPR</td>
+</tr>
+<tr>
+<td><code>HCAN_TX_CancelPendingMailbox</code></td>
+<td><code>0x0000868A</code></td>
+<td>If TXPR is set, writes ABACK then TXCR: cancels the transmission</td>
+</tr>
+<tr>
+<td><code>HCAN_RX_ReadMailboxConsistent</code></td>
+<td><code>0x0000833A</code></td>
+<td>Consistent read of a received frame, see <a href="#consistent-read">below</a></td>
+</tr>
+<tr>
+<td><code>HCAN_ReadMailboxData</code></td>
+<td><code>0x00006870</code></td>
+<td>Copy loop, byte by byte</td>
+</tr>
+<tr>
+<td><code>CAN_TX_AbortAllPending</code></td>
+<td><code>0x00032CBE</code></td>
+<td>Cancels all pending transmissions; error recovery of <code>CAN_TX_Scheduler_TxReady</code> (<code>0x00032B1C</code>)</td>
+</tr>
+<tr>
+<td><code>CAN_ReinitMailboxTables</code></td>
+<td><code>0x00032854</code></td>
+<td>Configures the two mailbox tables again (2 attempts), then calls <code>CAN_ReinitMailboxes_Finalize</code> (<code>0x00032ED4</code>)</td>
+</tr>
+<tr>
+<td><code>CAN_TX_MarkFrameSent</code></td>
+<td><code>0x00032EBC</code></td>
+<td>Adds the bit of the frame just sent to <code>RAM_g_wCAN_TX_SentMask</code> (<code>0xFFFF699C</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>All the roles above are read in the code. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="descriptors"><span class="secno">2.3</span>Mailbox descriptors<a class="anchor" href="#descriptors" aria-label="Link to this section">#</a></h3>
+<p>Each frame known to the ECU is described by 16 bytes of ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>+0</td>
+<td>CAN identifier (32 bits)</td>
+</tr>
+<tr>
+<td>+4</td>
+<td>Direction: 0 = transmit, 1 = receive (applied by <code>HCAN_SetupMailboxDirectionFromDescriptor</code>)</td>
+</tr>
+<tr>
+<td>+5</td>
+<td>Mailbox number</td>
+</tr>
+<tr>
+<td>+6</td>
+<td>Data length code</td>
+</tr>
+<tr>
+<td>+8</td>
+<td>Pointer to the <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> buffer of the frame</td>
+</tr>
+<tr>
+<td>+12</td>
+<td>Miscellaneous</td>
+</tr>
+</tbody>
+</table></div>
+<p>The descriptors are grouped in two tables and one separate entry:</p>
+<ul>
+<li><code>ROM_CAN_MailboxTable_Ch0</code> (<code>0x0003631C</code>);</li>
+<li><code>ROM_CAN_MailboxTable_Ch1</code> (<code>0x0003641C</code>);</li>
+<li>separate descriptor <code>ROM_CAN_RX_Desc_ExtID_0FFFFFFE</code> (<code>0x00010E10</code>).</li>
+</ul>
+<p>The two tables were read again in the stock image with this layout: 16 descriptors for channel 0, where the <code>0x7E8</code> descriptor fills the unused slots, and 14 for channel 1. Identifiers, directions, mailbox numbers, lengths and buffers match the <a href="#inventory">inventory</a> line by line. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="consistent-read"><span class="secno">2.4</span>Consistent read of a received frame<a class="anchor" href="#consistent-read" aria-label="Link to this section">#</a></h3>
+<p>A frame can arrive while the software is copying the previous one out of the mailbox. <code>HCAN_RX_ReadMailboxConsistent</code> (<code>0x0000833A</code>) protects against a mixed copy: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>If the RXPR bit of the mailbox (register <code>0xFFFFD040</code>) is not set, it returns <strong>1</strong>: no new frame.</li>
+<li>Otherwise it clears the UMSR bit (register <code>0xFFFFD058</code>, "a frame was overwritten") and copies the data bytes to <code>buffer + 8</code> with <code>HCAN_ReadMailboxData</code>.</li>
+<li>If UMSR shows that a new frame arrived during the copy, it starts again, 5 attempts at most.</li>
+<li>It clears RXPR. It returns <strong>0</strong> if the copy is consistent and <strong>2</strong> if it is still unstable after 5 attempts.</li>
+</ol>
+<h2 id="inventory"><span class="secno">3</span>Frame inventory<a class="anchor" href="#inventory" aria-label="Link to this section">#</a></h2>
+<h3 id="overview"><span class="secno">3.1</span>Overview<a class="anchor" href="#overview" aria-label="Link to this section">#</a></h3>
+<p>Bit and byte numbers of a frame start at 0. Fields of several bytes are big-endian unless stated otherwise. "u16" means an unsigned 16-bit number.</p>
+<p>The direction, the mailbox and the buffer are read in the descriptor tables. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The sender and the recipient are inferred from the content and from Mazda conventions. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Identifier</th>
+<th>Direction</th>
+<th>Mailbox</th>
+<th>RAM buffer</th>
+<th>Sender to recipient</th>
+<th>Active in the stock ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x200</code></td>
+<td>transmit</td>
+<td>1</td>
+<td><code>RAM_CAN_TX_0x200_frame_buf</code> (<code>0xFFFF6AA4</code>)</td>
+<td>ECU to stability control (torque)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x201</code></td>
+<td>transmit</td>
+<td>2</td>
+<td><code>RAM_CAN_TX_0x201_frame_buf</code> (<code>0xFFFF6ABC</code>)</td>
+<td>ECU to cluster and stability control (engine speed, vehicle speed, pedal)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x211</code></td>
+<td><strong>receive</strong></td>
+<td>3</td>
+<td><code>RAM_CAN_RX_0x211_frame_buf</code> (<code>0xFFFF6B5C</code>)</td>
+<td>Stability control to ECU (status, torque limit)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x215</code></td>
+<td>transmit</td>
+<td>4</td>
+<td><code>RAM_CAN_TX_0x215_frame_buf</code> (<code>0xFFFF6AE0</code>)</td>
+<td>ECU to stability control (torques)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x216</code></td>
+<td><strong>receive</strong></td>
+<td>5</td>
+<td><code>RAM_CAN_RX_0x216_frame_buf</code> (<code>0xFFFF69E4</code>)</td>
+<td>variant B</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>0x218</code></td>
+<td><strong>receive</strong></td>
+<td>6</td>
+<td><code>RAM_CAN_RX_0x218_frame_buf</code> (<code>0xFFFF6A08</code>)</td>
+<td>variant B</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>0x21A</code></td>
+<td><strong>receive</strong></td>
+<td>7</td>
+<td><code>RAM_CAN_RX_0x21A_frame_buf</code> (<code>0xFFFF6A48</code>)</td>
+<td>Stability control to ECU (torque requests)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x231</code></td>
+<td>transmit</td>
+<td>8</td>
+<td><code>RAM_CAN_TX_0x231_frame_buf_A</code> (<code>0xFFFF6AF4</code>)</td>
+<td>ECU to transmission</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x231</code></td>
+<td><strong>receive</strong></td>
+<td>9</td>
+<td><code>RAM_CAN_RX_0x231_frame_buf</code> (<code>0xFFFF6A5C</code>)</td>
+<td>variant B</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>0x7DF</code> / <code>0x7E0</code></td>
+<td><strong>receive</strong></td>
+<td>13 / 14</td>
+<td><code>RAM_CAN_RX_0x7DF_0x7E0_frame_buf</code> (<code>0xFFFF9F18</code>)</td>
+<td>Diagnostic tool to ECU</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x7E8</code></td>
+<td>transmit</td>
+<td>15</td>
+<td><code>RAM_CAN_TX_0x7E8_frame_buf</code> (<code>0xFFFF9F20</code>)</td>
+<td>ECU to diagnostic tool</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>transmit</td>
+<td>33</td>
+<td><code>RAM_CAN_TX_0x240_frame_buf</code> (<code>0xFFFF6B00</code>)</td>
+<td>ECU to an unidentified unit (engine quantities in <abbr title="On-Board Diagnostics — Emission-related diagnostic services every ECU must provide (modes 01, 03, 07, ...).">OBD</abbr> <span class="acr">(On-Board Diagnostics)</span> format)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x420</code></td>
+<td>transmit</td>
+<td>34</td>
+<td><code>RAM_CAN_TX_0x420_frame_buf</code> (<code>0xFFFF6B10</code>)</td>
+<td>ECU to cluster (temperature, odometer, warning lamps)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x430</code></td>
+<td><strong>receive</strong></td>
+<td>35</td>
+<td><code>RAM_CAN_RX_0x430_frame_buf</code> (<code>0xFFFF6B84</code>)</td>
+<td>Cluster to ECU (fuel level)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x4B0</code></td>
+<td><strong>receive</strong></td>
+<td>36</td>
+<td><code>RAM_CAN_RX_0x4B0_frame_buf</code> (<code>0xFFFF6A80</code>)</td>
+<td>Stability control and ABS to ECU (wheel speeds)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x4C1</code></td>
+<td><strong>receive</strong></td>
+<td>37</td>
+<td><code>RAM_CAN_RX_0x4C1_frame_buf</code> (<code>0xFFFF6A9C</code>)</td>
+<td>variant B, 1 data byte</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>0x4EC</code></td>
+<td>transmit</td>
+<td>38</td>
+<td><code>RAM_CAN_TX_0x4EC_frame_buf</code> (<code>0xFFFF6B24</code>)</td>
+<td>ECU to an unidentified unit</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x4F0</code></td>
+<td>transmit</td>
+<td>39</td>
+<td><code>RAM_CAN_TX_0x4F0_frame_buf</code> (<code>0xFFFF6B38</code>)</td>
+<td>ECU to an unidentified unit (engine configuration)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x4F1</code></td>
+<td>transmit</td>
+<td>40</td>
+<td><code>RAM_CAN_TX_0x4F1_frame_buf</code> (<code>0xFFFF6B4C</code>)</td>
+<td>ECU to an unidentified unit (configuration)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x4FF</code></td>
+<td>transmit</td>
+<td>41</td>
+<td><code>RAM_CAN_TX_0x4FF_frame_buf</code> (<code>0xFFFF6674</code>)</td>
+<td>ECU to immobiliser</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x040</code></td>
+<td>transmit</td>
+<td>42</td>
+<td><code>RAM_CAN_TX_0x040_frame_buf</code> (<code>0xFFFF6688</code>)</td>
+<td>ECU to immobiliser</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x046</code></td>
+<td><strong>receive</strong></td>
+<td>43</td>
+<td><code>RAM_CAN_RX_0x046_frame_buf</code> (<code>0xFFFF6690</code>)</td>
+<td>Immobiliser to ECU</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>0x100</code></td>
+<td><strong>receive</strong></td>
+<td>44</td>
+<td><code>RAM_CAN_RX_0x100_frame_buf</code> (<code>0xFFFF69A5</code>)</td>
+<td>unknown</td>
+<td>configured, no handler found</td>
+</tr>
+<tr>
+<td><code>0x101</code></td>
+<td><strong>receive</strong></td>
+<td>45</td>
+<td><code>RAM_CAN_RX_0x101_frame_buf</code> (<code>0xFFFF69AD</code>)</td>
+<td>unknown</td>
+<td>configured, no handler found</td>
+</tr>
+<tr>
+<td><code>0x102</code></td>
+<td>transmit</td>
+<td>46</td>
+<td><code>RAM_CAN_TX_0x102_frame_buf</code> (<code>0xFFFF69B5</code>)</td>
+<td>unknown</td>
+<td>configured, no writer found</td>
+</tr>
+<tr>
+<td><code>0x0FFFFFFE</code> (extended)</td>
+<td><strong>receive</strong></td>
+<td>0</td>
+<td><code>RAM_CAN_RX_ExtID_0FFFFFFE_frame_buf</code> (<code>0xFFFF5120</code>)</td>
+<td>reprogramming or diagnostics <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>polled by <code>CAN_RX_ExtID_0FFFFFFE_Poll</code> (<code>0x0000EAB2</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>All frames have 8 data bytes except <code>0x4C1</code>, which has 1.</p>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 786 489" width="786" height="489" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi54" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha54" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr54" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm54" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M232 42.2 L250 42.2 Q256 42.2 256 48.2 L256 115.7 Q256 121.7 262 121.7 L280 121.7" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi54)"/><path d="M232 148.8 L250 148.8 Q256 148.8 256 154.8 L256 186.9 Q256 192.9 262 192.9 L280 192.9" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi54)"/><path d="M232 248.5 L250 248.5 Q256 248.5 256 254.5 L256 258.1 Q256 264.1 262 264.1 L280 264.1" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi54)"/><path d="M232 335 L280 335.3" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi54)"/><path d="M506 109.8 L524 109.8 Q530 109.8 530 103.8 L530 48.2 Q530 42.2 536 42.2 L554 42.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi54)"/><path d="M506 169.2 L524 169.2 Q530 169.2 530 163.2 L530 154.8 Q530 148.8 536 148.8 L554 148.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi54)"/><path d="M506 228.5 L524 228.5 Q530 228.5 530 234.5 L530 242.5 Q530 248.5 536 248.5 L554 248.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi54)"/><path d="M506 287.8 L524 287.8 Q530 287.8 530 293.8 L530 329 Q530 335 536 335 L554 335" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi54)"/><path d="M506 347.2 L524 347.2 Q530 347.2 530 353.2 L530 415.5 Q530 421.5 536 421.5 L554 421.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi54)"/><rect x="6" y="6" width="226" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="119" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stability control and ABS</text><text x="119" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x4B0 wheel speeds</text><text x="119" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x211 status, torque limit</text><text x="119" y="67" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x21A torque requests</text><rect x="6" y="112.5" width="226" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="119" y="146" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Instrument cluster</text><text x="119" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x430 fuel level</text><rect x="6" y="219" width="226" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="119" y="245.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Immobiliser</text><text x="119" y="259.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x046 key data</text><rect x="6" y="312" width="226" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="119" y="332.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Diagnostic tool</text><text x="119" y="346.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x7DF, 0x7E0 requests</text><text x="119" y="412" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Not used in stock form</text><text x="119" y="426" font-size="11" text-anchor="middle" fill="#5f6770">variant B: 0x216, 0x218, 0x231, 0x4C1</text><text x="119" y="439.5" font-size="11" text-anchor="middle" fill="#5f6770">no handler: 0x100, 0x101</text><rect x="280" y="6" width="226" height="445" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="393" y="212.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine ECU</text><text x="393" y="226.2" font-size="11" text-anchor="middle" fill="#5f6770">two CAN channels</text><text x="393" y="239.8" font-size="11" text-anchor="middle" fill="#5f6770">26 mailbox descriptors</text><text x="393" y="253.2" font-size="11" text-anchor="middle" fill="#5f6770">500 kbit/s</text><rect x="554" y="6" width="226" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="667" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stability control and ABS</text><text x="667" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x200 torques, throttle demand</text><text x="667" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x215 torques, status bits</text><text x="667" y="67" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x201 engine and vehicle speed</text><rect x="554" y="112.5" width="226" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="667" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Instrument cluster</text><text x="667" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x201 engine and vehicle speed</text><text x="667" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x420 temperature, odometer, fuel,</text><text x="667" y="173.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">lamps</text><rect x="554" y="219" width="226" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="667" y="239" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Immobiliser</text><text x="667" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x4FF state</text><text x="667" y="266.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x040 response</text><rect x="554" y="312" width="226" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="667" y="332.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Diagnostic tool</text><text x="667" y="346.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x7E8 responses</text><text x="667" y="412" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Recipient not identified</text><text x="667" y="426" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x231, 0x240, 0x4EC</text><text x="667" y="439.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x4F0, 0x4F1</text><rect x="8" y="465" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="38" y="475" font-size="10" fill="#5f6770">other module</text><rect x="115.7" y="465" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="145.7" y="475" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> Who talks to whom. All units share the same two wires and hear every frame; the drawing shows which unit is believed to produce each frame and which one uses it. Left: what the ECU receives. Right: what it sends. Recipients are inferred, not proven.</figcaption></figure>
+<h3 id="variants"><span class="secno">3.2</span>Variant A and variant B<a class="anchor" href="#variants" aria-label="Link to this section">#</a></h3>
+<p>The same software can run in two bus configurations. The choice is held in <code>RAM_g_bVSS_StatusBits</code> (<code>0xFFFF6C4E</code>), produced by <code>CAN_VSS_SignalDecode_AndFuelInhibit</code> (<code>0x00038114</code>). Its value is <code>0x40</code> in the stock ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><strong>Variant A</strong> (bit <code>0x40</code> set, stock): the received frames <code>0x211</code>, <code>0x21A</code>, <code>0x4B0</code> and <code>0x430</code> are active. The transmitted frame <code>0x231</code> is filled with fixed values.</li>
+<li><strong>Variant B</strong> (bit <code>0x40</code> clear, bit <code>0x80</code> set and <code>RAM_g_bCAN_VariantB_RXEnable</code> (<code>0xFFFF6C50</code>) = 1): the received frames <code>0x216</code>, <code>0x218</code>, <code>0x231</code> and <code>0x4C1</code> are active. The transmitted frame <code>0x231</code> then copies the received <code>0x231</code> frame (<code>CAN_TX_0x231_CopyFromRX_VariantB</code>, <code>0x00033FD8</code>).</li>
+<li>Variant B probably corresponds to an automatic gearbox or to other equipment. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> This is an <a href="#open-points">open point</a>.</li>
+</ul>
+<p>All transmitted frames except <code>0x4FF</code>, <code>0x040</code> and <code>0x7E8</code> require bit <code>0x40</code> or bit <code>0x80</code> of <code>RAM_g_bVSS_StatusBits</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h2 id="tx"><span class="secno">4</span>Transmitted frames<a class="anchor" href="#tx" aria-label="Link to this section">#</a></h2>
+<h3 id="the-transmit-path"><span class="secno">4.1</span>The transmit path<a class="anchor" href="#the-transmit-path" aria-label="Link to this section">#</a></h3>
+<p>Each periodic frame has a builder function. The builder computes the signals from the engine variables, writes them into the RAM buffer of the frame and hands the buffer to the driver. The builders are called by the transmit scheduler <code>CAN_TaskScheduler</code> (<code>0x00013082</code>), itself called from <code>ECU_TaskDispatcher_PeriodicMain</code> (<code>0x0001AA86</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864.9 568.5" width="864.9" height="568.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm55" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M432.4 65 L432.4 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi55)"/><path d="M432.4 158 L432.4 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi55)"/><path d="M216 221.5 L327.4 221.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi55)"/><path d="M648.9 221.5 L537.4 221.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi55)"/><path d="M432.4 251 L432.4 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi55)"/><path d="M432.4 344 L432.4 378" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi55)"/><path d="M537.4 414.2 L648.9 414.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi55)"/><path d="M432.4 450.5 L432.4 484.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi55)"/><path d="M327.4 414.2 L216 414.2" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi55)"/><rect x="327.4" y="6" width="210" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="432.4" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Transmit scheduler</text><text x="432.4" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_TaskScheduler</text><text x="432.4" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00013082</text><polygon points="341.4,99 523.4,99 537.4,128.5 523.4,158 341.4,158 327.4,128.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="432.4" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Bus configuration known?</text><text x="432.4" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bVSS_StatusBits</text><text x="432.4" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">bit 0x40 or bit 0x80</text><rect x="6" y="192" width="210" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="111" y="218.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine variables</text><text x="111" y="232.8" font-size="11" text-anchor="middle" fill="#5f6770">speed, torque, temperature, flags</text><rect x="327.4" y="192" width="210" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="432.4" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Frame builder</text><text x="432.4" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_TX_0x200_BuildAndDispatch</text><text x="432.4" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">and its ten siblings</text><rect x="648.9" y="192" width="210" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="648.9" y="192" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="755.9" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mailbox descriptor</text><text x="755.9" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_CAN_MailboxTable_Ch0</text><text x="755.9" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_CAN_MailboxTable_Ch1</text><rect x="327.4" y="285" width="210" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="432.4" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM frame buffer</text><text x="432.4" y="319" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_CAN_TX_0x200_frame_buf</text><text x="432.4" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">8 bytes</text><rect x="327.4" y="378" width="210" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="432.4" y="398" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">HCAN_TX_WriteMailbox</text><text x="432.4" y="412" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000847C</text><text x="432.4" y="425.5" font-size="11" text-anchor="middle" fill="#5f6770">checks TXPR and TXACK, copies,</text><text x="432.4" y="439" font-size="11" text-anchor="middle" fill="#5f6770">sets TXPR</text><rect x="648.9" y="378" width="210" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="753.9" y="404.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN_TX_MarkFrameSent</text><text x="753.9" y="418.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00032EBC</text><text x="753.9" y="432.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_wCAN_TX_SentMask</text><rect x="6" y="378" width="210" height="72.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="111" y="404.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Error recovery</text><text x="111" y="418.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_TX_AbortAllPending</text><text x="111" y="432.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00032CBE</text><rect x="327.4" y="484.5" width="210" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="432.4" y="504.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mailbox, then the bus</text><text x="432.4" y="518.8" font-size="11" text-anchor="middle" fill="#5f6770">lowest identifier first</text><text x="438.4" y="178.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="271.7" y="409.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">mailbox still busy</text><rect x="8" y="544.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="554.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="544.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="544.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="554.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="544.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="554.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="544.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="366.1" y="554.5" font-size="10" fill="#5f6770">actuator / output</text><polygon points="463.7,544.5 481.7,544.5 484.7,550.5 481.7,556.5 463.7,556.5 460.7,550.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="490.7" y="554.5" font-size="10" fill="#5f6770">condition</text><rect x="550" y="544.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="580" y="554.5" font-size="10" fill="#5f6770">key step</text><rect x="637.4" y="544.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="667.4" y="554.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 5.</b> The transmit path of a periodic frame. The scheduler counts its own calls and wakes each builder every 10, 25 or 100 calls. The mailbox then sends the frame as soon as the bus is free.</figcaption></figure>
+<p>The frequencies below are numbers of calls of the scheduler, because the duration of one call is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The scheduler is known to keep a counter of pending calls limited to 10. Until the period is measured on a bus, "every 10 calls" cannot be turned into milliseconds.</p>
+<figure class="fig fig-timing" id="fig-6"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 154" width="720" height="154" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi56" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha56" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr56" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm56" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="153.6" y1="10" x2="153.6" y2="112" stroke="#e3e6ea"/><text x="153.6" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="208.8" y1="10" x2="208.8" y2="112" stroke="#e3e6ea"/><text x="208.8" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="264.1" y1="10" x2="264.1" y2="112" stroke="#e3e6ea"/><text x="264.1" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="319.3" y1="10" x2="319.3" y2="112" stroke="#e3e6ea"/><text x="319.3" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="374.6" y1="10" x2="374.6" y2="112" stroke="#e3e6ea"/><text x="374.6" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="429.8" y1="10" x2="429.8" y2="112" stroke="#e3e6ea"/><text x="429.8" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="485" y1="10" x2="485" y2="112" stroke="#e3e6ea"/><text x="485" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="540.3" y1="10" x2="540.3" y2="112" stroke="#e3e6ea"/><text x="540.3" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">140</text><line x1="595.5" y1="10" x2="595.5" y2="112" stroke="#e3e6ea"/><text x="595.5" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">160</text><line x1="650.8" y1="10" x2="650.8" y2="112" stroke="#e3e6ea"/><text x="650.8" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="706" y1="10" x2="706" y2="112" stroke="#e3e6ea"/><text x="706" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="153.6" y1="112" x2="706" y2="112" stroke="#444c56" stroke-width="1.2"/><text x="429.8" y="146" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of the CAN transmit scheduler</text><text x="144.6" y="31" font-size="11" text-anchor="end" fill="#1f2328">0x200, 0x201, 0x215 (10)</text><line x1="153.6" y1="27" x2="706" y2="27" stroke="#e3e6ea"/><path d="M153.6 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M181.2 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M208.8 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M236.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M264.1 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M291.7 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M319.3 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M346.9 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M374.6 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M402.2 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M429.8 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M457.4 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M485 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M512.7 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M540.3 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M567.9 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M595.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M623.1 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M650.8 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M678.4 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><text x="144.6" y="65" font-size="11" text-anchor="end" fill="#1f2328">0x231, 0x4EC (25)</text><line x1="153.6" y1="61" x2="706" y2="61" stroke="#e3e6ea"/><path d="M153.6 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M222.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M291.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M360.8 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M429.8 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M498.9 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M567.9 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M637 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="144.6" y="99" font-size="11" text-anchor="end" fill="#1f2328">0x240, 0x420, 0x4FF (100)</text><line x1="153.6" y1="95" x2="706" y2="95" stroke="#e3e6ea"/><path d="M153.6 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M429.8 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 86 V104" stroke="#8f3a2b" stroke-width="2.2"/></svg></div><figcaption><b>Figure 6.</b> Rhythm of the periodic frames, in calls of the transmit scheduler. The relative phase of the three groups is illustrative. Frames 0x4F0 and 0x4F1 have no known period; 0x040 and 0x7E8 are sent on demand.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>Builder</th>
+<th>One transmission every</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x200</code></td>
+<td><code>CAN_TX_0x200_BuildAndDispatch</code> (<code>0x000347AC</code>)</td>
+<td>10 calls</td>
+</tr>
+<tr>
+<td><code>0x201</code></td>
+<td><code>CAN_TX_0x201_BuildAndDispatch</code> (<code>0x00034B50</code>)</td>
+<td>10 calls</td>
+</tr>
+<tr>
+<td><code>0x215</code></td>
+<td><code>CAN_TX_0x215_BuildAndDispatch</code> (<code>0x00034F94</code>)</td>
+<td>10 calls</td>
+</tr>
+<tr>
+<td><code>0x231</code></td>
+<td><code>CAN_TX_0x231_BuildAndDispatch</code> (<code>0x00035398</code>)</td>
+<td>25 calls</td>
+</tr>
+<tr>
+<td><code>0x4EC</code></td>
+<td><code>CAN_TX_0x4EC_BuildAndDispatch</code> (<code>0x000358B8</code>)</td>
+<td>25 calls</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td><code>CAN_TX_0x240_BuildAndDispatch</code> (<code>0x000354C8</code>)</td>
+<td>100 calls</td>
+</tr>
+<tr>
+<td><code>0x420</code></td>
+<td><code>CAN_TX_0x420_BuildAndDispatch</code> (<code>0x0003568C</code>)</td>
+<td>100 calls</td>
+</tr>
+<tr>
+<td><code>0x4FF</code></td>
+<td><code>CAN_TX_0x4FF_BuildAndDispatch</code> (<code>0x0002C0C8</code>)</td>
+<td>100 calls</td>
+</tr>
+<tr>
+<td><code>0x4F0</code></td>
+<td><code>CAN_TX_BuildFrame_EngineConfig_4F0</code> (<code>0x00035BEE</code>)</td>
+<td>not established</td>
+</tr>
+<tr>
+<td><code>0x4F1</code></td>
+<td><code>CAN_TX_0x4F1_BuildAndSend</code> (<code>0x00035D6E</code>)</td>
+<td>not established</td>
+</tr>
+<tr>
+<td><code>0x040</code></td>
+<td><code>CAN_TX_0x040_BuildAndDispatch</code> (<code>0x0002C4EC</code>)</td>
+<td>on request of the immobiliser code</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>CAN_TX_SendStartupBurst</code> (<code>0x00032942</code>) sends one burst containing <code>0x040</code>, <code>0x420</code> and <code>0x4FF</code>. The bit of each frame sent is added to <code>RAM_g_wCAN_TX_SentMask</code> by <code>CAN_TX_MarkFrameSent</code>.</p>
+<h3 id="tx-200"><span class="secno">4.2</span><code>0x200</code>: engine torque for the stability control<a class="anchor" href="#tx-200" aria-label="Link to this section">#</a></h3>
+<p>Builder: <code>CAN_TX_0x200_BuildAndDispatch</code> (<code>0x000347AC</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-1</td>
+<td><code>value + 10000</code> (u16, limited to <code>0x7FFF</code>); bit <code>0x8000</code> = invalid signal</td>
+<td><code>RAM_g_CAN_0x200_signal_bytes01_f32</code> (<code>0xFFFF7014</code>), produced by <code>CAN_TX_0x200_Signal_Byte01_Source</code> (<code>0x0003CC1C</code>); bit 15 = <code>RAM_g_bCAN_TorqueSignalInvalid</code> (<code>0xFFFF7068</code>)</td>
+</tr>
+<tr>
+<td>2-3</td>
+<td><code>value + 10000</code></td>
+<td><code>RAM_g_CAN_0x200_signal_bytes23_f32</code> (<code>0xFFFF7020</code>), from <code>CAN_TX_0x200_Signal_Bytes2345_Source</code> (<code>0x0003CA54</code>)</td>
+</tr>
+<tr>
+<td>4-5</td>
+<td><code>value + 10000</code></td>
+<td><code>RAM_g_CAN_0x200_signal_bytes45_f32</code> (<code>0xFFFF7018</code>), same source</td>
+</tr>
+<tr>
+<td>6</td>
+<td>not written</td>
+<td>none</td>
+</tr>
+<tr>
+<td>7</td>
+<td>throttle demand in steps of 0.5 % (value x 2, limited to 200); <code>0xFF</code> if invalid</td>
+<td><code>RAM_g_fCAN_ThrottleDemandPct</code> (<code>0xFFFF6C80</code>); invalid = <code>RAM_g_bCAN_ThrottleSignalInvalid</code> (<code>0xFFFF9F86</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The three words are torques in newton metres, 1 N·m per bit: <code>CAN_TX_0x200_Encode_Bytes45</code> (<code>0x000349BE</code>) scales the value by 1.0 with an offset of -10000. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A raw value of 10150 is 150 N·m.</li>
+<li>The three words stand for engine torques (actual, indicated, maximum). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The word in bytes 4-5 is the one compared with the limit of the stability control in <code>TorqueLimit_ApplyDSCRequest_0x211</code> (<code>0x0003D2A4</code>). How each word is computed is described in <a href="torque.html">Torque model</a>.</li>
+<li>If <code>RAM_g_bCAN_0x200_ForceNeutralTorque</code> (<code>0xFFFF7067</code>) is 1, the three words are forced to 10000, which is 0 once the offset is removed.</li>
+<li><code>RAM_g_bCAN_TorqueSignalInvalid</code> is computed by <code>CAN_TX_UpdateTorqueSignalInvalid</code> (<code>0x0003CFD0</code>). It goes to 1 if any of these flags is active:</li>
+<li><code>RAM_g_bCAN_ThrottleSignalInvalid</code>;</li>
+<li><code>g_bFuelAdapt_FaultInhibit</code> (<code>0xFFFF8563</code>);</li>
+<li><code>g_bFuelCut_EngageCondition</code> (<code>0xFFFF8542</code>);</li>
+<li><code>g_bIAT_SensorFault</code> (<code>0xFFFF854E</code>);</li>
+<li><code>RAM_g_bVSS_Raw_State</code> (<code>0xFFFF6D8B</code>);</li>
+<li><code>RAM_g_bGearRatio_LockFlag</code> (<code>0xFFFF851A</code>);</li>
+<li>or other faults.</li>
+<li><code>RAM_g_fCAN_ThrottleDemandPct</code> is computed by <code>CAN_UpdateThrottleDemandPct</code> (<code>0x000385AA</code>): <code>RAM_g_fDBW_ThrottleDemandComponent_B</code> limited between 0 and 100, or a fallback value from the ROM if the signal is invalid.</li>
+</ul>
+<h3 id="tx-201"><span class="secno">4.3</span><code>0x201</code>: engine speed, vehicle speed and pedal<a class="anchor" href="#tx-201" aria-label="Link to this section">#</a></h3>
+<p>Builder: <code>CAN_TX_0x201_BuildAndDispatch</code> (<code>0x00034B50</code>), with <code>CAN_TX_0x201_PrepareSignals</code> (<code>0x00034BC2</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-1</td>
+<td><strong>engine speed x 4</strong> (u16). <code>0xFFFF</code> on a vehicle speed fault; 0 if <code>RAM_g_bEngine_Stalled</code> (<code>0xFFFF6FC8</code>)</td>
+<td><code>RAM_CAN_TX_0x201_RPM_x4</code> (<code>0xFFFF6ACC</code>), <code>CAN_TX_0x201_EncodeRPM</code> (<code>0x00034D40</code>), from <code>RAM_g_fCAN_0x201_RPMSource</code> (<code>0xFFFF6AC4</code>)</td>
+</tr>
+<tr>
+<td>2-3</td>
+<td><strong>rate of change of the engine speed</strong>: change of speed x 20, limited to 8000, encoded in steps of 0.25 with an offset of -8000</td>
+<td><code>RAM_CAN_TX_0x201_RPMRate</code> (<code>0xFFFF6ACE</code>), <code>CAN_TX_0x201_EncodeRPMRate</code> (<code>0x00034D9C</code>)</td>
+</tr>
+<tr>
+<td>4-5</td>
+<td><strong>vehicle speed</strong>: <code>km/h = raw x 0.01 - 100</code>, raw limited between 10000 and 40000 (0 to 300 km/h); <code>0xFFFF</code> if <code>RAM_g_bGearRatio_LockFlag</code> is set or on a speed fault</td>
+<td><code>RAM_CAN_TX_0x201_VehicleSpeed</code> (<code>0xFFFF6AC8</code>), produced by <code>VSS_Raw_Scale_Filter</code> (<code>0x00034DF0</code>) from <code>g_fVSS_kmh</code> (<code>0xFFFF6D00</code>)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>throttle or pedal position</strong> in steps of 0.5 %: the larger of the pedal value and of the cruise control equivalent, limited to 200; <code>0xFF</code> if invalid</td>
+<td><code>RAM_CAN_TX_0x201_TP2_HalfPct</code> (<code>0xFFFF6ACA</code>), from <code>g_fAPP_Pct</code> (<code>0xFFFF6CA4</code>), itself from <code>g_wTP2_Scaled</code> (<code>0xFFFF56C8</code>); <code>RAM_g_fCAN_CruisePedalEquivalentPct</code> (<code>0xFFFF6608</code>)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>constant <code>0xFF</code></td>
+<td><code>RAM_CAN_TX_0x201_Byte7</code> (<code>0xFFFF6AD1</code>), <code>CAN_TX_0x201_SetByte7_FF</code> (<code>0x00034F5A</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>CAN_TX_0x201_UpdateRPMSource</code> (<code>0x00034C92</code>) copies <code>g_fRPM_Filtered</code> (<code>0xFFFF6D5C</code>).</li>
+<li>Near idle, in open loop, the speed sent is held and filtered. The zone is the idle target <code>g_fIdle_Speed_Target</code> (<code>0xFFFF7130</code>) plus <code>ROM_fCAN_0x201_RPMHoldMargin</code> (<code>0x000B87C0</code>, 100 rpm in the stock image). The hold is signalled by <code>RAM_g_bCAN_0x201_RPMHoldActive</code> (<code>0xFFFF6ACB</code>). The needle of the tachometer therefore does not follow every small movement of the idle speed.</li>
+</ul>
+<h3 id="tx-215"><span class="secno">4.4</span><code>0x215</code>: torques and status for the stability control<a class="anchor" href="#tx-215" aria-label="Link to this section">#</a></h3>
+<p>Builder: <code>CAN_TX_0x215_BuildAndDispatch</code> (<code>0x00034F94</code>). The frame is sent by <code>CAN_TX_0x215_AssembleAndSend</code> (<code>0x00034FC8</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-1</td>
+<td><code>value + 512</code>; <code>0xFFFF</code> if invalid</td>
+<td><code>RAM_CAN_TX_0x215_TorqueA</code> (<code>0xFFFF6AE8</code>), from <code>RAM_g_fCAN_0x215_TorqueA_Src</code> (<code>0xFFFF70C4</code>)</td>
+</tr>
+<tr>
+<td>2-3</td>
+<td><code>value + 512</code></td>
+<td><code>RAM_CAN_TX_0x215_TorqueB</code> (<code>0xFFFF6AEA</code>), from <code>RAM_g_fCAN_0x215_TorqueB_Src</code> (<code>0xFFFF708C</code>)</td>
+</tr>
+<tr>
+<td>4-5</td>
+<td><code>value + 512</code></td>
+<td><code>RAM_CAN_TX_0x215_TorqueC</code> (<code>0xFFFF6AEC</code>), from <code>RAM_g_fTorque_LossOffsetA_Nm</code> (<code>0xFFFF709C</code>)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>throttle demand in steps of 0.5 %</td>
+<td><code>RAM_g_fCAN_ThrottleDemandPct</code> (<code>0xFFFF6C80</code>)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>status bits</td>
+<td><code>RAM_CAN_TX_0x215_StatusBits</code> (<code>0xFFFF6AEF</code>), <code>CAN_TX_0x215_EncodeStatusByte7</code> (<code>0x000352C8</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Invalid = <code>RAM_g_bCAN_0x215_TorqueInvalid</code> (<code>0xFFFF6AF2</code>).</li>
+<li><code>RAM_g_fCAN_0x215_TorqueA_Src</code> and <code>RAM_g_fCAN_0x215_TorqueB_Src</code> are computed by <code>TorqueModel_ComputeCANTorqueSignals</code> (<code>0x0003DC00</code>).</li>
+</ul>
+<p>Bits of byte 7, set by <code>CAN_TX_0x215_EncodeStatusByte7</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x01</code></td>
+<td><code>RAM_g_bCAN_0x215_StatusSrc01</code> (<code>0xFFFF6DD9</code>) = 1</td>
+</tr>
+<tr>
+<td><code>0x02</code></td>
+<td><code>RAM_g_bCAN_0x215_StatusSrc02_Verified</code> (<code>0xFFFF2186</code>, read by <code>ReadVerify_Locked_u8_Complement</code>, <code>0x0001B672</code>) = 1</td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td><code>RAM_g_bCAN_0x215_StatusSrc04</code> (<code>0xFFFF733D</code>) = 1</td>
+</tr>
+<tr>
+<td><code>0x18</code></td>
+<td><code>RAM_g_bDFCO_FuelStatus_Mode10</code> (<code>0xFFFF77A2</code>) = 1: fuel cut on deceleration</td>
+</tr>
+<tr>
+<td><code>0x20</code></td>
+<td><code>RAM_g_bCAN_0x215_StatusSrc20</code> (<code>0xFFFF7343</code>) = 1</td>
+</tr>
+<tr>
+<td><code>0x40</code></td>
+<td><code>RAM_g_bAC_CompressorPermit</code> (<code>0xFFFF6774</code>) = 1</td>
+</tr>
+<tr>
+<td><code>0x80</code></td>
+<td>bit <code>0x10</code> of <code>RAM_g_u8FuelSys_Mode</code> (<code>0xFFFF7346</code>): deceleration fuel cut mode</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tx-231"><span class="secno">4.5</span><code>0x231</code>: transmission frame<a class="anchor" href="#tx-231" aria-label="Link to this section">#</a></h3>
+<p>Builder: <code>CAN_TX_0x231_BuildAndDispatch</code> (<code>0x00035398</code>). In variant A, the stock case:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0xFF</code></td>
+<td><code>RAM_CAN_TX_0x231_Byte0</code> (<code>0xFFFF6A66</code>), <code>CAN_TX_0x231_SetByte0_FF</code> (<code>0x000343A8</code>)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>bits <code>0x04</code>, <code>0x02</code>, <code>0x01</code></td>
+<td><code>RAM_CAN_TX_0x231_FlagsByte1</code> (<code>0xFFFF6A67</code>), <code>CAN_TX_0x231_EncodeFlagsByte1</code> (<code>0x000343C4</code>)</td>
+</tr>
+<tr>
+<td>2-3</td>
+<td><code>0xFFFF</code></td>
+<td><code>RAM_CAN_TX_0x231_Bytes23</code> (<code>0xFFFF6A64</code>), <code>CAN_TX_0x231_SetBytes23_FFFF</code> (<code>0x00034426</code>)</td>
+</tr>
+<tr>
+<td>4-7</td>
+<td>0</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sources of the bits of byte 1:</p>
+<ul>
+<li><code>0x04</code>: <code>RAM_g_bCAN_0x231_FlagSrc04</code> (<code>0xFFFF70FC</code>);</li>
+<li><code>0x02</code>: <code>g_bSwitch_CPP</code> (<code>0xFFFF7100</code>), the clutch pedal switch;</li>
+<li><code>0x01</code>: <code>RAM_g_bCAN_0x231_FlagSrc01A</code> (<code>0xFFFF8512</code>) or <code>RAM_g_bCAN_0x231_FlagSrc01B</code> (<code>0xFFFF8510</code>).</li>
+</ul>
+<p>The physical meaning of bits <code>0x04</code> and <code>0x01</code> is unknown. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="tx-240"><span class="secno">4.6</span><code>0x240</code>: engine quantities in OBD format<a class="anchor" href="#tx-240" aria-label="Link to this section">#</a></h3>
+<p>Builder: <code>CAN_TX_0x240_BuildAndDispatch</code> (<code>0x000354C8</code>). The five values use the same one-byte encodings as the standard diagnostic parameters, hence the name.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Byte</th>
+<th>Content</th>
+<th>Encoding</th>
+<th>Function and source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>calculated load</td>
+<td>normalised ratio, format of <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x04</code> (percent = raw x 100 / 255)</td>
+<td><code>CAN_TX_0x240_EncodeByte0_Load</code> (<code>0x000355AE</code>), which calls <code>Load_Compute_NormalizedRatio</code> (<code>0x00077CEC</code>); <code>RAM_CAN_TX_0x240_B0_Load</code> (<code>0xFFFF6B08</code>)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>temperature</td>
+<td><code>T + 40</code></td>
+<td><code>CAN_TX_0x240_EncodeByte1_Temp</code> (<code>0x000355BE</code>), which calls <code>OBD_PID05_ECT_Get</code> (<code>0x00077D8E</code>); source <code>RAM_g_fECT_Reported_degC</code> (<code>0xFFFF4CD4</code>), probably the coolant temperature <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2</td>
+<td>spark advance</td>
+<td><code>advance / 0.5 + 128</code> (from -64° to +63.5°)</td>
+<td><code>CAN_TX_0x240_EncodeByte2_SparkAdvance</code> (<code>0x000355CE</code>), which calls <code>OBD_PID0E_IgnTiming_Get</code> (<code>0x00077E1E</code>); source <code>RAM_g_fSparkFinal_Published</code> (<code>0xFFFF7AA0</code>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>absolute throttle</td>
+<td>sensor 1 voltage x 20, then scaled to 0-255</td>
+<td><code>OBD_PID11_TP_Get</code> (<code>0x00077E78</code>); source <code>g_wTP1_Sensor_ADC</code> (<code>0xFFFF7118</code>); <code>RAM_CAN_TX_0x240_B3_AbsThrottle</code> (<code>0xFFFF6B0B</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>intake air temperature</td>
+<td><code>T + 40</code></td>
+<td><code>CAN_TX_0x240_EncodeByte4_IAT</code> (<code>0x000355EE</code>), which calls <code>OBD_PID0F_IAT_Get</code> (<code>0x00077E36</code>); source <code>RAM_g_fIAT_Reported_degC</code> (<code>0xFFFF4CC4</code>), most likely in °C <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>5-6</td>
+<td>0</td>
+<td>none</td>
+<td>none</td>
+</tr>
+<tr>
+<td>7</td>
+<td>faults: <code>0x80</code> = <code>g_bFuelCut_EngageCondition</code>, <code>0x40</code> = <code>g_bIAT_SensorFault</code></td>
+<td>bits</td>
+<td><code>CAN_TX_0x240_EncodeByte7_FaultFlags</code> (<code>0x0003564C</code>); <code>RAM_CAN_TX_0x240_B7_FaultFlags</code> (<code>0xFFFF6B0D</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tx-420"><span class="secno">4.7</span><code>0x420</code>: data for the instrument cluster<a class="anchor" href="#tx-420" aria-label="Link to this section">#</a></h3>
+<p>Builder: <code>CAN_TX_0x420_BuildAndDispatch</code> (<code>0x0003568C</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><strong>coolant temperature + 40</strong>, limited to <code>0xFE</code>; <code>0xFF</code> if <code>g_bFuelCut_EngageCondition</code></td>
+<td><code>g_fECT_degC</code> (<code>0xFFFF6CC8</code>)</td>
+</tr>
+<tr>
+<td>1</td>
+<td><strong>odometer pulses</strong>, at most <code>0xFE</code>; <code>0xFF</code> if <code>RAM_g_bGearRatio_LockFlag</code>; alternative source <code>RAM_g_u8CAN_0x420_OdometerAltSource</code> (<code>0xFFFF6A9F</code>)</td>
+<td><code>RAM_CAN_TX_0x420_staging_byte1</code> (<code>0xFFFF6B19</code>), <code>CAN_TX_0x420_EncodeOdometerTicks</code> (<code>0x000357D0</code>), <code>RAM_g_bOdometer_TickFlag</code> (<code>0xFFFF8190</code>)</td>
+</tr>
+<tr>
+<td>2-3</td>
+<td><strong>fuel consumption increment</strong>, at most <code>0x0B7C</code> (2940)</td>
+<td><code>RAM_CAN_TX_0x420_B23_FuelConsumption</code> (<code>0xFFFF6B1A</code>), <code>CAN_TX_0x420_EncodeFuelConsumption</code> (<code>0x0003581E</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>0</td>
+<td><code>RAM_CAN_TX_0x420_B4_Zero</code> (<code>0xFFFF6B1C</code>)</td>
+</tr>
+<tr>
+<td>5-6</td>
+<td><strong>warning lamps</strong>: <code>0x8000</code> = <code>RAM_g_bMIL_FlashReq</code> (<code>0xFFFF82C5</code>), <code>0x4000</code> = <code>RAM_g_bMIL_SteadyOn</code> (<code>0xFFFF82C6</code>), <code>0x0040</code> = <code>g_bGEN_ChargeLight</code> (<code>0xFFFF68FE</code>), the charge warning lamp</td>
+<td><code>RAM_CAN_TX_0x420_B56_WarningBits</code> (<code>0xFFFF6B1E</code>), <code>CAN_TX_0x420_EncodeWarningBits</code> (<code>0x00035844</code>)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>0</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Fuel consumption.</strong> <code>CAN_TX_0x420_ComputeFuelConsumptionIncrement</code> (<code>0x0002C71A</code>) works on an accumulator of injected fuel:</p>
+<pre><code class="language-text">increment = RAM_g_fFuelConsumption_Accumulator           0xFFFF66A8
+            x ROM_fFuelConsumption_ScaleA                0x000B87C8   311.0 in the stock image
+            x Fuel_Consumption_Adjustment_Multiplier     0x000B87CC   1.0189 in the stock image
+            / 60000 x 500
+then the accumulator returns to zero
+</code></pre>
+<p>The result is also stored in <code>RAM_g_wCAN_0x420_FuelConsumptionIncr</code> (<code>0xFFFF66B0</code>). The cluster most likely adds up the increments to display the fuel consumption and the range. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The physical unit of the increment is not proven.</p>
+<p><strong>Warning lamps.</strong> Bits <code>0x8000</code> and <code>0x4000</code> are the requests for a flashing and for a steady check-engine lamp. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The flashing request comes from <code>RAM_g_bMIL_FlashReq_NewDTC</code> (<code>0xFFFF82C7</code>) or <code>RAM_g_bMIL_FlashReq_Readiness</code> (<code>0xFFFF82C8</code>), enabled by <code>RAM_g_bMIL_FlashEnable_OBDStd</code> (<code>0xFFFF8DD0</code>). The steady request can be forced by a diagnostic tool through <code>OBD_Svc2F_CANSignal_WriteBoolean</code> (<code>0x0007B5A0</code>). The conditions are described in <a href="mil-dtc.html">Check-engine lamp and fault codes</a>.</p>
+<h3 id="tx-4ec"><span class="secno">4.8</span><code>0x4EC</code>: status, cruise control and engine speed<a class="anchor" href="#tx-4ec" aria-label="Link to this section">#</a></h3>
+<p>Builder: <code>CAN_TX_0x4EC_BuildAndDispatch</code> (<code>0x000358B8</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-1</td>
+<td>status bits</td>
+<td><code>RAM_CAN_TX_0x4EC_B01_StatusBits</code> (<code>0xFFFF6B2C</code>), <code>CAN_TX_0x4EC_EncodeStatusBits</code> (<code>0x000359E0</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>pedal equivalent of the cruise control, in steps of 0.5 %, at most 200</td>
+<td><code>RAM_g_fCAN_CruisePedalEquivalentPct</code> (<code>0xFFFF6608</code>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0</td>
+<td>none</td>
+</tr>
+<tr>
+<td>4-5</td>
+<td><code>RAM_g_fDFCO_RPM_ExitThresh</code> (<code>0xFFFF72F8</code>) x 4: the engine speed below which the deceleration fuel cut ends</td>
+<td><code>RAM_CAN_TX_0x4EC_B45</code> (<code>0xFFFF6B30</code>), <code>CAN_TX_0x4EC_EncodeBytes45</code> (<code>0x00035A9A</code>)</td>
+</tr>
+<tr>
+<td>6-7</td>
+<td>filtered engine speed x 4 on 14 bits, at most <code>0x3FFE</code>; <code>0x3FFF</code> on a fault; plus <code>0x4000</code> if <code>RAM_g_bCAN_0x4EC_RPMFlag4000</code> (<code>0xFFFF706A</code>)</td>
+<td><code>RAM_CAN_TX_0x4EC_B67_RPM</code> (<code>0xFFFF6B32</code>), <code>CAN_TX_0x4EC_EncodeRPMBytes67</code> (<code>0x00035AB2</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bits of bytes 0-1:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x8000</code></td>
+<td><code>RAM_g_bCAN_0x4EC_CommStateBit8000</code> (<code>0xFFFF58BC</code>), a delayed state of the CAN communication</td>
+</tr>
+<tr>
+<td><code>0x4000</code></td>
+<td><code>RAM_g_bCAN_0x4EC_StatusSrc4000</code> (<code>0xFFFF58BD</code>)</td>
+</tr>
+<tr>
+<td><code>0x0400</code></td>
+<td><code>RAM_g_bCruise_ActiveAboveThreshold</code> (<code>0xFFFF662C</code>)</td>
+</tr>
+<tr>
+<td><code>0x40</code>, <code>0x20</code>, <code>0x10</code>, <code>0x04</code></td>
+<td><code>RAM_g_bCAN_0x4EC_StatusSrc40</code> (<code>0xFFFF6631</code>), <code>RAM_g_bCAN_0x4EC_StatusSrc20</code> (<code>0xFFFF6630</code>), <code>RAM_g_bCAN_0x4EC_StatusSrc10</code> (<code>0xFFFF662F</code>), <code>RAM_g_bCAN_0x4EC_StatusSrc04</code> (<code>0xFFFF663A</code>)</td>
+</tr>
+<tr>
+<td><code>0x01</code></td>
+<td><code>RAM_g_bCAN_0x4EC_StatusSrc01</code> (<code>0xFFFF7333</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>CAN_UpdateCruisePedalEquivalent</code> (<code>0x0002A6B2</code>) copies <code>RAM_g_fCruise_PedalEquivalentSrc</code> (<code>0xFFFF586C</code>) into <code>RAM_g_fCAN_CruisePedalEquivalentPct</code>. It sets <code>RAM_g_bCruise_ActiveAboveThreshold</code> if <code>g_bCruiseControl_Flag1</code> (<code>0xFFFF585E</code>) is active and the value exceeds <code>RAM_g_fCruise_ActiveThreshold</code> (<code>0xFFFF56C0</code>). The "cruise control" reading of these signals is probable; bit <code>0x4000</code> is probably the cruise lamp of the cluster. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> See <a href="cruise.html">Cruise control</a>.</p>
+<h3 id="tx-4f0"><span class="secno">4.9</span><code>0x4F0</code>: engine configuration<a class="anchor" href="#tx-4f0" aria-label="Link to this section">#</a></h3>
+<p>Builder: <code>CAN_TX_BuildFrame_EngineConfig_4F0</code> (<code>0x00035BEE</code>).</p>
+<ul>
+<li>Byte 0: displacement in tenths of a litre: 20, which is 2.0 L.</li>
+<li>Bytes 1-5: configuration constants (<code>RAM_CAN_0x4F0_byte1_config</code>, <code>0xFFFF6B41</code>, and the following bytes).</li>
+<li>Bytes 6-7: 0.</li>
+</ul>
+<h3 id="tx-4f1"><span class="secno">4.10</span><code>0x4F1</code>: configuration<a class="anchor" href="#tx-4f1" aria-label="Link to this section">#</a></h3>
+<p><code>CAN_TX_0x4F1_BuildAndSend</code> (<code>0x00035D6E</code>) fills <code>RAM_CAN_TX_0x4F1_frame_buf</code> (<code>0xFFFF6B4C</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>RAM_CAN_TX_0x4F1_B0_Config</code> (<code>0xFFFF6B54</code>) = <code>ROM_u8CAN_0x4F1_Byte0_A</code> (<code>0x000B8796</code>) + <code>ROM_u8CAN_0x4F1_Byte0_B</code> (<code>0x000B8797</code>)</td>
+</tr>
+<tr>
+<td>1-2</td>
+<td><code>RAM_CAN_TX_0x4F1_WordA</code> (<code>0xFFFF6B48</code>), from <code>ROM_wCAN_0x4F1_WordA</code> (<code>0x000B879A</code>)</td>
+</tr>
+<tr>
+<td>3-4</td>
+<td><code>RAM_CAN_TX_0x4F1_WordB</code> (<code>0xFFFF6B4A</code>), from <code>ROM_wCAN_0x4F1_WordB</code> (<code>0x000B879C</code>)</td>
+</tr>
+<tr>
+<td>5, 6, 7</td>
+<td><code>RAM_CAN_TX_0x4F1_B5</code> (<code>0xFFFF6B55</code>), <code>RAM_CAN_TX_0x4F1_B6</code> (<code>0xFFFF6B56</code>), <code>RAM_CAN_TX_0x4F1_B7</code> (<code>0xFFFF6B57</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>These values are configuration constants. Their meaning is unknown. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="tx-immo"><span class="secno">4.11</span>Immobiliser frames: <code>0x4FF</code> and <code>0x040</code><a class="anchor" href="#tx-immo" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong><code>0x4FF</code></strong>: <code>CAN_TX_0x4FF_BuildAndDispatch</code> (<code>0x0002C0C8</code>).</li>
+<li>Byte 0 = <code>0x10</code>, <code>0x11</code>, <code>0x30</code>, <code>0x31</code> or <code>0x32</code> according to <code>RAM_g_u8Immo_CANTxState</code> (<code>0xFFFF6684</code>).</li>
+<li>Bytes 1-7 = <code>RAM_g_CAN_0x4FF_Immo_CmdPayload</code> (<code>0xFFFF667D</code>).</li>
+<li><strong><code>0x040</code></strong>: <code>CAN_TX_0x040_BuildAndDispatch</code> (<code>0x0002C4EC</code>) sends the 8 bytes of <code>RAM_CAN_TX_0x040_src_RAM</code> (<code>0xFFFFA020</code>) when <code>RAM_g_bCAN_0x040_TxRequest</code> (<code>0xFFFFA02C</code>) is 1.</li>
+<li>This flag is set by <code>Immo_SendResponse</code> (<code>0x0008FDB8</code>), <code>Immo_RX_Handler</code> (<code>0x0008EFEE</code>) and <code>CAN_TX_SendStartupBurst</code> (<code>0x00032942</code>).</li>
+</ul>
+<p>The role of the immobiliser in the start sequence is described in <a href="startup.html">Engine start</a>.</p>
+<h3 id="diagnostic-responses-0x7e8"><span class="secno">4.12</span>Diagnostic responses: <code>0x7E8</code><a class="anchor" href="#diagnostic-responses-0x7e8" aria-label="Link to this section">#</a></h3>
+<p><code>ISOTP_TX_SendFrame_0x7E8</code> (<code>0x0008DEC2</code>) builds a diagnostic transport frame and sends it with <code>HCAN_TX_WriteMailbox</code>. It is not periodic: it answers a request. See <a href="diagnostics.html">Diagnostic protocol</a>.</p>
+<h2 id="rx"><span class="secno">5</span>Reception mechanism<a class="anchor" href="#rx" aria-label="Link to this section">#</a></h2>
+<h3 id="polling"><span class="secno">5.1</span>Polling<a class="anchor" href="#polling" aria-label="Link to this section">#</a></h3>
+<p>There is no interrupt per received message. Two periodic tasks look into the receive mailboxes: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>CAN_RX_PollMailboxes_DSC_Cluster</code> (<code>0x000329DE</code>), called indirectly through the pointer at <code>0x00012F20</code>. It runs only if <code>RAM_g_bIgnitionSwitch_On</code> (<code>0xFFFF70EA</code>) and <code>RAM_g_bCAN_RX_DSCPollGate</code> (<code>0xFFFF69A1</code>) allow it.</li>
+<li><code>CAN_RX_PollMailboxes_Immo</code> (<code>0x00032A30</code>), called through the pointer at <code>0x00013148</code>.</li>
+</ul>
+<p>Each frame has a handler. The handler calls <code>HCAN_RX_ReadMailboxConsistent</code>. If a frame has arrived, it decodes it, reloads the timeout of the frame and raises a "frame received" flag. Otherwise it counts the timeout down.</p>
+<figure class="fig fig-flow" id="fig-7"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 708 718" width="708" height="718" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi57" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha57" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr57" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm57" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M230 65 L230 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M230 158 L230 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M454 128.5 L502 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M230 238 L230 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M170.3 318 L170.3 329 Q170.3 335 164.3 335 L112 335 Q106 335 106 341 L106 352" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M289.7 318 L289.7 329 Q289.7 335 295.7 335 L348 335 Q354 335 354 341 L354 352" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M106 398 L106 432" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M106 491 L106 525" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M354 398 L354 432" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M454 375 L502 375" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M354 491 L354 525" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M354 571 L354 605" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M454 548 L502 548" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><path d="M454 642.5 L502 642.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi57)"/><rect x="6" y="6" width="448" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="230" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Periodic task</text><text x="230" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_RX_PollMailboxes_DSC_Cluster</text><text x="230" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000329DE</text><polygon points="20,99 440,99 454,128.5 440,158 20,158 6,128.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="230" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Bit 0x40 of RAM_g_bVSS_StatusBits set?</text><text x="230" y="139.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6C4E</text><text x="602" y="119" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Variant B handlers</text><text x="602" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x216, 0x218, 0x231, 0x4C1</text><text x="602" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">only if bit 0x80 and RXEnable</text><rect x="6" y="192" width="448" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="230" y="212.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Variant A handlers</text><text x="230" y="226.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x211, 0x21A, 0x4B0, 0x430</text><rect x="6" y="272" width="448" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="230" y="292.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">HCAN_RX_ReadMailboxConsistent</text><text x="230" y="306.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000833A</text><polygon points="20,352 192,352 206,375 192,398 20,398 6,375" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="372.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Result 0:</text><text x="106" y="386.2" font-size="11" text-anchor="middle" fill="#5f6770">new consistent frame</text><rect x="6" y="432" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="452" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Decode</text><text x="106" y="466" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_RX_0x4B0_Decode and</text><text x="106" y="479.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">siblings</text><rect x="6" y="525" width="200" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="106" y="545.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Reload the timeout to 20</text><text x="106" y="559.2" font-size="11" text-anchor="middle" fill="#5f6770">raise the &quot;frame received&quot; flag</text><polygon points="268,352 440,352 454,375 440,398 268,398 254,375" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="372.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Result 1 or 2: no frame.</text><text x="354" y="386.2" font-size="11" text-anchor="middle" fill="#5f6770">Supervision armed?</text><rect x="502" y="352" width="200" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="502" y="352" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="604" y="372.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Timeout reloaded to 20</text><text x="604" y="386.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_u8CAN_0x4B0_TimeoutReload</text><rect x="254" y="432" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="354" y="458.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Timeout counter - 1</text><text x="354" y="472.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_u8CAN_0x4B0_TimeoutCnt</text><polygon points="268,525 440,525 454,548 440,571 268,571 254,548" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="552" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Counter at 0?</text><rect x="502" y="525" width="200" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="552" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Last values kept</text><rect x="254" y="605" width="200" height="75" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="354" y="633" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Default values</text><text x="354" y="647" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_RX_0x4B0_SetDefaults</text><text x="354" y="660.5" font-size="11" text-anchor="middle" fill="#5f6770">and loss flags</text><rect x="502" y="605" width="200" height="75" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="602" y="625" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM_g_bCAN_DSC_</text><text x="602" y="641" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CommLost = 1</text><text x="602" y="655" font-size="11" text-anchor="middle" fill="#5f6770">if speed comes from the CAN</text><text x="602" y="668.5" font-size="11" text-anchor="middle" fill="#5f6770">wheels</text><text x="236" y="178.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes (stock)</text><text x="478" y="123.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="360" y="418.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="478" y="370" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="360" y="591.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="478" y="543" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><rect x="8" y="694" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="704" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="694" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="694" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="704" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="694" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="704" font-size="10" fill="#5f6770">RAM variable</text><polygon points="339.1,694 357.1,694 360.1,700 357.1,706 339.1,706 336.1,700" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="704" font-size="10" fill="#5f6770">condition</text><rect x="425.4" y="694" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="455.4" y="704" font-size="10" fill="#5f6770">key step</text><rect x="512.8" y="694" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="542.8" y="704" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 7.</b> The receive path of one frame, here in variant A. A frame that stops arriving is noticed only after the timeout has counted down, and only if the supervision is armed.</figcaption></figure>
+<h3 id="supervision"><span class="secno">5.2</span>Supervision and timeouts<a class="anchor" href="#supervision" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Name and address</th>
+<th>Value and rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arming delay</td>
+<td><code>RAM_g_u8CAN_RX_SupervisionArmDelay</code> (<code>0xFFFF6990</code>)</td>
+<td>Reloaded to 60 by <code>CAN_RX_SupervisionArm_Reload</code> (<code>0x00032D1E</code>). Counted down by <code>CAN_RX_SupervisionArm_Tick</code> (<code>0x00032D28</code>) only while <code>RAM_g_fManifoldVacuum_kPa</code> is at or above <code>ROM_fCAN_SupervisionArm_MinVacuum_kPa</code> (9.5 kPa); otherwise reloaded</td>
+</tr>
+<tr>
+<td>Timeout of <code>0x211</code></td>
+<td><code>RAM_g_u8CAN_0x211_TimeoutCnt</code> (<code>0xFFFF6B6E</code>)</td>
+<td><code>CAN_RX_0x211_TimeoutTick</code> (<code>0x00035F1C</code>), reload <code>ROM_u8CAN_0x211_TimeoutReload</code></td>
+</tr>
+<tr>
+<td>Timeout of <code>0x21A</code></td>
+<td><code>RAM_g_u8CAN_0x21A_TimeoutCnt</code> (<code>0xFFFF6A58</code>)</td>
+<td><code>CAN_RX_0x21A_TimeoutTick</code> (<code>0x00033DE4</code>), reload <code>ROM_u8CAN_0x21A_TimeoutReload</code></td>
+</tr>
+<tr>
+<td>Timeout of <code>0x4B0</code></td>
+<td><code>RAM_g_u8CAN_0x4B0_TimeoutCnt</code> (<code>0xFFFF6A9A</code>)</td>
+<td><code>CAN_RX_0x4B0_TimeoutTick</code> (<code>0x000344E2</code>), reload <code>ROM_u8CAN_0x4B0_TimeoutReload</code></td>
+</tr>
+<tr>
+<td>Timeout of <code>0x430</code></td>
+<td><code>RAM_g_u8CAN_0x430_TimeoutCnt</code> (<code>0xFFFF6B92</code>)</td>
+<td><code>CAN_RX_0x430_TimeoutTick</code> (<code>0x0003624C</code>), reload <code>ROM_u8CAN_0x430_TimeoutReload</code></td>
+</tr>
+<tr>
+<td>Loss of the stability control</td>
+<td><code>RAM_g_bCAN_DSC_CommLost</code> (<code>0xFFFF6991</code>)</td>
+<td><code>CAN_RX_UpdateDSCCommLost</code> (<code>0x00032D88</code>): timeout of <code>0x4B0</code>, <code>0x211</code> <strong>or</strong> <code>0x21A</code>, <strong>and</strong> <code>RAM_g_bVSS_FromCANWheels</code> (<code>0xFFFF6C57</code>) = 1</td>
+</tr>
+<tr>
+<td>Loss of the cluster</td>
+<td><code>RAM_g_bCAN_Cluster_CommLost</code> (<code>0xFFFF6993</code>)</td>
+<td><code>CAN_RX_UpdateClusterCommLost</code> (<code>0x00032E34</code>): timeout of <code>0x430</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The four reload values are 20 (see <a href="#calibration">Calibration data</a>). The timeout ticks count down only if the arming delay is 0 and bit <code>0x80</code> of <code>RAM_g_u8Pwr_EngineState</code> (<code>0xFFFF72C6</code>) is clear. Otherwise they reload the counter. The ECU therefore does not watch the bus during start-up, nor in some phases where the manifold vacuum is low. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>"Frame received" flags:</p>
+<ul>
+<li><code>RAM_g_bCAN_RX_DSCFrameReceived</code> (<code>0xFFFF6994</code>), set by <code>CAN_RX_SetDSCFrameReceived</code> (<code>0x00032EAC</code>);</li>
+<li><code>RAM_g_bCAN_RX_ClusterFrameReceived</code> (<code>0xFFFF6995</code>), set by <code>CAN_RX_SetClusterFrameReceived</code> (<code>0x00032EB4</code>);</li>
+<li><code>RAM_g_bCAN_RX_VariantBFrameReceived</code> (<code>0xFFFF6996</code>), set by <code>CAN_RX_SetVariantBFrameReceived</code> (<code>0x00032E62</code>).</li>
+</ul>
+<p>Functions that use the loss flags:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Address</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DTC_UpdateCANCommunicationCodes</code></td>
+<td><code>0x0005B4DA</code></td>
+<td>Updates the internal fault codes <code>0x7B</code> (loss of the stability control) and <code>0x7C</code>, <code>0x7D</code> (loss of the cluster, from <code>RAM_g_bCAN_Cluster_CommLost</code>); code <code>0x7A</code> comes from <code>RAM_g_bCAN_RX_CommFault_7A</code> (<code>0xFFFF6992</code>)</td>
+</tr>
+<tr>
+<td><code>VSS_UpdateCANSourceFault</code></td>
+<td><code>0x000420F8</code></td>
+<td>Fault of the speed source: speed from the CAN wheels <strong>and</strong> (loss of the stability control <strong>or</strong> <code>RAM_g_bCAN_0x211_Bit1000</code> with its delay elapsed)</td>
+</tr>
+<tr>
+<td><code>CruiseControl_CheckEnableConditions</code></td>
+<td><code>0x00041814</code></td>
+<td>Enable of the cruise control: brake released, no loss of the stability control, and others <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>DSC_TorqueCtl_InhibitUpdate</code></td>
+<td><code>0x0003CEF0</code></td>
+<td>Derived fault flag</td>
+</tr>
+<tr>
+<td><code>Diag_MonitorEnable_LoadRPM_DSC</code></td>
+<td><code>0x0005F448</code></td>
+<td>Enable of a diagnostic monitor: load, engine speed, no loss of the stability control</td>
+</tr>
+<tr>
+<td><code>Diag_EvaluateInhibit_DSCCommLost</code></td>
+<td><code>0x0005F716</code></td>
+<td>Inhibit of a diagnostic when the stability control is lost</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="dsc"><span class="secno">6</span>Messages from the stability control unit<a class="anchor" href="#dsc" aria-label="Link to this section">#</a></h2>
+<p>The stability control unit also contains the ABS. It reads the four wheel speed sensors, and it is the only unit that can tell the engine to give less torque when a wheel spins.</p>
+<h3 id="rx-4b0"><span class="secno">6.1</span><code>0x4B0</code>: wheel speeds and vehicle speed<a class="anchor" href="#rx-4b0" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Handler: <code>CAN_RX_0x4B0_Handler</code> (<code>0x0003446C</code>).</li>
+<li>Decoder: <code>CAN_RX_0x4B0_Decode</code> (<code>0x0003461E</code>).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Content</th>
+<th>RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-3</td>
+<td>not used by the ECU; probably the two front wheels <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>none</td>
+</tr>
+<tr>
+<td>4-5</td>
+<td>wheel speed, probably <strong>rear left</strong> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>, u16 big-endian</td>
+<td><code>RAM_CAN_RX_0x4B0_WheelRL_Raw</code> (<code>0xFFFF6A8E</code>)</td>
+</tr>
+<tr>
+<td>6-7</td>
+<td>wheel speed, probably <strong>rear right</strong> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>RAM_CAN_RX_0x4B0_WheelRR_Raw</code> (<code>0xFFFF6A90</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The encoding is <code>km/h = raw x 0.01 - 100</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The value <code>0xFFFF</code> means invalid. The assignment to the rear wheels follows the usual Mazda order: front left, front right, rear left, rear right.</p>
+<p>Processing, step by step:</p>
+<ol>
+<li><strong>Missing frame.</strong> <code>RAM_g_u8CAN_0x4B0_MissCounter</code> (<code>0xFFFF6A88</code>) goes up by 1 at each call without a frame. Above 25, <code>RAM_g_bCAN_0x4B0_Lost</code> (<code>0xFFFF6A96</code>) goes to 1. On reception both return to 0.</li>
+<li><strong>Validation.</strong> <code>CAN_RX_0x4B0_ValidateWheelSpeeds</code> (<code>0x00034532</code>):
+   - latches the values in <code>RAM_g_wCAN_0x4B0_WheelRL_Latched</code> (<code>0xFFFF6A92</code>) and <code>RAM_g_wCAN_0x4B0_WheelRR_Latched</code> (<code>0xFFFF6A94</code>);
+   - declares a wheel invalid if its value is <code>0xFFFF</code> and <code>RAM_g_bVSS_FromCANWheels</code> is 1: flags <code>RAM_g_bCAN_0x4B0_WheelRL_Invalid</code> (<code>0xFFFF6A97</code>) and <code>RAM_g_bCAN_0x4B0_WheelRR_Invalid</code> (<code>0xFFFF6A98</code>);
+   - sets <code>RAM_g_bVSS_HaltFlag</code> (<code>0xFFFF6A99</code>) if both wheels are invalid, or if the frame is lost while the speed comes from the CAN wheels;
+   - publishes the values in <code>g_fVSS_Misc_6A8A</code> (<code>0xFFFF6A8A</code>) and <code>g_fVSS_Misc_6A8C</code> (<code>0xFFFF6A8C</code>).</li>
+<li><strong>Default values.</strong> <code>CAN_RX_0x4B0_SetDefaults</code> (<code>0x00034650</code>) sets all the words to <code>0x2710</code> (10000), which is <strong>0 km/h</strong>.</li>
+<li><strong>Vehicle speed.</strong> <code>VSS_ComputeFromCANWheelSpeeds</code> (<code>0x00038AB6</code>) computes <code>g_fVSS_kmh</code> (<code>0xFFFF6D00</code>):
+   - if <code>RAM_g_bVSS_FromCANWheels</code> (<code>0xFFFF6C57</code>) is 1, it takes the average of the two rear wheels when both are valid, or the one that is still valid. The result is <code>raw x 0.01 - 100</code>, never below 0;
+   - otherwise it uses <code>RAM_g_fVSS_Derived</code> (<code>0xFFFF6D0C</code>, computed by <code>VSS_ComputeDerivedSpeed</code>, <code>0x00010804</code>) if bit <code>0x40</code> of <code>RAM_g_bVSS_StatusBits</code> is set, or the fallback value <code>RAM_g_bVSS_FaultFlag</code> (<code>0xFFFF6DC4</code>);
+   - the value is 65537.0 if <code>RAM_g_bGearRatio_LockFlag</code> is active.</li>
+<li><strong>Diagnostics.</strong> <code>CAN_RX_0x4B0_DebounceLostDTC</code> (<code>0x00026BC4</code>) filters the loss into <code>RAM_g_bCAN_0x4B0_LostDebounced</code> (<code>0xFFFF5853</code>), with the threshold <code>ROM_u8CAN_0x4B0_LostDebounceThresh</code> (<code>0x000BA93F</code>). <code>CAN_CommFault_Aggregate</code> (<code>0x00026C40</code>) then groups the losses into <code>RAM_g_bCAN_CommFault_Aggregate</code> (<code>0xFFFF5852</code>), probably a communication fault code of the U family. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ol>
+<p><code>RAM_g_bVSS_FromCANWheels</code> is written by <code>CAN_VSS_SignalDecode_AndFuelInhibit</code> from the ROM constant <code>ROM_bVSS_FromCANWheels_Select</code>. With this constant at 1, the vehicle speed used by the ECU comes from the rear wheels sent by the stability control unit. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>If <code>0x4B0</code> disappears, the speed falls to 0 km/h (default words <code>0x2710</code>) or becomes invalid. Every function that depends on the vehicle speed is disturbed: deceleration fuel cut, idle, transient fuel, gear detection, cruise control.</p>
+</div>
+<div class="callout c-note"><div class="c-label">Note</div><p>The stock value of <code>ROM_bVSS_FromCANWheels_Select</code> needs a second look, see <a href="#open-points">Open points</a>. The mechanism above does not depend on it.</p>
+</div>
+<h3 id="rx-211"><span class="secno">6.2</span><code>0x211</code>: status and torque limit<a class="anchor" href="#rx-211" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Handler: <code>CAN_RX_0x211_Handler</code> (<code>0x00035ED0</code>).</li>
+<li>Decoder: <code>CAN_RX_0x211_Decode</code> (<code>0x0003615C</code>).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Raw value</th>
+<th>Latched value (<code>CAN_RX_0x211_ProcessStatusBits</code>, <code>0x00035F7E</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-1</td>
+<td><code>RAM_CAN_RX_0x211_Word01</code> (<code>0xFFFF6B7A</code>)</td>
+<td><code>RAM_g_wCAN_0x211_Word01_Latched</code> (<code>0xFFFF6B64</code>)</td>
+</tr>
+<tr>
+<td>2-3</td>
+<td><code>RAM_CAN_RX_0x211_Word23</code> (<code>0xFFFF6B7C</code>)</td>
+<td><code>RAM_g_wCAN_0x211_Word23_Latched</code> (<code>0xFFFF6B66</code>)</td>
+</tr>
+<tr>
+<td>4-5</td>
+<td><code>RAM_CAN_RX_0x211_Word45</code> (<code>0xFFFF6B7E</code>)</td>
+<td><code>RAM_g_wCAN_0x211_StatusWord_Latched</code> (<code>0xFFFF6B68</code>)</td>
+</tr>
+<tr>
+<td>6-7</td>
+<td><code>RAM_CAN_RX_0x211_Word67</code> (<code>0xFFFF6B80</code>)</td>
+<td><code>RAM_g_wCAN_0x211_Word67_Latched</code> (<code>0xFFFF6B6A</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Torque limit, bytes 0-1.</strong></p>
+<ul>
+<li><code>RAM_g_wDSC_TorqueLimitRaw</code> (<code>0xFFFF6B6C</code>) receives the word of bytes 0-1, or <code>0xFFFF</code> on a timeout.</li>
+<li><code>TorqueLimit_ApplyDSCRequest_0x211</code> (<code>0x0003D2A4</code>) writes <code>raw - 10000</code> into <code>RAM_g_fDSC_TorqueLimit</code> (<code>0xFFFF7024</code>) with <code>WriteFloat32_Deref</code> (<code>0x0001B9F8</code>).</li>
+<li>Without a limit the value is about 65536, which never constrains the engine.</li>
+<li>The limit is compared with the torque published in bytes 4-5 of <a href="#tx-200">frame 0x200</a>.</li>
+<li><code>Diag_SnapshotVSSAndCAN</code> (<code>0x00029404</code>) also reads the raw limit.</li>
+</ul>
+<p><strong>Status bits, bytes 4-5.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>RAM</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x1000</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit1000</code> (<code>0xFFFF6B6F</code>)</td>
+<td>Read by <code>VSS_UpdateCANSourceFault</code> (<code>0x000420F8</code>) and <code>CAN_0x211_Bit1000_EdgeTimer</code> (<code>0x00042156</code>)</td>
+</tr>
+<tr>
+<td><code>0x2000</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit2000_Active</code> (<code>0xFFFF6B70</code>)</td>
+<td>Only without timeout, without <code>Bit1000</code> and if <code>ROM_bCAN_0x211_Bit2000_Enable</code> = 1. Read by <code>DFCO_EvaluateFuelCutRequest_Mode10</code> (<code>0x00049930</code>), where it <strong>triggers an injection cut</strong>, and by <code>CAN_RX_0x21A_ComputeTorqueRequests</code></td>
+</tr>
+<tr>
+<td><code>0x0400</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit0400_Active</code> (<code>0xFFFF6B71</code>)</td>
+<td>"Active" bit, blocked by a timeout or a fault</td>
+</tr>
+<tr>
+<td><code>0x0200</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit0200</code> (<code>0xFFFF6B72</code>)</td>
+<td>Fault bit that goes with <code>0x0400</code></td>
+</tr>
+<tr>
+<td><code>0x0020</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit0020_Active</code> (<code>0xFFFF6B73</code>)</td>
+<td>"Active" bit</td>
+</tr>
+<tr>
+<td><code>0x0010</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit0010</code> (<code>0xFFFF6B74</code>)</td>
+<td>Fault bit that goes with <code>0x0020</code></td>
+</tr>
+<tr>
+<td><code>0x0004</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit0004_Active</code> (<code>0xFFFF6B75</code>)</td>
+<td>"Active" bit</td>
+</tr>
+<tr>
+<td><code>0x0002</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit0002_Active</code> (<code>0xFFFF6B76</code>)</td>
+<td>"Active" bit</td>
+</tr>
+<tr>
+<td><code>0x0001</code></td>
+<td><code>RAM_g_bCAN_0x211_Bit0001</code> (<code>0xFFFF6B77</code>)</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The structure "active bit" plus "fault bit" is established. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The physical names of the bits (traction control active, stability control active, stability control switched off) are not proven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The default values come from <code>CAN_RX_0x211_SetDefaults</code> (<code>0x00035F62</code>), which sets <code>RAM_g_bCAN_0x211_ConfigFlag</code> (<code>0xFFFF6B78</code>) to 0.</li>
+<li><code>CAN_RX_0x211_SetConfigFlag</code> (<code>0x000361B0</code>) then writes <code>ROM_bCAN_0x211_ConfigFlagValue</code> (1) into this flag. The flag is read by the sources of frame <code>0x200</code> and by <code>TorqueCoordinator_ConsumeDSCRequests</code> (<code>0x000243D0</code>).</li>
+</ul>
+<h3 id="rx-21a"><span class="secno">6.3</span><code>0x21A</code>: torque requests<a class="anchor" href="#rx-21a" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Handler: <code>CAN_RX_0x21A_Handler</code> (<code>0x00033CB2</code>).</li>
+<li>Decoder: <code>CAN_RX_0x21A_Decode</code> (<code>0x00033E9A</code>).</li>
+<li>Bytes 0-1 go to <code>RAM_CAN_RX_0x21A_Word01</code> (<code>0xFFFF6A50</code>); bytes 2-3 go to <code>RAM_CAN_RX_0x21A_Word23</code> (<code>0xFFFF6A52</code>).</li>
+</ul>
+<p><code>CAN_RX_0x21A_ComputeTorqueRequests</code> (<code>0x00033CFE</code>) turns the two words into two requests:</p>
+<pre><code class="language-text">RAM_g_fDSC_TorqueRequestA (0xFFFF6A3C) = max(raw01 - 10000, ROM_fDSC_TorqueRequestA_Min)     minimum -1000
+                                       = -10000 if the frame is invalid or timed out
+
+RAM_g_fDSC_TorqueRequestB (0xFFFF6A40) = min(raw23 - 10000, ROM_fDSC_TorqueRequestB_Max)     maximum 10000
+   kept only if   one &quot;active&quot; bit of 0x211 is set (Bit2000, Bit0400, Bit0020, Bit0004 or Bit0002)
+            and   no timeout
+            and   RAM_g_bCAN_TorqueSignalInvalid is not 1
+            and   raw23 is not 0xFFFE
+   otherwise      -10000, which means &quot;no request&quot;
+</code></pre>
+<ul>
+<li>Default values: <code>CAN_RX_0x21A_SetDefaults</code> (<code>0x00033ECA</code>).</li>
+<li>Users: <code>DBW_TorqueTarget_Arbitrate</code> (<code>0x000972EE</code>) and <code>TorqueCoordinator_ConsumeDSCRequests</code> (<code>0x000243D0</code>).</li>
+</ul>
+<p>In <code>0x21A</code> the stability control sends requests to reduce or to raise the engine torque: traction control, and control of the engine drag torque on a slippery road. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> They are taken into account only while <code>0x211</code> signals an active intervention. What the engine then does with them (throttle, spark retard, injection cut) is described in <a href="torque.html">Torque model</a>.</p>
+<h2 id="cluster"><span class="secno">7</span>Messages from the instrument cluster<a class="anchor" href="#cluster" aria-label="Link to this section">#</a></h2>
+<h3 id="rx-430"><span class="secno">7.1</span><code>0x430</code>: fuel level<a class="anchor" href="#rx-430" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Handler: <code>CAN_RX_0x430_Handler</code> (<code>0x00036200</code>).</li>
+<li>Decoder: <code>CAN_RX_0x430_Decode</code> (<code>0x000362B4</code>).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Byte</th>
+<th>Raw value</th>
+<th>Latched value (<code>CAN_RX_0x430_LatchFuelLevel</code>, <code>0x00036296</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>RAM_CAN_RX_0x430_Byte0</code> (<code>0xFFFF6B8C</code>)</td>
+<td><code>RAM_g_bCAN_0x430_Byte0_Latched</code> (<code>0xFFFF6B8D</code>), then <code>RAM_g_u8FuelLevel_Raw</code> (<code>0xFFFF6B90</code>)</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>RAM_CAN_RX_0x430_Byte1</code> (<code>0xFFFF6B8E</code>)</td>
+<td><code>RAM_g_bCAN_0x430_Byte1_Latched</code> (<code>0xFFFF6B8F</code>), then <code>RAM_g_u8FuelLevel_Raw2</code> (<code>0xFFFF6B91</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use:</p>
+<ul>
+<li><code>FuelLevel_Pct_Update</code> (<code>0x0006F856</code>) computes <code>RAM_g_fFuelLevel_Pct</code> (<code>0xFFFF8E44</code>) = <code>RAM_g_u8FuelLevel_Raw x 100 / 255</code>.</li>
+<li><code>FuelLevelCAN_DiagCheckA</code> (<code>0x00063CDC</code>) and <code>FuelLevelCAN_DiagCheckB</code> (<code>0x00063E70</code>):</li>
+<li>treat <code>0xFF</code> as invalid;</li>
+<li>compare byte 1 with thresholds: <code>ROM_u8FuelLevelCAN_DiagThreshA</code> (<code>0x000DC3AB</code>) = <code>ROM_u8FuelLevelCAN_DiagThreshB</code> (<code>0x000DC3AA</code>) = <code>0x80</code>;</li>
+<li>use a window: <code>ROM_fFuelLevelCAN_Diag_WindowMin</code> (<code>0x000DC3B0</code>) = 11.015 and <code>ROM_fFuelLevelCAN_Diag_WindowMax</code> (<code>0x000DC3B4</code>) = 200.0;</li>
+<li>read <code>RAM_g_bCAN_RX_ClusterFrameReceived</code>.</li>
+<li>These checks probably belong to the leak test of the fuel vapour system, which is allowed only at some fuel levels (see <a href="evap.html">Evaporative system</a>), or to a plausibility check of the gauge. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><code>ResetFuelTrimAndRuntimeState</code> (<code>0x0009A658</code>) resets <code>RAM_g_u8FuelLevel_Raw</code>.</li>
+<li>The loss of <code>0x430</code> sets <code>RAM_g_bCAN_Cluster_CommLost</code> (see <a href="#supervision">Supervision</a>).</li>
+</ul>
+<p>The origin "cluster" and the nature "fuel level" are probable: scale of 0 to 255 turned into percent, link with the vapour system diagnostics, Mazda convention. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> No other frame of the cluster is used by this ROM.</p>
+<h3 id="what-the-ecu-sends-to-the-cluster"><span class="secno">7.2</span>What the ECU sends to the cluster<a class="anchor" href="#what-the-ecu-sends-to-the-cluster" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#tx-201"><code>0x201</code></a></td>
+<td>Engine speed, vehicle speed and pedal: tachometer and speedometer</td>
+</tr>
+<tr>
+<td><a href="#tx-420"><code>0x420</code></a></td>
+<td>Coolant temperature, odometer pulses, fuel consumption and warning lamps (check engine, charge)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="other-rx"><span class="secno">8</span>Other receptions<a class="anchor" href="#other-rx" aria-label="Link to this section">#</a></h2>
+<h3 id="rx-046"><span class="secno">8.1</span><code>0x046</code>: immobiliser<a class="anchor" href="#rx-046" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Handler: <code>CAN_RX_0x046_Handler</code> (<code>0x0002C558</code>).</li>
+<li>Decoder: <code>CAN_RX_0x046_DecodeImmoKey</code> (<code>0x0002C58E</code>), which copies 8 bytes into <code>RAM_CAN_RX_0x046_ImmoKey</code> (<code>0xFFFF669A</code> to <code>0xFFFF66A1</code>).</li>
+<li>The data is read by <code>Immo_StoreReceivedKey</code> (<code>0x0008FC6E</code>).</li>
+<li>Timeout: <code>RAM_g_u8CAN_0x046_TimeoutCnt</code> (<code>0xFFFF66A4</code>).</li>
+<li>Reception flag: <code>RAM_g_bCAN_0x046_Received</code> (<code>0xFFFF66A2</code>).</li>
+<li>The response leaves in <code>0x040</code> and the state in <code>0x4FF</code>.</li>
+</ul>
+<h3 id="diagnostic-requests-0x7df-and-0x7e0"><span class="secno">8.2</span>Diagnostic requests: <code>0x7DF</code> and <code>0x7E0</code><a class="anchor" href="#diagnostic-requests-0x7df-and-0x7e0" aria-label="Link to this section">#</a></h3>
+<p>Both request identifiers arrive in the same buffer, <code>RAM_CAN_RX_0x7DF_0x7E0_frame_buf</code> (<code>0xFFFF9F18</code>). Every response leaves on <code>0x7E8</code>. The transport layer that cuts long messages into frames, and the services, are described in <a href="diagnostics.html">Diagnostic protocol</a>.</p>
+<h3 id="ext-id"><span class="secno">8.3</span>Extended identifier <code>0x0FFFFFFE</code><a class="anchor" href="#ext-id" aria-label="Link to this section">#</a></h3>
+<p><code>CAN_RX_ExtID_0FFFFFFE_Poll</code> (<code>0x0000EAB2</code>) reads mailbox 0, configured by <code>ROM_CAN_RX_Desc_ExtID_0FFFFFFE</code> (<code>0x00010E10</code>). If the frame is valid, it clears <code>RAM_g_bCAN_ExtID_0FFFFFFE_ClearOnRx</code> (<code>0xFFFFBFAC</code>). It is probably the entry point of the reprogramming or of a factory mode. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> It has not been explored further; see <a href="boot-reflash.html">Boot and reprogramming</a>.</p>
+<h2 id="interactions"><span class="secno">9</span>Interactions with other functions<a class="anchor" href="#interactions" aria-label="Link to this section">#</a></h2>
+<figure class="fig fig-flow" id="fig-8"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 464.5" width="900" height="464.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi58" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha58" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr58" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm58" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M99 65 L99 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M99 160.5 L99 194.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M99 253.5 L99 287.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M333 65 L333 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M426 35.5 L474 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M801 65 L801 123.8 Q801 129.8 795 129.8 L660 129.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M567 65 L567 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M567 160.5 L567 194.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M333 160.5 L333 218 Q333 224 339 224 L388 224 Q394 224 394 230 L394 287.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M567 253.5 L567 264.5 Q567 270.5 561 270.5 L512 270.5 Q506 270.5 506 276.5 L506 287.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M450 346.5 L450 380.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M801 253.5 L801 287.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><path d="M801 346.5 L801 380.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi58)"/><rect x="6" y="6" width="186" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="99" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Frame 0x4B0</text><text x="99" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">bytes 4-7: rear wheels</text><rect x="6" y="99" width="186" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="99" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Validation of the two</text><text x="99" y="135" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">wheels</text><text x="99" y="149" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00034532</text><rect x="6" y="194.5" width="186" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="99" y="214.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Vehicle speed</text><text x="99" y="228.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fVSS_kmh</text><text x="99" y="242" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6D00</text><rect x="6" y="287.5" width="186" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="99" y="307.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Users of the speed</text><text x="99" y="321.5" font-size="11" text-anchor="middle" fill="#5f6770">fuel cut, idle, transients, gear,</text><text x="99" y="335" font-size="11" text-anchor="middle" fill="#5f6770">cruise, and frame 0x201</text><rect x="240" y="6" width="186" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="333" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Frame 0x211</text><text x="333" y="40" font-size="11" text-anchor="middle" fill="#5f6770">bytes 0-1: limit</text><text x="333" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">bytes 4-5: status bits</text><rect x="240" y="99" width="186" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="333" y="120.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque limit</text><text x="333" y="134.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDSC_TorqueLimit</text><text x="333" y="147.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7024</text><rect x="474" y="6" width="186" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="567" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">&quot;Active&quot; bits of 0x211</text><text x="567" y="40" font-size="11" text-anchor="middle" fill="#5f6770">five flags between</text><text x="567" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6B70 and 0xFFFF6B76</text><rect x="708" y="6" width="186" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="801" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Frame 0x21A</text><text x="801" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">torque requests</text><polygon points="488,99 646,99 660,129.8 646,160.5 488,160.5 474,129.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="567" y="127" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Active bit, no timeout,</text><text x="567" y="141" font-size="11" text-anchor="middle" fill="#5f6770">valid torque signal?</text><rect x="474" y="194.5" width="186" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="567" y="214.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque request B</text><text x="567" y="228.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6A40</text><text x="567" y="242" font-size="11" text-anchor="middle" fill="#5f6770">-10000 = no request</text><rect x="240" y="287.5" width="420" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="450" y="307.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque arbitration</text><text x="450" y="321.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DBW_TorqueTarget_Arbitrate 0x000972EE</text><text x="450" y="335" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TorqueCoordinator_ConsumeDSCRequests 0x000243D0</text><rect x="240" y="380.5" width="420" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="450" y="400.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Frames 0x200 and 0x215</text><text x="450" y="414.8" font-size="11" text-anchor="middle" fill="#5f6770">torques sent back to the stability control</text><rect x="708" y="194.5" width="186" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="801" y="221.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Frame 0x430</text><text x="801" y="235.2" font-size="11" text-anchor="middle" fill="#5f6770">fuel level</text><rect x="708" y="287.5" width="186" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="801" y="307.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel level in percent</text><text x="801" y="321.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fFuelLevel_Pct</text><text x="801" y="335" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8E44</text><rect x="708" y="380.5" width="186" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="801" y="400.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel level checks</text><text x="801" y="414.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00063CDC, 0x00063E70</text><rect x="8" y="440.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="450.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="440.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="450.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="440.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="244.7" y="450.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="339.3" y="440.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="369.3" y="450.5" font-size="10" fill="#5f6770">other module</text><polygon points="450,440.5 468,440.5 471,446.5 468,452.5 450,452.5 447,446.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="477" y="450.5" font-size="10" fill="#5f6770">condition</text><rect x="536.3" y="440.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="566.3" y="450.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 8.</b> What the received frames feed. The wheel speeds become the vehicle speed; the two frames of the stability control become a torque limit and torque requests; the fuel level feeds a diagnostic. The functions behind each box are named in the sections above.</figcaption></figure>
+<p>Where the consumers are described:</p>
+<ul>
+<li>vehicle speed: <a href="dfco.html">Deceleration fuel cut</a>, <a href="transients.html">Transient fuel</a>, <a href="idle.html">Idle control</a>, <a href="cruise.html">Cruise control</a>;</li>
+<li>torque limit and requests: <a href="torque.html">Torque model</a> and <a href="drive-by-wire.html">Drive-by-wire throttle</a>;</li>
+<li>lamp bits of <code>0x420</code>: <a href="mil-dtc.html">Check-engine lamp and fault codes</a>;</li>
+<li>fuel level: <a href="evap.html">Evaporative system</a>;</li>
+<li>immobiliser frames: <a href="startup.html">Engine start</a>.</li>
+</ul>
+<h2 id="signals"><span class="secno">10</span>Signal summary<a class="anchor" href="#signals" aria-label="Link to this section">#</a></h2>
+<p>This table gathers the decoding of every signal that has a known meaning, for a logger that listens to the bus. "Raw" is the unsigned number read in the bytes given. A signal database in the usual exchange format of CAN tools was derived from the same analysis (26 frames, 104 signals, big-endian byte order); it restates the tables of this chapter and adds nothing to them.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>Signal</th>
+<th>Bytes or bits</th>
+<th>Decoding</th>
+<th>Special values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x200</code></td>
+<td>Torque word 1</td>
+<td>0-1, low 15 bits</td>
+<td>N·m = raw - 10000</td>
+<td>bit <code>0x8000</code> of the word = invalid</td>
+</tr>
+<tr>
+<td><code>0x200</code></td>
+<td>Torque word 2</td>
+<td>2-3</td>
+<td>N·m = raw - 10000</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x200</code></td>
+<td>Torque word 3, compared with the limit</td>
+<td>4-5</td>
+<td>N·m = raw - 10000</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x200</code></td>
+<td>Throttle demand</td>
+<td>7</td>
+<td>% = raw x 0.5</td>
+<td><code>0xFF</code> invalid</td>
+</tr>
+<tr>
+<td><code>0x201</code></td>
+<td>Engine speed</td>
+<td>0-1</td>
+<td>rpm = raw x 0.25</td>
+<td><code>0xFFFF</code> fault</td>
+</tr>
+<tr>
+<td><code>0x201</code></td>
+<td>Rate of change of the engine speed</td>
+<td>2-3</td>
+<td>raw x 0.25 - 8000</td>
+<td><code>0xFFFF</code> fault</td>
+</tr>
+<tr>
+<td><code>0x201</code></td>
+<td>Vehicle speed</td>
+<td>4-5</td>
+<td>km/h = raw x 0.01 - 100</td>
+<td><code>0xFFFF</code> fault</td>
+</tr>
+<tr>
+<td><code>0x201</code></td>
+<td>Pedal or throttle</td>
+<td>6</td>
+<td>% = raw x 0.5</td>
+<td><code>0xFF</code> invalid</td>
+</tr>
+<tr>
+<td><code>0x211</code></td>
+<td>Torque limit</td>
+<td>0-1</td>
+<td>N·m = raw - 10000</td>
+<td><code>0xFFFF</code> no limit</td>
+</tr>
+<tr>
+<td><code>0x211</code></td>
+<td>Status bits</td>
+<td>4-5</td>
+<td>see <a href="#rx-211">frame 0x211</a></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x215</code></td>
+<td>Torques A, B, C</td>
+<td>0-1, 2-3, 4-5</td>
+<td>raw - 512</td>
+<td><code>0xFFFF</code> invalid</td>
+</tr>
+<tr>
+<td><code>0x215</code></td>
+<td>Throttle demand</td>
+<td>6</td>
+<td>% = raw x 0.5</td>
+<td><code>0xFF</code> invalid</td>
+</tr>
+<tr>
+<td><code>0x215</code></td>
+<td>Status bits</td>
+<td>7</td>
+<td>see <a href="#tx-215">frame 0x215</a></td>
+<td>bits <code>0x18</code> both set = fuel cut</td>
+</tr>
+<tr>
+<td><code>0x21A</code></td>
+<td>Torque request A</td>
+<td>0-1</td>
+<td>N·m = raw - 10000</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x21A</code></td>
+<td>Torque request B</td>
+<td>2-3</td>
+<td>N·m = raw - 10000</td>
+<td><code>0xFFFE</code> no request</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>Calculated load</td>
+<td>0</td>
+<td>% = raw x 100 / 255</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>Coolant temperature</td>
+<td>1</td>
+<td>°C = raw - 40</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>Spark advance</td>
+<td>2</td>
+<td>degrees = raw x 0.5 - 64</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>Absolute throttle, sensor 1</td>
+<td>3</td>
+<td>% = raw x 100 / 255</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>Intake air temperature</td>
+<td>4</td>
+<td>°C = raw - 40</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>Fault bits</td>
+<td>7</td>
+<td><code>0x80</code> fuel cut condition, <code>0x40</code> air temperature sensor fault</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x420</code></td>
+<td>Coolant temperature</td>
+<td>0</td>
+<td>°C = raw - 40</td>
+<td><code>0xFF</code> invalid</td>
+</tr>
+<tr>
+<td><code>0x420</code></td>
+<td>Odometer pulses</td>
+<td>1</td>
+<td>count</td>
+<td><code>0xFF</code> invalid</td>
+</tr>
+<tr>
+<td><code>0x420</code></td>
+<td>Fuel consumption increment</td>
+<td>2-3</td>
+<td>count, at most 2940</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x420</code></td>
+<td>Lamp bits</td>
+<td>5-6</td>
+<td><code>0x8000</code> flashing check engine, <code>0x4000</code> steady check engine, <code>0x0040</code> charge</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x430</code></td>
+<td>Fuel level</td>
+<td>0</td>
+<td>% = raw x 100 / 255</td>
+<td><code>0xFF</code> invalid</td>
+</tr>
+<tr>
+<td><code>0x430</code></td>
+<td>Second fuel level value</td>
+<td>1</td>
+<td>raw, compared with <code>0x80</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x4B0</code></td>
+<td>Wheel speeds: front left, front right, rear left, rear right <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>0-1, 2-3, 4-5, 6-7</td>
+<td>km/h = raw x 0.01 - 100</td>
+<td><code>0xFFFF</code> invalid; 10000 = standstill</td>
+</tr>
+<tr>
+<td><code>0x4EC</code></td>
+<td>Status bits</td>
+<td>0-1</td>
+<td>see <a href="#tx-4ec">frame 0x4EC</a></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x4EC</code></td>
+<td>Cruise control pedal equivalent</td>
+<td>2</td>
+<td>% = raw x 0.5</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x4EC</code></td>
+<td>Exit speed of the deceleration fuel cut</td>
+<td>4-5</td>
+<td>rpm = raw x 0.25</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x4EC</code></td>
+<td>Filtered engine speed</td>
+<td>6-7, low 14 bits</td>
+<td>rpm = raw x 0.25</td>
+<td><code>0x3FFF</code> fault; bit <code>0x4000</code> is a separate flag</td>
+</tr>
+<tr>
+<td><code>0x4F0</code></td>
+<td>Engine displacement</td>
+<td>0</td>
+<td>litres = raw x 0.1</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>0x4FF</code></td>
+<td>Immobiliser state code</td>
+<td>0</td>
+<td><code>0x10</code>, <code>0x11</code>, <code>0x30</code>, <code>0x31</code>, <code>0x32</code></td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="calibration"><span class="secno">11</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Address</th>
+<th>Stock value</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROM_u8CAN_0x211_TimeoutReload</code></td>
+<td><code>0x000B878A</code></td>
+<td>20</td>
+<td>Reload of the timeout of <code>0x211</code></td>
+</tr>
+<tr>
+<td><code>ROM_u8CAN_0x21A_TimeoutReload</code></td>
+<td><code>0x000B878B</code></td>
+<td>20</td>
+<td>Reload of the timeout of <code>0x21A</code></td>
+</tr>
+<tr>
+<td><code>ROM_u8CAN_0x4B0_TimeoutReload</code></td>
+<td><code>0x000B878C</code></td>
+<td>20</td>
+<td>Reload of the timeout of <code>0x4B0</code></td>
+</tr>
+<tr>
+<td><code>ROM_u8CAN_0x430_TimeoutReload</code></td>
+<td><code>0x000B8790</code></td>
+<td>20</td>
+<td>Reload of the timeout of <code>0x430</code></td>
+</tr>
+<tr>
+<td><code>ROM_bCAN_0x211_Bit2000_Enable</code></td>
+<td><code>0x000B8787</code></td>
+<td>1</td>
+<td>Allows bit <code>0x2000</code> of <code>0x211</code> to act</td>
+</tr>
+<tr>
+<td><code>ROM_bCAN_0x211_ConfigFlagValue</code></td>
+<td><code>0x000B8788</code></td>
+<td>1</td>
+<td>Value of <code>RAM_g_bCAN_0x211_ConfigFlag</code></td>
+</tr>
+<tr>
+<td><code>ROM_fDSC_TorqueRequestA_Min</code></td>
+<td><code>0x000B87AC</code></td>
+<td>-1000.0</td>
+<td>Lower limit of request A</td>
+</tr>
+<tr>
+<td><code>ROM_fDSC_TorqueRequestB_Max</code></td>
+<td><code>0x000B87B0</code></td>
+<td>10000.0</td>
+<td>Upper limit of request B</td>
+</tr>
+<tr>
+<td><code>ROM_fCAN_0x201_RPMHoldMargin</code></td>
+<td><code>0x000B87C0</code></td>
+<td>100.0</td>
+<td>Width of the idle zone where the engine speed sent in <code>0x201</code> is held</td>
+</tr>
+<tr>
+<td><code>ROM_fCAN_SupervisionArm_MinVacuum_kPa</code></td>
+<td><code>0x000B87C4</code></td>
+<td>9.5</td>
+<td>Minimum manifold vacuum to arm the supervision</td>
+</tr>
+<tr>
+<td><code>ROM_fFuelConsumption_ScaleA</code></td>
+<td><code>0x000B87C8</code></td>
+<td>311.0</td>
+<td>First factor of the fuel consumption increment</td>
+</tr>
+<tr>
+<td><code>Fuel_Consumption_Adjustment_Multiplier</code></td>
+<td><code>0x000B87CC</code></td>
+<td>1.0189</td>
+<td>Second factor; shown as 1.0 by the table definition, which divides by 1.0189 <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Fuel Consumption Adjustment Multiplier</a></td>
+</tr>
+<tr>
+<td><code>ROM_bVSS_FromCANWheels_Select</code></td>
+<td><code>0x000B87D7</code></td>
+<td>1 according to the analysis; see <a href="#open-points">Open points</a></td>
+<td>Vehicle speed taken from the CAN wheel speeds</td>
+</tr>
+<tr>
+<td><code>ROM_u8CAN_0x4F1_Byte0_A</code> / <code>ROM_u8CAN_0x4F1_Byte0_B</code></td>
+<td><code>0x000B8796</code> / <code>0x000B8797</code></td>
+<td><code>0x80</code> / <code>0x01</code></td>
+<td>The two parts of byte 0 of <code>0x4F1</code></td>
+</tr>
+<tr>
+<td><code>ROM_wCAN_0x4F1_WordA</code> / <code>ROM_wCAN_0x4F1_WordB</code></td>
+<td><code>0x000B879A</code> / <code>0x000B879C</code></td>
+<td>372 (bytes <code>01 74</code>) / 65535 (bytes <code>FF FF</code>)</td>
+<td>Words of <code>0x4F1</code></td>
+</tr>
+<tr>
+<td><code>ROM_u8CAN_0x4B0_LostDebounceThresh</code></td>
+<td><code>0x000BA93F</code></td>
+<td>not read</td>
+<td>Debounce of the loss of <code>0x4B0</code></td>
+</tr>
+<tr>
+<td><code>ROM_u8FuelLevelCAN_DiagThreshA</code> / <code>ROM_u8FuelLevelCAN_DiagThreshB</code></td>
+<td><code>0x000DC3AB</code> / <code>0x000DC3AA</code></td>
+<td><code>0x80</code></td>
+<td>Thresholds of the fuel level checks</td>
+</tr>
+<tr>
+<td><code>ROM_fFuelLevelCAN_Diag_WindowMin</code> / <code>ROM_fFuelLevelCAN_Diag_WindowMax</code></td>
+<td><code>0x000DC3B0</code> / <code>0x000DC3B4</code></td>
+<td>11.015 / 200.0</td>
+<td>Window of the fuel level checks</td>
+</tr>
+</tbody>
+</table></div>
+<p>The values of <code>ROM_bCAN_0x211_Bit2000_Enable</code>, <code>ROM_fCAN_0x201_RPMHoldMargin</code>, <code>ROM_fFuelConsumption_ScaleA</code> and of the four constants of <code>0x4F1</code> were read in the stock image at the addresses given, with the format given by the name. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The other values were checked in the same way and agree, with one exception listed in the <a href="#open-points">open points</a>.</p>
+<h2 id="variables"><span class="secno">12</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="diagnostics.html">Diagnostic protocol</a> and <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>). Floats are 4 bytes, big-endian.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vehicle speed</td>
+<td><code>g_fVSS_kmh</code></td>
+<td><code>0xFFFF6D00</code></td>
+<td>float, km/h</td>
+</tr>
+<tr>
+<td>Rear wheel speeds, as published</td>
+<td><code>g_fVSS_Misc_6A8A</code>, <code>g_fVSS_Misc_6A8C</code></td>
+<td><code>0xFFFF6A8A</code>, <code>0xFFFF6A8C</code></td>
+<td>u16 each; km/h = raw x 0.01 - 100; 10000 at a standstill <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Speed source selection</td>
+<td><code>RAM_g_bVSS_FromCANWheels</code></td>
+<td><code>0xFFFF6C57</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Bus configuration</td>
+<td><code>RAM_g_bVSS_StatusBits</code></td>
+<td><code>0xFFFF6C4E</code></td>
+<td>byte; <code>0x40</code> in stock form</td>
+</tr>
+<tr>
+<td>Torque limit of the stability control</td>
+<td><code>RAM_g_fDSC_TorqueLimit</code></td>
+<td><code>0xFFFF7024</code></td>
+<td>float, N·m; about 65536 = no limit</td>
+</tr>
+<tr>
+<td>Torque requests of the stability control</td>
+<td><code>RAM_g_fDSC_TorqueRequestA</code>, <code>RAM_g_fDSC_TorqueRequestB</code></td>
+<td><code>0xFFFF6A3C</code>, <code>0xFFFF6A40</code></td>
+<td>float; -10000 = no request</td>
+</tr>
+<tr>
+<td>Status word of <code>0x211</code></td>
+<td><code>RAM_g_wCAN_0x211_StatusWord_Latched</code></td>
+<td><code>0xFFFF6B68</code></td>
+<td>u16, bits of <a href="#rx-211">frame 0x211</a></td>
+</tr>
+<tr>
+<td>Loss of the stability control, loss of the cluster</td>
+<td><code>RAM_g_bCAN_DSC_CommLost</code>, <code>RAM_g_bCAN_Cluster_CommLost</code></td>
+<td><code>0xFFFF6991</code>, <code>0xFFFF6993</code></td>
+<td>byte each</td>
+</tr>
+<tr>
+<td>Loss of <code>0x4B0</code></td>
+<td><code>RAM_g_bCAN_0x4B0_Lost</code></td>
+<td><code>0xFFFF6A96</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Supervision arming delay</td>
+<td><code>RAM_g_u8CAN_RX_SupervisionArmDelay</code></td>
+<td><code>0xFFFF6990</code></td>
+<td>byte, 60 down to 0</td>
+</tr>
+<tr>
+<td>Frames sent</td>
+<td><code>RAM_g_wCAN_TX_SentMask</code></td>
+<td><code>0xFFFF699C</code></td>
+<td>u16, one bit per frame</td>
+</tr>
+<tr>
+<td>Fuel level</td>
+<td><code>RAM_g_fFuelLevel_Pct</code></td>
+<td><code>0xFFFF8E44</code></td>
+<td>float, %</td>
+</tr>
+<tr>
+<td>Fuel consumption increment</td>
+<td><code>RAM_g_wCAN_0x420_FuelConsumptionIncr</code></td>
+<td><code>0xFFFF66B0</code></td>
+<td>u16</td>
+</tr>
+<tr>
+<td>Throttle demand sent to the stability control</td>
+<td><code>RAM_g_fCAN_ThrottleDemandPct</code></td>
+<td><code>0xFFFF6C80</code></td>
+<td>float, %</td>
+</tr>
+<tr>
+<td>Any frame as sent or received</td>
+<td>the buffers of the <a href="#inventory">inventory</a></td>
+<td>see the inventory</td>
+<td>8 bytes at <code>buffer + 8</code> for a received frame</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="earlier-names"><span class="secno">12.1</span>Earlier names<a class="anchor" href="#earlier-names" aria-label="Link to this section">#</a></h3>
+<p>Some variables and functions carried other names in earlier descriptions of this ROM. The list helps to match an older log configuration or an older note.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name used in this chapter</th>
+<th>Earlier name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00038114</code></td>
+<td><code>CAN_VSS_SignalDecode_AndFuelInhibit</code></td>
+<td><code>VSS_SourceStatus_EncodeAndPublish</code></td>
+</tr>
+<tr>
+<td><code>0x0000CF3E</code></td>
+<td><code>HCAN_GetMailboxFieldAddr</code></td>
+<td><code>HCAN_SetMailboxDLC</code></td>
+</tr>
+<tr>
+<td><code>0x0000868A</code></td>
+<td><code>HCAN_TX_CancelPendingMailbox</code></td>
+<td><code>CAN_HW_TX_SendMailboxEntry</code></td>
+</tr>
+<tr>
+<td><code>0x0003CEF0</code></td>
+<td><code>DSC_TorqueCtl_InhibitUpdate</code></td>
+<td><code>CAN_DSC_CommLost_LatchFault</code></td>
+</tr>
+<tr>
+<td><code>0x000972EE</code></td>
+<td><code>DBW_TorqueTarget_Arbitrate</code></td>
+<td><code>TorqueModel_ConsumeDSCTorqueRequests</code></td>
+</tr>
+<tr>
+<td><code>0x0006F856</code></td>
+<td><code>FuelLevel_Pct_Update</code></td>
+<td><code>FuelLevel_ComputePercentFromCAN</code></td>
+</tr>
+<tr>
+<td><code>0x00077D8E</code></td>
+<td><code>OBD_PID05_ECT_Get</code></td>
+<td><code>OBD_Encode_Temp4CD4_Offset40</code></td>
+</tr>
+<tr>
+<td><code>0x00077E1E</code></td>
+<td><code>OBD_PID0E_IgnTiming_Get</code></td>
+<td><code>OBD_Encode_SparkAdvance</code></td>
+</tr>
+<tr>
+<td><code>0x00077E78</code></td>
+<td><code>OBD_PID11_TP_Get</code></td>
+<td><code>OBD_Encode_AbsoluteThrottle_TP1</code></td>
+</tr>
+<tr>
+<td><code>0x00077E36</code></td>
+<td><code>OBD_PID0F_IAT_Get</code></td>
+<td><code>OBD_Encode_IAT_Offset40</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF4CD4</code></td>
+<td><code>RAM_g_fECT_Reported_degC</code></td>
+<td><code>RAM_g_fCAN_0x240_TempSource</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF4CC4</code></td>
+<td><code>RAM_g_fIAT_Reported_degC</code></td>
+<td><code>RAM_g_fIAT_Voltage</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF6FC8</code></td>
+<td><code>RAM_g_bEngine_Stalled</code></td>
+<td><code>RAM_g_bLoad_DirectionChange</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF6CA4</code></td>
+<td><code>g_fAPP_Pct</code></td>
+<td><code>RAM_g_fCAN_0x201_TP2Pct</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF56C8</code></td>
+<td><code>g_wTP2_Scaled</code></td>
+<td><code>RAM_g_fTP2_Scaled</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF709C</code></td>
+<td><code>RAM_g_fTorque_LossOffsetA_Nm</code></td>
+<td><code>RAM_g_fCAN_0x215_TorqueC_Src</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF6774</code></td>
+<td><code>RAM_g_bAC_CompressorPermit</code></td>
+<td><code>RAM_g_fIdle_InputB</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF7346</code></td>
+<td><code>RAM_g_u8FuelSys_Mode</code></td>
+<td><code>RAM_g_bDFCO_InGearDetected</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF7100</code></td>
+<td><code>g_bSwitch_CPP</code></td>
+<td><code>RAM_g_bCAN_0x231_FlagSrc02</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF82C5</code>, <code>0xFFFF82C6</code></td>
+<td><code>RAM_g_bMIL_FlashReq</code>, <code>RAM_g_bMIL_SteadyOn</code></td>
+<td><code>RAM_g_bCAN_0x420_LampReq8000</code>, <code>RAM_g_bCAN_0x420_LampReq4000</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF82C7</code>, <code>0xFFFF82C8</code></td>
+<td><code>RAM_g_bMIL_FlashReq_NewDTC</code>, <code>RAM_g_bMIL_FlashReq_Readiness</code></td>
+<td><code>RAM_g_bCAN_0x420_LampReq8000_SrcA</code>, <code>RAM_g_bCAN_0x420_LampReq8000_SrcB</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF8DD0</code></td>
+<td><code>RAM_g_bMIL_FlashEnable_OBDStd</code></td>
+<td><code>RAM_g_bCAN_0x420_LampReq8000_Enable</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF70EA</code></td>
+<td><code>RAM_g_bIgnitionSwitch_On</code></td>
+<td><code>RAM_g_CAN0_State_Reg1</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF72C6</code></td>
+<td><code>RAM_g_u8Pwr_EngineState</code></td>
+<td><code>RAM_g_bFuelStatus_OBD</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF6A8A</code>, <code>0xFFFF6A8C</code></td>
+<td><code>g_fVSS_Misc_6A8A</code>, <code>g_fVSS_Misc_6A8C</code></td>
+<td><code>RAM_g_wVSS_WheelRL_Raw</code>, <code>RAM_g_wVSS_WheelRR_Raw</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Several names lost their <code>RAM_</code> prefix without any other change: <code>g_fRPM_Filtered</code>, <code>g_fVSS_kmh</code>, <code>g_fECT_degC</code>, <code>g_fIdle_Speed_Target</code>, <code>g_wTP1_Sensor_ADC</code>, <code>g_bFuelAdapt_FaultInhibit</code>, <code>g_bFuelCut_EngageCondition</code>, <code>g_bIAT_SensorFault</code>, <code>g_bGEN_ChargeLight</code>, <code>g_bCruiseControl_Flag1</code>. Two earlier names, <code>RAM_g_bCAN_0x201_TxReady</code> and <code>RAM_g_bCAN_0x215_TxReady</code>, were wrong: these addresses are data fields of the frames, not "ready" flags.</p>
+<h2 id="cross-check"><span class="secno">13</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The community never published a full list of the frames of this ECU. What exists is a set of remarks by speeps, made while he built features on top of the bus (lamps of the cluster, flexible-fuel sensor, fuel consumption display), and two questions of users who wanted to drive other equipment from the bus. The tuning guide touches the bus only through the cluster settings. The table compares each statement with the stock LFH9EE ROM.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bus parameters</td>
+<td>500 kbit/s, standard 11-bit identifiers, for a device added to the bus <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.54, pink-fr3ud</a>, confirmed by speeps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.54, speeps</a></td>
+<td>Bit timing of 500 kbit/s; every frame uses a standard identifier except one receive mailbox.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td><code>0x201</code></td>
+<td>The frame is broadcast by the ECU to the cluster and carries engine speed and vehicle speed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.95, shifty35</a>; an engine speed sent in its first two bytes moves the tachometer <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.68, sleradical</a></td>
+<td>Bytes 0-1 engine speed x 4, bytes 4-5 vehicle speed, byte 6 pedal.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td><code>0x200</code></td>
+<td>"Right now 0x200 is broadcasting some estimated torque related data" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.101, speeps</a></td>
+<td>Three torque words, 1 N·m per bit, offset 10000, plus the throttle demand.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td><code>0x215</code></td>
+<td>Sent by the ECU, possibly to the ABS and stability control unit: torque estimates in the first six bytes, throttle position in byte 6, deceleration status in byte 7 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.95, speeps</a></td>
+<td>Three words with an offset of 512, throttle demand in byte 6, status bits in byte 7 of which three bits follow the deceleration fuel cut.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>What the ECU tells the stability control</td>
+<td>Throttle position, torque estimates, air conditioning status, deceleration status, a few unknown flags, "something that looks related to <abbr title="Revolutions Per Minute — Engine speed.">RPM</abbr> <span class="acr">(Revolutions Per Minute)</span> lookahead" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a></td>
+<td>Same list: bit <code>0x40</code> of byte 7 of <code>0x215</code> is the air conditioning permit; the "lookahead" matches the rate of change of the engine speed in bytes 2-3 of <code>0x201</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td><code>0x211</code></td>
+<td>Possibly received from the stability control; bytes 0-1 and 4-5 are used; it affects the throttle and can trigger a spark retard <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.95, speeps</a></td>
+<td>Bytes 0-1 are a torque limit, bytes 4-5 are status bits; bytes 2-3 and 6-7 are latched but have no known use.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Stability control switched off</td>
+<td>With both systems off, the unit "returns 0xFFFE which means it is inactive" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a></td>
+<td>The value <code>0xFFFE</code> in bytes 2-3 of <code>0x21A</code> is rejected and gives "no request".</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Wheel speeds</td>
+<td>The wheel speed sensors are wired to the stability control unit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a>; the wheel speed identifiers of scan tools belong to that unit, not to the ECU <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, speeps</a></td>
+<td>The ECU has no wheel sensor of its own. It receives the two rear wheel speeds in <code>0x4B0</code> and keeps them in RAM, where the memory-read service can reach them.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Fuel consumption</td>
+<td>Sent to the cluster in bytes 2-3 of identifier 420 as an unsigned 16-bit number; built from a quasi injector size of 311 and a multiplier of 1.018 used only for the cluster <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, speeps</a>; the multiplier must follow a change of injectors <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Fuel consumption for larger injectors</a></td>
+<td>Bytes 2-3 of <code>0x420</code>; the two factors read 311.0 and 1.0189 in the stock image, at <code>0x000B87C8</code> and <code>0x000B87CC</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Unit conversion</td>
+<td>The cluster does the conversion to a consumption figure; the ECU only sends a fuel quantity <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a></td>
+<td>The ECU sends an increment and resets its accumulator; no distance is involved.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Coolant gauge</td>
+<td>The cluster expects a coolant temperature; the stock needle does not move between about 69 °C and 110 °C; a remap of the value sent changes the gauge but not the diagnostic value <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – ECT gauge scaling</a></td>
+<td>Byte 0 of <code>0x420</code> is the real temperature plus 40. The flat zone is therefore made in the cluster. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The remap tables of the definition sit at addresses that are blank in the stock image.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>What is not broadcast</td>
+<td>Among coolant temperature, lambda, tyre pressure and ethanol content, "only <abbr title="Engine Coolant Temperature — Coolant temperature, used by warm-up, VCT and many enable conditions.">ECT</abbr> <span class="acr">(Engine Coolant Temperature)</span> is broadcast" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.125, speeps</a>; the knock retard is available only on request <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.104, speeps</a>; the injector pulse width is not broadcast <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.73, speeps</a></td>
+<td>No frame carries lambda, knock retard or pulse width. The coolant temperature is in <code>0x420</code> and <code>0x240</code>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Lamps of the cluster</td>
+<td>The ECU can drive the check-engine lamp, the cruise lamp (green or yellow), the battery lamp and the "wrench" lamp; the ABS and traction lamps follow the ABS unit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a>; <code>0x4EC</code> "controls the cruise lamp" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.119, speeps</a></td>
+<td><code>0x420</code> carries two check-engine bits and the charge lamp. <code>0x4EC</code> carries the cruise bits. The bit of the "wrench" lamp is not identified.</td>
+<td>Agrees in part</td>
+</tr>
+<tr>
+<td><code>0x4F0</code></td>
+<td>The displacement is broadcast on <code>0x4F0</code> with hard-coded values: <code>40 12 30 03 00</code> for the 2.0 L and <code>40 12 2B 02 00</code> for the 1.8 L; the receiver is unknown <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.125, speeps</a></td>
+<td>Byte 0 is 20, the displacement in tenths of a litre; bytes 1-5 are constants whose values are not listed.</td>
+<td>Agrees on the frame; byte values not compared</td>
+</tr>
+<tr>
+<td>Fuel level</td>
+<td>speeps thinks the ECU reads the fuel sender directly and compares it with the value coming from the cluster <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a></td>
+<td>Both values compared by the diagnostic arrive in bytes 0 and 1 of <code>0x430</code>.</td>
+<td>Differs on the path</td>
+</tr>
+<tr>
+<td>Transmission frames</td>
+<td>Manual cars "don't receive transmission related broadcasts, but the code is there" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.21, speeps</a>; on automatic cars the gear comes from the transmission over the bus <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.108, speeps</a>; a special spark mode of later cars depends on a frame received on identifier 218 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.22, speeps</a></td>
+<td>Variant B, inactive in stock form, receives <code>0x216</code>, <code>0x218</code>, <code>0x231</code> and <code>0x4C1</code>.</td>
+<td>Agrees; supports the automatic gearbox reading of variant B</td>
+</tr>
+<tr>
+<td>Spare mailboxes</td>
+<td>The ECU has two spare CAN inputs of 8 bytes <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.49, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.73, speeps</a> and two spare outputs <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a>; the flexible-fuel feature of a patched ROM listens to an identifier that defaults to <code>0x0EC</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Activating flex fuel</a></td>
+<td><code>0x100</code> and <code>0x101</code> are configured for reception and <code>0x102</code> for transmission, without any code using them. The definition item sits at <code>0x000364CC</code>, which is the identifier field of the descriptor of mailbox 44 (<code>0x100</code> in stock form). <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Flex Fuel - CAN Broadcast ID</a></td>
+<td>Agrees on the inputs; one spare output found, not two</td>
+</tr>
+<tr>
+<td>Immobiliser partner</td>
+<td>The key is stored in the instrument cluster, and the ECU is paired with the cluster <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Disabling the immobilizer (ECU swap)</a></td>
+<td>The ECU exchanges <code>0x046</code>, <code>0x040</code> and <code>0x4FF</code> with the immobiliser function. Which unit sends <code>0x046</code> is not visible in the ROM.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Speedometer and tyre size</td>
+<td>A correction for the tyre size is offered for a patched ROM <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Speedometer for different tire size</a>; how the cluster uses the value is unknown <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a></td>
+<td>The stock ROM sends the vehicle speed in <code>0x201</code> without a tyre correction of its own; the correction table sits at an address that is blank in the stock image.</td>
+<td>Not found in the stock ROM</td>
+</tr>
+<tr>
+<td>Frame periods</td>
+<td>Not published. The community tool can record raw bus traffic <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> RomDrop - Setup and usage</a></td>
+<td>Periods are known only in scheduler calls.</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The frames named by the community (<code>0x200</code>, <code>0x201</code>, <code>0x211</code>, <code>0x215</code>, <code>0x420</code>, <code>0x4EC</code>, <code>0x4F0</code>) all exist in the ROM with the content described, and the ROM adds the scalings, the offsets and the bit positions. Three details are confirmed to the digit: the value <code>0xFFFE</code> for an inactive stability control, and the two fuel consumption factors 311 and 1.0189. The sources say nothing about <code>0x4B0</code>, although it is the frame the engine depends on most. The fuel level path and the number of spare outputs are the only points where the two descriptions differ.</p>
+</div>
+<h2 id="tuning"><span class="secno">14</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Nothing here is a tuning table.</strong> The frames describe the engine to other units. Changing them does not change the engine, but it can mislead the stability control or the cluster.</li>
+<li><strong>Injectors and displacement.</strong> The fuel consumption shown by the cluster follows <code>Fuel_Consumption_Adjustment_Multiplier</code>. After a change of injectors the display is wrong until this value is corrected; the guide gives the formula. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Fuel consumption for larger injectors</a> The torques sent to the stability control come from the torque model, which also depends on the displacement: see <a href="tuning-displacement.html">Displacement change</a>.</li>
+<li><strong>Keep the stability control frames alive.</strong> A car without its ABS unit, or with the unit unplugged, loses <code>0x4B0</code>. The ECU then sees 0 km/h, and several functions change behaviour. A fault of the speed source also blocks the cruise control.</li>
+<li><strong>Listen before asking.</strong> Engine speed, vehicle speed, wheel speeds, torques, coolant and air temperatures, spark advance and load are on the bus for free. See <a href="polling.html">Logging throughput</a>.</li>
+</ul>
+<h2 id="open-points"><span class="secno">15</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Real period of the transmit scheduler. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The frame frequencies stay expressed in calls. A capture of the bus with time stamps gives the period of <code>0x201</code> and therefore the duration of one call.</li>
+<li>Stock value of <code>ROM_bVSS_FromCANWheels_Select</code>. The analysis gives 1 at <code>0x000B87D7</code>. A direct read of this byte in the stock image returns 0, while the byte that follows returns 1. Either the address or the value is off by one position. The selection logic is as described; the constant must be located again before the sentence "the stock ROM takes its speed from the CAN wheels" is called proven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Identifier of the extended mailbox. The first four bytes of its descriptor read <code>00 0F FF FE</code>. How the driver turns them into the 29-bit identifier named <code>0x0FFFFFFE</code> is not described. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Physical meaning of the bits of <code>0x211</code>, and of the fields of <code>0x215</code> (byte 7), <code>0x231</code> (byte 1), <code>0x4EC</code> (bytes 0-1) and <code>0x4F1</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact nature of the three torques of <code>0x200</code> and of the three values of <code>0x215</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Values of bytes 1-5 of <code>0x4F0</code>, to compare with the bytes published on the forum. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Frames <code>0x100</code>, <code>0x101</code> (reception) and <code>0x102</code> (transmission): configured, but no code using them was found. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Variant B (<code>0x216</code>, <code>0x218</code>, received <code>0x231</code>, <code>0x4C1</code>): inactive in the stock ROM, not analysed in detail; its link with an automatic gearbox is not proven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact wheel assignment in <code>0x4B0</code>: rear left and rear right according to the usual Mazda order, without proof in the ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Receivers of <code>0x240</code>, <code>0x4EC</code>, <code>0x4F0</code> and <code>0x4F1</code>, and the unit that sends <code>0x046</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Periods of <code>0x4F0</code> and <code>0x4F1</code>; threshold <code>ROM_u8CAN_0x4B0_LostDebounceThresh</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="startup.html"><span>Previous</span>Engine start: ignition, starter, first revolution</a><a class="next" href="diagnostics.html"><span>Next</span>Diagnostic protocol: services over CAN</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#one-pair-of-wires-for-everybody">One pair of wires for everybody</a></li><li><a href="#arbitration-who-speaks-first">Arbitration: who speaks first</a></li><li><a href="#broadcast-and-request-and-response">Broadcast, and request and response</a></li><li><a href="#packing">From a physical value to bytes</a></li></ul></li><li><a href="#controller">The CAN controller and its driver</a><ul><li><a href="#the-controller">The controller</a></li><li><a href="#driver-functions">Driver functions</a></li><li><a href="#descriptors">Mailbox descriptors</a></li><li><a href="#consistent-read">Consistent read of a received frame</a></li></ul></li><li><a href="#inventory">Frame inventory</a><ul><li><a href="#overview">Overview</a></li><li><a href="#variants">Variant A and variant B</a></li></ul></li><li><a href="#tx">Transmitted frames</a><ul><li><a href="#the-transmit-path">The transmit path</a></li><li><a href="#tx-200">0x200 : engine torque for the stability control</a></li><li><a href="#tx-201">0x201 : engine speed, vehicle speed and pedal</a></li><li><a href="#tx-215">0x215 : torques and status for the stability control</a></li><li><a href="#tx-231">0x231 : transmission frame</a></li><li><a href="#tx-240">0x240 : engine quantities in OBD format</a></li><li><a href="#tx-420">0x420 : data for the instrument cluster</a></li><li><a href="#tx-4ec">0x4EC : status, cruise control and engine speed</a></li><li><a href="#tx-4f0">0x4F0 : engine configuration</a></li><li><a href="#tx-4f1">0x4F1 : configuration</a></li><li><a href="#tx-immo">Immobiliser frames: 0x4FF and 0x040</a></li><li><a href="#diagnostic-responses-0x7e8">Diagnostic responses: 0x7E8</a></li></ul></li><li><a href="#rx">Reception mechanism</a><ul><li><a href="#polling">Polling</a></li><li><a href="#supervision">Supervision and timeouts</a></li></ul></li><li><a href="#dsc">Messages from the stability control unit</a><ul><li><a href="#rx-4b0">0x4B0 : wheel speeds and vehicle speed</a></li><li><a href="#rx-211">0x211 : status and torque limit</a></li><li><a href="#rx-21a">0x21A : torque requests</a></li></ul></li><li><a href="#cluster">Messages from the instrument cluster</a><ul><li><a href="#rx-430">0x430 : fuel level</a></li><li><a href="#what-the-ecu-sends-to-the-cluster">What the ECU sends to the cluster</a></li></ul></li><li><a href="#other-rx">Other receptions</a><ul><li><a href="#rx-046">0x046 : immobiliser</a></li><li><a href="#diagnostic-requests-0x7df-and-0x7e0">Diagnostic requests: 0x7DF and 0x7E0</a></li><li><a href="#ext-id">Extended identifier 0x0FFFFFFE</a></li></ul></li><li><a href="#interactions">Interactions with other functions</a></li><li><a href="#signals">Signal summary</a></li><li><a href="#calibration">Calibration data</a></li><li><a href="#variables">Variables to observe</a><ul><li><a href="#earlier-names">Earlier names</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

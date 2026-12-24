@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What can be measured, and how · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/logging.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement" open><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html" class="cur">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 5 · Measurements and metrics</div>
+<h1>What can be measured, and how</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> already measures or computes almost everything worth knowing about the engine. A log is obtained by asking it questions through the diagnostic connector, many times per second.</li>
+<li>Three kinds of question exist: standard parameters (mode 01), manufacturer identifiers (mode 22) and memory read by address (mode 23). The last one reaches any internal variable, but the community guide says it needs a patched <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>.</li>
+<li>Two more sources need no question: the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frames the ECU sends anyway, and external sensors such as a wide-band lambda sensor or a knock monitor.</li>
+<li>A log is a slow film of a fast machine. At 6000 rpm the engine fires 200 times per second; a log takes 10 to 30 samples per second. Fast events are caught at random or missed.</li>
+<li>A good log answers one question with a small set of variables, read fast, and is compared with a baseline recorded before any change.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="what-a-log-is"><span class="secno">1.1</span>What a log is<a class="anchor" href="#what-a-log-is" aria-label="Link to this section">#</a></h3>
+<p>A log is a table. Each row is an instant; each column is a variable: engine speed, air flow, lambda, spark advance. The logger fills the table by reading the variables one after the other, again and again, and by writing a row at each turn.</p>
+<p>Two facts follow from this simple picture, and they explain most of the traps of this chapter.</p>
+<ol>
+<li><strong>A cell holds the last value received, not the value at the time of the row.</strong> The variables of one row were read at different instants, a few milliseconds to a tenth of a second apart.</li>
+<li><strong>Between two rows the engine keeps running.</strong> Anything that happens and ends between two reads of a variable is not in the log.</li>
+</ol>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>To see a phenomenon in a log, the variable must be sampled at least twice during the phenomenon, and preferably many more times. A change that lasts 50 ms needs more than 40 samples per second. A slow quantity such as the coolant temperature is fully described by one sample per second.</p>
+</div>
+<h3 id="sampling-against-engine-events"><span class="secno">1.2</span>Sampling against engine events<a class="anchor" href="#sampling-against-engine-events" aria-label="Link to this section">#</a></h3>
+<p>The engine works by events, not by time: one combustion per cylinder every two crankshaft revolutions. With four cylinders this makes two combustions per revolution.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine speed</th>
+<th>Combustions per second</th>
+<th>One combustion every</th>
+<th>Samples per combustion at 25 samples per second</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>750 rpm, idle</td>
+<td>25</td>
+<td>40 ms</td>
+<td>1</td>
+</tr>
+<tr>
+<td>3000 rpm</td>
+<td>100</td>
+<td>10 ms</td>
+<td>1 in 4</td>
+</tr>
+<tr>
+<td>6000 rpm</td>
+<td>200</td>
+<td>5 ms</td>
+<td>1 in 8</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables that the ECU recomputes at every combustion (knock magnitude, knock threshold, the cylinder being processed) therefore cannot be followed event by event. The log shows one event out of several, chosen by chance.</p>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi204" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha204" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr204" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm204" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp204"><rect x="37.9" y="33" width="646.1" height="224"/></clipPath><line x1="37.9" y1="34" x2="37.9" y2="256" stroke="#e3e6ea"/><text x="37.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="145.6" y1="34" x2="145.6" y2="256" stroke="#e3e6ea"/><text x="145.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="253.3" y1="34" x2="253.3" y2="256" stroke="#e3e6ea"/><text x="253.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="360.9" y1="34" x2="360.9" y2="256" stroke="#e3e6ea"/><text x="360.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="468.6" y1="34" x2="468.6" y2="256" stroke="#e3e6ea"/><text x="468.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">400</text><line x1="576.3" y1="34" x2="576.3" y2="256" stroke="#e3e6ea"/><text x="576.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">600</text><line x1="37.9" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="30.9" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="37.9" y1="211.6" x2="684" y2="211.6" stroke="#e3e6ea"/><text x="30.9" y="215.1" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="37.9" y1="167.2" x2="684" y2="167.2" stroke="#e3e6ea"/><text x="30.9" y="170.7" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="37.9" y1="122.8" x2="684" y2="122.8" stroke="#e3e6ea"/><text x="30.9" y="126.3" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><line x1="37.9" y1="78.4" x2="684" y2="78.4" stroke="#e3e6ea"/><text x="30.9" y="81.9" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="37.9" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="30.9" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><path d="M37.9 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="360.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Signal (for example degrees of knock retard)</text><path d="M37.9 256 L177.9 256 L178.9 180.5 L188.6 180.5 L189.7 105 L220.9 105 L350.2 256 L371.7 256 L372.8 180.5 L414.8 180.5 L457.9 256 L684 256" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp204)"/><path d="M37.9 256 L145.6 256 L145.6 256 L253.3 256 L253.3 142.8 L360.9 142.8 L360.9 256 L468.6 256 L468.6 256 L576.3 256 L576.3 256 L684 256 L684 256" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp204)"/><circle cx="37.9" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="145.6" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="253.3" cy="142.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="360.9" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="468.6" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="576.3" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="256" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="199.4" y="89.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">real peak 3.4</text><text x="261.9" y="127.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">logged 2.55</text><text x="380.3" y="165" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">missed</text><line x1="37.9" y1="13" x2="61.9" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="67.9" y="16.5" font-size="10.5" fill="#1f2328">Real signal</text><line x1="141" y1="13" x2="165" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="171" y="16.5" font-size="10.5" fill="#1f2328">What the log shows</text><circle cx="299.2" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="317.2" y="16.5" font-size="10.5" fill="#1f2328">Samples</text></svg></div><figcaption><b>Figure 1.</b> A fast signal and what a log at 10 samples per second keeps of it. Illustrative curves, in the style of a knock retard. The first event is caught once, on its way down, and looks smaller than it was. The second event falls between two samples and is missing.</figcaption></figure>
+<p>The remedy is not always a faster log. Three other tools exist: read the fast variables as one block, so that they at least belong to the same instant; log a slower variable that keeps a trace of the event (an accumulator, a flag that stays set); or use an external instrument for the fast part.</p>
+<h2 id="paths"><span class="secno">2</span>The measurement paths<a class="anchor" href="#paths" aria-label="Link to this section">#</a></h2>
+<figure class="fig fig-flow" id="fig-2"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 356" width="940" height="356" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi205" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha205" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr205" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm205" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M247.3 52 L247.3 63 Q247.3 69 241.3 69 L110 69 Q104 69 104 75 L104 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M395.8 52 L395.8 63 Q395.8 69 389.8 69 L354 69 Q348 69 348 75 L348 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M544.2 52 L544.2 63 Q544.2 69 550.2 69 L586 69 Q592 69 592 75 L592 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M692.7 52 L692.7 63 Q692.7 69 698.7 69 L830 69 Q836 69 836 75 L836 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M104 145 L104 156 Q104 162 110 162 L205.2 162 Q211.2 162 211.2 168 L211.2 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M348 145 L348 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M592 145 L592 156 Q592 162 586 162 L490.8 162 Q484.8 162 484.8 168 L484.8 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M836 145 L836 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M348 225 L348 236 Q348 242 354 242 L464 242 Q470 242 470 248 L470 259" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M836 225 L836 282.5 Q836 288.5 830 288.5 L690 288.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><path d="M202 288.5 L250 288.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi205)"/><rect x="6" y="6" width="928" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="470" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU</text><text x="470" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">reads the sensors, computes, keeps every value in RAM</text><rect x="6" y="86" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mode 01</text><text x="104" y="120" font-size="11" text-anchor="middle" fill="#5f6770">40 standard parameters</text><text x="104" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">scaled to 1 or 2 bytes</text><rect x="250" y="86" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mode 22</text><text x="348" y="120" font-size="11" text-anchor="middle" fill="#5f6770">108 manufacturer identifiers</text><text x="348" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">scaled to 1 or 2 bytes</text><rect x="494" y="86" width="196" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="592" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mode 23</text><text x="592" y="120" font-size="11" text-anchor="middle" fill="#5f6770">memory read by address</text><text x="592" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">raw bytes, patched ROM</text><rect x="738" y="86" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="836" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Periodic CAN frames</text><text x="836" y="120" font-size="11" text-anchor="middle" fill="#5f6770">to the stability control</text><text x="836" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">and the instrument cluster</text><rect x="6" y="179" width="684" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="199.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Request and response on the diagnostic connector</text><text x="348" y="213.2" font-size="11" text-anchor="middle" fill="#5f6770">CAN identifiers 0x7E0 and 0x7E8</text><rect x="738" y="179" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="836" y="199.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Passive listening</text><text x="836" y="213.2" font-size="11" text-anchor="middle" fill="#5f6770">no request</text><rect x="6" y="259" width="196" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">External sensors</text><text x="104" y="293" font-size="11" text-anchor="middle" fill="#5f6770">wide-band lambda,</text><text x="104" y="306.5" font-size="11" text-anchor="middle" fill="#5f6770">knock monitor, pressure</text><rect x="250" y="259" width="440" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="470" y="285.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Logger</text><text x="470" y="299.8" font-size="11" text-anchor="middle" fill="#5f6770">one row per instant, one column per variable</text><rect x="8" y="332" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="342" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="332" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="342" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="332" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="342" font-size="10" fill="#5f6770">actuator / output</text><rect x="341.4" y="332" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="371.4" y="342" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 2.</b> The five ways to get a value into a log. Three go through the diagnostic connector by request and response. Two need no request: the frames the ECU sends anyway, and sensors added to the car.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What it gives</th>
+<th>Resolution</th>
+<th>Cost</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mode 01, standard parameters</td>
+<td>The quantities every vehicle must publish: speed, temperatures, air flow, trims, lambda, spark advance</td>
+<td>Limited by the standard scaling</td>
+<td>One request per value</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Mode 22, manufacturer identifiers</td>
+<td>Quantities specific to this ECU: knock retard, injector pulse width, cam angle, sensor voltages, switches</td>
+<td>Limited by the scaling of each identifier</td>
+<td>One request per value</td>
+<td>None for most; some are refused by default</td>
+</tr>
+<tr>
+<td>Mode 23, memory read</td>
+<td>Any variable, as the ECU holds it</td>
+<td>Full: a float is read as a float</td>
+<td>One request per block of up to 128 bytes</td>
+<td>A patched ROM, and the address for the calibration in use</td>
+</tr>
+<tr>
+<td>Passive listening</td>
+<td>What the ECU and the stability control broadcast: engine and wheel speeds, torques, temperatures</td>
+<td>That of the frame, often one byte</td>
+<td>None</td>
+<td>A logger that can listen</td>
+</tr>
+<tr>
+<td>External sensors</td>
+<td>What the ECU does not measure, or an independent check of what it measures</td>
+<td>That of the instrument</td>
+<td>None on the diagnostic side</td>
+<td>Hardware to buy and fit</td>
+</tr>
+</tbody>
+</table></div>
+<p>The identifiers, their scalings and the <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> addresses are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>. The request rates that the ECU can sustain are studied in <a href="polling.html">Logging throughput</a>. The protocol itself is in <a href="diagnostics.html">Diagnostic services</a>.</p>
+<h3 id="mode-01-the-standard-parameters"><span class="secno">2.1</span>Mode 01: the standard parameters<a class="anchor" href="#mode-01-the-standard-parameters" aria-label="Link to this section">#</a></h3>
+<p>Mode 01 is the legal on-board diagnostic service. A request is <code>01</code> followed by a parameter identifier (<abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr>) of one byte; the response is <code>41</code>, the PID and the data. The stock ROM answers 40 PIDs. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The ECU keeps its values as floating-point numbers. For mode 01 it converts each one to an integer of one or two bytes with the scaling fixed by the standard, and the logger converts it back. The scaling sets the smallest step that can be seen.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>PID</th>
+<th>Smallest step</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine speed</td>
+<td><code>0x0C</code></td>
+<td>0.25 rpm</td>
+</tr>
+<tr>
+<td>Coolant and intake air temperature</td>
+<td><code>0x05</code>, <code>0x0F</code></td>
+<td>1 °C</td>
+</tr>
+<tr>
+<td>Air mass flow</td>
+<td><code>0x10</code></td>
+<td>0.01 g/s</td>
+</tr>
+<tr>
+<td>Absolute load</td>
+<td><code>0x43</code></td>
+<td>0.39 %</td>
+</tr>
+<tr>
+<td>Short-term and long-term fuel trim</td>
+<td><code>0x06</code>, <code>0x07</code></td>
+<td>0.78 %</td>
+</tr>
+<tr>
+<td>Lambda of the upstream sensor</td>
+<td><code>0x34</code></td>
+<td>0.00003</td>
+</tr>
+<tr>
+<td>Spark advance</td>
+<td><code>0x0E</code></td>
+<td>0.5°</td>
+</tr>
+<tr>
+<td>Battery voltage at the module</td>
+<td><code>0x42</code></td>
+<td>0.001 V</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Example.</strong> A fuel trim of +3.3 % is sent as the byte 132, which the logger reads back as +3.125 %. The next possible value is +3.906 %. A trim curve drawn from mode 01 moves in steps of 0.78 %: the steps are the scaling, not the engine.</p>
+<h3 id="mode-22-the-manufacturer-identifiers"><span class="secno">2.2</span>Mode 22: the manufacturer identifiers<a class="anchor" href="#mode-22-the-manufacturer-identifiers" aria-label="Link to this section">#</a></h3>
+<p>Mode 22 works the same way with identifiers of two bytes (<abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr>): request <code>22</code>, the identifier; response <code>62</code>, the identifier, the data. The same table in the ROM serves modes 01 and 22: 148 entries, of which 108 are manufacturer identifiers. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>This is where the quantities specific to this engine are found: the knock retard (<code>0x1746</code>, in steps of 0.35°), the injector pulse width (<code>0x1410</code>, in steps of 0.008 ms), the actual cam angle (<code>0x16CD</code>, in steps of 0.0625°), the throttle angles, the sensor voltages, the switch bits.</p>
+<p>Two cautions, detailed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>:</p>
+<ul>
+<li>the names (<code>FUEL_PW</code>, <code>KNOCKR</code>, <code>VT_ACT</code>...) come from community lists; the scalings used on this site are those read in the code, and a few differ from the lists;</li>
+<li>some identifiers are refused by default with the response code <code>0x31</code>, among them the fuel level (PID <code>0x2F</code>) and the ambient temperature (PID <code>0x46</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A refused variable never updates in the log.</li>
+</ul>
+<h3 id="mode-23-memory-read-by-address"><span class="secno">2.3</span>Mode 23: memory read by address<a class="anchor" href="#mode-23-memory-read-by-address" aria-label="Link to this section">#</a></h3>
+<p>Mode 23 does not name a quantity. It names an address and a length, and the ECU returns the bytes found there. <code>OBD_Svc23_ReadMemByAddr_Handler</code> (<code>0x0007F74C</code>) copies up to 128 bytes per pass of the diagnostic task, and up to 1024 bytes per request. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Its strength is that nothing is converted: a float is returned as its 4 bytes, most significant first, and the logger only has to read them as a float. Any internal variable can be logged, including those no identifier publishes: the raw load that indexes the load-scaling table, the knock threshold, the torque targets.</p>
+<p>Its conditions are heavier.</p>
+<ul>
+<li><strong>A patched ROM.</strong> The guide's logger configuration carries the comment "rom patch REQUIRED for mode 0x23 functionality". <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a> The ROM notes explain why: in the stock ROM the dispatcher of the service, <code>OBD_Svc23_ReadMemByAddr_Dispatch</code> (<code>0x0007F6B0</code>), calls <code>FUN_0007F79C</code> and answers with the response code <code>0x33</code>, security access denied, when that test fails. A modified calibration removes the conditional branch at <code>0x0007F6DC</code> and changes the flags of the service in the service table (<code>0x00084BAC</code>) from <code>0x00000006</code> to <code>0x1000000F</code>, the value carried by the neighbouring services. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The exact meaning of the flag word is not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>An address per calibration.</strong> A RAM address is valid for one calibration. speeps notes that there is "no master list of mode23 addresses because they differ from calibration to calibration". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a> The addresses of this site are those of LFH9EE.</li>
+<li><strong>A logger that speaks it.</strong> The request used by the reference logging client of the notes is <code>23</code>, a 4-byte address and a 2-byte length; the response is <code>63</code> and the bytes, without an echo of the address. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> This matches the three settings of the guide's logger configuration: address width 4, length width 2, no address in the response. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a></li>
+</ul>
+<p><strong>Block reads.</strong> Because one request returns up to 128 bytes in one pass, several neighbouring variables are best read as one block. One read of 72 bytes at <code>0xFFFF4E14</code> returns the whole state of the knock detection for one combustion (see <a href="knock.html#variables">Knock detection</a>). The values of a block belong to the same instant, which no sequence of single requests can guarantee.</p>
+<h3 id="passive-listening"><span class="secno">2.4</span>Passive listening<a class="anchor" href="#passive-listening" aria-label="Link to this section">#</a></h3>
+<p>The ECU sends frames to the other units all the time, and the stability control sends its own. A logger that listens to the bus gets these values for free, without loading the diagnostic task. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>Sender</th>
+<th>Useful content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x201</code></td>
+<td>ECU</td>
+<td>Engine speed, vehicle speed, pedal</td>
+</tr>
+<tr>
+<td><code>0x200</code>, <code>0x215</code></td>
+<td>ECU</td>
+<td>Torques published to the stability control; status bits such as fuel cut-off and idle</td>
+</tr>
+<tr>
+<td><code>0x240</code></td>
+<td>ECU</td>
+<td>Calculated load, coolant and intake temperature, spark advance, throttle position, each on one byte</td>
+</tr>
+<tr>
+<td><code>0x420</code></td>
+<td>ECU</td>
+<td>Coolant temperature, fuel consumption increment, warning lamps</td>
+</tr>
+<tr>
+<td><code>0x4EC</code></td>
+<td>ECU</td>
+<td>Cruise control state, filtered engine speed</td>
+</tr>
+<tr>
+<td><code>0x4B0</code></td>
+<td>Stability control</td>
+<td>The four wheel speeds</td>
+</tr>
+<tr>
+<td><code>0x211</code>, <code>0x21A</code></td>
+<td>Stability control</td>
+<td>Torque limit and torque requests</td>
+</tr>
+<tr>
+<td><code>0x430</code></td>
+<td>Instrument cluster</td>
+<td>Fuel level</td>
+</tr>
+</tbody>
+</table></div>
+<p>What stays out of reach of listening: air flow, lambda, trims, injector pulse width, knock, cam angle, raw voltages, fault codes. These need a request.</p>
+<p>The layouts are in <a href="can-bus.html">CAN bus</a>. The real period of each frame is not measured: the ROM gives a number of scheduler calls between two sends (10 for <code>0x201</code>, 100 for <code>0x240</code>), not a time. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="external-sensors"><span class="secno">2.5</span>External sensors<a class="anchor" href="#external-sensors" aria-label="Link to this section">#</a></h3>
+<p>Some questions cannot be answered by the ECU alone.</p>
+<ul>
+<li><strong>A wide-band lambda sensor.</strong> The ECU already has a wide-range sensor upstream of the catalyst; its lambda is PID <code>0x34</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A second, independent sensor is useful where the ECU does not correct the mixture (full load, open loop), and to check the first one.</li>
+<li><strong>A knock monitor.</strong> An aftermarket knock sensor with its own electronics gives a second opinion on what the stock sensor calls knock. The author of the guide used one to find out whether the stock sensor reported false knock. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Monitoring external sensors</a></li>
+<li><strong>Pressures and temperatures</strong> the ECU does not have: fuel pressure, oil pressure, oil temperature.</li>
+</ul>
+<p>The guide describes how the community logger takes them in: one analogue input of 0 to 5 V read in millivolts, a serial text input fed by a small microcontroller board that reads several sensors, or the bus of one brand of wide-band controllers. These inputs are only listened to, so they do not slow the polling of the ECU. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Monitoring external sensors</a></p>
+<p>The reference client of the notes works the same way: a wide-band controller pushes a CAN frame (<code>0x400</code>) about 50 times per second, and a satellite receiver and an inertial unit are read on serial ports. None of this takes part in the diagnostic throughput. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>An external lambda sensor sits at another place in the exhaust and has its own response time. Its curve is shifted in time against the ECU's own lambda. The two must be compared on steady segments, or after alignment.</p>
+</div>
+<h2 id="rate"><span class="secno">3</span>How fast<a class="anchor" href="#rate" aria-label="Link to this section">#</a></h2>
+<p>Modes 01 and 22 return one value per request. The time of one turn through all the variables is therefore the number of variables multiplied by the time of one request, and each variable is refreshed once per turn.</p>
+<pre><code class="language-text">refresh rate of a variable  =  requests per second  /  number of variables asked each turn
+</code></pre>
+<p><strong>Example.</strong> At 250 answered requests per second, 10 variables are refreshed 25 times per second each; 50 variables, 5 times per second each.</p>
+<p>What is known about the request rate:</p>
+<ul>
+<li>The bus is not the limit. A request and its one-frame response take about 0.45 ms of bus time at 500 kbit/s. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The ROM suggests one request per pass of the diagnostic task, and one pass every 8 ms, hence about 125 requests per second. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Measurements contradict this bound: the reference client obtains 210 to 280 answered requests per second in modes 01 and 22. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-log" href="sources.html#src-log" title="Measurement recorded on the vehicle"><b>Log</b> reference log of 1,014 s</a></li>
+<li>The guide reports more than 20 parameters at 25 samples per second with the community logger. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample rate</a></li>
+<li>The rate of that logger is set by one number, the sample interval; the guide lowers it step by step until duplicate rows appear, and takes the engine speed as the witness. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Optimizing performance</a></li>
+</ul>
+<p>Two ways to spend the budget well:</p>
+<ul>
+<li><strong>Slow groups.</strong> Temperatures, voltages and switch states do not need the full rate. The community logger lets several parameters share one time slot (a "sample group"); each then gets the rate divided by the size of the group. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample groups</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.15, speeps</a></li>
+<li><strong>Fields computed by the logger.</strong> A value that is a formula of logged values (air-fuel ratio from lambda, total trim, injector duty cycle) costs no request. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated fields</a> The formulas are in <a href="metrics.html">Metrics and formulas</a>.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-3"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi206" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha206" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr206" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm206" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="135.9" y1="26" x2="135.9" y2="128" stroke="#e3e6ea"/><text x="135.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="179.8" y1="26" x2="179.8" y2="128" stroke="#e3e6ea"/><text x="179.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="223.6" y1="26" x2="223.6" y2="128" stroke="#e3e6ea"/><text x="223.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="267.5" y1="26" x2="267.5" y2="128" stroke="#e3e6ea"/><text x="267.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="311.3" y1="26" x2="311.3" y2="128" stroke="#e3e6ea"/><text x="311.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="355.2" y1="26" x2="355.2" y2="128" stroke="#e3e6ea"/><text x="355.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="399" y1="26" x2="399" y2="128" stroke="#e3e6ea"/><text x="399" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="442.9" y1="26" x2="442.9" y2="128" stroke="#e3e6ea"/><text x="442.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="486.7" y1="26" x2="486.7" y2="128" stroke="#e3e6ea"/><text x="486.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="530.6" y1="26" x2="530.6" y2="128" stroke="#e3e6ea"/><text x="530.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="574.4" y1="26" x2="574.4" y2="128" stroke="#e3e6ea"/><text x="574.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="618.3" y1="26" x2="618.3" y2="128" stroke="#e3e6ea"/><text x="618.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="662.1" y1="26" x2="662.1" y2="128" stroke="#e3e6ea"/><text x="662.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">130</text><line x1="135.9" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="421" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Time inside one turn (ms)</text><text x="126.9" y="47" font-size="11" text-anchor="end" fill="#1f2328">Requests</text><rect x="135.9" y="30" width="100.9" height="26" rx="2" fill="#59616b" stroke="#59616b"/><text x="186.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#ffffff">mode 01</text><rect x="236.8" y="30" width="250" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="361.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">mode 22, 19 identifiers</text><rect x="486.7" y="30" width="184.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="578.8" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">mode 23, 14 addresses</text><text x="126.9" y="81" font-size="11" text-anchor="end" fill="#1f2328">Example variables</text><line x1="135.9" y1="77" x2="706" y2="77" stroke="#e3e6ea"/><path d="M140.3 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="145.3" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">engine speed</text><path d="M263.1 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="268.1" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pulse width</text><path d="M499.9 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="504.9" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">knock magnitude</text><text x="126.9" y="115" font-size="11" text-anchor="end" fill="#1f2328">Combustions, 3000 rpm</text><line x1="135.9" y1="111" x2="706" y2="111" stroke="#e3e6ea"/><path d="M135.9 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M179.8 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M223.6 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M267.5 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M311.3 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M355.2 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M399 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M442.9 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M486.7 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M530.6 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M574.4 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M618.3 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M662.1 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><line x1="684.1" y1="24" x2="684.1" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="684.1" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">row complete</text></svg></div><figcaption><b>Figure 3.</b> One full turn of the reference client, 51 variables, when no response is late: 18 mode 01 requests 1.3 ms apart, 19 mode 22 requests 3 ms apart, 14 mode 23 requests 3 ms apart. The positions of the three example variables are illustrative. In one row of the log, the engine speed and the knock magnitude are read about 80 ms apart: 8 combustions at 3000 rpm.</figcaption></figure>
+<p>The details, the measurements and the proposals for a faster client are in <a href="polling.html">Logging throughput</a>.</p>
+<h2 id="choosing"><span class="secno">4</span>Choosing the variables for one question<a class="anchor" href="#choosing" aria-label="Link to this section">#</a></h2>
+<p>The refresh rate is divided by the number of variables. A log that records everything is slow everywhere. A log built for one question is fast where it matters.</p>
+<p>The method has three steps.</p>
+<ol>
+<li><strong>State the question</strong> in one sentence: "is the mixture on target at full load?", "does the cam reach its target?", "what triggers this knock retard?".</li>
+<li><strong>Keep the base set</strong>: time, engine speed, load, pedal position. Without them no other value can be placed on a table.</li>
+<li><strong>Add only the variables of the question</strong>, the fast ones in the fast group, the temperatures and states in a slow group.</li>
+</ol>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 956 356.5" width="956" height="356.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi207" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha207" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr207" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm207" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M251.4 52 L251.4 63 Q251.4 69 245.4 69 L112 69 Q106 69 106 75 L106 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M402.5 52 L402.5 63 Q402.5 69 396.5 69 L360 69 Q354 69 354 75 L354 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M553.5 52 L553.5 63 Q553.5 69 559.5 69 L596 69 Q602 69 602 75 L602 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M704.6 52 L704.6 63 Q704.6 69 710.6 69 L844 69 Q850 69 850 75 L850 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M106 132 L106 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M354 132 L354 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M602 132 L602 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M850 132 L850 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M106 238.5 L106 249.5 Q106 255.5 112 255.5 L245.4 255.5 Q251.4 255.5 251.4 261.5 L251.4 272.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M354 238.5 L354 249.5 Q354 255.5 360 255.5 L396.5 255.5 Q402.5 255.5 402.5 261.5 L402.5 272.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M602 238.5 L602 249.5 Q602 255.5 596 255.5 L559.5 255.5 Q553.5 255.5 553.5 261.5 L553.5 272.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><path d="M850 238.5 L850 249.5 Q850 255.5 844 255.5 L710.6 255.5 Q704.6 255.5 704.6 261.5 L704.6 272.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi207)"/><polygon points="20,6 936,6 950,29 936,52 20,52 6,29" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="478" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">What is the question?</text><polygon points="20,86 192,86 206,109 192,132 20,132 6,109" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="113" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mixture and trims</text><polygon points="268,86 440,86 454,109 440,132 268,132 254,109" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="354" y="113" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark and knock</text><polygon points="516,86 688,86 702,109 688,132 516,132 502,109" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602" y="113" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air, load, cam</text><polygon points="764,86 936,86 950,109 936,132 764,132 750,109" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="850" y="113" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle, cut-off, pedal</text><rect x="6" y="166" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="106" y="186" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Desired and actual lambda</text><text x="106" y="200" font-size="11" text-anchor="middle" fill="#5f6770">short and long trims</text><text x="106" y="213.5" font-size="11" text-anchor="middle" fill="#5f6770">fuel-system status</text><text x="106" y="227" font-size="11" text-anchor="middle" fill="#5f6770">air flow</text><rect x="254" y="166" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="354" y="186" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark advance</text><text x="354" y="200" font-size="11" text-anchor="middle" fill="#5f6770">knock retard</text><text x="354" y="213.5" font-size="11" text-anchor="middle" fill="#5f6770">high-detonation flag</text><text x="354" y="227" font-size="11" text-anchor="middle" fill="#5f6770">intake temperature</text><rect x="502" y="166" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="602" y="186" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air flow, absolute load</text><text x="602" y="200" font-size="11" text-anchor="middle" fill="#5f6770">cam angle and error</text><text x="602" y="213.5" font-size="11" text-anchor="middle" fill="#5f6770">intake flap state</text><text x="602" y="227" font-size="11" text-anchor="middle" fill="#5f6770">barometric pressure</text><rect x="750" y="166" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="850" y="186" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle setpoint</text><text x="850" y="200" font-size="11" text-anchor="middle" fill="#5f6770">fuel-system mode</text><text x="850" y="213.5" font-size="11" text-anchor="middle" fill="#5f6770">throttle angles</text><text x="850" y="227" font-size="11" text-anchor="middle" fill="#5f6770">switch bits</text><rect x="6" y="272.5" width="944" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="478" y="299.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Base set, always: time, engine speed, load, pedal position, coolant temperature</text><rect x="8" y="332.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="38" y="342.5" font-size="10" fill="#5f6770">RAM variable</text><polygon points="120.3,332.5 138.3,332.5 141.3,338.5 138.3,344.5 120.3,344.5 117.3,338.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="147.3" y="342.5" font-size="10" fill="#5f6770">condition</text><rect x="206.6" y="332.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="236.6" y="342.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> From the question to the variables. The base set is always logged. Each family of question adds a handful of variables; the detailed list, with identifiers and formulas, is in the chapter on metrics.</figcaption></figure>
+<p>Each function chapter of this site ends its description with a section "Variables to observe" that gives the names, addresses and formats for that function. The table that collects them by question is in <a href="metrics.html#questions">Metrics and formulas</a>.</p>
+<p>The guide gives two ready-made sets. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging a pull</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Required</th>
+<th>Recommended</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fuel trims and load scaling</td>
+<td>Desired lambda, actual lambda, short-term and long-term trim, engine speed, load</td>
+<td>Fuel-system status, to keep only the closed-loop rows</td>
+</tr>
+<tr>
+<td>A full-load pull for a power estimate</td>
+<td>Time, engine speed, pedal or throttle position</td>
+<td>Air-fuel ratio, spark advance, air flow, manifold pressure, load, knock retard, cam angle and intake flap if they are being tuned, coolant and intake temperature</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="baseline"><span class="secno">5</span>A good baseline log<a class="anchor" href="#baseline" aria-label="Link to this section">#</a></h2>
+<p>A baseline is a log of the car before any change. It answers later the only question that matters after a change: "was it already like this?".</p>
+<p>The guide asks for at least one healthy log that contains five situations. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Don't know where to start ?</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cold start and idle</td>
+<td>Start enrichment, fast idle, the wait before closed loop, the cam staying at rest until the engine warms up</td>
+</tr>
+<tr>
+<td>Warm start and idle</td>
+<td>Stable idle speed, trims at idle, idle spark advance</td>
+</tr>
+<tr>
+<td>Cruising in town</td>
+<td>Closed loop at low load, transitions, deceleration fuel cut-off</td>
+</tr>
+<tr>
+<td>Cruising on the motorway</td>
+<td>Closed loop at steady medium load, long-term trims in the higher air-flow ranges</td>
+</tr>
+<tr>
+<td>A few full-load pulls</td>
+<td>Open loop, full-load lambda, spark advance, knock retard, cam angle against target</td>
+</tr>
+</tbody>
+</table></div>
+<p>Its "golden rules" add: log the car in every condition (weather, fuel stations), keep the files in a safe place, change one thing at a time, and group the logs by revision of the calibration. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The golden rules</a> It also insists that the car must be in good running order first: a log of a misfiring engine or of a dying battery is a baseline of the fault. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Is it running well ?</a></p>
+<h3 id="what-makes-a-pull-log-usable"><span class="secno">5.1</span>What makes a pull log usable<a class="anchor" href="#what-makes-a-pull-log-usable" aria-label="Link to this section">#</a></h3>
+<p>A full-load pull is the hardest segment to log well, because everything changes fast. The guide's section on the road dynamometer program lists what it takes. Only the part that concerns the log is kept here.</p>
+<ul>
+<li><strong>The highest rate without duplicates.</strong> Few parameters, and a configuration file made for pulls. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging a pull</a></li>
+<li><strong>Consistency.</strong> Same road and direction, as flat as possible; same gear and same starting speed; same fuel load, tyre pressure and roof position; similar ambient, coolant and intake temperatures. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging quality data</a></li>
+<li><strong>A clean start.</strong> Start at 1500 rpm and open the throttle progressively to reach full throttle at 2000 rpm: this avoids a sharp change of mixture at the start of the data. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Executing the pull</a></li>
+<li><strong>A clean end.</strong> Run to the limiter or just below, release, and go to neutral. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Executing the pull</a></li>
+<li><strong>Two pulls.</strong> A single pull can look very good by mistake. Two pulls within 3 wheel horsepower of each other are good data. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Executing the pull</a></li>
+<li><strong>Trimming.</strong> Keep the rows between the instant the pedal reaches 100 % and the instant it is released; or let the logger start and stop on the pedal position. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Data prep/massaging</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Triggers</a></li>
+<li><strong>Disturbances.</strong> Bumps, wheel spin and wind corrupt the result; wheel spin shows as a false power bump. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging quality data</a></li>
+</ul>
+<div class="callout c-note"><div class="c-label">Note</div><p>The power figure of such a program is an estimate from engine speed, vehicle speed, mass, drag and gearing. The guide states that it is not a substitute for a dynamometer when fine-tuning spark or cam timing. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Before you start</a> Its value is in comparing two logs made the same way.</p>
+</div>
+<h2 id="delays"><span class="secno">6</span>Time alignment and delays<a class="anchor" href="#delays" aria-label="Link to this section">#</a></h2>
+<p>Two columns of a log can disagree for a reason that has nothing to do with the engine: they do not describe the same instant. Three delays add up.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Delay</th>
+<th>Order of magnitude</th>
+<th>Remedy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Physical: the quantity reaches the sensor late</td>
+<td>Tens of milliseconds to several tenths of a second</td>
+<td>Compare on steady segments; shift the column</td>
+</tr>
+<tr>
+<td>Inside the ECU: filters, averages, variables refreshed at different rates</td>
+<td>One computation period to several</td>
+<td>Know which variable an identifier really reads</td>
+</tr>
+<tr>
+<td>In the logger: variables read one after the other</td>
+<td>Up to one full turn, about 0.1 s</td>
+<td>Fewer variables; block reads; note the read order</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="the-oxygen-sensor-answers-late"><span class="secno">6.1</span>The oxygen sensor answers late<a class="anchor" href="#the-oxygen-sensor-answers-late" aria-label="Link to this section">#</a></h3>
+<p>The mixture is decided when the fuel is injected. The sensor sees the result only after the charge has been drawn in, compressed, burnt and pushed out, and after the exhaust gas has travelled to the sensor. At 3000 rpm one engine cycle already lasts 40 ms.</p>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi208" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha208" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr208" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm208" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp208"><rect x="52.5" y="33" width="631.5" height="224"/></clipPath><rect x="210.4" y="34" width="157.9" height="222" fill="#f3f4f6"/><text x="289.3" y="249" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">do not use for corrections</text><line x1="52.5" y1="34" x2="52.5" y2="256" stroke="#e3e6ea"/><text x="52.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="131.4" y1="34" x2="131.4" y2="256" stroke="#e3e6ea"/><text x="131.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.25</text><line x1="210.4" y1="34" x2="210.4" y2="256" stroke="#e3e6ea"/><text x="210.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="289.3" y1="34" x2="289.3" y2="256" stroke="#e3e6ea"/><text x="289.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.75</text><line x1="368.2" y1="34" x2="368.2" y2="256" stroke="#e3e6ea"/><text x="368.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="447.2" y1="34" x2="447.2" y2="256" stroke="#e3e6ea"/><text x="447.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.25</text><line x1="526.1" y1="34" x2="526.1" y2="256" stroke="#e3e6ea"/><text x="526.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.5</text><line x1="605.1" y1="34" x2="605.1" y2="256" stroke="#e3e6ea"/><text x="605.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.75</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="52.5" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="45.5" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="52.5" y1="211.6" x2="684" y2="211.6" stroke="#e3e6ea"/><text x="45.5" y="215.1" font-size="10.5" text-anchor="end" fill="#5f6770">0.85</text><line x1="52.5" y1="167.2" x2="684" y2="167.2" stroke="#e3e6ea"/><text x="45.5" y="170.7" font-size="10.5" text-anchor="end" fill="#5f6770">0.9</text><line x1="52.5" y1="122.8" x2="684" y2="122.8" stroke="#e3e6ea"/><text x="45.5" y="126.3" font-size="10.5" text-anchor="end" fill="#5f6770">0.95</text><line x1="52.5" y1="78.4" x2="684" y2="78.4" stroke="#e3e6ea"/><text x="45.5" y="81.9" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="52.5" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="45.5" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.05</text><path d="M52.5 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="368.2" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (s)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Lambda</text><path d="M52.5 78.4 L210.4 78.4 L210.4 78.4 L210.4 78.4 L210.4 193.8 L684 193.8 L684 193.8" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp208)"/><path d="M52.5 78.4 L56.4 78.4 L60.4 78.4 L64.3 78.4 L68.3 78.4 L72.2 78.4 L76.2 78.4 L80.1 78.4 L84.1 78.4 L88 78.4 L91.9 78.4 L95.9 78.4 L99.8 78.4 L103.8 78.4 L107.7 78.4 L111.7 78.4 L115.6 78.4 L119.6 78.4 L123.5 78.4 L127.5 78.4 L131.4 78.4 L135.4 78.4 L139.3 78.4 L143.3 78.4 L147.2 78.4 L151.2 78.4 L155.1 78.4 L159 78.4 L163 78.4 L166.9 78.4 L170.9 78.4 L174.8 78.4 L178.8 78.4 L182.7 78.4 L186.7 78.4 L190.6 78.4 L194.6 78.4 L198.5 78.4 L202.5 78.4 L206.4 78.4 L210.4 78.4 L214.3 78.4 L218.3 78.4 L222.2 78.4 L226.1 78.4 L230.1 78.4 L234 78.4 L238 85.4 L241.9 96.1 L245.9 105.8 L249.8 114.5 L253.8 122.3 L257.7 129.4 L261.7 135.8 L265.6 141.5 L269.6 146.7 L273.5 151.4 L277.5 155.6 L281.4 159.4 L285.3 162.8 L289.3 165.8 L293.2 168.6 L297.2 171.1 L301.1 173.4 L305.1 175.4 L309 177.2 L313 178.9 L316.9 180.3 L320.9 181.7 L324.8 182.9 L328.8 184 L332.7 184.9 L336.7 185.8 L340.6 186.6 L344.6 187.3 L348.5 188 L352.4 188.6 L356.4 189.1 L360.3 189.5 L364.3 190 L368.2 190.4 L372.2 190.7 L376.1 191 L380.1 191.3 L384 191.5 L388 191.8 L391.9 192 L395.9 192.2 L399.8 192.3 L403.8 192.5 L407.7 192.6 L411.7 192.7 L415.6 192.8 L419.5 192.9 L423.5 193 L427.4 193.1 L431.4 193.2 L435.3 193.2 L439.3 193.3 L443.2 193.4 L447.2 193.4 L451.1 193.4 L455.1 193.5 L459 193.5 L463 193.6 L466.9 193.6 L470.9 193.6 L474.8 193.6 L478.8 193.7 L482.7 193.7 L486.6 193.7 L490.6 193.7 L494.5 193.7 L498.5 193.7 L502.4 193.7 L506.4 193.7 L510.3 193.8 L514.3 193.8 L518.2 193.8 L522.2 193.8 L526.1 193.8 L530.1 193.8 L534 193.8 L538 193.8 L541.9 193.8 L545.9 193.8 L549.8 193.8 L553.7 193.8 L557.7 193.8 L561.6 193.8 L565.6 193.8 L569.5 193.8 L573.5 193.8 L577.4 193.8 L581.4 193.8 L585.3 193.8 L589.3 193.8 L593.2 193.8 L597.2 193.8 L601.1 193.8 L605.1 193.8 L609 193.8 L613 193.8 L616.9 193.8 L620.8 193.8 L624.8 193.8 L628.7 193.8 L632.7 193.8 L636.6 193.8 L640.6 193.8 L644.5 193.8 L648.5 193.8 L652.4 193.8 L656.4 193.8 L660.3 193.8 L664.3 193.8 L668.2 193.8 L672.2 193.8 L676.1 193.8 L680.1 193.8 L684 193.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp208)"/><text x="463" y="167.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">steady: usable</text><line x1="52.5" y1="13" x2="76.5" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="82.5" y="16.5" font-size="10.5" fill="#1f2328">Desired lambda</text><line x1="176.9" y1="13" x2="200.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="206.9" y="16.5" font-size="10.5" fill="#1f2328">Measured lambda</text></svg></div><figcaption><b>Figure 5.</b> Desired lambda and measured lambda around the start of a full-load pull. Illustrative curves. The target changes at once; the measured value follows with a delay and a slope. During that time the difference between the two is not an error of the calibration.</figcaption></figure>
+<p>What the community reports:</p>
+<ul>
+<li>A test with a step in the full-load target showed the measured lambda reaching the new value 70 to 80 ms after the engine speed where the target changed, in second gear around 4500 rpm. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, dbuzz</a></li>
+<li>The guide shows the measured lambda lagging the desired lambda after a sharp transition, and warns that it "has a tendency to make it appear like you need to add fuel" when the system is only catching up. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Transition zones</a></li>
+<li>The trims lag in their turn behind the lambda they react to. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, albuquerquefx</a></li>
+</ul>
+<p>The ECU itself waits before trusting the sensor again. After an open-loop phase, the delay before closed loop resumes is read from a table against the theoretical air flow: 220 calls at zero flow, 11 calls at 25.6 g/s and above. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> This is consistent with a gas transport time that shortens when the flow grows. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The mechanism is described in <a href="fuel-modes.html">Fuel modes</a>.</p>
+<h3 id="practical-rules"><span class="secno">6.2</span>Practical rules<a class="anchor" href="#practical-rules" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Correct only from steady data.</strong> A histogram of trims or of lambda error must exclude the rows that follow a fast change of pedal, of load or of fuel mode.</li>
+<li><strong>Shift before comparing.</strong> When a lambda column is compared with a target column on a transient, shift it by the measured delay first.</li>
+<li><strong>Do not interpolate slow channels.</strong> A value read once per second is not known between its samples.</li>
+<li><strong>Log the state with the value.</strong> A lambda is meaningless without the fuel-system status of the same instant; a "current cylinder" value is meaningless without the cylinder index.</li>
+</ul>
+<h2 id="pitfalls"><span class="secno">7</span>Pitfalls<a class="anchor" href="#pitfalls" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pitfall</th>
+<th>What happens</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A "current" value read at random</td>
+<td>The knock magnitude, the threshold and the cylinder index are rewritten at every combustion. speeps suggests logging the cylinder being fired: the log shows "a sequence of random numbers". <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a></td>
+<td>Read the block in one request and log the cylinder index with it (see <a href="knock.html#variables">Knock detection</a>)</td>
+</tr>
+<tr>
+<td>The displayed load is not the load of the tables</td>
+<td>The calculated load (PID <code>0x04</code>) is a ratio made for display. The absolute load (PID <code>0x43</code>) is the normalised load. Neither is the raw load that indexes the load-scaling table. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Know which load each table reads (see <a href="load-model.html">Load model</a>); log the raw load by address when scaling the load</td>
+</tr>
+<tr>
+<td>A rounded value taken for the real one</td>
+<td>The knock retard identifier moves in steps of 0.35°; the real variable is a float. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Read the float by address when the exact value matters</td>
+</tr>
+<tr>
+<td>A misleading name</td>
+<td>PID <code>0x44</code>, commanded lambda, reads a variable whose inherited name suggests a trim buffer. Several variables named as 16-bit words are floats. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Trust the scaling column of the identifier lists, not the name</td>
+</tr>
+<tr>
+<td>A wrong scaling from a public list</td>
+<td>Several sensor voltages of mode 22 are published as raw / 1024 V, not raw x 0.001 V: an error of about 2.4 %. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Use the scalings read in the code</td>
+</tr>
+<tr>
+<td>A variable that never updates</td>
+<td>The identifier is refused by default (fuel level, ambient temperature), or the logger skips it. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Check the refresh rate of each column after the first log</td>
+</tr>
+<tr>
+<td>A logger that writes nothing</td>
+<td>With the community logger, one parameter that does not exist prevents any log file, without an error message. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Troubleshooting</a></td>
+<td>Remove the parameters of options the car does not have</td>
+</tr>
+<tr>
+<td>Duplicate rows</td>
+<td>The logger is asked to sample faster than the ECU answers; rows repeat. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Optimizing performance</a></td>
+<td>Slow down until the engine speed changes at every row</td>
+</tr>
+<tr>
+<td>Rows are not samples</td>
+<td>A logger that writes on a fixed clock repeats the last value received. The reference client writes a row every 10.5 ms, while a variable changes about 10 times per second. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Count the changes of a column, not its rows</td>
+</tr>
+<tr>
+<td>Bursts</td>
+<td>On the reference client the memory-read variables were refreshed in bursts every 1.8 s, because of an unanswered request and its time-outs. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The loss is in the client, not in the ECU.</td>
+<td>Look at the time between changes for each transport mode</td>
+</tr>
+<tr>
+<td>A trim stuck at exactly 0 %</td>
+<td>The short-term trim can sit at 0 % for about half a second while the ECU holds its feedback controller. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It is not a logging fault.</td>
+<td>See <a href="fuel-trims.html">Fuel trims</a></td>
+</tr>
+<tr>
+<td>An air-fuel ratio without its fuel</td>
+<td>The ECU works in lambda. A ratio is lambda multiplied by the stoichiometric ratio of the fuel in the tank. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a></td>
+<td>Log lambda; convert only for display</td>
+</tr>
+<tr>
+<td>An index taken for a pulse width</td>
+<td>The injector pulse width is identifier <code>0x1410</code>. The byte <code>RAM_g_wIPW_InjPulseWidth_OBD</code> (<code>0xFFFF7417</code>) is an index from 0 to 4 into a buffer, not a width. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Read the identifier, or the float of the final pulse width</td>
+</tr>
+<tr>
+<td>Wheel spin and bumps in a pull</td>
+<td>The engine speed jumps; a power estimate shows a false bump. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging quality data</a></td>
+<td>Repeat the pull; discard the first gear</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cross-check"><span class="secno">8</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The guide describes logging with one tool, the stand-alone logger of the community flashing interface, configured by a text file. speeps gives the background in the forum thread. The table compares their statements with what the ROM notes establish.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mode 23 needs a patch</td>
+<td>"rom patch REQUIRED for mode 0x23 functionality" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a>; later ROM images come patched for it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.49, speeps</a></td>
+<td>The service exists in the stock ROM, but its dispatcher answers <code>0x33</code> (security access denied) when a test fails. A modified calibration removes that branch and widens the flags of the service.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Request format of mode 23</td>
+<td>Address width 4, length width 2, no address in the response <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a></td>
+<td>The reference client sends <code>23</code>, 4 address bytes and 2 length bytes, and receives <code>63</code> and the data. The handler keeps a 32-bit start address and a 32-bit end address.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Request format, other tool</td>
+<td>For another logging program, speeps builds <code>23 24 FFFF8A5D 0001</code>, with a format byte <code>24</code> after the service number <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, speeps</a></td>
+<td>The request of the reference client has no format byte. That exchange was an attempt with another program, on another calibration; it did not succeed in the thread.</td>
+<td>Differs on the format byte; not tested here</td>
+</tr>
+<tr>
+<td>Mode 23 returns raw values</td>
+<td>"If you pull a float for a RAM pid, it'll return 4 bytes, which you can just cast to float" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>The handler copies bytes without scaling; the floats are stored most significant byte first.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Addresses depend on the calibration</td>
+<td>No master list: the addresses differ from one calibration to another, by a small offset between close calibrations <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a></td>
+<td>The addresses published in the knock thread for another calibration do not coincide with LFH9EE.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Speed of mode 23</td>
+<td>"significantly slower than querying standard PIDS" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a>; mode 22 "should be faster since it's only one byte vs four bytes" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.27, speeps</a></td>
+<td>One request costs one pass in every mode. A 4-byte read fits one frame, like a mode 22 response. A block of up to 128 bytes costs one pass: per variable, block reads are the cheapest. The slowness measured on the reference client came from the client.</td>
+<td>Differs for block reads; single reads not separated by measurement</td>
+</tr>
+<tr>
+<td>Sorting the parameters</td>
+<td>Sorting helps mode 23, because the logger tries to optimise sequential byte reads <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.15, speeps</a></td>
+<td>Contiguous variables can be read in one request of up to 128 bytes per pass.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Overall rate</td>
+<td>More than 20 parameters at 25 samples per second <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample rate</a>; 8 samples per second with a mixed set <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.27, skyavonee quoted by speeps</a></td>
+<td>ROM reading: about 125 requests per second. Measured on the reference client: 210 to 280 answered requests per second, limited by the client. 20 parameters at 25 per second would be 500 requests per second if none were in a slow group.</td>
+<td>Open: the real limit of the ECU is not measured</td>
+</tr>
+<tr>
+<td>Sample groups</td>
+<td>Parameters of one group share a time slot <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sample groups</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.15, speeps</a></td>
+<td>Not an ECU matter.</td>
+<td>Not found in the ROM (logger feature)</td>
+</tr>
+<tr>
+<td>Resolution of a log</td>
+<td>A log can "completely miss real <abbr title="Knock Retard — Spark retard applied after knock is detected.">KR</abbr> <span class="acr">(Knock Retard)</span> events"; the cylinder being fired reads as random numbers <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a></td>
+<td>The knock variables are rewritten at every combustion; the retard is integrated in the periodic task.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Knock retard by identifier</td>
+<td>Mode 23 gives the real value, mode 22 an approximation in multiples of 0.35 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock detection strategy, Logging</a></td>
+<td>The identifier is one byte x 0.3515625°; the variable is a float. A public logger configuration uses x 0.3521126761. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, kagiantas quoted by speeps</a></td>
+<td>Agrees; the scaling of the list differs in the fourth digit</td>
+</tr>
+<tr>
+<td>Fuel-system status as a filter</td>
+<td>Keep the rows where the status is 2, closed loop <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging</a></td>
+<td>PID <code>0x03</code> returns <code>0x02</code> when the closed-loop flag is set and no fault is latched.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>A parameter that does not exist</td>
+<td>No log file is produced, without error <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Troubleshooting</a></td>
+<td>The ECU answers an unknown identifier with the response code <code>0x31</code>. What the logger does with it is its own matter.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Delay of the measured lambda</td>
+<td>70 to 80 ms in one test <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, dbuzz</a>; "less than 0.1 second" for the gas <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, TopDownIfNoFrostBite</a></td>
+<td>No delay value read. The closed-loop re-entry delay depends on the air flow.</td>
+<td>Not found in the ROM as a number</td>
+</tr>
+<tr>
+<td>External inputs</td>
+<td>Analogue, serial text and one proprietary bus, without effect on the polling rate <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Monitoring external sensors</a></td>
+<td>Outside the ECU.</td>
+<td>Not covered by the ROM</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community practice and the ROM agree on the essentials: three read services, a patch for the memory read, addresses that belong to one calibration, and a sampling rate far below the rate of the engine events. The ROM adds the reason for the patch, and one fact that changes how mode 23 is best used: a block of 128 bytes costs the same as a single value. The real request rate of the ECU remains unmeasured; neither the ROM bound nor the guide's figure settles it.</p>
+</div>
+<h2 id="open-points"><span class="secno">9</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The real number of requests per second that the ECU answers, per mode, and the duration of one pass of the diagnostic task. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> See <a href="polling.html">Logging throughput</a>.</li>
+<li>The real period of the periodic frames, in particular <code>0x240</code>. A bus capture with time stamps settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The exact test made by <code>FUN_0007F79C</code> before a memory read, the meaning of the flag word of the service table, and whether the security access of service <code>0x27</code> opens the service on an unpatched ROM. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Whether a request with several identifiers is accepted in mode 01 or 22. Judging from the code it is unlikely; it has not been tested. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The delay between injection and the reading of the upstream sensor, as a function of engine speed and load. A step test, as in the forum, settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="self-test.html"><span>Previous</span>ECU self-tests and the processor fault P0606</a><a class="next" href="pid-did.html"><span>Next</span>PIDs, DIDs and RAM addresses</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#what-a-log-is">What a log is</a></li><li><a href="#sampling-against-engine-events">Sampling against engine events</a></li></ul></li><li><a href="#paths">The measurement paths</a><ul><li><a href="#mode-01-the-standard-parameters">Mode 01: the standard parameters</a></li><li><a href="#mode-22-the-manufacturer-identifiers">Mode 22: the manufacturer identifiers</a></li><li><a href="#mode-23-memory-read-by-address">Mode 23: memory read by address</a></li><li><a href="#passive-listening">Passive listening</a></li><li><a href="#external-sensors">External sensors</a></li></ul></li><li><a href="#rate">How fast</a></li><li><a href="#choosing">Choosing the variables for one question</a></li><li><a href="#baseline">A good baseline log</a><ul><li><a href="#what-makes-a-pull-log-usable">What makes a pull log usable</a></li></ul></li><li><a href="#delays">Time alignment and delays</a><ul><li><a href="#the-oxygen-sensor-answers-late">The oxygen sensor answers late</a></li><li><a href="#practical-rules">Practical rules</a></li></ul></li><li><a href="#pitfalls">Pitfalls</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

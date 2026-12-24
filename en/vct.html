@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variable cam timing · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/vct.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html" class="cur">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Air and load</div>
+<h1>Variable cam timing</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>A hydraulic phaser turns the intake camshaft relative to the crankshaft. At 0° the cam is at rest, fully retarded. Advancing it makes the intake valves open and close earlier, without changing their lift or their duration.</li>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> reads the wanted angle in the map <code>VCT Target</code>, by engine speed and filtered load. Stock values: 0° at idle, 15° to 25° at part and high load, back to 5° at 6500 rpm.</li>
+<li>The control is allowed only with the coolant at or above 63 °C, without fault and outside cranking. An authority ramp then brings the target from 0 to its full value in 164 calls.</li>
+<li>The actual angle is the phase between the cam and crank signals, minus a learned zero whose default is 24.94°.</li>
+<li>The oil control valve receives a duty cycle made of two terms: a learned hold term that keeps the cam still, and a correction read from a table of the angle error.</li>
+<li>The path from the computed duty cycle to the output pin has not been found.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="the-four-valve-events"><span class="secno">1.1</span>The four valve events<a class="anchor" href="#the-four-valve-events" aria-label="Link to this section">#</a></h3>
+<p>A four-stroke engine breathes through valves driven by two camshafts, which turn at half the speed of the crankshaft. One full cycle takes two crankshaft revolutions, 720°. Four moments describe the breathing.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Short name</th>
+<th>When, on a typical engine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exhaust valve opening</td>
+<td><abbr title="Exhaust Valve Opening — Crank angle at which the exhaust valve opens.">EVO</abbr></td>
+<td>Before the bottom dead centre that ends the power stroke</td>
+</tr>
+<tr>
+<td>Exhaust valve closing</td>
+<td><abbr title="Exhaust Valve Closing — Crank angle at which the exhaust valve closes.">EVC</abbr></td>
+<td>Near the top dead centre that ends the exhaust stroke</td>
+</tr>
+<tr>
+<td>Intake valve opening</td>
+<td><abbr title="Intake Valve Opening — Crank angle at which the intake valve opens.">IVO</abbr></td>
+<td>Near the same top dead centre</td>
+</tr>
+<tr>
+<td>Intake valve closing</td>
+<td><abbr title="Intake Valve Closing — Crank angle at which the intake valve closes.">IVC</abbr></td>
+<td>After the bottom dead centre that ends the intake stroke</td>
+</tr>
+</tbody>
+</table></div>
+<p>Around the top dead centre between the exhaust and intake strokes, the exhaust valve may still be open while the intake valve already opens. This period is the valve overlap, and this top dead centre is called the overlap top dead centre.</p>
+<p>A valve does not open at once. By convention the events are read at a small lift, 1.27 mm (0.050 inch), where the valve really starts to flow. The time between opening and closing, in crank degrees, is the duration of the cam.</p>
+<figure class="fig fig-timing" id="fig-1"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 238" width="720" height="238" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi86" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha86" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr86" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm86" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="108.5" y1="26" x2="108.5" y2="196" stroke="#e3e6ea"/><text x="108.5" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">-270</text><line x1="208.1" y1="26" x2="208.1" y2="196" stroke="#e3e6ea"/><text x="208.1" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">-180</text><line x1="307.7" y1="26" x2="307.7" y2="196" stroke="#e3e6ea"/><text x="307.7" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">-90</text><line x1="407.3" y1="26" x2="407.3" y2="196" stroke="#e3e6ea"/><text x="407.3" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="506.8" y1="26" x2="506.8" y2="196" stroke="#e3e6ea"/><text x="506.8" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="606.4" y1="26" x2="606.4" y2="196" stroke="#e3e6ea"/><text x="606.4" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="706" y1="26" x2="706" y2="196" stroke="#e3e6ea"/><text x="706" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">270</text><line x1="108.5" y1="196" x2="706" y2="196" stroke="#444c56" stroke-width="1.2"/><text x="407.3" y="230" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle (degrees after the overlap top dead centre)</text><text x="99.5" y="47" font-size="11" text-anchor="end" fill="#1f2328">Stroke</text><rect x="108.5" y="30" width="99.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="158.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">power</text><rect x="208.1" y="30" width="199.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="307.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">exhaust</text><rect x="407.3" y="30" width="199.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="506.8" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">intake</text><rect x="606.4" y="30" width="99.6" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="656.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">compression</text><text x="99.5" y="81" font-size="11" text-anchor="end" fill="#1f2328">Exhaust valve</text><rect x="168.3" y="64" width="230.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="283.3" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">open: 36° before BDC to 8° before TDC</text><text x="99.5" y="115" font-size="11" text-anchor="end" fill="#1f2328">Intake, cam at 0°</text><rect x="411.7" y="98" width="230.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="526.8" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">open: 4° after TDC to 32° after BDC</text><text x="99.5" y="149" font-size="11" text-anchor="end" fill="#1f2328">Intake, cam at 25°</text><rect x="384" y="132" width="230.1" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="499.1" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">open: 21° before TDC to 7° after BDC</text><text x="99.5" y="183" font-size="11" text-anchor="end" fill="#1f2328">Overlap at 25°</text><rect x="384" y="166" width="14.4" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="403.4" y="182.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">13°</text><line x1="208.1" y1="24" x2="208.1" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="208.1" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">BDC</text><line x1="407.3" y1="24" x2="407.3" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="407.3" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TDC</text><line x1="606.4" y1="24" x2="606.4" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="606.4" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">BDC</text></svg></div><figcaption><b>Figure 1.</b> Valve events of the stock cams on a crank-angle axis, at 1.27 mm of lift, for the intake cam at rest and at the largest stock target. Illustrative: the installed cam centres and the exhaust duration are assumed (see the caution below). Advancing the cam by 25° moves the whole intake bar 25° to the left and creates 13° of overlap.</figcaption></figure>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The stock intake duration is 208° at 1.27 mm of lift, for a maximum lift of 9.4 mm. The stock exhaust duration is not known and is assumed equal to that of the intake. The installed cam centres are not known either: the figures use an intake centre (<abbr title="Intake Centreline — Crank angle of the intake cam&#x27;s maximum lift.">ICL</abbr>) at 108° after top dead centre with the cam at rest, and an exhaust centre (<abbr title="Exhaust Centreline — Crank angle of the exhaust cam&#x27;s maximum lift.">ECL</abbr>) at 112° before top dead centre. The absolute angles of this chapter are therefore illustrative. The shifts caused by the cam advance are exact. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+</div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cam</th>
+<th>Cam advance</th>
+<th>Intake opening</th>
+<th>Intake closing</th>
+<th>Exhaust opening</th>
+<th>Exhaust closing</th>
+<th>Overlap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock</td>
+<td>0°</td>
+<td>4° after <abbr title="Top Dead Centre — Piston at the top of its stroke; reference of spark and injection angles.">TDC</abbr> <span class="acr">(Top Dead Centre)</span></td>
+<td>32° after <abbr title="Bottom Dead Centre — Piston at the bottom of its stroke.">BDC</abbr> <span class="acr">(Bottom Dead Centre)</span></td>
+<td>36° before BDC</td>
+<td>8° before TDC</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Stock</td>
+<td>25°</td>
+<td>21° before TDC</td>
+<td>7° after BDC</td>
+<td>36° before BDC</td>
+<td>8° before TDC</td>
+<td>13°</td>
+</tr>
+</tbody>
+</table></div>
+<p>The formulas behind the table count the angles in crank degrees after the overlap top dead centre. <code>D</code> is the duration at 1.27 mm of lift, <code>ICL</code> the intake cam centre with the cam at rest, <code>ECL</code> the exhaust centre in degrees before top dead centre, <code>VCT</code> the cam advance.</p>
+<pre><code class="language-text">intake opening  (IVO) =  ICL - D_intake / 2 - VCT
+intake closing  (IVC) =  ICL + D_intake / 2 - VCT
+exhaust opening (EVO) = -ECL - D_exhaust / 2
+exhaust closing (EVC) = -ECL + D_exhaust / 2
+overlap               = max(0, EVC - IVO)
+intake closing after bottom dead centre = IVC - 180
+</code></pre>
+<ul>
+<li>Advancing the cam by 1° advances IVO and IVC by 1° and adds 1° of overlap, as long as there is already some overlap or EVC exceeds IVO.</li>
+<li><code>ICL</code> is measured on the engine with a degree wheel: it is the crank angle of the maximum intake lift, with the cam at rest.</li>
+</ul>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi87" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha87" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr87" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm87" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp87"><rect x="49.6" y="33" width="634.4" height="244"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="276" stroke="#e3e6ea"/><text x="49.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-270</text><line x1="155.4" y1="34" x2="155.4" y2="276" stroke="#e3e6ea"/><text x="155.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-180</text><line x1="261.1" y1="34" x2="261.1" y2="276" stroke="#e3e6ea"/><text x="261.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-90</text><line x1="366.8" y1="34" x2="366.8" y2="276" stroke="#e3e6ea"/><text x="366.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="472.5" y1="34" x2="472.5" y2="276" stroke="#e3e6ea"/><text x="472.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="578.3" y1="34" x2="578.3" y2="276" stroke="#e3e6ea"/><text x="578.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">270</text><line x1="49.6" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="42.6" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="232" x2="684" y2="232" stroke="#e3e6ea"/><text x="42.6" y="235.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="188" x2="684" y2="188" stroke="#e3e6ea"/><text x="42.6" y="191.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="144" x2="684" y2="144" stroke="#e3e6ea"/><text x="42.6" y="147.5" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="100" x2="684" y2="100" stroke="#e3e6ea"/><text x="42.6" y="103.5" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="56" x2="684" y2="56" stroke="#e3e6ea"/><text x="42.6" y="59.5" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><path d="M49.6 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle (degrees after the overlap top dead centre)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Lift (% of maximum)</text><path d="M49.6 276 L53.6 276 L57.6 276 L61.5 276 L65.5 276 L69.5 276 L73.4 276 L77.4 275.8 L81.4 275 L85.3 273.6 L89.3 271.5 L93.3 268.7 L97.2 265.4 L101.2 261.4 L105.1 256.9 L109.1 251.9 L113.1 246.3 L117 240.2 L121 233.7 L125 226.8 L128.9 219.5 L132.9 211.9 L136.9 204 L140.8 195.9 L144.8 187.6 L148.8 179.2 L152.7 170.7 L156.7 162.2 L160.7 153.7 L164.6 145.2 L168.6 136.9 L172.5 128.8 L176.5 120.9 L180.5 113.3 L184.4 106 L188.4 99 L192.4 92.4 L196.3 86.3 L200.3 80.7 L204.3 75.6 L208.2 71 L212.2 67 L216.2 63.6 L220.1 60.8 L224.1 58.6 L228.1 57.1 L232 56.2 L236 56 L239.9 56.5 L243.9 57.6 L247.9 59.3 L251.8 61.7 L255.8 64.8 L259.8 68.4 L263.7 72.6 L267.7 77.4 L271.7 82.7 L275.6 88.5 L279.6 94.8 L283.6 101.5 L287.5 108.6 L291.5 116.1 L295.5 123.8 L299.4 131.8 L303.4 140 L307.3 148.4 L311.3 156.8 L315.3 165.3 L319.2 173.9 L323.2 182.3 L327.2 190.7 L331.1 198.9 L335.1 207 L339.1 214.7 L343 222.2 L347 229.4 L351 236.2 L354.9 242.5 L358.9 248.4 L362.9 253.8 L366.8 258.7 L370.8 263 L374.7 266.7 L378.7 269.8 L382.7 272.3 L386.6 274.2 L390.6 275.4 L394.6 276 L398.5 276 L402.5 276 L406.5 276 L410.4 276 L414.4 276 L418.4 276 L422.3 276 L426.3 276 L430.3 276 L434.2 276 L438.2 276 L442.2 276 L446.1 276 L450.1 276 L454 276 L458 276 L462 276 L465.9 276 L469.9 276 L473.9 276 L477.8 276 L481.8 276 L485.8 276 L489.7 276 L493.7 276 L497.7 276 L501.6 276 L505.6 276 L509.6 276 L513.5 276 L517.5 276 L521.4 276 L525.4 276 L529.4 276 L533.3 276 L537.3 276 L541.3 276 L545.2 276 L549.2 276 L553.2 276 L557.1 276 L561.1 276 L565.1 276 L569 276 L573 276 L577 276 L580.9 276 L584.9 276 L588.8 276 L592.8 276 L596.8 276 L600.7 276 L604.7 276 L608.7 276 L612.6 276 L616.6 276 L620.6 276 L624.5 276 L628.5 276 L632.5 276 L636.4 276 L640.4 276 L644.4 276 L648.3 276 L652.3 276 L656.2 276 L660.2 276 L664.2 276 L668.1 276 L672.1 276 L676.1 276 L680 276 L684 276" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp87)"/><path d="M49.6 276 L53.6 276 L57.6 276 L61.5 276 L65.5 276 L69.5 276 L73.4 276 L77.4 276 L81.4 276 L85.3 276 L89.3 276 L93.3 276 L97.2 276 L101.2 276 L105.1 276 L109.1 276 L113.1 276 L117 276 L121 276 L125 276 L128.9 276 L132.9 276 L136.9 276 L140.8 276 L144.8 276 L148.8 276 L152.7 276 L156.7 276 L160.7 276 L164.6 276 L168.6 276 L172.5 276 L176.5 276 L180.5 276 L184.4 276 L188.4 276 L192.4 276 L196.3 276 L200.3 276 L204.3 276 L208.2 276 L212.2 276 L216.2 276 L220.1 276 L224.1 276 L228.1 276 L232 276 L236 276 L239.9 276 L243.9 276 L247.9 276 L251.8 276 L255.8 276 L259.8 276 L263.7 276 L267.7 276 L271.7 276 L275.6 276 L279.6 276 L283.6 276 L287.5 276 L291.5 276 L295.5 276 L299.4 276 L303.4 276 L307.3 276 L311.3 276 L315.3 276 L319.2 276 L323.2 276 L327.2 276 L331.1 276 L335.1 275.9 L339.1 275.2 L343 273.9 L347 271.9 L351 269.3 L354.9 266.1 L358.9 262.2 L362.9 257.8 L366.8 252.8 L370.8 247.3 L374.7 241.4 L378.7 234.9 L382.7 228.1 L386.6 220.9 L390.6 213.3 L394.6 205.5 L398.5 197.4 L402.5 189.2 L406.5 180.8 L410.4 172.3 L414.4 163.8 L418.4 155.2 L422.3 146.8 L426.3 138.5 L430.3 130.3 L434.2 122.4 L438.2 114.7 L442.2 107.3 L446.1 100.3 L450.1 93.6 L454 87.4 L458 81.7 L462 76.5 L465.9 71.8 L469.9 67.7 L473.9 64.2 L477.8 61.2 L481.8 59 L485.8 57.3 L489.7 56.3 L493.7 56 L497.7 56.3 L501.6 57.3 L505.6 59 L509.6 61.2 L513.5 64.2 L517.5 67.7 L521.4 71.8 L525.4 76.5 L529.4 81.7 L533.3 87.4 L537.3 93.6 L541.3 100.3 L545.2 107.3 L549.2 114.7 L553.2 122.4 L557.1 130.3 L561.1 138.5 L565.1 146.8 L569 155.2 L573 163.8 L577 172.3 L580.9 180.8 L584.9 189.2 L588.8 197.4 L592.8 205.5 L596.8 213.3 L600.7 220.9 L604.7 228.1 L608.7 234.9 L612.6 241.4 L616.6 247.3 L620.6 252.8 L624.5 257.8 L628.5 262.2 L632.5 266.1 L636.4 269.3 L640.4 271.9 L644.4 273.9 L648.3 275.2 L652.3 275.9 L656.2 276 L660.2 276 L664.2 276 L668.1 276 L672.1 276 L676.1 276 L680 276 L684 276" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp87)"/><path d="M49.6 276 L53.6 276 L57.6 276 L61.5 276 L65.5 276 L69.5 276 L73.4 276 L77.4 276 L81.4 276 L85.3 276 L89.3 276 L93.3 276 L97.2 276 L101.2 276 L105.1 276 L109.1 276 L113.1 276 L117 276 L121 276 L125 276 L128.9 276 L132.9 276 L136.9 276 L140.8 276 L144.8 276 L148.8 276 L152.7 276 L156.7 276 L160.7 276 L164.6 276 L168.6 276 L172.5 276 L176.5 276 L180.5 276 L184.4 276 L188.4 276 L192.4 276 L196.3 276 L200.3 276 L204.3 276 L208.2 276 L212.2 276 L216.2 276 L220.1 276 L224.1 276 L228.1 276 L232 276 L236 276 L239.9 276 L243.9 276 L247.9 276 L251.8 276 L255.8 276 L259.8 276 L263.7 276 L267.7 276 L271.7 276 L275.6 276 L279.6 276 L283.6 276 L287.5 276 L291.5 276 L295.5 276 L299.4 276 L303.4 276 L307.3 275.7 L311.3 274.8 L315.3 273.2 L319.2 270.9 L323.2 268.1 L327.2 264.6 L331.1 260.5 L335.1 255.8 L339.1 250.7 L343 245 L347 238.8 L351 232.2 L354.9 225.2 L358.9 217.8 L362.9 210.2 L366.8 202.2 L370.8 194.1 L374.7 185.8 L378.7 177.3 L382.7 168.8 L386.6 160.3 L390.6 151.8 L394.6 143.4 L398.5 135.1 L402.5 127 L406.5 119.2 L410.4 111.6 L414.4 104.4 L418.4 97.5 L422.3 91 L426.3 85 L430.3 79.5 L434.2 74.5 L438.2 70.1 L442.2 66.2 L446.1 62.9 L450.1 60.2 L454 58.2 L458 56.8 L462 56.1 L465.9 56.1 L469.9 56.7 L473.9 57.9 L477.8 59.8 L481.8 62.4 L485.8 65.5 L489.7 69.3 L493.7 73.6 L497.7 78.5 L501.6 84 L505.6 89.9 L509.6 96.3 L513.5 103.1 L517.5 110.3 L521.4 117.8 L525.4 125.6 L529.4 133.6 L533.3 141.8 L537.3 150.2 L541.3 158.7 L545.2 167.2 L549.2 175.7 L553.2 184.2 L557.1 192.5 L561.1 200.7 L565.1 208.7 L569 216.4 L573 223.9 L577 230.9 L580.9 237.6 L584.9 243.9 L588.8 249.6 L592.8 254.9 L596.8 259.7 L600.7 263.9 L604.7 267.5 L608.7 270.4 L612.6 272.8 L616.6 274.5 L620.6 275.6 L624.5 276 L628.5 276 L632.5 276 L636.4 276 L640.4 276 L644.4 276 L648.3 276 L652.3 276 L656.2 276 L660.2 276 L664.2 276 L668.1 276 L672.1 276 L676.1 276 L680 276 L684 276" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp87)"/><line x1="49.6" y1="246.3" x2="684" y2="246.3" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="241.3" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1.27 mm on the intake</text><line x1="366.8" y1="34" x2="366.8" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="371.8" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">TDC</text><line x1="578.3" y1="34" x2="578.3" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="573.3" y="46" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">BDC</text><line x1="155.4" y1="34" x2="155.4" y2="276" stroke="#7a828c" stroke-dasharray="4 3"/><text x="160.4" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">BDC</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Exhaust</text><line x1="138.6" y1="13" x2="162.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="168.6" y="16.5" font-size="10.5" fill="#1f2328">Intake, cam at 0°</text><line x1="271" y1="13" x2="295" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="301" y="16.5" font-size="10.5" fill="#1f2328">Intake, cam at 25°</text></svg></div><figcaption><b>Figure 2.</b> Valve lift against the crank angle, in per cent of the maximum lift. Illustrative: the lobe shape is approximated by a squared cosine, and only the duration at 1.27 mm is fixed. The area common to the exhaust curve and to an intake curve around 0° is the overlap; it grows when the intake cam is advanced.</figcaption></figure>
+<h3 id="what-advancing-the-intake-cam-changes"><span class="secno">1.2</span>What advancing the intake cam changes<a class="anchor" href="#what-advancing-the-intake-cam-changes" aria-label="Link to this section">#</a></h3>
+<p>A fixed cam is a compromise, because the best moments depend on the engine speed and on the load.</p>
+<ul>
+<li><strong>Intake closing at low speed.</strong> The air moves slowly and has little momentum. After bottom dead centre the rising piston pushes part of the charge back into the intake. Closing the valve early keeps this charge in the cylinder: more filling, more torque.</li>
+<li><strong>Intake closing at high speed.</strong> The air column is fast and keeps entering the cylinder while the piston already rises. Closing late lets more air in: more filling, more power.</li>
+<li><strong>Overlap and internal exhaust gas recirculation.</strong> With both valves open, burnt gas flows back into the intake port and returns into the cylinder with the fresh charge. At part load this dilution is useful: for the same torque the throttle must open more, so the engine spends less work drawing air past a nearly closed throttle. This work is called the pumping losses. The dilution also lowers the combustion temperature.</li>
+<li><strong>Idle.</strong> At idle the same dilution makes the combustion irregular. The valves should not be open together, so the cam stays retarded.</li>
+</ul>
+<p>Advancing the intake cam moves both intake events together: an earlier closing and a larger overlap come as a pair. The stock target map reflects this. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> for the values, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> for the effects.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operating zone</th>
+<th>Stock target</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle and very low speed</td>
+<td>0°</td>
+<td>Cam retarded: no overlap, stable idle</td>
+</tr>
+<tr>
+<td>Part load, 1500 to 3500 rpm</td>
+<td>15° to 20°</td>
+<td>Overlap and early closing: lower pumping losses, more residual gas</td>
+</tr>
+<tr>
+<td>High load, 1500 to 4500 rpm</td>
+<td>25°</td>
+<td>Early closing: full torque in the mid-range</td>
+</tr>
+<tr>
+<td>High load, 5000 rpm and above</td>
+<td>20° falling to 5°</td>
+<td>Return towards rest: late closing for power</td>
+</tr>
+</tbody>
+</table></div>
+<p>The system is variable cam timing, <abbr title="Variable Cam Timing — Hydraulic phaser that advances or retards the intake camshaft.">VCT</abbr>; Mazda calls it sequential valve timing, <abbr title="Sequential Valve Timing — Mazda&#x27;s marketing name for its variable cam timing.">S-VT</abbr>.</p>
+<h3 id="the-phaser-and-its-oil-control-valve"><span class="secno">1.3</span>The phaser and its oil control valve<a class="anchor" href="#the-phaser-and-its-oil-control-valve" aria-label="Link to this section">#</a></h3>
+<p>The phaser is a small hydraulic mechanism at the front of the intake camshaft, between the chain sprocket and the cam. One part turns with the sprocket, the other with the camshaft. Between them are oil chambers. Filling the chambers on one side turns the camshaft ahead of the sprocket; filling the other side turns it back. Neither the lift nor the duration changes: the whole cam is shifted in time.</p>
+<p>The oil control valve, <abbr title="Oil Control Valve — Solenoid that directs oil to the VCT phaser.">OCV</abbr>, is a solenoid valve fed with engine oil under pressure. Its spool sends the oil to one side of the phaser or to the other, or closes both sides. The ECU does not feed the solenoid with a steady current. It switches it on and off many times per second and sets the share of the time spent on: this is pulse-width modulation, and the share is the duty cycle. The average current, hence the position of the spool, follows the duty cycle.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 868 250" width="868" height="250" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi88" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha88" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr88" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm88" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M184 29 L315 29 Q321 29 321 35 L321 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi88)"/><path d="M184 109 L232 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi88)"/><path d="M410 99.8 L428 99.8 Q434 99.8 434 93.8 L434 35 Q434 29 440 29 L458 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi88)"/><path d="M410 109 L458 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi88)"/><path d="M410 118.2 L435 118.2 Q441 118.2 441 124.2 L441 183 Q441 189 447 189 L458 189" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi88)"/><path d="M636 29 L654 29 Q660 29 660 35 L660 93.8 Q660 99.8 666 99.8 L684 99.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi88)"/><path d="M636 109 L684 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi88)"/><path d="M636 189 L661 189 Q667 189 667 183 L667 124.2 Q667 118.2 673 118.2 L684 118.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi88)"/><rect x="6" y="6" width="178" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine oil</text><text x="95" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">under pressure</text><rect x="6" y="86" width="178" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU</text><text x="95" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">duty cycle on terminal 2E</text><rect x="232" y="86" width="178" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="321" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Oil control valve</text><text x="321" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">spool moved by the solenoid</text><rect x="458" y="6" width="178" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="547" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Advance chambers filled</text><text x="547" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">duty above the hold value</text><rect x="458" y="86" width="178" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="547" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Both sides closed</text><text x="547" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">duty at the hold value</text><rect x="458" y="166" width="178" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="547" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Retard chambers filled</text><text x="547" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">duty below the hold value</text><rect x="684" y="86" width="178" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="773" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Phaser</text><text x="773" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">turns the intake camshaft</text><rect x="8" y="226" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="236" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="226" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="236" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="226" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="236" font-size="10" fill="#5f6770">actuator / output</text><rect x="341.4" y="226" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="371.4" y="236" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> The hydraulic chain, in principle. The duty cycle sets the position of the spool. Around a middle value both sides are closed and the cam holds its angle. Above it the cam advances, below it the cam returns towards rest.</figcaption></figure>
+<p>Three practical facts follow. Without oil pressure or with the valve unplugged, the cam returns to rest, fully retarded. Cold, thick oil makes the mechanism slow, which is why the ECU waits for a warm engine. And the terminal that drives the valve, 2E, carries a pulsed signal that the workshop manual checks with an oscilloscope. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 2E</a></p>
+<h3 id="why-the-control-is-a-feedback-loop"><span class="secno">1.4</span>Why the control is a feedback loop<a class="anchor" href="#why-the-control-is-a-feedback-loop" aria-label="Link to this section">#</a></h3>
+<p>The valve sets an oil flow, that is a speed of rotation of the phaser, not an angle. A given duty cycle does not correspond to a given cam position. The duty cycle that keeps the cam still also drifts with the oil temperature and pressure, the wear and the supply voltage.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>A feedback loop measures the result, compares it with the wanted value and acts on the difference. Here the ECU measures the real cam angle from the crankshaft and camshaft sensors, subtracts it from the target, and moves the duty cycle away from its hold value in proportion to this error. When the error is zero, the duty cycle is back at the hold value and the cam stays where it is.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 642 695" width="642" height="695" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi89" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha89" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr89" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm89" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M95 65 L95 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M95 158 L95 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M95 278 L95 312" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M184 341.5 L232 341.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M95 371 L95 405" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M321 65 L321 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M458 128.5 L410 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M321 158 L321 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M458 235 L410 235" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M321 278 L321 312" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M458 341.5 L410 341.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M321 371 L321 405" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M458 434.5 L410 434.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M321 464 L321 498" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M95 464 L95 521.5 Q95 527.5 101 527.5 L232 527.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M321 557 L321 591" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M232 614 L184 614" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi89)"/><path d="M6 614 L-12 614 Q-18 614 -18 608 L-18 41.5 Q-18 35.5 -12 35.5 L6 35.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi89)"/><rect x="6" y="6" width="178" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Crank and cam sensors</text><text x="95" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">CKP and CMP edges</text><rect x="6" y="99" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Raw phase</text><text x="95" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">VCT_CamPhaseRaw_Measure</text><text x="95" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000597F8</text><rect x="6" y="192" width="178" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="218.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Minus the learned zero</text><text x="95" y="232.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fVCT_LearnedZeroRef_</text><text x="95" y="246.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">deg</text><text x="95" y="259.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF235C</text><rect x="6" y="312" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="95" y="332" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Actual angle</text><text x="95" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fVCT_ActualAngle</text><text x="95" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF81FC</text><rect x="6" y="405" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="95" y="425" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Hold term</text><text x="95" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fVCT_OCV_Duty</text><text x="95" y="452.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF236C</text><rect x="6" y="591" width="178" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="95" y="611.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Phaser</text><text x="95" y="625.2" font-size="11" text-anchor="middle" fill="#5f6770">intake cam moves</text><rect x="232" y="6" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="321" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Filtered load</text><text x="321" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fVCT_TargetLoad_Filt</text><text x="321" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF821C</text><rect x="232" y="99" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="321" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Table lookup</text><text x="321" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">VCT_CamAngle_ComputeTarget</text><text x="321" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00059D46</text><rect x="232" y="192" width="178" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="321" y="225.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Desired angle</text><text x="321" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fVCT_DesiredAngle</text><text x="321" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8204</text><rect x="232" y="312" width="178" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="321" y="332" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Angle error</text><text x="321" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fVCT_AngleError</text><text x="321" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8220</text><rect x="232" y="405" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="321" y="425" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Correction</text><text x="321" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">VCT_OCV_Correction_Lookup</text><text x="321" y="452.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0005AD58</text><rect x="232" y="498" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="321" y="518" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Commanded duty</text><text x="321" y="532" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_pfVCT_OCV_CmdDuty</text><text x="321" y="545.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8228</text><rect x="232" y="591" width="178" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="321" y="611.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Oil control valve</text><text x="321" y="625.2" font-size="11" text-anchor="middle" fill="#5f6770">output path not found</text><rect x="458" y="99" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="458" y="99" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="549" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">VCT Target</text><text x="549" y="139.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000BADC4</text><polygon points="472,192 622,192 636,235 622,278 472,278 458,235" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="547" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Gates and ramp</text><text x="547" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bVCT_</text><text x="547" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ControlActive</text><text x="547" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fVCT_</text><text x="547" y="266.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">AuthorityRamp</text><rect x="458" y="312" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="458" y="312" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="549" y="338.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">VCT Error - Multiplier</text><text x="549" y="352.8" font-size="11" text-anchor="middle" fill="#5f6770">VCT Error - ECT Multiplier</text><rect x="458" y="405" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="458" y="405" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="549" y="430.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">VCT Error - Correction to</text><text x="549" y="446.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Apply</text><rect x="8" y="651" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="661" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="651" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="651" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="661" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="651" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="661" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="651" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="661" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="651" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="661" font-size="10" fill="#5f6770">actuator / output</text><polygon points="11,671 29,671 32,677 29,683 11,683 8,677" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="681" font-size="10" fill="#5f6770">condition</text><rect x="97.3" y="671" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="127.3" y="681" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> The control chain. Left: the measured angle. Centre: the target, the error and the command. Right: the calibration tables and the gates. The dashed arrow is the physical return: the valve moves the cam, and the sensors see it.</figcaption></figure>
+<h3 id="actual-angle"><span class="secno">2.1</span>Actual cam angle<a class="anchor" href="#actual-angle" aria-label="Link to this section">#</a></h3>
+<p>The ECU measures the phase, in degrees, between an edge of the camshaft sensor and the reference tooth of the crankshaft. The actual angle is this phase minus the rest position of the cam, the zero. It therefore starts from 0° when the cam is fully retarded.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Function</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Measurement</td>
+<td><code>VCT_CamPhaseRaw_Measure</code> (<code>0x000597F8</code>)</td>
+<td><code>RAM_g_fVCT_CamPhaseRaw_deg</code> (<code>0xFFFF81F0</code>) is the average of two stored values, or of four when the state machine <code>g_bVCT_StateMachineState</code> equals 1. The ignition event index <code>RAM_g_u8Ign_EventIndex</code> chooses which value is refreshed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Angle</td>
+<td><code>VCT_ActualAngle_Compute</code> (<code>0x00059C6E</code>)</td>
+<td><code>RAM_g_fVCT_ActualAngle</code> (<code>0xFFFF81FC</code>) = raw phase minus learned zero, limited between 0 and 160. It is 0 below 400 rpm or when the control is not allowed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Filter</td>
+<td>same function</td>
+<td><code>RAM_g_fVCT_ActualAngle_Filt</code> (<code>0xFFFF8200</code>)</td>
+</tr>
+<tr>
+<td>Learned zero</td>
+<td><code>RAM_g_fVCT_LearnedZeroRef_deg</code> (<code>0xFFFF235C</code>)</td>
+<td>Default <code>CAL_fVCT_ZeroRef_Default_deg</code> (<code>0x000BA96C</code>) = 24.94°, read from a protected area. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Unit of the angle.</strong> The identifier <code>VT_ACT</code> reports degrees. The largest stock target is 25°, and the load model computes the moment of the intake closing in crank degrees from this angle. The unit is therefore very probably crank degrees. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong><code>VCT Error - CKP to CMP Synchronizing Offset</code></strong> (<code>0x000BAA28</code>): a table by engine speed that goes from 9.58° at 500 rpm to 11.60° at 5000 rpm. The function that reads it has not been traced. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p><strong>Zero learning.</strong> The phaser is brought back to its rest stop, and the phase measured at that moment becomes the zero. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li><code>VCT_ZeroRef_Learn</code> (<code>0x0005997E</code>): when <code>g_bVCT_StatusByte</code> has bit <code>0x20</code>, it filters the raw phase and accumulates it in <code>g_fVCT_AngleAccum_B</code> (<code>0xFFFF2364</code>), bounded to 24.94° plus or minus the threshold at <code>0x000BA970</code>, 12°. If <code>g_bVCT_Mode</code> is 0, the result is copied into <code>RAM_g_fVCT_LearnedZeroRef_deg</code>. The learning counter saturates at 255. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>VCT_ZeroRef_ResetToDefault</code> (<code>0x000596E6</code>): if <code>g_bVCT_FaultCode</code> equals 1, the accumulator and the learned zero return to the default value and the state goes to <code>0x20</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>VCT_ZeroRef_RangeCheck</code> (<code>0x0005ADC4</code>): counts the cycles during which the learned zero stays within 24.94° plus or minus 12° and the actual angle is below a threshold. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>VCT_ZeroLearn_Conditions</code> (<code>0x00059AF0</code>): allows the learning depending on the engine speed, the state and the proximity of the zero. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="gates"><span class="secno">2.2</span>Activation gates<a class="anchor" href="#gates" aria-label="Link to this section">#</a></h3>
+<p><code>RAM_g_bVCT_ControlActive</code> (<code>0xFFFF8293</code>) is computed by <code>VCT_ControlActive_Evaluate</code> (<code>0x00059EF6</code>). It is 1 when all of these are true: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Variable</th>
+<th>Calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No forced fault</td>
+<td><code>RAM_g_bVCT_Fault</code> (<code>0xFFFF8292</code>) = 0</td>
+<td>copied from <code>CAL_bVCT_ForceFault</code> (<code>0x000BA947</code>) = 0</td>
+</tr>
+<tr>
+<td>System fitted</td>
+<td><code>RAM_g_bVCT_SystemPresent</code> (<code>0xFFFF8294</code>) = 1</td>
+<td>from <code>CAL_bVCT_SystemPresent</code> (<code>0x000BA949</code>) = 255</td>
+</tr>
+<tr>
+<td>Throttle demand received on the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus is valid</td>
+<td><code>0xFFFF9F86</code> = 0</td>
+<td>none</td>
+</tr>
+<tr>
+<td>No inhibit request</td>
+<td><code>RAM_g_bVCT_InhibitRequest</code> (<code>0xFFFF7226</code>) = 0, unless forced by service <code>0x2F</code>; exact role not determined <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Warm engine</td>
+<td><code>RAM_g_bVCT_ECTEnable</code> (<code>0xFFFF82A4</code>) = 1, from <code>VCT_ECTEnable_Update</code> (<code>0x0005B222</code>)</td>
+<td>set at or above <code>VCT_Activation_ECT_Threshold</code> (<code>0x000BA990</code>) = 63 °C; cleared below 63 minus <code>CAL_fVCT_Activation_ECT_Hyst</code> (<code>0x000BA994</code>) = 5, that is 58 °C</td>
+</tr>
+<tr>
+<td>Not cranking, not stalled</td>
+<td><code>RAM_g_u8FuelSys_Mode</code> without bit <code>0x80</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>No fuel cut condition, no adaptation fault, no second inhibit</td>
+<td><code>g_bFuelCut_EngageCondition</code> = 0, <code>g_bFuelAdapt_FaultInhibit</code> = 0, <code>RAM_g_bVCT_InhibitB</code> (<code>0xFFFF82A0</code>) = 0</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Torque reduction asked by the stability control</td>
+<td>not used: <code>CAL_bVCT_DisableOnDSCTorqueRed</code> (<code>0x000BA948</code>) = 0, so this condition is always true</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>The same state enables the load compensation, with three extra guards, selects the <code>Load_Limit</code> table, and gates <code>Spark_Limit_VCTAdd_Compute</code> (see <a href="#interactions">Interactions</a>).</p>
+<h3 id="ramp"><span class="secno">2.3</span>Authority ramp<a class="anchor" href="#ramp" aria-label="Link to this section">#</a></h3>
+<p><code>VCT_AuthorityRamp_Update</code> (<code>0x00059D02</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">if RAM_g_bVCT_ECTEnable = 0 : RAM_g_fVCT_AuthorityRamp_Raw = 0
+else                        : RAM_g_fVCT_AuthorityRamp_Raw = clamp(Raw + 0.0078125, 0, 2)
+RAM_g_fVCT_AuthorityRamp = min(Raw x CAL_fVCT_AuthorityRamp_Gain (0x000BA984 = 0.78125), 1.0)
+</code></pre>
+<ul>
+<li>Once the coolant rises above 63 °C, the ramp takes 164 calls to reach 1.0. The call period has not been measured. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>It drops at once to 0 if the coolant falls below 58 °C.</li>
+<li>During the ramp, the target and the load compensation rise together, in the same proportion.</li>
+</ul>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi90" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha90" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr90" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm90" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp90"><rect x="46.6" y="33" width="577.4" height="164"/></clipPath><line x1="46.6" y1="34" x2="46.6" y2="196" stroke="#e3e6ea"/><text x="46.6" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="99.1" y1="34" x2="99.1" y2="196" stroke="#e3e6ea"/><text x="99.1" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="151.6" y1="34" x2="151.6" y2="196" stroke="#e3e6ea"/><text x="151.6" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="204.1" y1="34" x2="204.1" y2="196" stroke="#e3e6ea"/><text x="204.1" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="256.6" y1="34" x2="256.6" y2="196" stroke="#e3e6ea"/><text x="256.6" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="309.1" y1="34" x2="309.1" y2="196" stroke="#e3e6ea"/><text x="309.1" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="361.5" y1="34" x2="361.5" y2="196" stroke="#e3e6ea"/><text x="361.5" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="414" y1="34" x2="414" y2="196" stroke="#e3e6ea"/><text x="414" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">140</text><line x1="466.5" y1="34" x2="466.5" y2="196" stroke="#e3e6ea"/><text x="466.5" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">160</text><line x1="519" y1="34" x2="519" y2="196" stroke="#e3e6ea"/><text x="519" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="571.5" y1="34" x2="571.5" y2="196" stroke="#e3e6ea"/><text x="571.5" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="624" y1="34" x2="624" y2="196" stroke="#e3e6ea"/><text x="624" y="212" font-size="10.5" text-anchor="middle" fill="#5f6770">220</text><line x1="46.6" y1="196" x2="624" y2="196" stroke="#e3e6ea"/><text x="39.6" y="199.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="46.6" y1="169" x2="624" y2="169" stroke="#e3e6ea"/><text x="39.6" y="172.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.2</text><line x1="46.6" y1="142" x2="624" y2="142" stroke="#e3e6ea"/><text x="39.6" y="145.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.4</text><line x1="46.6" y1="115" x2="624" y2="115" stroke="#e3e6ea"/><text x="39.6" y="118.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.6</text><line x1="46.6" y1="88" x2="624" y2="88" stroke="#e3e6ea"/><text x="39.6" y="91.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="46.6" y1="61" x2="624" y2="61" stroke="#e3e6ea"/><text x="39.6" y="64.5" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="46.6" y1="34" x2="624" y2="34" stroke="#e3e6ea"/><text x="39.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.2</text><path d="M46.6 34 V196 H624" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="335.3" y="232" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls after the coolant reaches 63 °C</text><text transform="translate(13 115) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">RAM_g_fVCT_AuthorityRamp</text><path d="M46.6 196 L477 61 L624 61" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp90)"/><line x1="477" y1="34" x2="477" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="482" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">164 calls</text><line x1="46.6" y1="13" x2="70.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="76.6" y="16.5" font-size="10.5" fill="#1f2328">Authority ramp</text></svg></div><figcaption><b>Figure 5.</b> The authority ramp after the coolant crosses 63 °C. It multiplies both the cam target and the load compensation. Horizontal axis in calls of the ramp function, whose period is not measured.</figcaption></figure>
+<h3 id="target"><span class="secno">2.4</span>Target<a class="anchor" href="#target" aria-label="Link to this section">#</a></h3>
+<ol>
+<li><strong>Load filter.</strong> <code>VCT_TargetLoad_Filter</code> (<code>0x00059FF6</code>) writes <code>RAM_g_fVCT_TargetLoad_Filt</code> (<code>0xFFFF821C</code>), a filtered copy of <code>RAM_g_fLoad_Normalized</code>. The coefficient is 0.25, that is 1 minus <code>CAL_fVCT_TargetLoad_FilterCoef</code> (0.75), when <code>RAM_g_fLoadTarget_MinusNorm</code> (<code>0xFFFF6ED8</code>) is at or below <code>CAL_fVCT_TargetLoad_FastDropThr</code> (0.078). Otherwise the filtered value follows the load directly. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The exact form of the <code>Util_MaskApply_u32</code> filter and the sign convention of <code>RAM_g_fLoadTarget_MinusNorm</code> remain to be confirmed. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Table.</strong> <code>VCT_CamAngle_ComputeTarget</code> (<code>0x00059D46</code>) reads <code>VCT Target</code> by engine speed and <code>RAM_g_fVCT_TargetLoad_Filt</code>; the result is <code>RAM_g_fVCT_TargetTable_Out</code> (<code>0xFFFF82A8</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Desired angle.</strong> <code>RAM_g_fVCT_DesiredAngle_Raw</code> (<code>0xFFFF8208</code>) is:<ul>
+<li>a substitute value when a service overrides the control or on a fault;</li>
+<li>the ramp times the table output when <code>RAM_g_bVCT_ControlActive</code> is 1. During a torque reduction asked by the stability control, it is also multiplied by <code>CAL_fVCT_DSCTorqueRed_TargetMult</code> (<code>0x000BA98C</code>) = 0, so the target is zero;</li>
+<li>0 otherwise.</li>
+</ul>
+</li>
+<li><strong>Filter.</strong> <code>RAM_g_fVCT_DesiredAngle</code> (<code>0xFFFF8204</code>) is the filtered version. The filter is neutral in the stock calibration. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Error.</strong> <code>VCT_AngleError_Compute</code> (<code>0x0005A030</code>) gives <code>RAM_g_fVCT_AngleError</code> (<code>0xFFFF8220</code>) = target minus actual angle. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ol>
+<pre><code class="language-text">if coolant &gt;= 63 °C (falls back below 58 °C), no fault, not cranking, not stalled ... :
+    RAM_g_bVCT_ControlActive = 1
+RAM_g_fVCT_AuthorityRamp : 0 to 1 in 164 calls (0.0078125 x 0.78125 per call)
+target = RAM_g_fVCT_AuthorityRamp x VCT Target[engine speed, RAM_g_fVCT_TargetLoad_Filt]
+</code></pre>
+<h3 id="controller-state"><span class="secno">2.5</span>Controller state<a class="anchor" href="#controller-state" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><code>VCT_AtTarget_Evaluate</code> (<code>0x0005A80E</code>): <code>g_bVCT_AtTarget</code> equals 1 when the actual angle is at least 5° and the gap between target and actual angle does not exceed 0.5°. <code>g_bVCT_AtReference</code> equals 1 when the actual angle is within 0.2° of <code>g_fVCT_ReferencePos</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>VCT_HoldCounter_Update</code> (<code>0x0005A8A0</code>): a counter of consecutive cycles at target, saturated at 255. When it equals 6, <code>VCT_OCV_Duty_Compute</code> takes back the value stored at the target. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>VCT_State_Update</code> (<code>0x0005A960</code>): copies the reference position and the stored target according to the counter. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>VCT_StatusByte_Update</code> (<code>0x0005A19E</code>): writes <code>g_bVCT_StatusByte</code> (<code>0xFFFF82A6</code>), which takes the values <code>0x08</code>, <code>0x10</code>, <code>0x20</code> and <code>0x40</code> depending on the conditions: stop speed, authorisation, latched faults, diagnostic test. The meaning of each value is not established. Four other functions of this area read this byte. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="ocv"><span class="secno">2.6</span>Command of the oil control valve<a class="anchor" href="#ocv" aria-label="Link to this section">#</a></h3>
+<p>The command is the sum of a hold term and of a correction. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Both are computed in an internal unit, called per mille here, from 0 to 1000, probably tenths of a per cent. The hold term is bounded between 350 and 850, with 600 as its neutral value. The correction table goes from -600 to +400: added to the neutral 600, it spans exactly 0 to 1000, which supports this reading of the unit. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Hold term.</strong> <code>VCT_OCV_Duty_Compute</code> (<code>0x0005AA0C</code>) keeps it in <code>g_fVCT_OCV_Duty</code> (<code>0xFFFF236C</code>), in a protected area. The structure is established, the detailed conditions are inferred. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<pre><code class="language-text">if a latched fault (A or B) has just appeared :
+        duty = 600                                   neutral value
+else if the &quot;at target&quot; counter = 6 :
+        duty = g_fVCT_Pos_D                          value stored at the target, limited 350 to 850
+else, when the control is active :
+    if angle - angle at last target &gt;= +0.5°  :  duty = duty - FLOAT_4_34        limited 350 to 850
+    if angle - angle at last target &lt;= -0.5°  :  duty = duty + FLOAT_4_34        limited 350 to 850
+</code></pre>
+<p>The step <code>FLOAT_4_34</code>, 4.34, is the adaptation increment. The hold term readjusts itself in small steps until the cam no longer drifts. The latched faults <code>RAM_g_bVCT_DTC_Latched_A</code> and <code>RAM_g_bVCT_DTC_Latched_B</code>, stored as complemented bytes, are read by this function.</p>
+<p><strong>Correction.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Function</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gain by engine speed</td>
+<td><code>VCT_ErrorGainRPM_Select</code> (<code>0x0005AC74</code>)</td>
+<td>Table <code>VCT Error - Multiplier</code>, variant "Above <abbr title="Revolutions Per Minute — Engine speed.">RPM</abbr> <span class="acr">(Revolutions Per Minute)</span> Threshold" (<code>0x000BAA90</code>) or "Below RPM Threshold" (<code>0x000BAAF8</code>), chosen by a flag</td>
+</tr>
+<tr>
+<td>Gain by temperature</td>
+<td><code>VCT_ErrorGainECT_Update</code> (<code>0x0005ACC4</code>)</td>
+<td><code>VCT Error - ECT Multiplier</code> (<code>0x000BAC20</code>): 1.0 at all temperatures in this calibration</td>
+</tr>
+<tr>
+<td>Weighted error</td>
+<td><code>VCT_ErrorScaled_Compute</code> (<code>0x0005ACAE</code>)</td>
+<td><code>weighted error = RAM_g_fVCT_AngleError x speed gain x temperature gain</code></td>
+</tr>
+<tr>
+<td>Second term <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>VCT_ErrorGain2RPM_Select</code> (<code>0x0005ACDE</code>), <code>VCT_ErrorGain2ECT_Update</code> (<code>0x0005AD2E</code>), <code>VCT_Error2_Compute</code> (<code>0x0005AD18</code>)</td>
+<td>Same structure with other tables; it produces a second term whose input has not been identified</td>
+</tr>
+<tr>
+<td>Sum</td>
+<td><code>VCT_ErrorAccum_Sum</code> (<code>0x0005AD48</code>)</td>
+<td>Sum of the two terms</td>
+</tr>
+<tr>
+<td>Duty correction</td>
+<td><code>VCT_OCV_Correction_Lookup</code> (<code>0x0005AD58</code>)</td>
+<td>Table "Correction to Apply" (<code>0x000BAC8C</code> above the speed threshold, <code>0x000BACCC</code> below), indexed by the sum; result in <code>RAM_g_fVCT_OCV_DutyCorrection</code> (<code>0xFFFF8260</code>)</td>
+</tr>
+<tr>
+<td>Commanded duty</td>
+<td><code>VCT_ActualPos_Compute</code> (<code>0x0005A76C</code>)</td>
+<td><code>RAM_g_pfVCT_OCV_CmdDuty</code> (<code>0xFFFF8228</code>) = hold term, plus the correction depending on the state</td>
+</tr>
+<tr>
+<td>Smoothing</td>
+<td><code>VCT_BlendPos_Compute</code> (<code>0x0005A7EC</code>)</td>
+<td><code>RAM_g_fVCT_OCV_CmdDuty_Filt</code> (<code>0xFFFF8230</code>)</td>
+</tr>
+<tr>
+<td>Component by duty</td>
+<td><code>VCT_OCV_Component_Lookup</code> (<code>0x0005B126</code>)</td>
+<td><code>VCT Error - OCV Component for Commanded Duty</code> (<code>0x000BAD30</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp91"><rect x="53.3" y="33" width="630.7" height="254"/></clipPath><line x1="53.3" y1="34" x2="53.3" y2="286" stroke="#e3e6ea"/><text x="53.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-360</text><line x1="105.9" y1="34" x2="105.9" y2="286" stroke="#e3e6ea"/><text x="105.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-300</text><line x1="158.4" y1="34" x2="158.4" y2="286" stroke="#e3e6ea"/><text x="158.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-240</text><line x1="211" y1="34" x2="211" y2="286" stroke="#e3e6ea"/><text x="211" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-180</text><line x1="263.5" y1="34" x2="263.5" y2="286" stroke="#e3e6ea"/><text x="263.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-120</text><line x1="316.1" y1="34" x2="316.1" y2="286" stroke="#e3e6ea"/><text x="316.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-60</text><line x1="368.7" y1="34" x2="368.7" y2="286" stroke="#e3e6ea"/><text x="368.7" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="421.2" y1="34" x2="421.2" y2="286" stroke="#e3e6ea"/><text x="421.2" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="473.8" y1="34" x2="473.8" y2="286" stroke="#e3e6ea"/><text x="473.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="526.3" y1="34" x2="526.3" y2="286" stroke="#e3e6ea"/><text x="526.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="578.9" y1="34" x2="578.9" y2="286" stroke="#e3e6ea"/><text x="578.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">240</text><line x1="631.4" y1="34" x2="631.4" y2="286" stroke="#e3e6ea"/><text x="631.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">360</text><line x1="53.3" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="46.3" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">-700</text><line x1="53.3" y1="265" x2="684" y2="265" stroke="#e3e6ea"/><text x="46.3" y="268.5" font-size="10.5" text-anchor="end" fill="#5f6770">-600</text><line x1="53.3" y1="244" x2="684" y2="244" stroke="#e3e6ea"/><text x="46.3" y="247.5" font-size="10.5" text-anchor="end" fill="#5f6770">-500</text><line x1="53.3" y1="223" x2="684" y2="223" stroke="#e3e6ea"/><text x="46.3" y="226.5" font-size="10.5" text-anchor="end" fill="#5f6770">-400</text><line x1="53.3" y1="202" x2="684" y2="202" stroke="#e3e6ea"/><text x="46.3" y="205.5" font-size="10.5" text-anchor="end" fill="#5f6770">-300</text><line x1="53.3" y1="181" x2="684" y2="181" stroke="#e3e6ea"/><text x="46.3" y="184.5" font-size="10.5" text-anchor="end" fill="#5f6770">-200</text><line x1="53.3" y1="160" x2="684" y2="160" stroke="#e3e6ea"/><text x="46.3" y="163.5" font-size="10.5" text-anchor="end" fill="#5f6770">-100</text><line x1="53.3" y1="139" x2="684" y2="139" stroke="#e3e6ea"/><text x="46.3" y="142.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="53.3" y1="118" x2="684" y2="118" stroke="#e3e6ea"/><text x="46.3" y="121.5" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="53.3" y1="97" x2="684" y2="97" stroke="#e3e6ea"/><text x="46.3" y="100.5" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="53.3" y1="76" x2="684" y2="76" stroke="#e3e6ea"/><text x="46.3" y="79.5" font-size="10.5" text-anchor="end" fill="#5f6770">300</text><line x1="53.3" y1="55" x2="684" y2="55" stroke="#e3e6ea"/><text x="46.3" y="58.5" font-size="10.5" text-anchor="end" fill="#5f6770">400</text><line x1="53.3" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="46.3" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">500</text><path d="M53.3 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="368.7" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Accumulated error (weighted angle error)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Correction of the duty (per mille)</text><path d="M79.6 265 L97.1 265 L175.9 265 L193.5 181 L281.1 168.4 L333.6 164.2 L351.1 157.9 L359.9 151.6 L368.7 139 L377.4 133.8 L386.2 131.7 L412.5 127.4 L500.1 115.9 L508.8 55 L622.7 55 L640.2 55" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp91)"/><circle cx="79.6" cy="265" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="97.1" cy="265" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="175.9" cy="265" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="193.5" cy="181" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="281.1" cy="168.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="333.6" cy="164.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="351.1" cy="157.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="359.9" cy="151.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="368.7" cy="139" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="377.4" cy="133.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="386.2" cy="131.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="412.5" cy="127.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="500.1" cy="115.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="508.8" cy="55" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="622.7" cy="55" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="640.2" cy="55" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M79.6 265 L97.1 185.2 L175.9 176.8 L193.5 174.7 L281.1 162.1 L333.6 158.9 L351.1 152.7 L359.9 147.4 L368.7 139 L377.4 132.7 L386.2 130.6 L412.5 126.4 L500.1 114.8 L508.8 113.8 L622.7 99.1 L640.2 55" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp91)"/><circle cx="79.6" cy="265" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="97.1" cy="185.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="175.9" cy="176.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="193.5" cy="174.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="281.1" cy="162.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="333.6" cy="158.9" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="351.1" cy="152.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="359.9" cy="147.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="368.7" cy="139" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="377.4" cy="132.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="386.2" cy="130.6" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="412.5" cy="126.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="500.1" cy="114.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="508.8" cy="113.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="622.7" cy="99.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="640.2" cy="55" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><line x1="53.3" y1="139" x2="684" y2="139" stroke="#7a828c" stroke-dasharray="4 3"/><line x1="53.3" y1="13" x2="77.3" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="65.3" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="83.3" y="16.5" font-size="10.5" fill="#1f2328">Below RPM Threshold</text><line x1="211.4" y1="13" x2="235.4" y2="13" stroke="#1f2328" stroke-width="2.0"/><circle cx="223.4" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="241.4" y="16.5" font-size="10.5" fill="#1f2328">Above RPM Threshold</text></svg></div><figcaption><b>Figure 6.</b> The two stock variants of the table VCT Error - Correction to Apply: correction of the duty, in per mille, against the accumulated error. A weighted error of 11 corresponds to 1° of angle error. Towards advance the "Below" variant reaches its maximum of +400 from an error of +160; towards retard it stays at -200 down to an error of -200, then jumps to -600.</figcaption></figure>
+<ul>
+<li><strong>Example.</strong> At 3000 rpm the gain is 11. An error of +2° gives a weighted error of 22, hence a correction of about +36 per mille with the "Below" variant. A request from 0° to 25° gives 275: the correction is at its maximum, +400.</li>
+<li>The table is steep near zero: an error of 10, less than 1°, already gives +25 or -60. Small errors are corrected firmly.</li>
+<li>The table is not symmetric. In the "Below" variant, the advance side saturates at +400 from +160, while the retard side reaches -600 only from -220.</li>
+<li>The speed threshold that selects the variant is 7000 rpm. The "Below" variant is therefore probably always used in this calibration; the selection flag has not been traced. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p><strong>Output path.</strong> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The functions <code>VCT_OCV_Advance_IPC_Send</code> (<code>0x00006CD0</code>), <code>VCT_OCV_Retard_IPC_Send</code> (<code>0x00006CE8</code>), <code>VCT_OCV_Advance_Dispatch</code> (<code>0x00008780</code>), <code>VCT_OCV_Retard_Dispatch</code> (<code>0x00008796</code>) and <code>VCT_OCV_SetPort_Advance</code> (<code>0x0000F502</code>) carry the word OCV in their name, but their roles have not been proven. <code>VCT_OCV_SetPort_Advance</code> pushes bytes into an event queue, <code>g_VCT_OCV_StateMachine_Queue</code> (<code>0xFFFF5140</code>). The write of <code>g_fVCT_OCV_Duty</code> into a timer register has not been found. The terminal and its possible timer channels are listed in <a href="pinout.html">Connector and pinout</a>.</p>
+<h3 id="diagnostics"><span class="secno">2.7</span>Diagnostics<a class="anchor" href="#diagnostics" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fault code</th>
+<th>Description</th>
+<th>Index in the table</th>
+<th>Activation byte</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0011</td>
+<td>Camshaft timing over-advanced</td>
+<td>340</td>
+<td><code>0x000DD343</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P0012</td>
+<td>Camshaft timing over-retarded</td>
+<td>341</td>
+<td><code>0x000DD344</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P2088</td>
+<td>Oil control valve circuit, low input</td>
+<td>338</td>
+<td><code>0x000DD341</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P2089</td>
+<td>Oil control valve circuit, high input</td>
+<td>339</td>
+<td><code>0x000DD342</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P0016</td>
+<td>Crankshaft and camshaft correlation</td>
+<td>325</td>
+<td><code>0x000DD334</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>, role <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The codes are in <code>ROM_DTC_CodeTable</code> (<code>0x000DCE72</code>) and the activations in <code>ROM_DTC_ActivationFlags</code> (<code>0x000DD1EF</code> plus the index), the same scheme as for the evaporative system (see <a href="evap.html">Evaporative system</a> and <a href="mil-dtc.html">Warning lamp and fault codes</a>).</p>
+<ul>
+<li>P0661 and P0662 (variable intake air solenoid valve) and P2004 to P2010 (variable intake flap) concern the intake manifold tuning valve, not the cam timing.</li>
+<li><strong>Latched faults.</strong> <code>VCT_DiagFault_Latch</code> (<code>0x0005AF26</code>) sets <code>RAM_g_bVCT_DTC_Latched_A</code> (<code>0xFFFF237C</code>) when <code>RAM_g_bVCT_DiagTestA_Fail</code> (<code>0xFFFF874C</code>) equals 1 and the system is present, and <code>RAM_g_bVCT_DTC_Latched_B</code> (<code>0xFFFF237E</code>) on a second flag. <code>VCT_DiagMonitor_Update</code> (<code>0x000660E4</code>) drives the test. The exact association with P0011 and P0012 is inferred. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Effect of a latched fault.</strong> The load compensation is cut, <code>Load_Limit</code> switches to its "VCT inactive" table and the control stops (see <a href="load-scaling.html">Load scaling</a>).</li>
+</ul>
+<h3 id="interactions"><span class="secno">2.8</span>Interactions with other functions<a class="anchor" href="#interactions" aria-label="Link to this section">#</a></h3>
+<p><strong>Load.</strong> Shifting the cam changes the air really drawn in. The load model takes it into account with a compensation added to <code>Load_Scaling</code>. The three tables compare as follows. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>VCT Target</code></th>
+<th><code>Load_Scaling</code></th>
+<th><code>Load_Scaling_VCT_Comp_Add_VCT_5</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Address</td>
+<td><code>0x000BADC4</code></td>
+<td><code>0x000CA1F0</code></td>
+<td><code>0x000CA61C</code></td>
+</tr>
+<tr>
+<td>Size</td>
+<td>13 x 15</td>
+<td>14 x 17</td>
+<td>14 x 15</td>
+</tr>
+<tr>
+<td>Load axis</td>
+<td>Normalised load, filtered, after <code>Load_Scaling</code></td>
+<td>Raw load, before</td>
+<td>Raw load</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>Degrees of cam advance</td>
+<td>Multiplier centred on 1</td>
+<td>Addition to the multiplier, 0 to 0.092</td>
+</tr>
+<tr>
+<td>Active</td>
+<td>When <code>RAM_g_bVCT_ControlActive</code> = 1</td>
+<td>Always</td>
+<td>When <code>RAM_g_bVCT_ControlActive</code> = 1 and three guards</td>
+</tr>
+<tr>
+<td>Shared ramp</td>
+<td><code>RAM_g_fVCT_AuthorityRamp</code></td>
+<td>No</td>
+<td><code>RAM_g_fVCT_AuthorityRamp</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>No computation links the cam target directly to the load compensation. They share the gate <code>RAM_g_bVCT_ControlActive</code> and the ramp. The compensation therefore assumes that the cam really reaches the angle asked by <code>VCT Target</code> at the same operating point. The details are in <a href="load-scaling.html">Load scaling</a> and <a href="load-model.html">Engine load model</a>, which also covers the names <code>Load_VCT_InGear_Table</code> and <code>Load_VCT_NotInGear_Table</code>.</p>
+<p>The target depends on the load, and the load depends on the cam through the real filling. The loop is:</p>
+<pre><code class="language-text">raw load (air-flow meter) -&gt; Load_Scaling (+ ramp x compensation) -&gt; normalised load
+  -&gt; filter -&gt; cam target -&gt; cam moved -&gt; air really drawn in -&gt; air-flow meter -&gt; raw load
+</code></pre>
+<p>Practical consequences:</p>
+<ol>
+<li><strong>Distorted load.</strong> A badly calibrated <code>Load_Scaling</code> shifts the row read in <code>VCT Target</code>.</li>
+<li><strong>Target not reached</strong> (cold oil, slow valve, end stop): the compensation is still applied. The comparison of <code>RAM_g_fVCT_DesiredAngle</code> and <code>RAM_g_fVCT_ActualAngle</code> in a log shows it.</li>
+<li><strong>Order of work</strong> after a change of the target: <code>Load_Scaling</code> first, with the cam at rest (cold engine), then the compensation, with the cam active.</li>
+</ol>
+<p><strong>Spark.</strong> The state <code>RAM_g_bVCT_ControlActive</code> also gates <code>Spark_Limit_VCTAdd_Compute</code>, which adds to the spark limit, and the ramp multiplies this addition (see <a href="spark-timing.html">Spark timing</a>). The load that indexes the spark tables is the one corrected for the cam.</p>
+<p><strong>Knock.</strong> An earlier intake closing raises the pressure at the end of compression, which makes knock more likely. With a larger overlap or other cams, the closing of a valve can also fall inside the listening window of the knock sensor (see <a href="knock.html">Knock detection</a>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Fault.</strong> A latched fault cuts the load compensation and switches <code>Load_Limit</code> to its "VCT inactive" table.</p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<h3 id="target-map"><span class="secno">3.1</span>Target map<a class="anchor" href="#target-map" aria-label="Link to this section">#</a></h3>
+<p><code>VCT Target</code> (<code>0x000BADC4</code>, descriptor <code>0x00092DC0</code>, 13 engine speeds by 15 loads, floats, in degrees). Engine speed axis at <code>0x000BAD54</code>, load axis at <code>0x000BAD88</code>. The load is <code>RAM_g_fVCT_TargetLoad_Filt</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-map" id="fig-7"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Filtered load</span><span class="xl">Engine speed (rpm)</span></th><th>500</th><th>1000</th><th>1500</th><th>2000</th><th>2500</th><th>3000</th><th>3500</th><th>4000</th><th>4500</th><th>5000</th><th>5500</th><th>6000</th><th>6500</th></tr></thead><tbody><tr><th>0.125</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.188</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.25</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.312</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.375</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.438</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.5</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.562</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.625</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.688</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td></tr><tr><th>0.75</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td></tr><tr><th>0.812</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td></tr><tr><th>0.875</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td></tr><tr><th>0.938</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td></tr><tr><th>1.0</th><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.000)">0</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.450)">25</td><td style="background:rgba(31,78,121,0.360)">20</td><td style="background:rgba(31,78,121,0.270)">15</td><td style="background:rgba(31,78,121,0.180)">10</td><td style="background:rgba(31,78,121,0.090)">5</td></tr></tbody></table><div class="map-unit">Values in degrees of cam advance</div></div></div><figcaption><b>Figure 7.</b> The stock VCT Target map. The cam is at rest at 500 and 1000 rpm and at the lowest load. The largest value, 25°, covers the high loads from 1500 to 4500 rpm.</figcaption></figure>
+<p>The table definition also lists a second map, <code>[Flex] VCT Target</code> at <code>0x000F0810</code>, with <code>[Flex] VCT Target Blend</code> at <code>0x000F0DB0</code>. They belong to the flex-fuel and blending features of a patched <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>, described in the guide <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>. In the stock image this area holds no data. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="gates-and-measurement"><span class="secno">3.2</span>Gates and measurement<a class="anchor" href="#gates-and-measurement" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VCT Activation - ECT Threshold</code> (<code>VCT_Activation_ECT_Threshold</code>)</td>
+<td><code>0x000BA990</code></td>
+<td>63 °C</td>
+</tr>
+<tr>
+<td><code>CAL_fVCT_Activation_ECT_Hyst</code></td>
+<td><code>0x000BA994</code></td>
+<td>5 °C</td>
+</tr>
+<tr>
+<td><code>CAL_bVCT_ForceFault</code></td>
+<td><code>0x000BA947</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>CAL_bVCT_DisableOnDSCTorqueRed</code></td>
+<td><code>0x000BA948</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>CAL_bVCT_SystemPresent</code></td>
+<td><code>0x000BA949</code></td>
+<td>255</td>
+</tr>
+<tr>
+<td><code>CAL_fVCT_AuthorityRamp_Gain</code></td>
+<td><code>0x000BA984</code></td>
+<td>0.78125</td>
+</tr>
+<tr>
+<td><code>CAL_fVCT_DSCTorqueRed_TargetMult</code></td>
+<td><code>0x000BA98C</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>CAL_fVCT_TargetLoad_FilterCoef</code></td>
+<td>not given</td>
+<td>0.75</td>
+</tr>
+<tr>
+<td><code>CAL_fVCT_TargetLoad_FastDropThr</code></td>
+<td>not given</td>
+<td>0.078</td>
+</tr>
+<tr>
+<td><code>CAL_fVCT_ZeroRef_Default_deg</code></td>
+<td><code>0x000BA96C</code></td>
+<td>24.94°</td>
+</tr>
+<tr>
+<td>Tolerance of the learned zero</td>
+<td><code>0x000BA970</code></td>
+<td>12°</td>
+</tr>
+<tr>
+<td><code>VCT Error - CKP to CMP Synchronizing Offset</code></td>
+<td><code>0x000BAA28</code></td>
+<td>13 values by engine speed, 500 to 6500 rpm: 9.58, 9.75, 10.24, 10.70, 10.85, 10.91, 11.11, 11.15, 11.51, 11.60, 11.52, 11.18, 11.35</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="control-loop"><span class="secno">3.3</span>Control loop<a class="anchor" href="#control-loop" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Axis</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VCT Error - RPM Threshold</code> (<code>0x000BA998</code>)</td>
+<td>none</td>
+<td>7000 rpm: the threshold is never exceeded</td>
+</tr>
+<tr>
+<td><code>VCT Error - Multiplier</code>, "Above RPM Threshold" (<code>0x000BAA90</code>)</td>
+<td>Engine speed, 500 to 6500 rpm</td>
+<td>9, 9, 9, 9, 10, 10, 10, 10, 10, 11, 11, 11, 11</td>
+</tr>
+<tr>
+<td><code>VCT Error - Multiplier</code>, "Below RPM Threshold" (<code>0x000BAAF8</code>)</td>
+<td>Engine speed, 500 to 6500 rpm</td>
+<td>10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11</td>
+</tr>
+<tr>
+<td><code>VCT Error - ECT Multiplier</code> (<code>0x000BAC20</code>)</td>
+<td>Coolant, -40 to 120 °C in steps of 20</td>
+<td>1.0 everywhere</td>
+</tr>
+<tr>
+<td><code>VCT Error - Correction to Apply</code>, "Above RPM Threshold" (<code>0x000BAC8C</code>)</td>
+<td>Accumulated error</td>
+<td>-600, -220, -180, -170, -110, -95, -65, -40, 0, 30, 40, 60, 115, 120, 190, 400</td>
+</tr>
+<tr>
+<td><code>VCT Error - Correction to Apply</code>, "Below RPM Threshold" (<code>0x000BACCC</code>)</td>
+<td>Accumulated error</td>
+<td>-600, -600, -600, -200, -140, -120, -90, -60, 0, 25, 35, 55, 110, 400, 400, 400</td>
+</tr>
+<tr>
+<td><code>VCT Error - OCV Component for Commanded Duty</code> (<code>0x000BAD30</code>)</td>
+<td>Commanded duty, 100 to 1000</td>
+<td>4.6, 4.15, 3.7, 3.25, 2.8, 2.35, 1.9, 1.45, 1.0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Axis of the accumulated error, <code>VCT_ERR_ACCUM</code> (<code>0x000B8438</code>): -330, -310, -220, -200, -100, -40, -20, -10, 0, 10, 20, 50, 150, 160, 290, 310.</p>
+<p>Constants of the hold term: lower limit 350, upper limit 850, neutral value 600, step <code>FLOAT_4_34</code> = 4.34.</p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+<th>Identifier or use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_fVCT_ActualAngle</code></td>
+<td><code>0xFFFF81FC</code></td>
+<td>float, degrees</td>
+<td><code>VT_ACT</code>, <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x16CD</code>, signed 16 bits x 0.0625 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_ActualAngle_Filt</code></td>
+<td><code>0xFFFF8200</code></td>
+<td>float, degrees</td>
+<td>Filtered actual angle</td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_DesiredAngle</code></td>
+<td><code>0xFFFF8204</code></td>
+<td>float, degrees</td>
+<td>Target</td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_DesiredAngle_Raw</code></td>
+<td><code>0xFFFF8208</code></td>
+<td>float, degrees</td>
+<td>Target before its filter</td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_AngleError</code></td>
+<td><code>0xFFFF8220</code></td>
+<td>float, degrees</td>
+<td><code>VT_DIFF</code>, DID <code>0x16CE</code>, signed 16 bits x 0.0625 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_TargetLoad_Filt</code></td>
+<td><code>0xFFFF821C</code></td>
+<td>float</td>
+<td>Load axis of <code>VCT Target</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_TargetTable_Out</code></td>
+<td><code>0xFFFF82A8</code></td>
+<td>float, degrees</td>
+<td>Raw output of the table</td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_AuthorityRamp</code></td>
+<td><code>0xFFFF820C</code></td>
+<td>float, 0 to 1</td>
+<td>Ramp</td>
+</tr>
+<tr>
+<td><code>RAM_g_bVCT_ControlActive</code></td>
+<td><code>0xFFFF8293</code></td>
+<td>byte</td>
+<td>Control allowed</td>
+</tr>
+<tr>
+<td><code>RAM_g_bVCT_ECTEnable</code></td>
+<td><code>0xFFFF82A4</code></td>
+<td>byte</td>
+<td>Coolant at or above 63 °C</td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_CamPhaseRaw_deg</code></td>
+<td><code>0xFFFF81F0</code></td>
+<td>float, degrees</td>
+<td>Raw phase</td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_LearnedZeroRef_deg</code></td>
+<td><code>0xFFFF235C</code></td>
+<td>float, degrees</td>
+<td>Learned zero, protected area</td>
+</tr>
+<tr>
+<td><code>g_fVCT_OCV_Duty</code></td>
+<td><code>0xFFFF236C</code></td>
+<td>float</td>
+<td>Learned hold term, protected area</td>
+</tr>
+<tr>
+<td><code>RAM_g_pfVCT_OCV_CmdDuty</code></td>
+<td><code>0xFFFF8228</code></td>
+<td>float</td>
+<td>Commanded duty: hold plus correction</td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_OCV_CmdDuty_Filt</code></td>
+<td><code>0xFFFF8230</code></td>
+<td>float</td>
+<td>Commanded duty, smoothed</td>
+</tr>
+<tr>
+<td><code>RAM_g_fVCT_OCV_DutyCorrection</code></td>
+<td><code>0xFFFF8260</code></td>
+<td>float</td>
+<td>Correction from the table</td>
+</tr>
+<tr>
+<td><code>g_fCC_Switch_FilteredSignal</code></td>
+<td><code>0xFFFF8280</code></td>
+<td>float, per cent</td>
+<td><code>VT_DUTY</code>, DID <code>0x16CF</code>, 16 bits x 0.0030518 %; the name is doubtful, see below</td>
+</tr>
+<tr>
+<td><code>g_fVCT_ActualPos_B</code></td>
+<td><code>0xFFFF8284</code></td>
+<td>float</td>
+<td>DID <code>0x1724</code>, one byte x 35 / 255</td>
+</tr>
+<tr>
+<td><code>g_bVCT_StatusByte</code></td>
+<td><code>0xFFFF82A6</code></td>
+<td>byte</td>
+<td>State of the controller</td>
+</tr>
+<tr>
+<td><code>g_bVCT_AtTarget</code></td>
+<td><code>0xFFFF82A3</code></td>
+<td>byte</td>
+<td>At target</td>
+</tr>
+<tr>
+<td><code>g_bVCT_HoldCounter</code></td>
+<td><code>0xFFFF828B</code></td>
+<td>byte</td>
+<td>Consecutive cycles at target</td>
+</tr>
+<tr>
+<td><code>g_bVCT_Mode</code></td>
+<td><code>0xFFFF82A5</code></td>
+<td>byte</td>
+<td>DID <code>0x1708</code>, bit <code>0x40</code>; meaning doubtful, see below</td>
+</tr>
+<tr>
+<td><code>RAM_g_bVCT_DTC_Latched_A</code>, <code>RAM_g_bVCT_DTC_Latched_B</code></td>
+<td><code>0xFFFF237C</code>, <code>0xFFFF237E</code></td>
+<td>complemented bytes</td>
+<td>Latched faults</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a first log, four values are enough: the engine speed, <code>RAM_g_fVCT_TargetLoad_Filt</code>, <code>RAM_g_fVCT_DesiredAngle</code> and <code>RAM_g_fVCT_ActualAngle</code>. A lasting gap between the last two means that the phaser does not follow.</p>
+<h3 id="names"><span class="secno">4.1</span>Names and addresses<a class="anchor" href="#names" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+<th>Earlier label</th>
+<th>Evidence for the name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x000597F8</code></td>
+<td><code>VCT_CamPhaseRaw_Measure</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005997E</code></td>
+<td><code>VCT_ZeroRef_Learn</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x000596E6</code></td>
+<td><code>VCT_ZeroRef_ResetToDefault</code></td>
+<td>none</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x00059AF0</code></td>
+<td><code>VCT_ZeroLearn_Conditions</code></td>
+<td>none</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x0005ADC4</code></td>
+<td><code>VCT_ZeroRef_RangeCheck</code></td>
+<td>none</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x0005AC74</code></td>
+<td><code>VCT_ErrorGainRPM_Select</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005ACDE</code></td>
+<td><code>VCT_ErrorGain2RPM_Select</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005ACAE</code></td>
+<td><code>VCT_ErrorScaled_Compute</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005ACC4</code></td>
+<td><code>VCT_ErrorGainECT_Update</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005AD2E</code></td>
+<td><code>VCT_ErrorGain2ECT_Update</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005AD18</code></td>
+<td><code>VCT_Error2_Compute</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005AD48</code></td>
+<td><code>VCT_ErrorAccum_Sum</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005AD58</code></td>
+<td><code>VCT_OCV_Correction_Lookup</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005B126</code></td>
+<td><code>VCT_OCV_Component_Lookup</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005AD7E</code></td>
+<td><code>VCT_FaultCode_Update</code></td>
+<td>none</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x0005AED0</code></td>
+<td><code>VCT_LoadCompInhibit_Update</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005B1EC</code></td>
+<td><code>VCT_InhibitB_Update</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0x0005B0A0</code></td>
+<td><code>VCT_LatchPos_Update</code></td>
+<td>none</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x0005B13A</code></td>
+<td><code>VCT_OCV_Feedback_Filter</code></td>
+<td>none</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0x0005A3A8</code></td>
+<td><code>VCT_EnableCounter_Update</code></td>
+<td>none</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF8260</code></td>
+<td><code>RAM_g_fVCT_OCV_DutyCorrection</code></td>
+<td><code>g_fVCT_PosOffset</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF8228</code></td>
+<td><code>RAM_g_pfVCT_OCV_CmdDuty</code></td>
+<td><code>g_pfVCT_ActualPos_Ptr</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF8230</code></td>
+<td><code>RAM_g_fVCT_OCV_CmdDuty_Filt</code></td>
+<td><code>g_fVCT_ComputedPos</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Four names are kept although their meaning is doubtful.</p>
+<ul>
+<li><strong><code>g_fCC_Switch_FilteredSignal</code></strong> (<code>0xFFFF8280</code>, DID <code>0x16CF</code>, <code>VT_DUTY</code>), <strong><code>g_fCC_Switch_AN15_Scaled</code></strong>, <strong><code>g_wCC_Switch_AN15_Raw</code></strong> and the <code>CC_ADC_AN15_*</code> functions. The names suggest the cruise control. The code that reads or writes them is in the cam timing area, conditioned by <code>RAM_g_bVCT_SystemPresent</code> and <code>RAM_g_bVCT_InhibitB</code>. <code>g_fCC_Switch_FilteredSignal</code> is computed by <code>VCT_OCV_Feedback_Filter</code> (<code>0x0005B13A</code>) from the analogue channel AN15, from the component by commanded duty and from a speed reference. The channel may be a measurement of the current of the valve. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong><code>g_bVCT_Mode</code></strong> (<code>0xFFFF82A5</code>). DID <code>0x1708</code>, bit <code>0x40</code>, describes it as a torque reduction asked by the stability control, whereas more than twenty references in the cam control read it as a control mode. The two uses probably do not overlap. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong><code>g_fVCT_ActualPos_B</code></strong> (<code>0xFFFF8284</code>). DID <code>0x1724</code> describes it as a second position measurement, divided by 255 and multiplied by 35. It is used in <code>VCT_AngleError_Compute</code>, <code>VCT_AtTarget_Evaluate</code> and <code>VCT_CamAngle_ComputeTarget</code>.</li>
+<li><strong><code>VCT_OCV_Advance_IPC_Send</code>, <code>VCT_OCV_Retard_IPC_Send</code>, <code>VCT_OCV_Advance_Dispatch</code>, <code>VCT_OCV_Retard_Dispatch</code></strong>: the word OCV is not proven.</li>
+</ul>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The forum discussed the cam control mostly around one question: how far the phaser can go. The guide by NyxOne describes how to tune the target with the blending feature. The table compares each statement with the stock LFH9EE calibration.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Name of the map</td>
+<td><code>VCT Target</code> is the table to set, under "Engine Control - VCT" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - VCT / VVT</a></td>
+<td><code>VCT Target</code> at <code>0x000BADC4</code>, 13 x 15, by engine speed and filtered load.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Largest stock value</td>
+<td>25 is the maximum of the stock map, on an NC1 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a>; "from the factory the maximum advance is 25" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, NyxOne</a>. Another member recalls 30, from memory <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, albuquerquefx</a>.</td>
+<td>25° in LFH9EE.</td>
+<td>Agrees; the value of 30 differs and was given as uncertain</td>
+</tr>
+<tr>
+<td>Shape of the stock map at full load</td>
+<td>Runs with fixed angles on a stock NC1: the largest angle is best at low speed and 5° at peak power, so the stock full-load values are well placed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a>. The factory use is aimed at emissions and economy; more advance at low speed and none at high speed gives torque <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.64, albuquerquefx</a>.</td>
+<td>At full load: 25° from 1500 to 4500 rpm, then 20°, 15°, 10° and 5° at 6500 rpm. Part load: 15° to 20°.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Zero of the angle</td>
+<td>Zero is a relative position: with the cam at rest the ECU can calibrate its zero again, and values below zero are limited to 0 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, speeps</a>. A target of -5° gave a logged minimum of 0.00 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, shifty35</a>. Unplugging the valve sends the cam to full retard <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, David Ferguson</a>.</td>
+<td><code>VCT_ZeroRef_Learn</code> stores the phase at rest; the actual angle is limited between 0 and 160.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Formula of the angle</td>
+<td><code>180 x cam capture interval / crank capture interval</code>, plus an offset by engine speed from 9.58 at 500 rpm to 11.35 at 7500 rpm, minus a synchronising offset of about 24 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, speeps</a>. The calibration of the log is not stated.</td>
+<td>Raw phase minus learned zero, default 24.94°. The table <code>VCT Error - CKP to CMP Synchronizing Offset</code> holds 9.58 at 500 rpm and 11.35 at 6500 rpm, its last point. Its reader is not traced.</td>
+<td>Agrees on the numbers. The post gives the role of the table, which the notes leave open: an offset added to the raw phase</td>
+</tr>
+<tr>
+<td>Range of the phaser</td>
+<td>Workshop documentation of the later model: 30° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, dbuzz</a>. An opened actuator: about 17° at the cam, 34° at the crank <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, dbuzz</a>. With another engine computer: 34° reached for 35° asked, on several engines <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, David Ferguson</a>. A target of 35 entered in the tables was reached <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, speeps</a>. An NC1 first stopped at 28° to 29° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.58, agolac</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, agolac</a>, then reached 35° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, agolac</a>.</td>
+<td>No limit between 25° and 160° appears in the notes: the stock map stops at 25°, the actual angle is limited to 160. DID <code>0x1724</code> has a full scale of 35.</td>
+<td>Not established in the ROM; the community measurements point to 34° or 35°</td>
+</tr>
+<tr>
+<td>Unit of the angle</td>
+<td>17° of cam for 34° of crank on the opened actuator <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, dbuzz</a>.</td>
+<td>Unit inferred as crank degrees from the load model.</td>
+<td>Agrees with the inference</td>
+</tr>
+<tr>
+<td>Software limit near 30°</td>
+<td>Suspected at first <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, shifty35</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, albuquerquefx</a>, then given up after the logs at 35° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, shifty35</a>.</td>
+<td>None found.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Duty of the valve</td>
+<td>The identifier of the duty, <code>0x16CF</code>, is read as 16 bits x 0.003051757812 %; it briefly reaches 100 %, so the duty has no hard limit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.66, shifty35</a>.</td>
+<td>DID <code>0x16CF</code>: 16 bits x 0.0030518 %. Hold term limited to 350 to 850 per mille, correction -600 to +400: the sum can reach 0 and 1000.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Control law</td>
+<td>Described as a proportional, integral and derivative loop <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.123, shifty35</a>.</td>
+<td>A learned hold term adjusted in steps of 4.34, plus a correction read in a table of the weighted error. No derivative term appears in the notes.</td>
+<td>Differs on the form of the law</td>
+</tr>
+<tr>
+<td>Speed of the phaser</td>
+<td>From 0° to 35° in almost one second after a fast change of the throttle, on engines with stiffer valve springs; question about a rate limit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.127, shifty35</a>.</td>
+<td>No rate limit in the notes. The speed follows from the correction table, the load filter and the hydraulics.</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Cam at rest when the pedal is released</td>
+<td>The angle falls to zero when the throttle closes, even with a target above zero in the lowest load column <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.127, shifty35</a>. There is no separate idle map; a condition may force zero at idle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a>.</td>
+<td>One of the gates is <code>g_bFuelCut_EngageCondition</code> = 0. If this flag follows the deceleration fuel cut, it explains the observation. The role of <code>RAM_g_bVCT_InhibitRequest</code> is also open.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Temperature gate</td>
+<td>The cam control is off below 63 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.107, NyxOne quoted by shifty35</a></td>
+<td><code>VCT Activation - ECT Threshold</code> = 63 °C of coolant, with 5 °C of hysteresis.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>"VCT &gt; 5"</td>
+<td>The load compensation and the spark limit addition apply only when the cam angle is above 5° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.69, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.107, shifty35</a></td>
+<td>The notes find no test of 5° on these paths: the gate is <code>RAM_g_bVCT_ControlActive</code>, with the ramp. The value 5° appears in <code>g_bVCT_AtTarget</code>.</td>
+<td>Differs on the condition</td>
+</tr>
+<tr>
+<td>Load compensation</td>
+<td>The load scaling corrects the load for the cam; its addition is zero on the 1.8 L, which has no cam phaser <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.81, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Load</a>. All the factory values are positive <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.107, shifty35</a>.</td>
+<td>Addition from 0 to 0.092, active with the cam control.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Stability control</td>
+<td>No cam request is seen from the stability control; perhaps a flag sets the target to zero <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.94, speeps</a></td>
+<td>During a torque reduction the target is multiplied by <code>CAL_fVCT_DSCTorqueRed_TargetMult</code> = 0.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Engines without phaser</td>
+<td>Logging the cam angle on a 1.8 L makes the logger fail <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Logging</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, AlexE</a></td>
+<td><code>CAL_bVCT_SystemPresent</code> = 255 in LFH9EE, a 2.0 L calibration.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>A wrong reading of the error</td>
+<td>The logged error shows values above 4000 on another NC1 calibration <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.92, nnamssorxela</a></td>
+<td>DID <code>0x16CE</code> is a signed 16-bit value x 0.0625: a small negative error read as unsigned gives about 4096. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Explains the observation</td>
+</tr>
+<tr>
+<td>Blending</td>
+<td><code>[Flex] VCT Target</code> is the end point and <code>[Flex] VCT Target Blend</code> the share, for example six steps from 35° to 0°; fixed angles should be kept to full load <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a></td>
+<td>Both tables are listed at <code>0x000F0810</code> and <code>0x000F0DB0</code>; the stock image holds no data there.</td>
+<td>Feature of a patched ROM</td>
+</tr>
+<tr>
+<td>Method</td>
+<td>Compare the load between runs at fixed angles: more load at the same speed means better filling <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a>, method credited to shifty35</td>
+<td>The loop between cam and load in the ROM: the cam changes the air measured, hence the load.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Other cams</td>
+<td>With longer cams: raise the idle, redo the load scaling, then the spark and cam maps <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - CAMs</a>. The travel of the phaser should be limited mechanically when the cams could touch the pistons <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.65, David Ferguson</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, shifty35</a>.</td>
+<td><code>VCT Target</code> is read with a load that itself depends on <code>Load_Scaling</code>. The ROM has no knowledge of the valve clearance.</td>
+<td>Agrees; the mechanical limit is not covered by the ROM</td>
+</tr>
+<tr>
+<td>Two maps on another engine</td>
+<td>The stock 2.5 L of another Mazda model is said to have one map for closed loop and one for open loop <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Engine Control - VCT</a></td>
+<td>LFH9EE has one target map.</td>
+<td>Not found in the ROM; other engine</td>
+</tr>
+<tr>
+<td>Phaser stuck advanced</td>
+<td>35° constant for 30° asked, once <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.90, AlexE</a></td>
+<td>Fault code P0011 is enabled; its link with the latched faults is not proven.</td>
+<td>Open</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The sources and the ROM agree on the map, its stock maximum of 25°, the self-learned zero and the 63 °C gate. The forum adds two things the notes do not hold: the mechanical range of the phaser, about 34° to 35° at the crank, and the role of the "synchronising offset" table as an offset by engine speed added to the raw phase. The ROM corrects two community readings: the load and spark additions are gated by the control state, not by an angle above 5°, and the control law is a learned hold term plus a table, not a classic three-term loop.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method, the example maps and the case of other cams are in <a href="tuning-vct.html">Cam timing tuning</a>. The points below follow directly from the mechanism.</p>
+<ul>
+<li><strong>Start from the stock map.</strong> It already advances the cam at low and medium speed and returns it at high speed. The community gains are small on a stock engine. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - VCT / VVT</a></li>
+<li><strong>Change the target, then the load.</strong> After a change of <code>VCT Target</code>: <code>Load_Scaling</code> with the cam at rest, then the compensation with the cam active.</li>
+<li><strong>No large step between neighbouring cells.</strong> The load that indexes the map depends on the cam, and the load filter is weak. A step of more than 5° can make the loop oscillate. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Check that the cam follows.</strong> Above the stock maximum of 25°, compare <code>RAM_g_fVCT_ActualAngle</code> (<code>0xFFFF81FC</code>) with <code>RAM_g_fVCT_DesiredAngle</code> (<code>0xFFFF8204</code>) in a log, and cap the map at the angle really reached.</li>
+<li><strong>Other cams.</strong> A longer intake duration moves the closing later by half the difference, at the same target: 14.5° later for cams of 237° against the stock 208°. Recovering the stock closing asks for more advance, within the range of the phaser and the clearance between valves and pistons. A longer duration also adds overlap, so the part-load targets usually come down. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Watch the knock.</strong> An earlier closing raises the effective compression.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ol>
+<li>Hardware output of the valve: the write of the commanded duty into the timer and the pin driven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Unit of the angle, crank or cam degrees, and range of the phaser. The largest stock target is 25°. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Unit of the duty, per mille being likely, and its correspondence with the identifier <code>VT_DUTY</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Meaning of <code>g_bVCT_StatusByte</code> (<code>0x08</code>, <code>0x10</code>, <code>0x20</code>, <code>0x40</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Channel AN15: measurement of the valve or signal of the cruise control. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Selection between the "Above" and "Below RPM Threshold" variants; the threshold is 7000 rpm. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Association of the latched faults A and B with P0011, P0012, P2088 and P2089. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Installed cam centres (<code>ICL</code>, <code>ECL</code>) and stock exhaust duration, needed for exact diagrams. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Which sensor edge gives the phase: a log of <code>RAM_g_fVCT_CamPhaseRaw_deg</code> with the cam at rest and with the cam advanced settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Function that reads <code>VCT Error - CKP to CMP Synchronizing Offset</code> (<code>0x000BAA28</code>). The forum describes it as an offset added to the raw phase. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Exact role of <code>RAM_g_bVCT_InhibitRequest</code> (<code>0xFFFF7226</code>) in the gates: to settle by finding all its writers or by observing the byte on the car. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Period of <code>VCT_AuthorityRamp_Update</code>, hence the duration of the 164-call ramp in seconds: a log of <code>RAM_g_fVCT_AuthorityRamp</code> after the coolant crosses 63 °C settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Exact form of the <code>Util_MaskApply_u32</code> filter in <code>VCT_TargetLoad_Filter</code> and sign convention of <code>RAM_g_fLoadTarget_MinusNorm</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Meaning of the "VCT &gt; 5" suffix of two definition names, and of the enable counter handled by <code>VCT_EnableCounter_Update</code> (<code>0x0005A3A8</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ol>
+<nav class="pager"><a class="prev" href="maf-ltft-grid.html"><span>Previous</span>Air-flow breakpoints and the long-term trim grid</a><a class="next" href="fuel-modes.html"><span>Next</span>Fuel modes: open loop and closed loop</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#the-four-valve-events">The four valve events</a></li><li><a href="#what-advancing-the-intake-cam-changes">What advancing the intake cam changes</a></li><li><a href="#the-phaser-and-its-oil-control-valve">The phaser and its oil control valve</a></li><li><a href="#why-the-control-is-a-feedback-loop">Why the control is a feedback loop</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#actual-angle">Actual cam angle</a></li><li><a href="#gates">Activation gates</a></li><li><a href="#ramp">Authority ramp</a></li><li><a href="#target">Target</a></li><li><a href="#controller-state">Controller state</a></li><li><a href="#ocv">Command of the oil control valve</a></li><li><a href="#diagnostics">Diagnostics</a></li><li><a href="#interactions">Interactions with other functions</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#target-map">Target map</a></li><li><a href="#gates-and-measurement">Gates and measurement</a></li><li><a href="#control-loop">Control loop</a></li></ul></li><li><a href="#variables">Variables to observe</a><ul><li><a href="#names">Names and addresses</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

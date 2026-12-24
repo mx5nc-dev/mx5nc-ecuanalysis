@@ -1,0 +1,2086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connector, sensors and actuators · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/pinout.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu" open><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html" class="cur">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 2 · The ECU</div>
+<h1>Connector, sensors and actuators</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> has two connectors of 60 positions. The workshop manual gives, for each terminal, the signal, the device connected and the voltage to expect. Eighteen terminals carry fast signals and are checked with an oscilloscope.</li>
+<li>Every signal follows the same path: terminal, conditioning circuit, pin of the microcontroller, register, variable in <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span>. The <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> proves the last three links. The link between a terminal and a pin is made by function, because the wiring of the board is not known.</li>
+<li>Twenty of the 32 analogue channels are read. Each sensor has its channel, its copy in RAM and its variable; they are listed channel by channel.</li>
+<li>The two positions that matter for safety, pedal and throttle, are each measured by two tracks that must agree.</li>
+<li>Almost every output switches its load to ground. At the terminal, "below 1.0 V" therefore means "on" and "battery voltage" means "off".</li>
+<li>Injectors and coils are on one-shot timer outputs, relays and the <abbr title="Exhaust Gas Recirculation — Recirculating part of the exhaust into the intake to reduce emissions and knock.">EGR</abbr> <span class="acr">(Exhaust Gas Recirculation)</span> motor on port pins, other loads behind serial driver circuits. The order of identical channels and the <abbr title="Pulse-Width Modulation — Driving an output with a fixed-frequency signal whose duty cycle carries the command.">PWM</abbr> <span class="acr">(Pulse-Width Modulation)</span> assignments are not established.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="from-a-physical-quantity-to-a-number"><span class="secno">1.1</span>From a physical quantity to a number<a class="anchor" href="#from-a-physical-quantity-to-a-number" aria-label="Link to this section">#</a></h3>
+<p>The ECU knows the engine only through voltages, and acts on it only by switching currents. A sensor turns a physical quantity (temperature, pressure, position, air flow) into a voltage or into a train of pulses. An actuator turns a current into an action: fuel through an injector, a spark, the position of a valve.</p>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 816 568" width="816" height="568" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M242 35.5 L260 35.5 Q266 35.5 266 41.5 L266 112.3 Q266 118.3 272 118.3 L290 118.3" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M242 128.5 L260 128.5 Q266 128.5 266 134.5 L266 172.2 Q266 178.2 272 178.2 L290 178.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M242 221.5 L260 221.5 Q266 221.5 266 227.5 L266 232.1 Q266 238.1 272 238.1 L290 238.1" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M242 314.5 L260 314.5 Q266 314.5 266 308.5 L266 303.9 Q266 297.9 272 297.9 L290 297.9" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M242 407.5 L260 407.5 Q266 407.5 266 401.5 L266 363.8 Q266 357.8 272 357.8 L290 357.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M242 500.5 L260 500.5 Q266 500.5 266 494.5 L266 423.7 Q266 417.7 272 417.7 L290 417.7" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M526 118.3 L544 118.3 Q550 118.3 550 112.3 L550 41.5 Q550 35.5 556 35.5 L574 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M526 178.2 L544 178.2 Q550 178.2 550 172.2 L550 134.5 Q550 128.5 556 128.5 L574 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M526 238.1 L544 238.1 Q550 238.1 550 232.1 L550 227.5 Q550 221.5 556 221.5 L574 221.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M526 297.9 L544 297.9 Q550 297.9 550 303.9 L550 308.5 Q550 314.5 556 314.5 L574 314.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M526 357.8 L544 357.8 Q550 357.8 550 363.8 L550 401.5 Q550 407.5 556 407.5 L574 407.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)"/><path d="M526 417.7 L544 417.7 Q550 417.7 550 423.7 L550 494.5 Q550 500.5 556 500.5 L574 500.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi17)" marker-start="url(#ahi17)"/><rect x="6" y="6" width="236" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="124" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air</text><text x="124" y="40" font-size="11" text-anchor="middle" fill="#5f6770">air flow, manifold pressure, intake</text><text x="124" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">temperature, barometer on the board</text><rect x="6" y="99" width="236" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="124" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Driver</text><text x="124" y="133" font-size="11" text-anchor="middle" fill="#5f6770">pedal (2 tracks), cruise switch, brake,</text><text x="124" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">clutch, neutral</text><rect x="6" y="192" width="236" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="124" y="218.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine position</text><text x="124" y="232.8" font-size="11" text-anchor="middle" fill="#5f6770">crankshaft and camshaft sensors</text><rect x="6" y="285" width="236" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="124" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine state</text><text x="124" y="319" font-size="11" text-anchor="middle" fill="#5f6770">coolant temperature, throttle (2 tracks),</text><text x="124" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">knock sensor</text><rect x="6" y="378" width="236" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="124" y="398" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Exhaust</text><text x="124" y="412" font-size="11" text-anchor="middle" fill="#5f6770">air/fuel sensor upstream, oxygen sensor</text><text x="124" y="425.5" font-size="11" text-anchor="middle" fill="#5f6770">downstream</text><rect x="6" y="471" width="236" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="124" y="491" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Electrical and vehicle</text><text x="124" y="505" font-size="11" text-anchor="middle" fill="#5f6770">battery, alternator, ignition switch,</text><text x="124" y="518.5" font-size="11" text-anchor="middle" fill="#5f6770">vehicle speed</text><rect x="290" y="6" width="236" height="524" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="408" y="258.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU</text><text x="408" y="272.5" font-size="11" text-anchor="middle" fill="#5f6770">interface circuits and SH7058</text><text x="408" y="286" font-size="11" text-anchor="middle" fill="#5f6770">microcontroller</text><rect x="574" y="6" width="236" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="692" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel</text><text x="692" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">four injectors, fuel pump relay</text><rect x="574" y="99" width="236" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="692" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ignition</text><text x="692" y="139.8" font-size="11" text-anchor="middle" fill="#5f6770">four coils</text><rect x="574" y="192" width="236" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="692" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Air</text><text x="692" y="226" font-size="11" text-anchor="middle" fill="#5f6770">throttle motor, variable intake valve, cam</text><text x="692" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">oil control valve</text><rect x="574" y="285" width="236" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="692" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Emissions</text><text x="692" y="319" font-size="11" text-anchor="middle" fill="#5f6770">purge valve, EGR stepper motor, sensor</text><text x="692" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">heaters, leak detection pump</text><rect x="574" y="378" width="236" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="692" y="398" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Auxiliaries</text><text x="692" y="412" font-size="11" text-anchor="middle" fill="#5f6770">fan relays, air conditioning relay,</text><text x="692" y="425.5" font-size="11" text-anchor="middle" fill="#5f6770">alternator field, main and starter relays</text><rect x="574" y="471" width="236" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="692" y="497.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN bus</text><text x="692" y="511.8" font-size="11" text-anchor="middle" fill="#5f6770">other control units, diagnostic socket</text><rect x="8" y="544" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="554" font-size="10" fill="#5f6770">sensor / input</text><rect x="119.4" y="544" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="149.4" y="554" font-size="10" fill="#5f6770">actuator / output</text><rect x="244" y="544" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="274" y="554" font-size="10" fill="#5f6770">other module</text><rect x="351.7" y="544" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="381.7" y="554" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> What the ECU reads and what it drives. The groups follow the terminals of the workshop manual.</figcaption></figure>
+<p>The sections below explain, family by family, what the voltage on a terminal means. The values quoted come from the workshop manual. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> PCM terminals voltage specification table</a></p>
+<h3 id="temperatures-a-thermistor-in-a-voltage-divider"><span class="secno">1.2</span>Temperatures: a thermistor in a voltage divider<a class="anchor" href="#temperatures-a-thermistor-in-a-voltage-divider" aria-label="Link to this section">#</a></h3>
+<p>A thermistor is a resistor whose value falls steeply when it gets hotter. The ECU feeds it from 5 V through a fixed resistor. The two resistors in series form a voltage divider: the voltage at their junction is the share of the thermistor in the total resistance.</p>
+<pre><code class="language-text">V = 5 V x R_thermistor / (R_thermistor + R_fixed)
+
+cold : R_thermistor is large  -&gt;  V is close to 5 V
+hot  : R_thermistor is small  -&gt;  V is close to 0 V
+</code></pre>
+<p>A wire cut reads 5 V ("very cold") and a short to ground reads 0 V ("very hot"). Both are outside the normal range, which is how the ECU detects the fault.</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" width="680" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp18"><rect x="37.9" y="33" width="626.1" height="244"/></clipPath><line x1="37.9" y1="34" x2="37.9" y2="276" stroke="#e3e6ea"/><text x="37.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-20</text><line x1="127.3" y1="34" x2="127.3" y2="276" stroke="#e3e6ea"/><text x="127.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="216.8" y1="34" x2="216.8" y2="276" stroke="#e3e6ea"/><text x="216.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="306.2" y1="34" x2="306.2" y2="276" stroke="#e3e6ea"/><text x="306.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="395.7" y1="34" x2="395.7" y2="276" stroke="#e3e6ea"/><text x="395.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="485.1" y1="34" x2="485.1" y2="276" stroke="#e3e6ea"/><text x="485.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="574.6" y1="34" x2="574.6" y2="276" stroke="#e3e6ea"/><text x="574.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="664" y1="34" x2="664" y2="276" stroke="#e3e6ea"/><text x="664" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="37.9" y1="276" x2="664" y2="276" stroke="#e3e6ea"/><text x="30.9" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="37.9" y1="227.6" x2="664" y2="227.6" stroke="#e3e6ea"/><text x="30.9" y="231.1" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="37.9" y1="179.2" x2="664" y2="179.2" stroke="#e3e6ea"/><text x="30.9" y="182.7" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="37.9" y1="130.8" x2="664" y2="130.8" stroke="#e3e6ea"/><text x="30.9" y="134.3" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><line x1="37.9" y1="82.4" x2="664" y2="82.4" stroke="#e3e6ea"/><text x="30.9" y="85.9" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="37.9" y1="34" x2="664" y2="34" stroke="#e3e6ea"/><text x="30.9" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><path d="M37.9 34 V276 H664" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="350.9" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Temperature (°C)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Voltage at the terminal (V)</text><path d="M37.9 58.3 L41.8 59.3 L45.7 60.3 L49.6 61.4 L53.5 62.5 L57.4 63.6 L61.4 64.8 L65.3 65.9 L69.2 67.2 L73.1 68.4 L77 69.7 L80.9 71 L84.8 72.3 L88.8 73.7 L92.7 75.1 L96.6 76.5 L100.5 77.9 L104.4 79.4 L108.3 80.9 L112.2 82.4 L116.1 84 L120.1 85.6 L124 87.2 L127.9 88.8 L131.8 90.5 L135.7 92.2 L139.6 93.9 L143.5 95.6 L147.5 97.3 L151.4 99.1 L155.3 100.9 L159.2 102.7 L163.1 104.5 L167 106.4 L170.9 108.2 L174.8 110.1 L178.8 112 L182.7 113.9 L186.6 115.8 L190.5 117.7 L194.4 119.7 L198.3 121.6 L202.2 123.5 L206.1 125.5 L210.1 127.4 L214 129.4 L217.9 131.4 L221.8 133.3 L225.7 135.3 L229.6 137.2 L233.5 139.2 L237.5 141.2 L241.4 143.1 L245.3 145.1 L249.2 147 L253.1 148.9 L257 150.9 L260.9 152.8 L264.8 154.7 L268.8 156.6 L272.7 158.5 L276.6 160.3 L280.5 162.2 L284.4 164 L288.3 165.9 L292.2 167.7 L296.2 169.5 L300.1 171.3 L304 173 L307.9 174.8 L311.8 176.5 L315.7 178.2 L319.6 179.9 L323.5 181.6 L327.5 183.2 L331.4 184.9 L335.3 186.5 L339.2 188.1 L343.1 189.6 L347 191.2 L350.9 192.7 L354.9 194.2 L358.8 195.7 L362.7 197.2 L366.6 198.6 L370.5 200 L374.4 201.4 L378.3 202.8 L382.2 204.2 L386.2 205.5 L390.1 206.8 L394 208.1 L397.9 209.4 L401.8 210.6 L405.7 211.8 L409.6 213 L413.6 214.2 L417.5 215.4 L421.4 216.5 L425.3 217.7 L429.2 218.8 L433.1 219.8 L437 220.9 L440.9 221.9 L444.9 223 L448.8 224 L452.7 225 L456.6 225.9 L460.5 226.9 L464.4 227.8 L468.3 228.7 L472.3 229.6 L476.2 230.5 L480.1 231.4 L484 232.2 L487.9 233 L491.8 233.8 L495.7 234.6 L499.6 235.4 L503.6 236.2 L507.5 236.9 L511.4 237.7 L515.3 238.4 L519.2 239.1 L523.1 239.8 L527 240.5 L530.9 241.1 L534.9 241.8 L538.8 242.4 L542.7 243 L546.6 243.6 L550.5 244.2 L554.4 244.8 L558.3 245.4 L562.3 246 L566.2 246.5 L570.1 247 L574 247.6 L577.9 248.1 L581.8 248.6 L585.7 249.1 L589.6 249.6 L593.6 250.1 L597.5 250.5 L601.4 251 L605.3 251.4 L609.2 251.9 L613.1 252.3 L617 252.7 L621 253.1 L624.9 253.5 L628.8 253.9 L632.7 254.3 L636.6 254.7 L640.5 255.1 L644.4 255.4 L648.3 255.8 L652.3 256.1 L656.2 256.5 L660.1 256.8 L664 257.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp18)"/><path d="M37.9 68 L41.8 69.4 L45.7 70.9 L49.6 72.4 L53.5 73.9 L57.4 75.5 L61.4 77.1 L65.3 78.8 L69.2 80.5 L73.1 82.2 L77 83.9 L80.9 85.7 L84.8 87.5 L88.8 89.4 L92.7 91.3 L96.6 93.2 L100.5 95.2 L104.4 97.1 L108.3 99.1 L112.2 101.2 L116.1 103.2 L120.1 105.3 L124 107.4 L127.9 109.5 L131.8 111.7 L135.7 113.9 L139.6 116 L143.5 118.2 L147.5 120.4 L151.4 122.6 L155.3 124.9 L159.2 127.1 L163.1 129.4 L167 131.6 L170.9 133.8 L174.8 136.1 L178.8 138.3 L182.7 140.6 L186.6 142.8 L190.5 145.1 L194.4 147.3 L198.3 149.5 L202.2 151.7 L206.1 153.9 L210.1 156.1 L214 158.3 L217.9 160.5 L221.8 162.6 L225.7 164.7 L229.6 166.8 L233.5 168.9 L237.5 171 L241.4 173 L245.3 175.1 L249.2 177.1 L253.1 179 L257 181 L260.9 182.9 L264.8 184.8 L268.8 186.7 L272.7 188.5 L276.6 190.4 L280.5 192.2 L284.4 193.9 L288.3 195.7 L292.2 197.4 L296.2 199.1 L300.1 200.7 L304 202.3 L307.9 203.9 L311.8 205.5 L315.7 207 L319.6 208.5 L323.5 210 L327.5 211.5 L331.4 212.9 L335.3 214.3 L339.2 215.6 L343.1 217 L347 218.3 L350.9 219.6 L354.9 220.8 L358.8 222.1 L362.7 223.3 L366.6 224.5 L370.5 225.6 L374.4 226.7 L378.3 227.8 L382.2 228.9 L386.2 230 L390.1 231 L394 232 L397.9 233 L401.8 234 L405.7 234.9 L409.6 235.8 L413.6 236.7 L417.5 237.6 L421.4 238.5 L425.3 239.3 L429.2 240.1 L433.1 240.9 L437 241.7 L440.9 242.5 L444.9 243.2 L448.8 243.9 L452.7 244.6 L456.6 245.3 L460.5 246 L464.4 246.7 L468.3 247.3 L472.3 247.9 L476.2 248.5 L480.1 249.1 L484 249.7 L487.9 250.3 L491.8 250.9 L495.7 251.4 L499.6 251.9 L503.6 252.4 L507.5 253 L511.4 253.4 L515.3 253.9 L519.2 254.4 L523.1 254.9 L527 255.3 L530.9 255.7 L534.9 256.2 L538.8 256.6 L542.7 257 L546.6 257.4 L550.5 257.8 L554.4 258.1 L558.3 258.5 L562.3 258.9 L566.2 259.2 L570.1 259.6 L574 259.9 L577.9 260.2 L581.8 260.6 L585.7 260.9 L589.6 261.2 L593.6 261.5 L597.5 261.8 L601.4 262 L605.3 262.3 L609.2 262.6 L613.1 262.9 L617 263.1 L621 263.4 L624.9 263.6 L628.8 263.9 L632.7 264.1 L636.6 264.3 L640.5 264.5 L644.4 264.8 L648.3 265 L652.3 265.2 L656.2 265.4 L660.1 265.6 L664 265.8" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp18)"/><circle cx="216.8" cy="130.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="485.1" cy="232.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="216.8" cy="159.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="395.7" cy="232.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="234.7" y="121.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3.0 V at 20 °C</text><text x="503" y="220.3" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0.9 V at 80 °C</text><line x1="37.9" y1="13" x2="61.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="67.9" y="16.5" font-size="10.5" fill="#1f2328">Coolant, terminal 2AH</text><line x1="193.1" y1="13" x2="217.1" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="223.1" y="16.5" font-size="10.5" fill="#1f2328">Intake air, terminal 1AT</text><circle cx="369.2" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="387.2" y="16.5" font-size="10.5" fill="#1f2328">Workshop manual</text></svg></div><figcaption><b>Figure 2.</b> Coolant and intake air temperature inputs. The points are the workshop manual values; the curves are a thermistor law passed through them (illustrative between and beyond the points). The voltage falls when the temperature rises, and the slope flattens at both ends.</figcaption></figure>
+<p>The intake air thermistor sits inside the air-flow meter: the manual names one "<abbr title="Mass Air Flow — Sensor measuring the air mass entering the engine; its voltage is the main input of the air-load model.">MAF</abbr> <span class="acr">(Mass Air Flow)</span>/IAT sensor" with a common ground.</p>
+<h3 id="positions-two-tracks-that-must-agree"><span class="secno">1.3</span>Positions: two tracks that must agree<a class="anchor" href="#positions-two-tracks-that-must-agree" aria-label="Link to this section">#</a></h3>
+<p>A position sensor gives a voltage proportional to an angle. The pedal and the throttle each carry two of them, called tracks, with separate signals. Their supplies and grounds are separate too on the pedal. The ECU compares the two tracks all the time. If they disagree, it no longer trusts the position and limits the engine. This redundancy exists because the throttle is driven by a motor: a wrong pedal reading would open the throttle by itself.</p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" width="680" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm19" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp19"><rect x="37.9" y="33" width="626.1" height="244"/></clipPath><line x1="37.9" y1="34" x2="37.9" y2="276" stroke="#e3e6ea"/><text x="37.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="194.4" y1="34" x2="194.4" y2="276" stroke="#e3e6ea"/><text x="194.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">25</text><line x1="350.9" y1="34" x2="350.9" y2="276" stroke="#e3e6ea"/><text x="350.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="507.5" y1="34" x2="507.5" y2="276" stroke="#e3e6ea"/><text x="507.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">75</text><line x1="664" y1="34" x2="664" y2="276" stroke="#e3e6ea"/><text x="664" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="37.9" y1="276" x2="664" y2="276" stroke="#e3e6ea"/><text x="30.9" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="37.9" y1="227.6" x2="664" y2="227.6" stroke="#e3e6ea"/><text x="30.9" y="231.1" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="37.9" y1="179.2" x2="664" y2="179.2" stroke="#e3e6ea"/><text x="30.9" y="182.7" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="37.9" y1="130.8" x2="664" y2="130.8" stroke="#e3e6ea"/><text x="30.9" y="134.3" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><line x1="37.9" y1="82.4" x2="664" y2="82.4" stroke="#e3e6ea"/><text x="30.9" y="85.9" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="37.9" y1="34" x2="664" y2="34" stroke="#e3e6ea"/><text x="30.9" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><path d="M37.9 34 V276 H664" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="350.9" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Accelerator pedal travel (per cent)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Voltage at the terminal (V)</text><path d="M37.9 198.6 L664 87.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp19)"/><path d="M37.9 227.6 L664 111.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp19)"/><path d="M37.9 227.6 L664 58.2" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp19)"/><path d="M37.9 82.4 L664 251.8" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp19)"/><line x1="37.9" y1="13" x2="61.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="67.9" y="16.5" font-size="10.5" fill="#1f2328">Pedal 1 (1AO)</text><line x1="155" y1="13" x2="179" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="185" y="16.5" font-size="10.5" fill="#1f2328">Pedal 2 (1AP)</text><line x1="272.1" y1="13" x2="296.1" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="302.1" y="16.5" font-size="10.5" fill="#1f2328">Throttle 1 (2AK)</text><line x1="400.2" y1="13" x2="424.2" y2="13" stroke="#8f3a2b" stroke-width="2.0" stroke-dasharray="6 4"/><text x="430.2" y="16.5" font-size="10.5" fill="#1f2328">Throttle 2 (2AL)</text></svg></div><figcaption><b>Figure 3.</b> The two tracks of the pedal and of the throttle, ignition on, engine stopped. The ends are the workshop manual values; the straight lines between them are illustrative. Throttle track 2 runs the other way: the sum of the two throttle tracks stays near 5 V.</figcaption></figure>
+<p>Neither track ever reaches 0 V or 5 V in normal use. As for the thermistors, a voltage at one of the rails means a broken wire or a short circuit.</p>
+<p>The cruise-control switch uses the same idea in a simpler form: one wire, and a different resistor for each button. The voltage tells which button is pressed (see <a href="#analogue-inputs">Analogue inputs</a>).</p>
+<h3 id="air-flow-and-pressure"><span class="secno">1.4</span>Air flow and pressure<a class="anchor" href="#air-flow-and-pressure" aria-label="Link to this section">#</a></h3>
+<p><strong>Hot-wire air-flow meter.</strong> A small heated element sits in the intake air stream. The air cools it; an electronic circuit in the meter raises the heating current to keep the element at a fixed temperature above the air. The more air mass passes, the more current is needed. The meter outputs a voltage that grows with the mass of air per second, not with its volume: cold dense air cools the element more than hot thin air. The relation is strongly curved, so the ECU converts the voltage into grams per second with a table (see <a href="load-model.html">Load model</a>). The terminal reads about 0.7 V with the engine stopped and about 1.4 V at idle.</p>
+<p><strong>Pressure sensors.</strong> A silicon membrane bends under the pressure and unbalances a resistor bridge. The sensor outputs a voltage proportional to the absolute pressure. The manifold pressure terminal reads about 4.1 V with the engine stopped at sea level (atmospheric pressure in the manifold) and about 1.2 V at idle (strong vacuum). A second sensor of the same kind, soldered on the ECU board, measures the atmospheric pressure.</p>
+<h3 id="engine-position-toothed-wheels"><span class="secno">1.5</span>Engine position: toothed wheels<a class="anchor" href="#engine-position-toothed-wheels" aria-label="Link to this section">#</a></h3>
+<p>A toothed wheel turns with the crankshaft in front of a sensor. Each tooth gives one pulse. The time between two pulses gives the speed; a gap in the teeth gives a reference position once per turn. One turn of the crankshaft is not enough to know the cycle, because a four-stroke engine takes two turns: a second wheel on the camshaft, which turns at half speed, tells which of the two turns is under way. The same camshaft signal measures the angle of the variable cam timing.</p>
+<p>On this car the crank and cam sensors are fed with battery voltage (terminals 2AQ and 2AM). They are therefore active sensors with built-in electronics, which output clean square pulses, not bare coils. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-timing" id="fig-4"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 154" width="720" height="154" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="82.3" y1="10" x2="82.3" y2="112" stroke="#e3e6ea"/><text x="82.3" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="186.3" y1="10" x2="186.3" y2="112" stroke="#e3e6ea"/><text x="186.3" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="290.2" y1="10" x2="290.2" y2="112" stroke="#e3e6ea"/><text x="290.2" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="394.2" y1="10" x2="394.2" y2="112" stroke="#e3e6ea"/><text x="394.2" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">180</text><line x1="498.1" y1="10" x2="498.1" y2="112" stroke="#e3e6ea"/><text x="498.1" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">240</text><line x1="602.1" y1="10" x2="602.1" y2="112" stroke="#e3e6ea"/><text x="602.1" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="706" y1="10" x2="706" y2="112" stroke="#e3e6ea"/><text x="706" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">360</text><line x1="82.3" y1="112" x2="706" y2="112" stroke="#444c56" stroke-width="1.2"/><text x="394.2" y="146" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle (degrees)</text><text x="73.3" y="31" font-size="11" text-anchor="end" fill="#1f2328">Crank sensor</text><line x1="82.3" y1="37" x2="706" y2="37" stroke="#e3e6ea"/><path d="M82.3 37 L91 37 L91 17 L99.7 17 L99.7 37 L108.3 37 L108.3 17 L117 17 L117 37 L125.6 37 L125.6 17 L134.3 17 L134.3 37 L143 37 L143 17 L151.6 17 L151.6 37 L160.3 37 L160.3 17 L169 17 L169 37 L177.6 37 L177.6 17 L186.3 17 L186.3 37 L194.9 37 L194.9 17 L203.6 17 L203.6 37 L212.3 37 L212.3 17 L220.9 17 L220.9 37 L229.6 37 L229.6 17 L238.2 17 L238.2 37 L246.9 37 L246.9 17 L255.6 17 L255.6 37 L298.9 37 L298.9 17 L307.5 17 L307.5 37 L316.2 37 L316.2 17 L324.9 17 L324.9 37 L333.5 37 L333.5 17 L342.2 17 L342.2 37 L350.9 37 L350.9 17 L359.5 17 L359.5 37 L368.2 37 L368.2 17 L376.8 17 L376.8 37 L385.5 37 L385.5 17 L394.2 17 L394.2 37 L402.8 37 L402.8 17 L411.5 17 L411.5 37 L420.2 37 L420.2 17 L428.8 17 L428.8 37 L437.5 37 L437.5 17 L446.1 17 L446.1 37 L454.8 37 L454.8 17 L463.5 17 L463.5 37 L472.1 37 L472.1 17 L480.8 17 L480.8 37 L489.4 37 L489.4 17 L498.1 17 L498.1 37 L506.8 37 L506.8 17 L515.4 17 L515.4 37 L524.1 37 L524.1 17 L532.8 17 L532.8 37 L541.4 37 L541.4 17 L550.1 17 L550.1 37 L558.7 37 L558.7 17 L567.4 17 L567.4 37 L576.1 37 L576.1 17 L584.7 17 L584.7 37 L593.4 37 L593.4 17 L602.1 17 L602.1 37 L610.7 37 L610.7 17 L619.4 17 L619.4 37 L628 37 L628 17 L636.7 17 L636.7 37 L645.4 37 L645.4 17 L654 17 L654 37 L662.7 37 L662.7 17 L671.4 17 L671.4 37 L680 37 L680 17 L688.7 17 L688.7 37 L697.3 37 L697.3 17 L706 17 L706 37 L706 37" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="73.3" y="65" font-size="11" text-anchor="end" fill="#1f2328">Cam sensor</text><line x1="82.3" y1="71" x2="706" y2="71" stroke="#e3e6ea"/><path d="M82.3 71 L342.2 71 L342.2 51 L446.1 51 L446.1 71 L706 71" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="73.3" y="99" font-size="11" text-anchor="end" fill="#1f2328">Reading</text><rect x="255.6" y="82" width="43.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="277.2" y="98.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">gap</text></svg></div><figcaption><b>Figure 4.</b> Crankshaft and camshaft signals over one crankshaft turn (illustrative: the number of teeth and the position of the gap are not taken from the ROM). The ECU timestamps each edge; the gap marks a known angle; the camshaft pulse tells which turn of the cycle it is.</figcaption></figure>
+<p>How the edges are timestamped is explained in <a href="hardware.html#principle">The microcontroller and its peripherals</a>.</p>
+<h3 id="oxygen-in-the-exhaust-narrow-band-and-wide-band"><span class="secno">1.6</span>Oxygen in the exhaust: narrow-band and wide-band<a class="anchor" href="#oxygen-in-the-exhaust-narrow-band-and-wide-band" aria-label="Link to this section">#</a></h3>
+<p>Both sensors compare the oxygen left in the exhaust gas with the oxygen of the outside air. They differ in what they can tell.</p>
+<ul>
+<li><strong>Narrow-band sensor (downstream).</strong> It behaves like a small battery. It gives nearly 1 V when the mixture is rich, nearly 0 V when it is lean, and jumps between the two around the exact chemical balance. It says "rich" or "lean", not by how much. At idle the terminal 2Q "alternates between 0 and 1.0" V.</li>
+<li><strong>Wide-band sensor (upstream).</strong> The manual calls it the front oxygen sensor; this knowledge base calls it the air/fuel sensor. An electronic stage pumps oxygen in or out of a small chamber of the sensor to keep it at the balance point. The pumping current is the measurement: zero at balance, one sign when rich, the other when lean, and proportional to the gap. The ECU therefore knows the mixture over a wide range. Its two terminals sit near 2.4 V and 2.8 V: the sensor is referenced to an internal voltage, not to ground. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm21" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp21"><rect x="50.3" y="33" width="613.7" height="224"/></clipPath><line x1="50.3" y1="34" x2="50.3" y2="256" stroke="#e3e6ea"/><text x="50.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.8</text><line x1="127" y1="34" x2="127" y2="256" stroke="#e3e6ea"/><text x="127" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.85</text><line x1="203.7" y1="34" x2="203.7" y2="256" stroke="#e3e6ea"/><text x="203.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.9</text><line x1="280.4" y1="34" x2="280.4" y2="256" stroke="#e3e6ea"/><text x="280.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.95</text><line x1="357.1" y1="34" x2="357.1" y2="256" stroke="#e3e6ea"/><text x="357.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="433.9" y1="34" x2="433.9" y2="256" stroke="#e3e6ea"/><text x="433.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.05</text><line x1="510.6" y1="34" x2="510.6" y2="256" stroke="#e3e6ea"/><text x="510.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.1</text><line x1="587.3" y1="34" x2="587.3" y2="256" stroke="#e3e6ea"/><text x="587.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.15</text><line x1="664" y1="34" x2="664" y2="256" stroke="#e3e6ea"/><text x="664" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.2</text><line x1="50.3" y1="256" x2="664" y2="256" stroke="#e3e6ea"/><text x="43.3" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">-1</text><line x1="50.3" y1="200.5" x2="664" y2="200.5" stroke="#e3e6ea"/><text x="43.3" y="204" font-size="10.5" text-anchor="end" fill="#5f6770">-0.5</text><line x1="50.3" y1="145" x2="664" y2="145" stroke="#e3e6ea"/><text x="43.3" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="50.3" y1="89.5" x2="664" y2="89.5" stroke="#e3e6ea"/><text x="43.3" y="93" font-size="10.5" text-anchor="end" fill="#5f6770">0.5</text><line x1="50.3" y1="34" x2="664" y2="34" stroke="#e3e6ea"/><text x="43.3" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><path d="M50.3 34 V256 H664" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="357.1" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Lambda (below 1 = rich, above 1 = lean)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Sensor output (see caption)</text><path d="M50.3 50.7 L54.1 50.7 L57.9 50.7 L61.8 50.7 L65.6 50.7 L69.4 50.7 L73.3 50.7 L77.1 50.7 L81 50.7 L84.8 50.7 L88.6 50.7 L92.5 50.7 L96.3 50.7 L100.1 50.7 L104 50.7 L107.8 50.7 L111.6 50.7 L115.5 50.7 L119.3 50.7 L123.2 50.7 L127 50.7 L130.8 50.7 L134.7 50.7 L138.5 50.7 L142.3 50.7 L146.2 50.7 L150 50.7 L153.8 50.7 L157.7 50.7 L161.5 50.7 L165.3 50.7 L169.2 50.7 L173 50.7 L176.9 50.7 L180.7 50.7 L184.5 50.7 L188.4 50.7 L192.2 50.7 L196 50.7 L199.9 50.7 L203.7 50.7 L207.5 50.7 L211.4 50.7 L215.2 50.7 L219 50.7 L222.9 50.7 L226.7 50.7 L230.6 50.7 L234.4 50.7 L238.2 50.7 L242.1 50.7 L245.9 50.7 L249.7 50.7 L253.6 50.7 L257.4 50.7 L261.2 50.7 L265.1 50.7 L268.9 50.7 L272.7 50.7 L276.6 50.7 L280.4 50.7 L284.3 50.7 L288.1 50.7 L291.9 50.7 L295.8 50.7 L299.6 50.8 L303.4 50.8 L307.3 50.9 L311.1 51 L314.9 51.3 L318.8 51.6 L322.6 52.2 L326.4 53 L330.3 54.3 L334.1 56.2 L338 59.1 L341.8 63.2 L345.6 68.9 L349.5 76.3 L353.3 85.2 L357.1 95.1 L361 104.9 L364.8 113.8 L368.6 121.2 L372.5 126.9 L376.3 131 L380.1 133.9 L384 135.8 L387.8 137.1 L391.7 137.9 L395.5 138.5 L399.3 138.8 L403.2 139.1 L407 139.2 L410.8 139.3 L414.7 139.3 L418.5 139.4 L422.3 139.4 L426.2 139.4 L430 139.4 L433.9 139.4 L437.7 139.4 L441.5 139.4 L445.4 139.4 L449.2 139.4 L453 139.4 L456.9 139.4 L460.7 139.4 L464.5 139.4 L468.4 139.4 L472.2 139.4 L476 139.4 L479.9 139.4 L483.7 139.4 L487.6 139.4 L491.4 139.4 L495.2 139.4 L499.1 139.4 L502.9 139.4 L506.7 139.4 L510.6 139.4 L514.4 139.4 L518.2 139.4 L522.1 139.4 L525.9 139.4 L529.7 139.4 L533.6 139.4 L537.4 139.4 L541.3 139.4 L545.1 139.4 L548.9 139.4 L552.8 139.4 L556.6 139.4 L560.4 139.4 L564.3 139.4 L568.1 139.4 L571.9 139.4 L575.8 139.4 L579.6 139.4 L583.4 139.4 L587.3 139.4 L591.1 139.4 L595 139.4 L598.8 139.4 L602.6 139.4 L606.5 139.4 L610.3 139.4 L614.1 139.4 L618 139.4 L621.8 139.4 L625.6 139.4 L629.5 139.4 L633.3 139.4 L637.1 139.4 L641 139.4 L644.8 139.4 L648.7 139.4 L652.5 139.4 L656.3 139.4 L660.2 139.4 L664 139.4" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp21)"/><path d="M50.3 216 L54.1 215.2 L57.9 214.3 L61.8 213.4 L65.6 212.5 L69.4 211.6 L73.3 210.7 L77.1 209.8 L81 208.9 L84.8 208 L88.6 207.2 L92.5 206.3 L96.3 205.4 L100.1 204.5 L104 203.6 L107.8 202.7 L111.6 201.8 L115.5 200.9 L119.3 200.1 L123.2 199.2 L127 198.3 L130.8 197.4 L134.7 196.5 L138.5 195.6 L142.3 194.7 L146.2 193.8 L150 193 L153.8 192.1 L157.7 191.2 L161.5 190.3 L165.3 189.4 L169.2 188.5 L173 187.6 L176.9 186.7 L180.7 185.8 L184.5 185 L188.4 184.1 L192.2 183.2 L196 182.3 L199.9 181.4 L203.7 180.5 L207.5 179.6 L211.4 178.7 L215.2 177.9 L219 177 L222.9 176.1 L226.7 175.2 L230.6 174.3 L234.4 173.4 L238.2 172.5 L242.1 171.6 L245.9 170.8 L249.7 169.9 L253.6 169 L257.4 168.1 L261.2 167.2 L265.1 166.3 L268.9 165.4 L272.7 164.5 L276.6 163.6 L280.4 162.8 L284.3 161.9 L288.1 161 L291.9 160.1 L295.8 159.2 L299.6 158.3 L303.4 157.4 L307.3 156.5 L311.1 155.7 L314.9 154.8 L318.8 153.9 L322.6 153 L326.4 152.1 L330.3 151.2 L334.1 150.3 L338 149.4 L341.8 148.6 L345.6 147.7 L349.5 146.8 L353.3 145.9 L357.1 145 L361 144.1 L364.8 143.2 L368.6 142.3 L372.5 141.4 L376.3 140.6 L380.1 139.7 L384 138.8 L387.8 137.9 L391.7 137 L395.5 136.1 L399.3 135.2 L403.2 134.3 L407 133.5 L410.8 132.6 L414.7 131.7 L418.5 130.8 L422.3 129.9 L426.2 129 L430 128.1 L433.9 127.2 L437.7 126.4 L441.5 125.5 L445.4 124.6 L449.2 123.7 L453 122.8 L456.9 121.9 L460.7 121 L464.5 120.1 L468.4 119.2 L472.2 118.4 L476 117.5 L479.9 116.6 L483.7 115.7 L487.6 114.8 L491.4 113.9 L495.2 113 L499.1 112.1 L502.9 111.3 L506.7 110.4 L510.6 109.5 L514.4 108.6 L518.2 107.7 L522.1 106.8 L525.9 105.9 L529.7 105 L533.6 104.2 L537.4 103.3 L541.3 102.4 L545.1 101.5 L548.9 100.6 L552.8 99.7 L556.6 98.8 L560.4 97.9 L564.3 97 L568.1 96.2 L571.9 95.3 L575.8 94.4 L579.6 93.5 L583.4 92.6 L587.3 91.7 L591.1 90.8 L595 89.9 L598.8 89.1 L602.6 88.2 L606.5 87.3 L610.3 86.4 L614.1 85.5 L618 84.6 L621.8 83.7 L625.6 82.8 L629.5 82 L633.3 81.1 L637.1 80.2 L641 79.3 L644.8 78.4 L648.7 77.5 L652.5 76.6 L656.3 75.7 L660.2 74.8 L664 74" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp21)"/><line x1="357.1" y1="34" x2="357.1" y2="256" stroke="#7a828c" stroke-dasharray="4 3"/><text x="362.1" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">lambda 1</text><line x1="50.3" y1="13" x2="74.3" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="80.3" y="16.5" font-size="10.5" fill="#1f2328">Narrow-band voltage</text><line x1="199.9" y1="13" x2="223.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="229.9" y="16.5" font-size="10.5" fill="#1f2328">Wide-band pump current</text></svg></div><figcaption><b>Figure 5.</b> The two kinds of exhaust sensor (illustrative shapes, not measured). The narrow-band curve is a voltage in volts: it switches around lambda 1 and is flat elsewhere. The wide-band curve is the pump current on an arbitrary scale: it changes steadily with the mixture and crosses zero at lambda 1.</figcaption></figure>
+<p>Both sensors work only when hot, so each has an electric heater driven by the ECU.</p>
+<h3 id="knock-a-piezoelectric-accelerometer"><span class="secno">1.7</span>Knock: a piezoelectric accelerometer<a class="anchor" href="#knock-a-piezoelectric-accelerometer" aria-label="Link to this section">#</a></h3>
+<p>The knock sensor is bolted to the block. A piezoelectric crystal gives a small alternating voltage when the metal vibrates. The signal is tiny and fast; it does not go straight to the microcontroller. A circuit on the board filters it, amplifies it with a selectable gain and integrates it during a window, and the microcontroller reads the result once per combustion. The details are in <a href="knock.html">Knock detection</a>. The two wires of the sensor are terminals 2U and 2V; the manual requires a digital voltmeter there, because an analogue one reads less than the true voltage.</p>
+<h3 id="outputs-a-switch-to-ground"><span class="secno">1.8</span>Outputs: a switch to ground<a class="anchor" href="#outputs-a-switch-to-ground" aria-label="Link to this section">#</a></h3>
+<p>Almost every actuator has one side wired to the battery voltage, through a relay or a fuse, and the other side wired to an ECU terminal. Inside the ECU, a transistor connects this terminal to ground when the output is on. This is a low-side switch.</p>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 876 103" width="876" height="103" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M186 35.5 L234 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi22)"/><path d="M414 35.5 L462 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi22)"/><path d="M642 35.5 L690 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi22)"/><rect x="6" y="6" width="180" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="96" y="39.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Battery voltage B+</text><rect x="234" y="6" width="180" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="324" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load</text><text x="324" y="40" font-size="11" text-anchor="middle" fill="#5f6770">relay coil, injector, solenoid</text><text x="324" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">valve</text><rect x="462" y="6" width="180" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="552" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU terminal</text><text x="552" y="40" font-size="11" text-anchor="middle" fill="#5f6770">off: B+</text><text x="552" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">on: below 1.0 V</text><rect x="690" y="6" width="180" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="780" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Transistor in the ECU</text><text x="780" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">closes to ground</text><rect x="8" y="79" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="89" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="79" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="89" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="79" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="89" font-size="10" fill="#5f6770">actuator / output</text><rect x="341.4" y="79" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="371.4" y="89" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 6.</b> A low-side switched output. When the transistor is open, no current flows and the terminal sits at the battery voltage. When it closes, current flows through the load and the terminal drops below 1.0 V.</figcaption></figure>
+<p>This explains the manual table. The main relay terminal 1Q reads "below 1.0" with the ignition on: the relay is energised. The fuel pump terminal 1H reads battery voltage with the ignition on and the engine stopped, and "below 1.0" when cranking and at idle: the pump runs. The fan relays read battery voltage at rest and "below 1.0" when they are commanded.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Family</th>
+<th>How it is driven</th>
+<th>Examples and terminals</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relay</td>
+<td>On or off. A small current in the relay coil closes a contact that carries the large current.</td>
+<td>main relay 1Q, fuel pump 1H, fans 1M, 1N, 1R, air conditioning 1I, starter 1B</td>
+</tr>
+<tr>
+<td>Injector</td>
+<td>A coil lifts a needle while current flows. Fuel quantity is set by the opening time, a few milliseconds, once per cycle and per cylinder.</td>
+<td>2BB, 2BC, 2BD, 2AZ</td>
+</tr>
+<tr>
+<td>Ignition coil</td>
+<td>The command charges the coil, then drops: the spark occurs at the falling edge. The power stage is in the coil unit; the ECU sends only a logic signal, called IGT in the manual. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>2BA, 2AW, 2AX, 2AT</td>
+</tr>
+<tr>
+<td>Solenoid valve under PWM</td>
+<td>The output switches fast at a fixed frequency. The share of the time spent on, the duty cycle, sets the average current, hence the opening.</td>
+<td>purge valve 2C, cam oil control valve 2E, sensor heater 2BG, alternator field 2AI</td>
+</tr>
+<tr>
+<td>Motor in both directions</td>
+<td>Two terminals; the polarity is reversed to change direction and the duty cycle sets the force.</td>
+<td>throttle motor 2A, 2B</td>
+</tr>
+<tr>
+<td>Stepper motor</td>
+<td>Four coils energised in sequence; each step moves the valve by a fixed amount, so the position is known by counting.</td>
+<td>EGR valve 2G, 2H, 2K, 2L</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-timing" id="fig-7"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 120" width="720" height="120" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm23" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="73.4" y1="10" x2="73.4" y2="78" stroke="#e3e6ea"/><text x="73.4" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="231.6" y1="10" x2="231.6" y2="78" stroke="#e3e6ea"/><text x="231.6" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="389.7" y1="10" x2="389.7" y2="78" stroke="#e3e6ea"/><text x="389.7" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="547.9" y1="10" x2="547.9" y2="78" stroke="#e3e6ea"/><text x="547.9" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="706" y1="10" x2="706" y2="78" stroke="#e3e6ea"/><text x="706" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="73.4" y1="78" x2="706" y2="78" stroke="#444c56" stroke-width="1.2"/><text x="389.7" y="112" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (periods)</text><text x="64.4" y="31" font-size="11" text-anchor="end" fill="#1f2328">25 per cent</text><line x1="73.4" y1="37" x2="706" y2="37" stroke="#e3e6ea"/><path d="M73.4 17 L113 17 L113 37 L231.6 37 L231.6 17 L271.1 17 L271.1 37 L389.7 37 L389.7 17 L429.2 17 L429.2 37 L547.9 37 L547.9 17 L587.4 17 L587.4 37 L706 37" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="64.4" y="65" font-size="11" text-anchor="end" fill="#1f2328">75 per cent</text><line x1="73.4" y1="71" x2="706" y2="71" stroke="#e3e6ea"/><path d="M73.4 51 L192 51 L192 71 L231.6 71 L231.6 51 L350.2 51 L350.2 71 L389.7 71 L389.7 51 L508.3 51 L508.3 71 L547.9 71 L547.9 51 L666.5 51 L666.5 71 L706 71" fill="none" stroke="#1f2328" stroke-width="1.6"/></svg></div><figcaption><b>Figure 7.</b> Pulse-width modulation. Same frequency, two duty cycles: the load sees the average, a quarter or three quarters of the full current. Time is in periods of the modulation.</figcaption></figure>
+<p>A voltmeter cannot follow these fast signals: it shows an average that means little. This is why the manual sends the injector, coil, PWM and sensor-wheel terminals to the <a href="#oscilloscope">oscilloscope</a>.</p>
+<h2 id="signal-path"><span class="secno">2</span>From the terminal to the variable<a class="anchor" href="#signal-path" aria-label="Link to this section">#</a></h2>
+<p>The complete path of a signal is: <strong>ECU terminal, conditioning circuit, SH7058 pin, register, RAM variable</strong>. The ROM covers the last three links. The workshop manual names the terminal and its function. The SH7058 hardware manual gives the pin of each converter channel and the functions that each pin can take.</p>
+<figure class="fig fig-flow" id="fig-8"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 410" width="768" height="410" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M116 52 L116 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi24)"/><path d="M116 132 L116 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi24)"/><path d="M116 212 L116 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi24)"/><path d="M116 292 L116 326" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi24)"/><path d="M384 52 L384 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi24)"/><path d="M384 132 L384 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi24)"/><path d="M384 212 L384 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi24)"/><path d="M384 292 L384 326" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi24)"/><rect x="6" y="6" width="220" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU terminal</text><rect x="6" y="86" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="113" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Conditioning circuit</text><rect x="6" y="166" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="193" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">SH7058 pin</text><rect x="6" y="246" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="116" y="273" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Register, then copy in RAM</text><rect x="6" y="326" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="116" y="353" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Variable</text><rect x="274" y="6" width="220" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="384" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Terminal 2AH</text><text x="384" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">&quot;ECT&quot;, about 3.0 V at 20 °C</text><rect x="274" y="86" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="384" y="113" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fixed resistor to 5 V, filter</text><rect x="274" y="166" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="384" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pin 117</text><text x="384" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">channel AN28</text><rect x="274" y="246" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="384" y="266.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ADDR28, copied to</text><text x="384" y="280.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4CAC</text><rect x="274" y="326" width="220" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="384" y="346.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM_g_wECT_ADC_Count</text><text x="384" y="360.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF710E</text><text x="652" y="33" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">workshop manual</text><text x="652" y="113" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">inferred, board wiring unknown</text><text x="652" y="193" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">hardware manual, pin table</text><text x="652" y="273" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">ROM</text><text x="652" y="353" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">ROM</text><rect x="8" y="386" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="396" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="386" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="396" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="386" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="396" font-size="10" fill="#5f6770">sensor / input</text></svg></div><figcaption><b>Figure 8.</b> The path of one signal, with the coolant temperature as the example. The right-hand column says where each link is known from.</figcaption></figure>
+<h3 id="how-the-mapping-was-established"><span class="secno">2.1</span>How the mapping was established<a class="anchor" href="#how-the-mapping-was-established" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Link</th>
+<th>Source</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register, RAM variable, function of the sensor or actuator</td>
+<td>ROM: reading of the code and of its cross-references</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> for most analogue inputs</td>
+</tr>
+<tr>
+<td>Converter channel (ANn) to pin number</td>
+<td>SH7058 hardware manual <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> table 1.3</a></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Function of each pin</td>
+<td>ROM initialisation code and hardware manual <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> section 21</a></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> decoded in <a href="#pfc">Pin configuration</a></td>
+</tr>
+<tr>
+<td>Terminal to function ("MAF", "APP1"...)</td>
+<td>workshop manual</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><strong>Terminal to exact pin</strong></td>
+<td>wiring diagram of the board</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> not available</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="limits"><span class="secno">2.2</span>Limits<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h3>
+<p>The link between a terminal and a pin is obtained <strong>by function</strong>: the terminal "<abbr title="Engine Coolant Temperature — Coolant temperature, used by warm-up, VCT and many enable conditions.">ECT</abbr> <span class="acr">(Engine Coolant Temperature)</span>" is connected to the channel that the ROM treats as the coolant temperature. This is solid for the analogue sensors. It is weaker for outputs with several identical channels (injectors, coils, fan relays, EGR coils), where the order between channels is not proven; these are marked <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> or <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> throughout. The conditioning circuits (dividers, filters, driver circuits behind the serial links) are only inferred from what the firmware does with them.</p>
+<p>The terminal names are those of the workshop manual: connector 1 (<code>1A</code> to <code>1BH</code>) and connector 2 (<code>2A</code> to <code>2BH</code>). The complete table is in <a href="#voltages">Workshop manual voltage table</a>.</p>
+<h3 id="where-each-link-can-be-read"><span class="secno">2.3</span>Where each link can be read<a class="anchor" href="#where-each-link-can-be-read" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>Hardware manual: pin assignment in table 1.3 (pages 62 to 70 of the document), A/D converter in section 17 (registers on pages 666 and 667), pin function controller in section 21 (pages 782 to 845), ports in section 22. <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> table 1.3, sections 17, 21 and 22</a></li>
+<li>Pin functions: the values written by <code>FUN_0000C104</code> and <code>FUN_0000C0A0</code>, decoded with the bit fields of section 21.</li>
+<li>Analogue inputs: the references to <code>0xFFFF4C74 + 2n</code>, then the distribution routine <code>FUN_0003E1D8</code>.</li>
+<li>Outputs: the references to the port data registers and the calls of <code>Reg_BitWrite_u16</code>; for the timer outputs, the ROM tables <code>0x00010D3C</code> and <code>0x00010CDC</code>.</li>
+</ul>
+<h2 id="io-architecture"><span class="secno">3</span>Input and output resources of the microcontroller<a class="anchor" href="#io-architecture" aria-label="Link to this section">#</a></h2>
+<p>The SH7058 is in the FP-256H package; the pin numbers are those of the hardware manual. It runs in <strong>single-chip</strong> mode: ports E, F and H are plain input/output ports, and their function registers <code>PxCR</code> have no useful effect there. <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> table 1.3</a> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> section 21.3.11, PECR</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Resource used</th>
+<th>Role in the ECU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A/D converter</strong>, 10 bits, 32 channels (A/D0: AN0 to AN11, A/D1: AN12 to AN23, A/D2: AN24 to AN31)</td>
+<td>registers <code>ADDRn</code> from <code>0xFFFFF800</code></td>
+<td>analogue sensors, see <a href="#analogue-inputs">Analogue inputs</a></td>
+</tr>
+<tr>
+<td><strong><abbr title="Advanced Timer Unit — SH7058 timer peripheral (ATU-II) used for input capture, injection/ignition timing and PWM outputs.">ATU-II</abbr> <span class="acr">(Advanced Timer Unit)</span></strong> timer unit</td>
+<td>channels 0, 1, 2, 3 to 5, 6 and 7, 8, 10</td>
+<td>captures (crank, vehicle speed), scheduling of injection and ignition, PWM</td>
+</tr>
+<tr>
+<td><strong>SCI0</strong> (synchronous)</td>
+<td>PA14 TxD0 (143), PA15 RxD0 (144), PB13 SCK0 (160); link selects PH14 (81) and PH15 (82)</td>
+<td>serial expansion: 3 input bytes, 2 output bytes</td>
+</tr>
+<tr>
+<td><strong>SCI3</strong> (synchronous)</td>
+<td>PB8 TxD3 (155), PB9 RxD3 (156), PL8 SCK3 (224); chip select PF10 (40)</td>
+<td>unidentified external circuit <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><strong>SCI4</strong> (synchronous, <abbr title="Serial Peripheral Interface — Synchronous serial bus used to talk to peripheral chips.">SPI</abbr> <span class="acr">(Serial Peripheral Interface)</span>)</td>
+<td>PB10 TxD4 (157), PB11 RxD4 (158), PL9 SCK4 (226); chip select PF11 (42)</td>
+<td>external power circuit, see <a href="#serial-outputs">Serial outputs</a></td>
+</tr>
+<tr>
+<td><strong>SCI1 and SCI2</strong></td>
+<td>PC0 TxD1 (165), PC1 RxD1 (166), SCK1 on PB14 (162); PC3 RxD2 (168)</td>
+<td>use not established <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><strong><abbr title="Hitachi CAN controller — The SH7058&#x27;s on-chip CAN module (HCAN-II).">HCAN-II</abbr> <span class="acr">(Hitachi CAN controller)</span></strong></td>
+<td>PL10 HTxD0 and HTxD1 (228), PL11 HRxD0 and HRxD1 (229)</td>
+<td><abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus, terminals 1AI and 1AM</td>
+</tr>
+<tr>
+<td><strong>IRQ1, IRQ2, IRQ3</strong></td>
+<td>PG1 (171), PG2 (173), PG3 (175)</td>
+<td>enabled by the pin configuration; use not traced <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><strong>Ports</strong></td>
+<td>PA, PB, PC, PD, <abbr title="Power Enrichment — Extra fuel added at high load/WOT for torque and component protection.">PE</abbr> <span class="acr">(Power Enrichment)</span>, PF, PG, PH, PJ, PK, PL</td>
+<td>relays, switches, coils of the stepper motor</td>
+</tr>
+</tbody>
+</table></div>
+<p>What each block is and how it works is explained in <a href="hardware.html">The microcontroller and its peripherals</a>.</p>
+<h2 id="pfc"><span class="secno">4</span>Pin configuration<a class="anchor" href="#pfc" aria-label="Link to this section">#</a></h2>
+<p>For each port, the register <code>PxIOR</code> says which pins are outputs, the register <code>PxCR</code> chooses between the plain port function and a peripheral function, and the register <code>PxDR</code> holds the level.</p>
+<p>The working configuration is written by <code>FUN_0000C104</code> (<code>0x0000C104</code>, the direction values <code>PxIOR</code>), which continues into <code>FUN_0000C0A0</code> (<code>0x0000C0A0</code>, the function values <code>PxCR</code>). The values below are those that these two functions write. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><code>HW_Init_PeripheralRegisters</code> (<code>0x00000AF0</code>) only sets a minimal configuration at reset: almost everything is a plain input (<code>PCCR=0x0005</code>, <code>PDIOR=0x000D</code>, <code>PFCRH=0x8000</code>, <code>PLCRH=0x0050</code>), and the idle levels of the data registers are <code>PBDR=0xEFFF</code>, <code>PDDR=0x3EFF</code>, <code>PGDR=0x000F</code>, <code>PLDR=0x3FFF</code>, <code>PCDR=0x001F</code>, all the others <code>0xFFFF</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Port</th>
+<th><code>PxIOR</code> (outputs)</th>
+<th><code>PxCR</code></th>
+<th>Effective functions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td><code>0x7200</code>: PA14, 13, 12, 9</td>
+<td>H <code>0x5555</code>, L <code>0x0515</code></td>
+<td>PA15 RxD0, PA14 TxD0, PA13 TIO5B, PA12 TIO5A, PA11 to PA8 TIO4D to TIO4A, PA5 TIO3B, PA4 TIO3A, PA2 TI0C, PA1 TI0B, PA0 TI0A; PA7, PA6, PA3 as plain port pins</td>
+</tr>
+<tr>
+<td>B</td>
+<td><code>0xF571</code>: PB15, 14, 13, 12, 10, 8, 6, 5, 4, 0</td>
+<td>H <code>0x1455</code>, L <code>0x1501</code></td>
+<td>PB14 SCK1, PB13 SCK0, PB11 RxD4, PB10 TxD4, PB9 RxD3, PB8 TxD3, PB6 TO7C, PB5 TO7B, PB4 TO7A, PB0 TO6A; PB15, PB12, PB7, PB3 to PB1 as plain port pins</td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>0x0001</code>: PC0</td>
+<td><code>0x0045</code></td>
+<td>PC3 RxD2, PC1 RxD1, PC0 TxD1; PC4, PC2 as plain port pins</td>
+</tr>
+<tr>
+<td>D</td>
+<td><code>0x1D5F</code>: PD0 to PD4, PD6, PD8, PD10 to PD12</td>
+<td>H = L = <code>0</code></td>
+<td><strong>all plain port pins</strong> (PD5, PD7, PD9, PD13 as inputs)</td>
+</tr>
+<tr>
+<td>E</td>
+<td><code>0xFFFF</code>: PE0 to PE15</td>
+<td><code>0</code></td>
+<td><strong>16 plain outputs</strong> (single-chip mode)</td>
+</tr>
+<tr>
+<td>F</td>
+<td><code>0x1F0A</code>: PF1, PF3, PF8 to PF12</td>
+<td>H <code>0x8000</code>, L <code>0</code></td>
+<td>plain port pins; <code>PFCRH</code> bit 15: clock output pin CK in high impedance</td>
+</tr>
+<tr>
+<td>G</td>
+<td><code>0x0001</code>: PG0</td>
+<td><code>0x0054</code></td>
+<td>PG3 IRQ3, PG2 IRQ2, PG1 IRQ1; PG0 plain output</td>
+</tr>
+<tr>
+<td>H</td>
+<td><code>0xC000</code>: PH14, PH15</td>
+<td><code>0</code></td>
+<td>plain port pins; PH14 and PH15 are the selects of the SCI0 link</td>
+</tr>
+<tr>
+<td>J</td>
+<td><code>0x0020</code>: PJ5</td>
+<td>H <code>0x1005</code>, L <code>0</code></td>
+<td>PJ14 TI9E, PJ9 TIO5D, PJ8 TIO5C; PJ0 to PJ7 as plain port pins</td>
+</tr>
+<tr>
+<td>K</td>
+<td><code>0x1FEF</code>: PK0 to PK3, PK5 to PK12</td>
+<td>H <code>0x0155</code>, L <code>0x5455</code></td>
+<td>PK0 to PK3 TO8A to TO8D, PK5 to PK7 TO8F to TO8H, PK8 to PK12 TO8I to TO8M; PK4 plain port pin. <code>PKIR=0x1F2F</code>: PK0 to PK3, PK5, PK8 to PK12 <strong>inverted</strong></td>
+</tr>
+<tr>
+<td>L</td>
+<td><code>0x0720</code>: PL5, 8, 9, 10</td>
+<td>H <code>0x00F5</code>, L <code>0x0101</code></td>
+<td>PL11 HRxD0 and HRxD1, PL10 HTxD0 and HTxD1, PL9 SCK4, PL8 SCK3, PL4 ADTRG0, PL0 TI10</td>
+</tr>
+</tbody>
+</table></div>
+<p>How to read the pin names: <code>TI</code> is a timer input (capture), <code>TO</code> a timer output, <code>TIO</code> a timer pin usable both ways; the digit is the ATU-II channel and the letter the sub-channel. <code>TxD</code>, <code>RxD</code> and <code>SCK</code> are the transmit, receive and clock pins of a serial interface. <code>HTxD</code> and <code>HRxD</code> are the CAN pins. <code>ADTRG0</code> is the external trigger of the converter.</p>
+<p>The bits 8 and 9 of <code>PLIR</code> (inversion of the clocks SCK3 and SCK4) and the register <code>PBCRH</code> are changed while running by the serial transfer routines <code>FUN_00008A46</code> and <code>FUN_0000FE38</code>.</p>
+<h2 id="analogue-inputs"><span class="secno">5</span>Analogue inputs<a class="anchor" href="#analogue-inputs" aria-label="Link to this section">#</a></h2>
+<h3 id="mechanism"><span class="secno">5.1</span>Mechanism<a class="anchor" href="#mechanism" aria-label="Link to this section">#</a></h3>
+<p>The converter registers <code>ADDRn</code> are copied into a table of 32 words in RAM, with <strong>base <code>0xFFFF4C74</code></strong> (word n at <code>0xFFFF4C74 + 2n</code>), by three routines. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Routine</th>
+<th>Address</th>
+<th>Channels copied</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CAN_HW_CopyMailboxToRAM</code></td>
+<td><code>0x000077A6</code></td>
+<td>AN0 to AN11</td>
+</tr>
+<tr>
+<td><code>ADC_Copy_Group1_AN12to23</code></td>
+<td><code>0x0000785C</code></td>
+<td>AN12 to AN23</td>
+</tr>
+<tr>
+<td><code>ADC_Copy_Group2_AN24to31</code></td>
+<td><code>0x000078EC</code></td>
+<td>AN24 to AN31</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-9"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 786 436" width="786" height="436" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm25" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M238.2 52 L238.2 63 Q238.2 69 232.2 69 L125 69 Q119 69 119 75 L119 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi25)"/><path d="M393 52 L393 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi25)"/><path d="M547.8 52 L547.8 63 Q547.8 69 553.8 69 L661 69 Q667 69 667 75 L667 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi25)"/><path d="M119 145 L119 156 Q119 162 125 162 L232.2 162 Q238.2 162 238.2 168 L238.2 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi25)"/><path d="M393 145 L393 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi25)"/><path d="M667 145 L667 156 Q667 162 661 162 L553.8 162 Q547.8 162 547.8 168 L547.8 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi25)"/><path d="M393 225 L393 259" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi25)"/><path d="M393 318 L393 352" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi25)"/><rect x="6" y="6" width="774" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="393" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Converter registers ADDR0 to ADDR31</text><text x="393" y="40.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFF800, 0xFFFFF820, 0xFFFFF840</text><rect x="6" y="86" width="226" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="119" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">AN0 to AN11</text><text x="119" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_HW_CopyMailboxToRAM</text><text x="119" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000077A6</text><rect x="280" y="86" width="226" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="393" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">AN12 to AN23</text><text x="393" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ADC_Copy_Group1_AN12to23</text><text x="393" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000785C</text><rect x="554" y="86" width="226" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="667" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">AN24 to AN31</text><text x="667" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ADC_Copy_Group2_AN24to31</text><text x="667" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000078EC</text><rect x="6" y="179" width="774" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="393" y="199.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Copy in RAM, 32 words</text><text x="393" y="213.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4C74 + 2n</text><rect x="6" y="259" width="774" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="393" y="279" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Distribution to the sensor variables</text><text x="393" y="293" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0003E1D8</text><text x="393" y="306.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003E1D8</text><rect x="6" y="352" width="774" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="393" y="372.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sensor variables</text><text x="393" y="386.2" font-size="11" text-anchor="middle" fill="#5f6770">raw value shifted right by 6 bits (10-bit value) or by 8 bits (8-bit value)</text><rect x="8" y="412" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="422" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="412" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="422" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="412" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="422" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="412" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="356.1" y="422" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 9.</b> From the converter to the sensor variables. The strategies never read the converter registers: they use variables filled from the copy in RAM.</figcaption></figure>
+<div class="callout c-note"><div class="c-label">Note</div><p>Two names around this copy are misleading. <code>CAN_HW_CopyMailboxToRAM</code> copies the group AN0 to AN11, and the base symbol <code>HCAN_rx_mailbox_mirror</code> (<code>0xFFFF4C74</code>) is in fact the <strong>copy of the converter</strong>, not a CAN mailbox. Both must be read as "copy of the A/D converter" when searching the ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+</div>
+<p>The values are <strong>left-justified on 16 bits</strong>, with 10 useful bits: <code>V = value × 5 / 65536</code>. The derived variables use <code>&gt;&gt; 6</code> (10 bits) or <code>&gt;&gt; 8</code> (8 bits). Hardware addresses: <code>ADDRn = 0xFFFFF800 + 2n</code> for n below 12, <code>0xFFFFF820 + 2(n − 12)</code> for 12 to 23, <code>0xFFFFF840 + 2(n − 24)</code> for 24 to 31.</p>
+<p>The distribution to the derived variables is done by <code>FUN_0003E1D8</code> (<code>0x0003E1D8</code>). The partial variants <code>FUN_0003E2AA</code>, <code>FUN_0003E302</code> and <code>FUN_0003E33C</code> redo subsets of it.</p>
+<h3 id="channel-table"><span class="secno">5.2</span>Channel table<a class="anchor" href="#channel-table" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>Pin</th>
+<th>Copy in RAM</th>
+<th>Derived variable (RAM)</th>
+<th>Function</th>
+<th>ECU terminal</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AN1</td>
+<td>87</td>
+<td><code>0xFFFF4C76</code></td>
+<td>float <code>0xFFFF4CCC</code>, then <code>0xFFFF6C5C</code> (<abbr title="ECU supply voltage — Battery voltage seen by the ECU (OBD variable VPWR).">VPWR</abbr>)</td>
+<td><strong>battery voltage</strong> (<code>0x00008144</code>, gain in ROM at <code>0x000B8198</code>)</td>
+<td>through a divider from B+ (1AW, 1BE, 1AY or 1BA) <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> channel, <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> terminal</td>
+</tr>
+<tr>
+<td>AN2</td>
+<td>88</td>
+<td><code>0xFFFF4C78</code></td>
+<td><code>g_wMAP_Sensor_Voltage</code> <code>0xFFFF7114</code> (<code>&gt;&gt;6</code>), <code>0xFFFF7123</code> (<code>&gt;&gt;8</code>); <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0xFF28</code></td>
+<td><strong>manifold pressure</strong></td>
+<td><strong>2AG</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN3</td>
+<td>89</td>
+<td><code>0xFFFF4C7A</code></td>
+<td><code>RAM_g_wMAF_Sensor_Voltage</code> <code>0xFFFF710C</code></td>
+<td><strong>air flow</strong></td>
+<td><strong>1AK</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN4</td>
+<td>90</td>
+<td><code>0xFFFF4C7C</code></td>
+<td><code>g_wAPP1_Sensor_Voltage</code> <code>0xFFFF711C</code></td>
+<td><strong>pedal, track 1</strong></td>
+<td><strong>1AO</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN5</td>
+<td>91</td>
+<td><code>0xFFFF4C7E</code></td>
+<td><code>RAM_g_wAPP2_Sensor_Voltage</code> <code>0xFFFF711E</code></td>
+<td><strong>pedal, track 2</strong></td>
+<td><strong>1AP</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN7</td>
+<td>93</td>
+<td><code>0xFFFF4C82</code></td>
+<td><code>g_wO2S12_Analog_Voltage</code> <code>0xFFFF7110</code></td>
+<td>downstream oxygen sensor (bank 1, sensor 2)</td>
+<td><strong>2Q</strong></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>AN8</td>
+<td>94</td>
+<td><code>0xFFFF4C84</code></td>
+<td>byte <code>0xFFFF7120</code>, then <code>RAM_g_u32Generator_OutputVoltage_Packed</code> <code>0xFFFF6798</code> (about 0.083 V per step, <code>0x0002EF82</code>)</td>
+<td><strong>alternator output voltage</strong></td>
+<td><strong>2AJ</strong></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>AN11, AN23</td>
+<td>97, 112</td>
+<td><code>0xFFFF4C8A</code>, <code>0xFFFF4CA2</code></td>
+<td><code>0xFFFF50F0</code> and <code>0xFFFF50F2</code> (<code>FUN_0000E7E6</code>)</td>
+<td>measurements of the control loop of the upstream air/fuel sensor</td>
+<td>2Z, 2AD</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>AN12</td>
+<td>98</td>
+<td><code>0xFFFF4C8C</code></td>
+<td><code>RAM_g_fAFS_Current_Raw_mA</code> <code>0xFFFF50EC</code> (<code>FUN_0000E478</code>)</td>
+<td><strong>pump current of the upstream air/fuel sensor</strong>, hence lambda</td>
+<td><strong>2Z, 2AD</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> channel, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> terminal</td>
+</tr>
+<tr>
+<td>AN13</td>
+<td>102</td>
+<td><code>0xFFFF4C8E</code></td>
+<td><code>g_wBARO_Sensor_Voltage</code> (DID <code>0x16B3</code>), byte <code>0xFFFF7121</code></td>
+<td><strong>barometer on the board</strong> (no terminal)</td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN15</td>
+<td>104</td>
+<td><code>0xFFFF4C92</code></td>
+<td><code>g_wCC_Switch_AN15_Raw</code>, then <code>g_fCC_Switch_AN15_Scaled</code> <code>0xFFFF8264</code>, read by <code>VCT_LatchPos_Update</code> and <code>VCT_OCV_Feedback_Filter</code> (and by <code>CC_Switch_Debounce_RangeCheck</code>, a doubtful name); copied and scaled by <code>CC_ADC_AN15_CopyAndScale</code>; DID <code>0xFF23</code></td>
+<td><strong>not the cruise-control switch</strong> (no button logic reads it); function not established, more likely related to the cam timing (<a href="vct.html">Variable cam timing</a>)</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>AN17</td>
+<td>106</td>
+<td><code>0xFFFF4C96</code></td>
+<td><code>g_wTP1_Sensor_ADC</code> <code>0xFFFF7118</code></td>
+<td><strong>throttle, track 1</strong></td>
+<td><strong>2AK</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN18</td>
+<td>107</td>
+<td><code>0xFFFF4C98</code></td>
+<td><code>RAM_g_wTP2_Sensor_ADC</code> <code>0xFFFF711A</code> (inverted slope)</td>
+<td><strong>throttle, track 2</strong></td>
+<td><strong>2AL</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN25</td>
+<td>114</td>
+<td><code>0xFFFF4CA6</code></td>
+<td><code>RAM_g_wSCCS_Sensor_ADC</code>, DID <code>0xA216</code> (SCCS_V); decoded by <code>CC_SwitchDecode_ButtonState</code> (<code>0x0002C920</code>) against the thresholds 0.55, 2.05, 3.6 and 4.55 V, which match the manual values of about 0, 1.1, 3.1, 4.2 and 5.0 V; checked for the fault code P0564</td>
+<td><strong>cruise-control switch</strong> (five voltage bands, <a href="cruise.html">Cruise control</a>)</td>
+<td><strong>1AQ</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN26</td>
+<td>115</td>
+<td><code>0xFFFF4CA8</code></td>
+<td><code>KS_ISR_FilterIntegrator</code> <code>0x0000B2DC</code></td>
+<td><strong>integrated output of the knock circuit</strong></td>
+<td><strong>2U, 2V</strong> (through the external circuit)</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>AN28</td>
+<td>117</td>
+<td><code>0xFFFF4CAC</code> (<code>RAM_g_wECT_Sensor_ADC</code>)</td>
+<td><code>RAM_g_wECT_ADC_Count</code> <code>0xFFFF710E</code></td>
+<td><strong>coolant temperature</strong></td>
+<td><strong>2AH</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN29</td>
+<td>118</td>
+<td><code>0xFFFF4CAE</code></td>
+<td><code>RAM_g_wIAT_Sensor_ADC</code>, byte <code>0xFFFF7122</code></td>
+<td><strong>intake air temperature</strong></td>
+<td><strong>1AT</strong></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>AN30</td>
+<td>122</td>
+<td><code>0xFFFF4CB0</code></td>
+<td><code>0xFFFF7116</code>, DID <code>0xFF20</code>; minimum and maximum check setting four flags, <code>0xFFFF8593</code> and the bytes ending in <code>94</code>, <code>97</code> and <code>98</code> (<code>FUN_00060DF8</code>; the fault latch of the knock sensor is <code>FUN_00060F22</code>, <a href="knock.html">Knock detection</a>)</td>
+<td><strong>steady level of the knock sensor</strong> (valid range 0.015 to 4.58 V; the terminal 2U measures about 4.3 V)</td>
+<td>2U, 2V</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>AN31</td>
+<td>123</td>
+<td><code>0xFFFF4CB2</code></td>
+<td><code>0xFFFF7112</code> (raw 16 bits), <code>FUN_00040010</code>, <code>FUN_000833C4</code></td>
+<td>narrow validity window, about 1.2 to 1.3 V</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Channels copied but <strong>with no reader</strong> in the ROM: AN6, AN9 and AN10 (copied by <code>FUN_00040B4C</code> to three words starting at <code>0xFFFF72B6</code>, ending in <code>B6</code>, <code>B8</code> and <code>BA</code>, and never read back), and AN0, AN14, AN16, AN19 to AN22, AN24, AN27. These are free or reserved channels. <code>Immo_GenerateSeed</code> (<code>0x0008FF08</code>) additionally reads AN1, AN28 and AN29 as a source of randomness.</p>
+<p>A log recorded at warm idle is consistent with the table: <code>MAFV</code> = 1.49 V (terminal 1AK: about 1.4 V in the manual), <code>SCCS_V</code> = 4.995 V (terminal 1AQ at rest: about 5.0 V), <code>VPWR</code> = 13.65 V.</p>
+<h3 id="points-to-note"><span class="secno">5.3</span>Points to note<a class="anchor" href="#points-to-note" aria-label="Link to this section">#</a></h3>
+<p><strong>Cruise-control switch.</strong> The switch is read on <strong>AN25</strong> only. <code>CC_SwitchDecode_ButtonState</code> compares the voltage with the thresholds 0.55, 2.05, 3.6 and 4.55 V, which separate exactly the five values of the workshop manual. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The names <code>CC_ADC_AN15_CopyAndScale</code>, <code>g_wCC_Switch_AN15_Raw</code> and <code>CC_Switch_Debounce_RangeCheck</code> suggest that AN15 is a second input of the switch. They mislead: <code>g_fCC_Switch_AN15_Scaled</code> is read by cam timing functions, and AN15 is linked to no button logic.</p>
+<figure class="fig fig-timing" id="fig-10"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 120" width="720" height="120" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm26" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="82.9" y1="10" x2="82.9" y2="78" stroke="#e3e6ea"/><text x="82.9" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="139.5" y1="10" x2="139.5" y2="78" stroke="#e3e6ea"/><text x="139.5" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="196.2" y1="10" x2="196.2" y2="78" stroke="#e3e6ea"/><text x="196.2" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="252.8" y1="10" x2="252.8" y2="78" stroke="#e3e6ea"/><text x="252.8" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">1.5</text><line x1="309.5" y1="10" x2="309.5" y2="78" stroke="#e3e6ea"/><text x="309.5" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="366.1" y1="10" x2="366.1" y2="78" stroke="#e3e6ea"/><text x="366.1" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">2.5</text><line x1="422.8" y1="10" x2="422.8" y2="78" stroke="#e3e6ea"/><text x="422.8" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="479.4" y1="10" x2="479.4" y2="78" stroke="#e3e6ea"/><text x="479.4" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">3.5</text><line x1="536.1" y1="10" x2="536.1" y2="78" stroke="#e3e6ea"/><text x="536.1" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="592.7" y1="10" x2="592.7" y2="78" stroke="#e3e6ea"/><text x="592.7" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">4.5</text><line x1="649.4" y1="10" x2="649.4" y2="78" stroke="#e3e6ea"/><text x="649.4" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="706" y1="10" x2="706" y2="78" stroke="#e3e6ea"/><text x="706" y="93" font-size="10.5" text-anchor="middle" fill="#5f6770">5.5</text><line x1="82.9" y1="78" x2="706" y2="78" stroke="#444c56" stroke-width="1.2"/><text x="394.4" y="112" font-size="11.5" text-anchor="middle" fill="#1f2328">Voltage at terminal 1AQ (V)</text><text x="73.9" y="31" font-size="11" text-anchor="end" fill="#1f2328">Band</text><rect x="82.9" y="14" width="62.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="114" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">ON/OFF</text><rect x="145.2" y="14" width="169.9" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="230.2" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">CANCEL</text><rect x="315.1" y="14" width="175.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="402.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">SET/-</text><rect x="490.7" y="14" width="107.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="544.6" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">RES/+</text><rect x="598.4" y="14" width="51" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="623.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770">none</text><text x="73.9" y="65" font-size="11" text-anchor="end" fill="#1f2328">Manual value</text><line x1="82.9" y1="61" x2="706" y2="61" stroke="#e3e6ea"/><path d="M82.9 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="87.9" y="64.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0 V</text><path d="M207.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="212.5" y="64.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1.1 V</text><path d="M434.1 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="439.1" y="64.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3.1 V</text><path d="M558.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="563.7" y="64.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4.2 V</text><path d="M649.4 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="654.4" y="64.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5.0 V</text></svg></div><figcaption><b>Figure 10.</b> The five voltage bands of the cruise-control switch on terminal 1AQ. The thresholds are those of the ROM; the marks are the workshop manual values. The button attached to each band follows from these values.</figcaption></figure>
+<p><strong>Two identifiers explained.</strong> DID <code>0xFF28</code> returns AN2, the voltage of the manifold pressure sensor on 10 bits. DID <code>0xFF20</code> returns AN30.</p>
+<p><strong>Upstream air/fuel sensor.</strong> The two terminals 2Z (about 2.4 V) and 2AD (about 2.8 V) feed an analogue stage. The microcontroller reads its result on AN12 (pump current) and on AN11 and AN23, and drives it through the timer outputs TO8F, TO8G and TO8H. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-flow" id="fig-11"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 583" width="696" height="583" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm27" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M202 69 L220 69 Q226 69 226 75 L226 149.5 Q226 155.5 232 155.5 L250 155.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)"/><path d="M446 83.7 L464 83.7 Q470 83.7 470 77.7 L470 35 Q470 29 476 29 L494 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)"/><path d="M446 131.6 L464 131.6 Q470 131.6 470 125.6 L470 115 Q470 109 476 109 L494 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)"/><path d="M494 189 L474.8 189 Q470 189 470 184.2 L470 184.2 Q470 179.4 465.2 179.4 L446 179.4" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)"/><path d="M494 275.5 L476 275.5 Q470 275.5 470 269.5 L470 233.3 Q470 227.3 464 227.3 L446 227.3" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)"/><path d="M202 402 L220 402 Q226 402 226 408 L226 436 Q226 442 232 442 L250 442" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)" marker-start="url(#ahi27)"/><path d="M446 400.8 L464 400.8 Q470 400.8 470 394.8 L470 368 Q470 362 476 362 L494 362" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)"/><path d="M446 442 L494 442" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)"/><path d="M494 522 L476 522 Q470 522 470 516 L470 489.2 Q470 483.2 464 483.2 L446 483.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi27)"/><rect x="6" y="6" width="196" height="126" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="66.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock sensor</text><text x="104" y="80.2" font-size="11" text-anchor="middle" fill="#5f6770">terminals 2U, 2V</text><rect x="250" y="6" width="196" height="299" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="348" y="152.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock circuit</text><text x="348" y="166.8" font-size="11" text-anchor="middle" fill="#5f6770">filter, gain, integration</text><rect x="494" y="6" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">AN26, pin 115</text><text x="592" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">integrated output</text><rect x="494" y="86" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">AN30, pin 122</text><text x="592" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">steady level of the sensor</text><rect x="494" y="166" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">TO8M, pin 210</text><text x="592" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">listening window</text><rect x="494" y="246" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="266" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">SCI0 output bytes</text><text x="592" y="280" font-size="11" text-anchor="middle" fill="#5f6770">channel and gain</text><text x="592" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4CDC</text><rect x="6" y="339" width="196" height="126" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="399.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Upstream air/fuel sensor</text><text x="104" y="413.2" font-size="11" text-anchor="middle" fill="#5f6770">terminals 2Z, 2AD</text><rect x="250" y="339" width="196" height="206" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="348" y="439.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Analogue stage</text><text x="348" y="453.2" font-size="11" text-anchor="middle" fill="#5f6770">pump current control</text><rect x="494" y="339" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="359.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">AN12, pin 98</text><text x="592" y="373.2" font-size="11" text-anchor="middle" fill="#5f6770">pump current</text><rect x="494" y="419" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="439.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">AN11 and AN23</text><text x="592" y="453.2" font-size="11" text-anchor="middle" fill="#5f6770">pins 97 and 112</text><rect x="494" y="499" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="519.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">TO8F, TO8G, TO8H</text><text x="592" y="533.2" font-size="11" text-anchor="middle" fill="#5f6770">pins 201, 202, 204</text><rect x="8" y="559" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="569" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="559" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="569" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="559" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="246.8" y="569" font-size="10" fill="#5f6770">other module</text></svg></div><figcaption><b>Figure 11.</b> Two sensors that use several resources at once. Neither goes straight to a converter channel: a circuit on the board sits in between, and the microcontroller both commands it and reads it.</figcaption></figure>
+<p><strong>Names that mislead.</strong> The table lists the symbols whose current name does not say what they are, with a clearer name proposed for each. The proposed names are not in use.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Current name</th>
+<th>Proposed name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copy of the converter</td>
+<td><code>0xFFFF4C74</code></td>
+<td><code>HCAN_rx_mailbox_mirror</code></td>
+<td><code>RAM_g_wADC_Shadow</code></td>
+</tr>
+<tr>
+<td>Copy of AN0 to AN11</td>
+<td><code>0x000077A6</code></td>
+<td><code>CAN_HW_CopyMailboxToRAM</code></td>
+<td><code>ADC_Copy_Group0_AN0to11</code></td>
+</tr>
+<tr>
+<td>Distribution to the sensors</td>
+<td><code>0x0003E1D8</code></td>
+<td><code>FUN_0003E1D8</code></td>
+<td><code>ADC_Distribute_SensorVariables</code></td>
+</tr>
+<tr>
+<td>Battery voltage</td>
+<td><code>0x00008144</code></td>
+<td>none</td>
+<td><code>ADC_BatteryVoltage_Update</code></td>
+</tr>
+<tr>
+<td>Air/fuel sensor current</td>
+<td><code>0x0000E478</code></td>
+<td><code>FUN_0000E478</code></td>
+<td><code>AFS_Current_Raw_Update</code></td>
+</tr>
+<tr>
+<td>Injection channels</td>
+<td><code>0x00010D3C</code></td>
+<td>none (table)</td>
+<td><code>ROM_InjChannel_ATU_Table</code></td>
+</tr>
+<tr>
+<td>Ignition channels</td>
+<td><code>0x00010CDC</code></td>
+<td>none (table)</td>
+<td><code>ROM_IgnChannel_ATU_Table</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="digital-inputs"><span class="secno">6</span>Digital and timing inputs<a class="anchor" href="#digital-inputs" aria-label="Link to this section">#</a></h2>
+<h3 id="direct-port-inputs"><span class="secno">6.1</span>Direct port inputs<a class="anchor" href="#direct-port-inputs" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Signal</th>
+<th>Pin</th>
+<th>Register and bit</th>
+<th>Variable</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1AY</strong></td>
+<td>ignition switch</td>
+<td>PF0 (27)</td>
+<td><code>PFDR</code> <code>0xFFFFF74E</code> bit <code>0x01</code></td>
+<td><code>RAM_g_bIgnitionSwitch_On</code> <code>0xFFFF70EA</code> (<a href="startup.html">Engine start</a>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><strong>1AB, 1AF</strong></td>
+<td>brake switch No.1 and No.2</td>
+<td>PF5 (34) for <abbr title="Brake On/Off (switch) — Brake pedal switch input.">BOO</abbr> <span class="acr">(Brake On/Off (switch))</span>; PF2 (29) for <abbr title="Brake Pedal (second switch) — Second, inverted brake pedal switch input.">BPA</abbr> <span class="acr">(Brake Pedal (second switch))</span></td>
+<td><code>PFDR</code> bits <code>0x20</code> and <code>0x04</code></td>
+<td><code>g_bSwitch_BOO</code> <code>0xFFFF70EE</code>, <code>RAM_g_bSwitch_BPA_Inv</code> <code>0xFFFF70F1</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> function, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> order of No.1 and No.2</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>IO_SerialInputs_SampleDebounce</code> (<code>0x0000C2CC</code>) filters <code>PFDR</code> (into <code>0xFFFF4ECE</code>) and <code>PDDR</code> (into <code>0xFFFF4ECC</code>, never used). DID <code>0xFF10</code> returns <code>PFDR</code> and the bit <code>0x100</code> of <code>PADR</code> (PA8) as they are; DID <code>0xFF11</code> returns PJ1 to PJ4. The switches themselves are described in <a href="switches.html">Switch inputs</a>.</p>
+<h3 id="inputs-through-the-serial-link-sci0"><span class="secno">6.2</span>Inputs through the serial link SCI0<a class="anchor" href="#inputs-through-the-serial-link-sci0" aria-label="Link to this section">#</a></h3>
+<p><code>IO_SerialInput_ReadByte</code> (<code>0x00008DA8</code>; the transfer itself is <code>FUN_00008F62</code>) reads three bytes through SCI0, with the selects PH14 and PH15. The bits are <strong>active low</strong>, which agrees with the manual voltages: below 1.0 V when the function is active. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Byte and bit</th>
+<th>Function</th>
+<th>ECU terminal</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1, bit <code>0x40</code></td>
+<td><code>g_bSwitch_CPP</code> (clutch)</td>
+<td><strong>1D</strong> ("below 1.0" with the pedal depressed)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> polarity consistent</td>
+</tr>
+<tr>
+<td>1, bit <code>0x80</code></td>
+<td><code>g_bSwitch_PSP</code> (power steering)</td>
+<td><strong>2T</strong> ("below 1.0" while turning the wheel)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> polarity consistent</td>
+</tr>
+<tr>
+<td>1, bit <code>0x01</code></td>
+<td><code>g_bSwitch_PNP</code> (neutral, or selector position on automatic cars)</td>
+<td><strong>1X</strong> ("below 1.0" in neutral)</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2, bit <code>0x01</code></td>
+<td><code>g_bSwitch_ACCS</code> (air conditioning request)</td>
+<td><strong>1AU</strong> or <strong>1J</strong> (pressure switches)</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2, bit <code>0x04</code></td>
+<td><code>RAM_g_bSwitch_DID1102</code></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The names and the decoding of the switches, and the air conditioning request, are in <a href="switches.html">Switch inputs</a>. The refrigerant pressure switches (1J, 1AU) have no reader identified by direct reading.</p>
+<h3 id="timing-inputs"><span class="secno">6.3</span>Timing inputs<a class="anchor" href="#timing-inputs" aria-label="Link to this section">#</a></h3>
+<p>These inputs go to capture pins of the timer unit. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Signal</th>
+<th>Resource</th>
+<th>Evidence</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2O</td>
+<td>vehicle speed (manual gearbox without <abbr title="Anti-lock Braking System — Brake control system that also supplies wheel speeds over CAN.">ABS</abbr> <span class="acr">(Anti-lock Braking System)</span> or stability control)</td>
+<td>PA2 / TI0C (129), <code>ICR0C</code> <code>0xFFFFF43C</code></td>
+<td><code>FUN_00010998</code> and <code>FUN_00004E18</code> read <code>ICR0CL</code> and <code>PADR</code>; <code>VSS_ComputeDerivedSpeed</code> (<code>0x00010804</code>) derives the period from it</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2W</td>
+<td>crankshaft sensor</td>
+<td>one of the captures <code>ICR0A</code> (PA0 / TI0A, 125) or <code>ICR10A</code> (PL0 / TI10, 216)</td>
+<td><code>ATU_CaptureSamples_UpdateAndMeasureInterval</code> (<code>0x000093D4</code>) reads both; the sum of 6 intervals gives the engine speed</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> exact channel</td>
+</tr>
+<tr>
+<td>2S</td>
+<td>camshaft sensor</td>
+<td>same</td>
+<td>not established (<a href="misfire.html">Misfire detection</a>)</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>On cars with ABS or stability control the vehicle speed comes from the CAN bus (rear wheels, <a href="can-bus.html">CAN bus</a>); the timer path is only a fallback.</p>
+<h2 id="outputs"><span class="secno">7</span>Outputs<a class="anchor" href="#outputs" aria-label="Link to this section">#</a></h2>
+<h3 id="direct-port-outputs"><span class="secno">7.1</span>Direct port outputs<a class="anchor" href="#direct-port-outputs" aria-label="Link to this section">#</a></h3>
+<p>Port outputs are written through <code>Reg_BitWrite_u16(port, mask, value)</code> (<code>0x00004B9C</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Function</th>
+<th>Pin</th>
+<th>Register and bit</th>
+<th>Code</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1Q</strong></td>
+<td>main relay</td>
+<td>PF3 (31)</td>
+<td><code>PFDR</code> bit <code>0x08</code></td>
+<td><code>Pwr_MainRelayOutput_Update</code> (<code>0x00040EA6</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><strong>1H</strong></td>
+<td>fuel pump relay</td>
+<td>PF1 (28)</td>
+<td><code>PFDR</code> bit <code>0x02</code>, plus bit 1 of the serial output byte 2 (see <a href="#serial-outputs">Serial outputs</a>)</td>
+<td><code>FuelPump_Relay_Update</code> (<code>0x00054AD6</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><strong>1B</strong></td>
+<td>starter relay (authorisation by the immobiliser)</td>
+<td>PE5 (14), PE6 (15)</td>
+<td><code>PEDR</code> bits <code>0x20</code>, <code>0x40</code></td>
+<td><code>Immo_SetAuthorized</code> (<code>0x00090014</code>, <a href="startup.html">Engine start</a>)</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><strong>1M, 1N, 1R</strong></td>
+<td>fan relays No.1, No.2, No.3</td>
+<td>PE3 (10), PE4 (12), PE11 (21)</td>
+<td><code>PEDR</code> bits <code>0x08</code>, <code>0x10</code>, <code>0x0800</code>, <strong>active low</strong></td>
+<td><code>Fan_Relays_OutputUpdate</code> (<code>0x00098992</code>), variables <code>0xFFFF9FE4</code>, <code>0xFFFF9FE5</code>, <code>0xFFFF9FE6</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> channels, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> order</td>
+</tr>
+<tr>
+<td><strong>2J</strong></td>
+<td>variable intake control</td>
+<td>PE1 (8)</td>
+<td><code>PEDR</code> bit <code>0x02</code>, active high</td>
+<td><code>FUN_000987A8</code>, <code>RAM_g_bIMTV_Switch_Status</code> <code>0xFFFF9FD8</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><strong>2G, 2H, 2K, 2L</strong></td>
+<td>EGR valve (4 coils of the stepper motor)</td>
+<td>PE12 to PE15 (23 to 26)</td>
+<td><code>PEDR</code> bits <code>0x1000</code> to <code>0x8000</code></td>
+<td><code>FUN_00053278</code> and variants <code>FUN_000533D8</code>, <code>FUN_00053326</code>, <code>FUN_00053494</code> (states <code>0xFFFF7ED9</code> to <code>0xFFFF7EDC</code>); position <code>RAM_g_bEGR_StepperPos</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> channels, <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> order</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>PE10</code> (bit <code>0x0400</code>) is pulsed by <code>FUN_000591A8</code> (<code>RAM_g_bOdometer_TickFlag</code>): an odometer pulse output, with no terminal in the workshop manual table.</p>
+<p>The fan relays read battery voltage with the pedal released and "below 1.0" with the pedal depressed in test mode, which agrees with their active-low outputs. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="timer-outputs"><span class="secno">7.2</span>Timer outputs<a class="anchor" href="#timer-outputs" aria-label="Link to this section">#</a></h3>
+<p><strong>Injectors.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> function, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> order. The scheduler (<code>FUN_0000AB28</code>, <code>FUN_0000A968</code>, <code>FUN_0000AE4C</code>) uses <code>RAM_g_u32InjectorBatteryOffset_TimerTicks</code> and the ROM table at <code>0x00010D3C</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>One-shot counter</th>
+<th>Compare register</th>
+<th>Mask in <code>DSTR</code></th>
+<th>Pin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>DCNT8A</code></td>
+<td><code>GR1A</code></td>
+<td><code>0x01</code></td>
+<td>PK0 / TO8A (195)</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>DCNT8B</code></td>
+<td><code>GR1B</code></td>
+<td><code>0x02</code></td>
+<td>PK1 / TO8B (197)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>DCNT8C</code></td>
+<td><code>GR1C</code></td>
+<td><code>0x04</code></td>
+<td>PK2 / TO8C (198)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>DCNT8D</code></td>
+<td><code>GR1D</code></td>
+<td><code>0x08</code></td>
+<td>PK3 / TO8D (199)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The injector terminals are <strong>2BB</strong> (No.1), <strong>2BC</strong> (No.2), <strong>2BD</strong> (No.3) and <strong>2AZ</strong> (No.4). The link between an entry and a cylinder is not proven: the order of the four channels follows the injection order, not the numbering of the cylinders.</p>
+<p><strong>Ignition.</strong> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> A second table of four channels (ROM <code>0x00010CDC</code>) associates <code>DCNT8I</code> to <code>DCNT8L</code> with the compare registers of channel 2 (<code>GR2A</code> to <code>GR2D</code>, <code>OCR2A</code> to <code>OCR2D</code>, counter <code>TCNT2B</code>): pins <strong>PK8 to PK11 / TO8I to TO8L</strong> (206 to 209), terminals <strong>2BA</strong> (IGT1), <strong>2AW</strong> (IGT2), <strong>2AX</strong> (IGT3) and <strong>2AT</strong> (IGT4). The channels were identified by elimination: four channels, without the injector voltage compensation. The link between a cylinder and a channel is not established.</p>
+<p><strong>Upstream air/fuel sensor.</strong> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> <code>DCNT8F</code>, <code>DCNT8G</code>, <code>DCNT8H</code> with <code>GR1F</code>, <code>GR1G</code>, <code>GR1H</code> (<code>FUN_0000E854</code>) drive PK5, PK6 and PK7 (TO8F, TO8G, TO8H, pins 201, 202 and 204) for the control of the sensor (see AN11, AN12 and AN23 in the <a href="#analogue-inputs">channel table</a>).</p>
+<p><strong>Knock.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <code>KS_ISR_ProgramWindow</code> (<code>0x0000B658</code>) programs <code>DCNT8M</code> with <code>GR2E</code> and <code>OCR2E</code>: the integration window, on PK12 / TO8M (210). <code>KS_ISR_SelectChannelGain</code> (<code>0x0000B780</code>) selects the channel and the gain through the serial output bytes at <code>0xFFFF4CDC</code>. See <a href="knock.html">Knock detection</a>.</p>
+<p><strong>PWM outputs.</strong> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> PB0 / TO6A (145) carries channel 6A (<code>FUN_0005B398</code>, period <code>0x0341</code>). PB4, PB5 and PB6 (TO7A, TO7B, TO7C, pins 151, 152 and 153) carry: 7A with a variable duty cycle (<code>FUN_0000F13E</code>), 7B in frames of coded pulse widths (<code>FUN_0000F5E0</code>), and 7C with a duty cycle modulated by a cyclic table (<code>FUN_000103AE</code>). The candidate loads are the <strong>purge valve 2C</strong>, the <strong>cam oil control valve 2E</strong>, the <strong>upstream sensor heater 2BG</strong>, the <strong>downstream sensor heater 2BE</strong>, the <strong>alternator field 2AI</strong> and the <strong>throttle motor 2A and 2B</strong>. The only clue: <code>g_bO2S2_Heater_Control</code> (<code>0xFFFFA11C</code>, a percentage) is converted to a duty cycle in the block <code>0xFFFF4EAC</code> to <code>0xFFFF4EBA</code>, next to the periods of channels 6A and 7A.</p>
+<p>The pins PA4 and PA5 (TIO3A, TIO3B), PA8 to PA13 (TIO4A to TIO4D, TIO5A, TIO5B) and PJ8 and PJ9 (TIO5C, TIO5D) are also configured as timer pins; their role is not traced.</p>
+<h3 id="serial-outputs"><span class="secno">7.3</span>Outputs through the serial links<a class="anchor" href="#serial-outputs" aria-label="Link to this section">#</a></h3>
+<p>The mechanism is proven <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; the assignment of the bits to the loads is not <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>.</p>
+<ul>
+<li><strong>SCI4.</strong> <code>FUN_0000FE38(command, data)</code> exchanges two bytes with the chip select on PF11, the clock SCK4 being inverted by <code>PLIR</code>. <code>FUN_0000FC58</code> sends the commands <code>0x2D</code>, <code>0x24</code>, <code>0x27</code>, <code>0x2E</code>, <code>0x0F</code> and <code>0x22</code>. The output bytes are held in the RAM table <code>0xFFFF5171 + i</code>, modified by <code>FUN_0000FB94(i, mask, value)</code>. Proven example: the fuel pump relay writes <code>FUN_0000FB94(2, 2, …)</code>, that is bit 1 of byte 2 (<code>0xFFFF5173</code>), in addition to PF1.</li>
+<li><strong>SCI0.</strong> Two output bytes, <code>0xFFFF4CDC</code> and <code>0xFFFF4CDD</code> (channel and gain of the knock circuit, <code>FUN_00008EC0</code>).</li>
+</ul>
+<p>The air conditioning relay (<strong>1I</strong>), the pump and the solenoid valve of the leak detection (<strong>1U, 1V</strong>), the throttle relay (<strong>1AX, 1BF</strong>) and the driver of the throttle motor (<strong>2A, 2B</strong>) have not been linked to a specific bit. They are the natural candidates for the bits of these external circuits.</p>
+<h2 id="matrix"><span class="secno">8</span>Terminal-by-terminal matrix<a class="anchor" href="#matrix" aria-label="Link to this section">#</a></h2>
+<p>Terminals with no function in the workshop manual are omitted; they are listed in <a href="#unused-terminals">Terminals without function</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Signal</th>
+<th>Type</th>
+<th>SH7058 resource</th>
+<th>Pin</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1B</td>
+<td>Starter relay</td>
+<td>output</td>
+<td>PE5, PE6</td>
+<td>14, 15</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>1D</td>
+<td>Clutch switch</td>
+<td>input</td>
+<td>SCI0, byte 1 bit <code>0x40</code></td>
+<td>143, 144, 160</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1H</td>
+<td>Fuel pump</td>
+<td>output</td>
+<td>PF1 and serial byte 2 bit 1</td>
+<td>28</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1I</td>
+<td>Air conditioning relay</td>
+<td>output</td>
+<td>external circuit (SCI4 or SCI0)</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>1J</td>
+<td>Pressure switch (middle)</td>
+<td>input</td>
+<td>not traced</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>1M</td>
+<td>Fan relay No.1</td>
+<td>output</td>
+<td>PE3 (active low)</td>
+<td>10</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> channel, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> order</td>
+</tr>
+<tr>
+<td>1N</td>
+<td>Fan relay No.2</td>
+<td>output</td>
+<td>PE4 (active low)</td>
+<td>12</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> channel, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> order</td>
+</tr>
+<tr>
+<td>1R</td>
+<td>Fan relay No.3</td>
+<td>output</td>
+<td>PE11 (active low)</td>
+<td>21</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> channel, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> order</td>
+</tr>
+<tr>
+<td>1P, 1AR, 1AS, 1AV, 2P, 2AB, 2AP, 2AV, 2AY, 2BH, 2X, 1AZ, 1BB, 1BD, 1BH</td>
+<td>Grounds</td>
+<td>none</td>
+<td>analogue grounds (AVss, pins 99 and 121) and supply grounds</td>
+<td>none</td>
+<td>not applicable</td>
+</tr>
+<tr>
+<td>1Q</td>
+<td>Main relay</td>
+<td>output</td>
+<td>PF3</td>
+<td>31</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1U, 1V</td>
+<td>Leak detection pump and solenoid valve</td>
+<td>output</td>
+<td>not traced</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>1X</td>
+<td>Neutral, or selector position</td>
+<td>input</td>
+<td>SCI0, byte 1 bit <code>0x01</code></td>
+<td>none</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>1AB, 1AF</td>
+<td>Brake switches No.1 and No.2</td>
+<td>input</td>
+<td>PF5 (BOO), PF2 (BPA)</td>
+<td>34, 29</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> function, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> order</td>
+</tr>
+<tr>
+<td>1AI, 1AM</td>
+<td>CAN</td>
+<td>bus</td>
+<td>HCAN-II, PL10 and PL11</td>
+<td>228, 229</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1AJ, 1AL</td>
+<td>5 V supply of pedal track 2 and track 1</td>
+<td>supply</td>
+<td>external regulator</td>
+<td>none</td>
+<td>not applicable</td>
+</tr>
+<tr>
+<td>1AK</td>
+<td>Air flow</td>
+<td>analogue</td>
+<td><strong>AN3</strong></td>
+<td>89</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1AO</td>
+<td>Pedal, track 1</td>
+<td>analogue</td>
+<td><strong>AN4</strong></td>
+<td>90</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1AP</td>
+<td>Pedal, track 2</td>
+<td>analogue</td>
+<td><strong>AN5</strong></td>
+<td>91</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1AQ</td>
+<td>Cruise-control switch</td>
+<td>analogue</td>
+<td><strong>AN25</strong> (SCCS_V)</td>
+<td>114</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1AT</td>
+<td>Intake air temperature</td>
+<td>analogue</td>
+<td><strong>AN29</strong></td>
+<td>118</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1AU</td>
+<td>Pressure switch (high, low)</td>
+<td>input</td>
+<td>not traced (see the air conditioning request, byte 2 bit <code>0x01</code>)</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>1AW, 1BE</td>
+<td>B+ from the main relay</td>
+<td>supply</td>
+<td>battery measurement, probably on <strong>AN1</strong></td>
+<td>87</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>1AX, 1BF</td>
+<td>Throttle relay</td>
+<td>output</td>
+<td>not traced</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>1AY</td>
+<td>Ignition switch</td>
+<td>input</td>
+<td>PF0</td>
+<td>27</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>1BA</td>
+<td>Permanent supply</td>
+<td>supply</td>
+<td>keeps the learned values</td>
+<td>none</td>
+<td>not applicable</td>
+</tr>
+<tr>
+<td>2A, 2B</td>
+<td>Throttle motor (+ and −)</td>
+<td>output</td>
+<td>timer PWM or serial driver</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2C</td>
+<td>Purge solenoid valve</td>
+<td>output</td>
+<td>timer PWM (PB0 or PB4 to PB6?)</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2E</td>
+<td>Cam oil control valve</td>
+<td>output</td>
+<td>timer PWM (PB0 or PB4 to PB6?)</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2G, 2H, 2K, 2L</td>
+<td>EGR coils No.2, No.4, No.1, No.3</td>
+<td>output</td>
+<td>PE12 to PE15</td>
+<td>23 to 26</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2J</td>
+<td>Variable intake</td>
+<td>output</td>
+<td>PE1</td>
+<td>8</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2O</td>
+<td>Vehicle speed</td>
+<td>input</td>
+<td>PA2 / TI0C</td>
+<td>129</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2Q</td>
+<td>Downstream oxygen sensor</td>
+<td>analogue</td>
+<td><strong>AN7</strong></td>
+<td>93</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2S</td>
+<td>Camshaft sensor</td>
+<td>input</td>
+<td>timer capture (<code>ICR0A</code> or <code>ICR10A</code>)</td>
+<td>125 or 216</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2T</td>
+<td>Power steering switch</td>
+<td>input</td>
+<td>SCI0, byte 1 bit <code>0x80</code></td>
+<td>none</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>2U, 2V</td>
+<td>Knock sensor (+ and −)</td>
+<td>analogue</td>
+<td>external circuit, then <strong>AN26</strong> (integrator), <strong>AN30</strong> (steady level), TO8M, channel and gain through SCI0</td>
+<td>115, 122, 210</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2W</td>
+<td>Crankshaft sensor</td>
+<td>input</td>
+<td>timer capture (<code>ICR0A</code> or <code>ICR10A</code>)</td>
+<td>125 or 216</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2Z, 2AD</td>
+<td>Upstream air/fuel sensor</td>
+<td>analogue</td>
+<td><strong>AN12</strong>, AN11 and AN23; outputs TO8F, TO8G, TO8H</td>
+<td>98; 201, 202, 204</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2AG</td>
+<td>Manifold pressure</td>
+<td>analogue</td>
+<td><strong>AN2</strong></td>
+<td>88</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>2AH</td>
+<td>Coolant temperature</td>
+<td>analogue</td>
+<td><strong>AN28</strong></td>
+<td>117</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>2AI</td>
+<td>Alternator field</td>
+<td>output</td>
+<td>timer PWM?</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2AJ</td>
+<td>Alternator output voltage</td>
+<td>analogue</td>
+<td><strong>AN8</strong></td>
+<td>94</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2AK, 2AL</td>
+<td>Throttle, track 1 and track 2</td>
+<td>analogue</td>
+<td><strong>AN17</strong>, <strong>AN18</strong></td>
+<td>106, 107</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>2AM, 2AQ</td>
+<td>Supply of the camshaft and crankshaft sensors (B+)</td>
+<td>supply</td>
+<td>none</td>
+<td>none</td>
+<td>not applicable</td>
+</tr>
+<tr>
+<td>2AO, 2AU</td>
+<td>5 V reference of the throttle and manifold pressure sensors</td>
+<td>supply</td>
+<td>AVref</td>
+<td>100, 120</td>
+<td>not applicable</td>
+</tr>
+<tr>
+<td>2AT, 2AW, 2AX, 2BA</td>
+<td>IGT4, IGT2, IGT3, IGT1</td>
+<td>output</td>
+<td>PK8 to PK11 (TO8I to TO8L)</td>
+<td>206 to 209</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>2AZ, 2BB, 2BC, 2BD</td>
+<td>Injectors No.4, No.1, No.2, No.3</td>
+<td>output</td>
+<td>PK0 to PK3 (TO8A to TO8D)</td>
+<td>195, 197, 198, 199</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> function, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> order</td>
+</tr>
+<tr>
+<td>2BE</td>
+<td>Downstream sensor heater</td>
+<td>output</td>
+<td>not traced</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2BG</td>
+<td>Upstream sensor heater</td>
+<td>output</td>
+<td>timer PWM?</td>
+<td>none</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="voltages"><span class="secno">9</span>Workshop manual voltage table<a class="anchor" href="#voltages" aria-label="Link to this section">#</a></h2>
+<p>The table is the terminal voltage specification of the workshop manual of the MX-5 (engine performance, engine control system). The first character of a terminal name gives the connector (1 or 2). "B+" is the battery voltage. Each condition is followed by the voltage to expect. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> PCM terminals voltage specification table</a></p>
+<h3 id="notes-of-the-manual"><span class="secno">9.1</span>Notes of the manual<a class="anchor" href="#notes-of-the-manual" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>(1) automatic transmission</li>
+<li>(2) manual transmission</li>
+<li>(3) the test mode is turned on with the simulation function of the dealer diagnostic tool, the <abbr title="Mazda Modular Diagnostic System — Mazda&#x27;s factory diagnostic tool.">M-MDS</abbr> <span class="acr">(Mazda Modular Diagnostic System)</span></li>
+<li>(4) manual transmission without ABS or stability control</li>
+</ul>
+<p>They are referenced below by the suffix of the terminal name, as in 1D (2) and 2O (4), and in the conditions of 1X and of the fan relays.</p>
+<h3 id="connector-1-1a-to-1bh"><span class="secno">9.2</span>Connector 1 (1A to 1BH)<a class="anchor" href="#connector-1-1a-to-1bh" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Signal</th>
+<th>Connected to</th>
+<th>Condition and voltage (V)</th>
+<th>Inspection item</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1B</td>
+<td>Starter relay control</td>
+<td>Starter relay</td>
+<td>any condition: below 1.0</td>
+<td>Starter relay; related wiring harness</td>
+</tr>
+<tr>
+<td>1D (2)</td>
+<td>Clutch operation</td>
+<td><abbr title="Clutch Pedal Position (switch) — Clutch pedal switch input.">CPP</abbr> <span class="acr">(Clutch Pedal Position (switch))</span> switch</td>
+<td>clutch pedal depressed: below 1.0; released: B+</td>
+<td>CPP switch; related wiring harness</td>
+</tr>
+<tr>
+<td>1H</td>
+<td>Fuel pump control</td>
+<td>Fuel pump relay</td>
+<td>ignition ON (engine off) and a certain period elapsed: B+; cranking: below 1.0; idle: below 1.0</td>
+<td>Fuel pump relay; related wiring harness</td>
+</tr>
+<tr>
+<td>1I</td>
+<td><abbr title="Air Conditioning — Cabin air-conditioning compressor system.">A/C</abbr> <span class="acr">(Air Conditioning)</span></td>
+<td>A/C relay</td>
+<td>engine running, A/C operating: below 1.0; A/C not operating: B+</td>
+<td>A/C relay; related wiring harness</td>
+</tr>
+<tr>
+<td>1J</td>
+<td>Refrigerant pressure switch (middle)</td>
+<td>Refrigerant pressure switch (middle)</td>
+<td>pressure above the specification (switch on): below 1.0; below the specification (switch off): B+</td>
+<td>Refrigerant pressure switch (middle); related wiring harness</td>
+</tr>
+<tr>
+<td>1M</td>
+<td>Cooling fan control</td>
+<td>Cooling fan relay No.1</td>
+<td>test mode (3), accelerator pedal released: B+; depressed: below 1.0</td>
+<td>Cooling fan relay No.1; related wiring harness</td>
+</tr>
+<tr>
+<td>1N</td>
+<td>Cooling fan control</td>
+<td>Cooling fan relay No.2</td>
+<td>test mode (3), accelerator pedal released: B+; depressed: below 1.0</td>
+<td>Cooling fan relay No.2; related wiring harness</td>
+</tr>
+<tr>
+<td>1P</td>
+<td>MAF sensor ground</td>
+<td>MAF sensor</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1Q</td>
+<td>Main relay control</td>
+<td>Main relay</td>
+<td>ignition ON: below 1.0; ignition off and a certain period elapsed: B+</td>
+<td>Main relay; related wiring harness</td>
+</tr>
+<tr>
+<td>1R</td>
+<td>Cooling fan control</td>
+<td>Cooling fan relay No.3</td>
+<td>test mode (3), accelerator pedal released: B+; depressed: below 1.0</td>
+<td>Cooling fan relay No.3; related wiring harness</td>
+</tr>
+<tr>
+<td>1U</td>
+<td><abbr title="Evaporative emission control — System that captures fuel-tank vapours and purges them into the engine.">EVAP</abbr> <span class="acr">(Evaporative emission control)</span> system leak detection pump (pump)</td>
+<td>EVAP system leak detection pump</td>
+<td>ignition ON: B+; idle: B+</td>
+<td>EVAP system leak detection pump; related wiring harness</td>
+</tr>
+<tr>
+<td>1V</td>
+<td>EVAP system leak detection pump (solenoid)</td>
+<td>EVAP system leak detection pump</td>
+<td>ignition ON: B+; idle: B+</td>
+<td>EVAP system leak detection pump; related wiring harness</td>
+</tr>
+<tr>
+<td>1X</td>
+<td>(2) Neutral position / (1) Selector lever position</td>
+<td>Neutral switch / <abbr title="Transmission Range — Selector-lever position switch of the automatic transmission.">TR</abbr> <span class="acr">(Transmission Range)</span> switch</td>
+<td>manual: shift lever at neutral: below 1.0; not at neutral: B+. Automatic: ignition ON, P or N position: below 1.0; ignition ON, other positions: B+</td>
+<td>Neutral switch; TR switch; related wiring harness</td>
+</tr>
+<tr>
+<td>1AB</td>
+<td>Brake switch No.1</td>
+<td>Brake switch</td>
+<td>brake pedal depressed: B+; released: below 1.0</td>
+<td>Brake switch; related wiring harness</td>
+</tr>
+<tr>
+<td>1AF</td>
+<td>Brake switch No.2</td>
+<td>Brake switch</td>
+<td>brake pedal depressed: B+; released: below 1.0</td>
+<td>Brake switch; related wiring harness</td>
+</tr>
+<tr>
+<td>1AI</td>
+<td>CAN_J (as printed)</td>
+<td>CAN-related module</td>
+<td>none: no valid determination of the terminal voltage is possible on a CAN terminal</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1AJ</td>
+<td><abbr title="Accelerator Pedal Position — Driver pedal position, read by two redundant sensors (APP1/APP2).">APP</abbr> <span class="acr">(Accelerator Pedal Position)</span> sensor No.2 power supply</td>
+<td>APP sensor</td>
+<td>ignition ON: approx. 5.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1AK</td>
+<td>MAF</td>
+<td>MAF sensor</td>
+<td>ignition ON: approx. 0.7; idle: approx. 1.4</td>
+<td>MAF sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>1AL</td>
+<td>APP sensor No.1 power supply</td>
+<td>APP sensor</td>
+<td>ignition ON: approx. 5.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1AM</td>
+<td>CAN_H</td>
+<td>CAN-related module</td>
+<td>none: no valid determination of the terminal voltage is possible on a CAN terminal</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1AO</td>
+<td>APP sensor No.1</td>
+<td>APP sensor</td>
+<td>ignition ON, accelerator pedal depressed: approx. 3.9; released: approx. 1.6</td>
+<td>APP sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>1AP</td>
+<td>APP sensor No.2</td>
+<td>APP sensor</td>
+<td>ignition ON, accelerator pedal depressed: approx. 3.4; released: approx. 1.0</td>
+<td>APP sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>1AQ</td>
+<td>Cruise control switch</td>
+<td>Cruise control switch</td>
+<td>ignition ON: ON/OFF switch pressed in: approx. 0; CANCEL switch pressed in: approx. 1.1; SET/− switch pressed in: approx. 3.1; RES/+ switch pressed in: approx. 4.2; none of these: approx. 5.0</td>
+<td>Cruise control switch; related wiring harness</td>
+</tr>
+<tr>
+<td>1AR</td>
+<td>Sensor ground</td>
+<td>MAF/IAT sensor</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1AS</td>
+<td>APP sensor No.1 ground</td>
+<td>APP sensor</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1AT</td>
+<td><abbr title="Intake Air Temperature — Temperature of the air entering the engine.">IAT</abbr> <span class="acr">(Intake Air Temperature)</span></td>
+<td>MAF/IAT sensor</td>
+<td>ignition ON, IAT 20 °C: approx. 2.4; IAT 60 °C: approx. 0.9</td>
+<td>IAT sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>1AU</td>
+<td>Refrigerant pressure switch (high, low)</td>
+<td>Refrigerant pressure switch (high, low)</td>
+<td>ignition ON, A/C operating: below 1.0; A/C not operating: B+</td>
+<td>Refrigerant pressure switch (high, low); related wiring harness</td>
+</tr>
+<tr>
+<td>1AV</td>
+<td>APP sensor No.2 ground</td>
+<td>APP sensor</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1AW</td>
+<td>B+</td>
+<td>Main relay</td>
+<td>ignition off: below 1.0; ignition ON: B+</td>
+<td>Main relay; battery; related wiring harness</td>
+</tr>
+<tr>
+<td>1AX</td>
+<td>Drive-by-wire relay control</td>
+<td>Drive-by-wire relay</td>
+<td>any condition: below 1.0</td>
+<td>Drive-by-wire relay; related wiring harness</td>
+</tr>
+<tr>
+<td>1AY</td>
+<td>Ignition switch on</td>
+<td>Ignition switch</td>
+<td>ignition off: below 1.0; ignition ON: B+</td>
+<td>Ignition switch; related wiring harness</td>
+</tr>
+<tr>
+<td>1AZ</td>
+<td>Ground</td>
+<td>Ground</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1BA</td>
+<td>Back-up power supply</td>
+<td>Battery (positive terminal)</td>
+<td>any condition: B+</td>
+<td>Battery; related wiring harness</td>
+</tr>
+<tr>
+<td>1BB</td>
+<td>Ground</td>
+<td>Ground</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1BD</td>
+<td>Ground</td>
+<td>Ground</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>1BE</td>
+<td>B+</td>
+<td>Main relay</td>
+<td>ignition off: below 1.0; ignition ON: B+</td>
+<td>Main relay; related wiring harness</td>
+</tr>
+<tr>
+<td>1BF</td>
+<td>Drive-by-wire relay control</td>
+<td>Drive-by-wire relay</td>
+<td>ignition ON, drive-by-wire system malfunctioning: below 1.0; system normal: B+</td>
+<td>Drive-by-wire relay; related wiring harness</td>
+</tr>
+<tr>
+<td>1BH</td>
+<td>Ground</td>
+<td>Ground</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="connector-2-2a-to-2bh"><span class="secno">9.3</span>Connector 2 (2A to 2BH)<a class="anchor" href="#connector-2-2a-to-2bh" aria-label="Link to this section">#</a></h3>
+<p>Terminals marked "wave profile" are inspected with an oscilloscope instead of a voltmeter (see <a href="#oscilloscope">Oscilloscope reference</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Terminal</th>
+<th>Signal</th>
+<th>Connected to</th>
+<th>Condition and voltage (V)</th>
+<th>Inspection item</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2A</td>
+<td>Throttle control (+)</td>
+<td>Throttle body (throttle valve actuator)</td>
+<td>wave profile</td>
+<td>Throttle valve actuator; related wiring harness</td>
+</tr>
+<tr>
+<td>2B</td>
+<td>Throttle control (−)</td>
+<td>Throttle body (throttle valve actuator)</td>
+<td>wave profile</td>
+<td>Throttle valve actuator; related wiring harness</td>
+</tr>
+<tr>
+<td>2C</td>
+<td>Purge control</td>
+<td>Purge solenoid valve</td>
+<td>wave profile</td>
+<td>Purge solenoid valve; related wiring harness</td>
+</tr>
+<tr>
+<td>2E</td>
+<td><abbr title="Oil Control Valve — Solenoid that directs oil to the VCT phaser.">OCV</abbr> <span class="acr">(Oil Control Valve)</span> control</td>
+<td>OCV</td>
+<td>wave profile</td>
+<td>OCV; related wiring harness</td>
+</tr>
+<tr>
+<td>2G</td>
+<td>EGR valve #2 coil control</td>
+<td>EGR valve (terminal A)</td>
+<td>idle (EGR control not operating): B+</td>
+<td>EGR valve; related wiring harness</td>
+</tr>
+<tr>
+<td>2H</td>
+<td>EGR valve #4 coil control</td>
+<td>EGR valve (terminal F)</td>
+<td>idle (EGR control not operating): B+</td>
+<td>EGR valve; related wiring harness</td>
+</tr>
+<tr>
+<td>2J</td>
+<td>Variable intake air control</td>
+<td>Variable intake air solenoid valve</td>
+<td>ignition ON: below 1.0; engine speed below 4,750 rpm: below 1.0; 4,750 rpm or more: B+</td>
+<td>Variable intake air solenoid valve; related wiring harness</td>
+</tr>
+<tr>
+<td>2K</td>
+<td>EGR valve #1 coil control</td>
+<td>EGR valve (terminal E)</td>
+<td>idle (EGR control not operating): below 1.0</td>
+<td>EGR valve; related wiring harness</td>
+</tr>
+<tr>
+<td>2L</td>
+<td>EGR valve #3 coil control</td>
+<td>EGR valve (terminal B)</td>
+<td>idle (EGR control not operating): B+</td>
+<td>EGR valve; related wiring harness</td>
+</tr>
+<tr>
+<td>2O (4)</td>
+<td>Vehicle speed</td>
+<td><abbr title="Vehicle Speed Sensor/Signal — Vehicle speed; also the per-wheel speeds received over CAN (VSS_RL, VSS_RR).">VSS</abbr> <span class="acr">(Vehicle Speed Sensor/Signal)</span></td>
+<td>wave profile</td>
+<td>VSS; related wiring harness</td>
+</tr>
+<tr>
+<td>2P</td>
+<td><abbr title="Camshaft Position — Camshaft position sensor: cylinder/phase identification.">CMP</abbr> <span class="acr">(Camshaft Position)</span> sensor ground</td>
+<td>CMP sensor</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2Q</td>
+<td>Rear <abbr title="Heated Oxygen Sensor — Exhaust oxygen sensor with heater; the downstream one is the rear HO2S.">HO2S</abbr> <span class="acr">(Heated Oxygen Sensor)</span></td>
+<td>Rear HO2S</td>
+<td>idle after warm-up: alternates between 0 and 1.0</td>
+<td>Rear HO2S; related wiring harness</td>
+</tr>
+<tr>
+<td>2S</td>
+<td>CMP</td>
+<td>CMP sensor</td>
+<td>wave profile</td>
+<td>CMP sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>2T</td>
+<td>Power steering pressure</td>
+<td><abbr title="Power Steering Pressure (switch) — Switch that signals high power-steering pressure so the ECU can raise idle speed.">PSP</abbr> switch</td>
+<td>idle, steering wheel straight ahead: B+; idle, while turning the steering wheel: below 1.0</td>
+<td>PSP switch; related wiring harness</td>
+</tr>
+<tr>
+<td>2U</td>
+<td>Knocking (+)</td>
+<td><abbr title="Knock Sensor — Piezo sensor on the block that picks up combustion knock vibrations.">KS</abbr> <span class="acr">(Knock Sensor)</span></td>
+<td>ignition ON: approx. 4.3 (digital voltmeter required: an analogue voltmeter reads less than the true voltage)</td>
+<td>KS; related wiring harness</td>
+</tr>
+<tr>
+<td>2V</td>
+<td>Knocking (−)</td>
+<td>KS</td>
+<td>ignition ON: below 1.0 (digital voltmeter required: an analogue voltmeter reads less than the true voltage)</td>
+<td>KS; related wiring harness</td>
+</tr>
+<tr>
+<td>2W</td>
+<td><abbr title="Crankshaft Position — Crankshaft position sensor: engine speed and angle reference.">CKP</abbr> <span class="acr">(Crankshaft Position)</span></td>
+<td>CKP sensor</td>
+<td>wave profile</td>
+<td>CKP sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>2X</td>
+<td>Ground</td>
+<td>Shield wire</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2Z</td>
+<td>Front HO2S</td>
+<td>Front HO2S</td>
+<td>idle after warm-up: approx. 2.4</td>
+<td>Front HO2S; related wiring harness</td>
+</tr>
+<tr>
+<td>2AB</td>
+<td>CKP sensor ground</td>
+<td>CKP sensor</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2AD</td>
+<td>Front HO2S</td>
+<td>Front HO2S</td>
+<td>idle after warm-up: approx. 2.8</td>
+<td>Front HO2S; related wiring harness</td>
+</tr>
+<tr>
+<td>2AG</td>
+<td>Manifold absolute pressure</td>
+<td><abbr title="Manifold Absolute Pressure — Intake manifold pressure.">MAP</abbr> sensor</td>
+<td>ignition ON (at sea level): approx. 4.1; idle: approx. 1.2</td>
+<td>MAP sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>2AH</td>
+<td>ECT</td>
+<td>ECT sensor</td>
+<td>ignition ON, ECT 20 °C: approx. 3.0; ECT 80 °C: approx. 0.9</td>
+<td>ECT sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>2AI</td>
+<td>Generator field coil control</td>
+<td>Generator (terminal D)</td>
+<td>wave profile</td>
+<td>Generator; related wiring harness</td>
+</tr>
+<tr>
+<td>2AJ</td>
+<td>Generator output voltage</td>
+<td>Generator (terminal P)</td>
+<td>wave profile</td>
+<td>Generator; related wiring harness</td>
+</tr>
+<tr>
+<td>2AK</td>
+<td>Throttle valve opening angle No.1</td>
+<td>Throttle body (<abbr title="Throttle Position — Position of the electronic throttle plate; two redundant sensors (TP1/TP2).">TP</abbr> <span class="acr">(Throttle Position)</span> sensor)</td>
+<td>ignition ON, accelerator pedal depressed: approx. 4.5; released: approx. 1.0</td>
+<td>TP sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>2AL</td>
+<td>Throttle valve opening angle No.2</td>
+<td>Throttle body (TP sensor)</td>
+<td>ignition ON, accelerator pedal depressed: approx. 0.5; released: approx. 4.0</td>
+<td>TP sensor; related wiring harness</td>
+</tr>
+<tr>
+<td>2AM</td>
+<td>Constant voltage</td>
+<td>CMP sensor</td>
+<td>ignition ON: B+</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2AO</td>
+<td>Constant voltage (Vref)</td>
+<td>Throttle body (TP sensor)</td>
+<td>ignition ON: approx. 5.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2AP</td>
+<td>Sensor ground</td>
+<td>Throttle body (TP sensor)</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2AQ</td>
+<td>Constant voltage</td>
+<td>CKP sensor</td>
+<td>ignition ON: B+</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2AT</td>
+<td>IGT4</td>
+<td>Ignition coil (No.4 cylinder)</td>
+<td>wave profile</td>
+<td>Ignition coil No.4; related wiring harness</td>
+</tr>
+<tr>
+<td>2AU</td>
+<td>Constant voltage (Vref)</td>
+<td>MAP sensor</td>
+<td>ignition ON: approx. 5.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2AV</td>
+<td>MAP sensor ground</td>
+<td>MAP sensor</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2AW</td>
+<td>IGT2</td>
+<td>Ignition coil (No.2 cylinder)</td>
+<td>wave profile</td>
+<td>Ignition coil No.2; related wiring harness</td>
+</tr>
+<tr>
+<td>2AX</td>
+<td>IGT3</td>
+<td>Ignition coil (No.3 cylinder)</td>
+<td>wave profile</td>
+<td>Ignition coil No.3; related wiring harness</td>
+</tr>
+<tr>
+<td>2AY</td>
+<td>ECT sensor ground</td>
+<td>ECT sensor</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+<tr>
+<td>2AZ</td>
+<td>Fuel injection (#4)</td>
+<td>Fuel injector No.4</td>
+<td>wave profile</td>
+<td>Fuel injector No.4; related wiring harness</td>
+</tr>
+<tr>
+<td>2BA</td>
+<td>IGT1</td>
+<td>Ignition coil (No.1 cylinder)</td>
+<td>wave profile</td>
+<td>Ignition coil No.1; related wiring harness</td>
+</tr>
+<tr>
+<td>2BB</td>
+<td>Fuel injection (#1)</td>
+<td>Fuel injector No.1</td>
+<td>wave profile</td>
+<td>Fuel injector No.1; related wiring harness</td>
+</tr>
+<tr>
+<td>2BC</td>
+<td>Fuel injection (#2)</td>
+<td>Fuel injector No.2</td>
+<td>wave profile</td>
+<td>Fuel injector No.2; related wiring harness</td>
+</tr>
+<tr>
+<td>2BD</td>
+<td>Fuel injection (#3)</td>
+<td>Fuel injector No.3</td>
+<td>wave profile</td>
+<td>Fuel injector No.3; related wiring harness</td>
+</tr>
+<tr>
+<td>2BE</td>
+<td>Rear HO2S heater control</td>
+<td>Rear HO2S heater</td>
+<td>heavy load (heater control not operating): B+</td>
+<td>Rear HO2S heater; related wiring harness</td>
+</tr>
+<tr>
+<td>2BG</td>
+<td>Front HO2S heater control</td>
+<td>Front HO2S heater</td>
+<td>wave profile</td>
+<td>Front HO2S heater; related wiring harness</td>
+</tr>
+<tr>
+<td>2BH</td>
+<td>Rear HO2S ground</td>
+<td>Rear HO2S</td>
+<td>any condition: below 1.0</td>
+<td>Related wiring harness</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="unused-terminals"><span class="secno">9.4</span>Terminals without function<a class="anchor" href="#unused-terminals" aria-label="Link to this section">#</a></h3>
+<p>The manual lists the following terminals with no signal:</p>
+<ul>
+<li>connector 1: 1A, 1C, 1E, 1F, 1G, 1K, 1L, 1O, 1S, 1T, 1W, 1Y, 1Z, 1AA, 1AC, 1AD, 1AE, 1AG, 1AH, 1AN, 1BC, 1BG;</li>
+<li>connector 2: 2D, 2F, 2I, 2M, 2N, 2R, 2Y, 2AA, 2AC, 2AE, 2AF, 2AN, 2AR, 2AS, 2BF.</li>
+</ul>
+<p>That is 22 positions of connector 1 and 15 of connector 2, out of 60 each.</p>
+<h2 id="oscilloscope"><span class="secno">10</span>Oscilloscope reference<a class="anchor" href="#oscilloscope" aria-label="Link to this section">#</a></h2>
+<p>Eighteen terminals have no voltage specification and are inspected with a wave profile: 2A, 2B, 2C, 2E, 2O, 2S, 2W, 2AI, 2AJ, 2AT, 2AW, 2AX, 2AZ, 2BA, 2BB, 2BC, 2BD and 2BG. They are the fast signals of the <a href="#principle">principle</a>: sensor wheels, injectors, coils, PWM outputs and the alternator.</p>
+<p>The only setting available in the manual extract is the first one: <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> inspection using an oscilloscope</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Probe</th>
+<th>Oscilloscope setting</th>
+<th>Vehicle condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Throttle control (+)</td>
+<td>terminal 2A (+) against the negative battery terminal (−)</td>
+<td>5 V per division (vertical), 1 ms per division (horizontal), DC range</td>
+<td>idle, accelerator pedal released</td>
+</tr>
+</tbody>
+</table></div>
+<p>The manual gives a reference waveform for this signal. The extract stops at the heading of the throttle control (−) signal: the settings and the waveforms of the other terminals are not available. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="cross-check"><span class="secno">11</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide has no section on the connector or on the electrical side of the sensors; it lists the base sensors and gives figures for the fuel system. The forum thread adds scattered remarks, most of them from owners fitting other sensors. The table compares them with the ROM and the workshop manual.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM and the manual show</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base sensors</td>
+<td>IAT, ECT, <abbr title="Barometric pressure — Ambient atmospheric pressure used to correct air density.">BARO</abbr> <span class="acr">(Barometric pressure)</span>, MAP, MAF, CKP and <abbr title="Variable Cam Timing — Hydraulic phaser that advances or retards the intake camshaft.">VCT</abbr> <span class="acr">(Variable Cam Timing)</span> are the base inputs of the calculations <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Base sensors</a></td>
+<td>Each has its resource: AN29, AN28, AN13, AN2, AN3, the timer captures, and the camshaft signal.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Air temperature in the air-flow meter</td>
+<td>"The IAT in incorporated into the MAF"; a combined pressure and temperature sensor needs the temperature wire moved <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.75, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.108, speeps</a></td>
+<td>The manual connects terminals 1AT and 1AR to one "MAF/IAT sensor".</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Manifold pressure sensor on a stock car</td>
+<td>The car already has one, needed to know the pressure difference across the injectors of the returnless fuel system <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.57, shifty35</a></td>
+<td>Terminal 2AG, channel AN2, read in a stock ROM.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Barometer on the board</td>
+<td>An owner opened a later ECU (a 2014 calibration) and found the barometric sensor missing from the board; its reading was absent. speeps confirms from the photo <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, mattscrap</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, speeps</a></td>
+<td>In LFH9EE the barometer is channel AN13, with no terminal: the sensor is on the board.</td>
+<td>Agrees; the later boards differ</td>
+</tr>
+<tr>
+<td>Upstream sensor</td>
+<td>The ECU ties the sensor impedance and current to the mixture; replacing it by the analogue output of another wide-band controller is not expected to work as is <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, speeps</a></td>
+<td>The pump current is read on AN12 as <code>RAM_g_fAFS_Current_Raw_mA</code>, with two more channels and three timer outputs for the control of the sensor.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Lower limit of the upstream sensor</td>
+<td>The ECU reports nothing below lambda 0.75; the sensor type is guessed from the scaling, not established <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.108, NyxOne</a></td>
+<td>The limit is not a property of the converter channel as far as the notes go; not examined here.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Knock sensor voltage</td>
+<td>The voltage used by the capture curve "isn't 5v but 2.5v relative"; knock signals are usually biased <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.112, speeps</a></td>
+<td>Two different quantities exist: the steady level of the sensor on AN30 (about 4.3 V at terminal 2U, valid from 0.015 to 4.58 V) and the integrated output of the circuit on AN26, which feeds the curve.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Knock sensor position</td>
+<td>Between cylinders 2 and 3 on the block <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, shifty35</a></td>
+<td>One sensor, terminals 2U and 2V. The position is not in the ROM.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Cruise-control switch</td>
+<td>The ECU puts a constant 5 V on the switch wire and each button pulls it to a different voltage; an ECU without the hardware shows no 5 V on 1AQ <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.26, kagiantas</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.26, Marnix</a></td>
+<td>Terminal 1AQ, channel AN25, five bands; about 5.0 V at rest in the manual and 4.995 V in a log.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Cam timing output on 1.8 L ECUs</td>
+<td>The cam timing pin may be absent on the 1.8 L ECU, said with reserve <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, speeps</a></td>
+<td>LFH9EE is a 2.0 L calibration; terminal 2E exists. Other hardware is outside the scope.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Throttle body</td>
+<td>Opened by an owner: probably Hall-effect position sensors, a motor with gears, two springs <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.111, AlexE</a></td>
+<td>Two tracks on AN17 and AN18, the second with an inverted slope; motor on terminals 2A and 2B.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Injection and ignition layout</td>
+<td>Sequential injection and one coil per plug <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Engines</a></td>
+<td>Four injector outputs and four coil outputs, one timer channel each.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Stock fuel system</td>
+<td>Fuel pressure 51 to 59 psi; stock 2.0 L injectors about 300 cc per minute at 58 psi <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Stock fuel system</a></td>
+<td>Not electrical facts: the ROM side is in <a href="fuel-modes.html">Fuel modes</a>.</td>
+<td>Not covered here</td>
+</tr>
+<tr>
+<td>Variable intake valve</td>
+<td>Closed between 3250 and 5000 rpm, open above, quoted from an enthusiast site <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - IMTV</a></td>
+<td>The manual test gives the switch of terminal 2J at 4,750 rpm. The thresholds are calibration tables, not examined here.</td>
+<td>Differs on the speed</td>
+</tr>
+<tr>
+<td>Oil pressure gauge</td>
+<td>Driven by the instrument cluster from an on/off switch, not a measurement <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.37, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.68, shifty35</a></td>
+<td>No oil pressure terminal in the manual table.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>External sensors</td>
+<td>Extra sensors are logged through the analogue input of the logging interface, or sent on the CAN bus on a modified ROM; the ethanol sensor of the flex-fuel feature also arrives by CAN <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Monitoring external sensors</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Flex fuel</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a></td>
+<td>Twelve converter channels are copied but never read. No source reports using one of them. Whether they are wired to anything is unknown.</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community sources and the terminal mapping agree wherever they meet: the combined air-flow and temperature sensor, the barometer on the board, the wide-band upstream sensor read as a current, the 5 V switch input of the cruise control. Two points deserve care. The knock "voltage" discussed on the forum is the integrated output of the knock circuit, not the level measured at the terminal. And the missing barometer on a later ECU is a reminder that the board changed over the years: this mapping is established for LFH9EE only.</p>
+</div>
+<h2 id="open-points"><span class="secno">12</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><strong>PWM channels of the timer unit</strong> (PB0, PB4 to PB6): follow <code>g_bO2S2_Heater_Control</code>, <code>VCT_OCV_Duty_Compute</code> (<code>0x0005AA0C</code>) and the output of the throttle driver down to the registers <code>BFR6A</code>, <code>BFR7A</code>, <code>BFR7B</code> and <code>BFR7C</code>. Measurement: oscilloscope on 2C, 2E, 2BG and 2AI while driving these outputs through the diagnostic service 0x2F. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Crankshaft and camshaft</strong>: identify which of <code>ICR0A</code> and <code>ICR10A</code> receives the high-frequency signal (the crankshaft); check the interrupt vectors of the timer unit and of IRQ1 to IRQ3. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Order of the channels</strong> of the injector, coil, fan and EGR outputs: settle by driving each output through service 0x2F and measuring the terminal. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>External circuits on SCI3 and SCI4</strong>: the component references are missing; their command bytes (<code>0x2D</code>, <code>0x24</code>...) give the register set to identify. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>AN31</strong>: unassigned channel with a narrow validity window; <strong>AN15</strong>: function not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Pressure switches (1J, 1AU)</strong> and <strong>leak detection (1U, 1V)</strong>: no reader or writer found. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Tooth pattern</strong> of the crankshaft and camshaft wheels: not read from the ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ol>
+<nav class="pager"><a class="prev" href="hardware.html"><span>Previous</span>The microcontroller and its peripherals</a><a class="next" href="memory-map.html"><span>Next</span>Memory map and key symbols</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#from-a-physical-quantity-to-a-number">From a physical quantity to a number</a></li><li><a href="#temperatures-a-thermistor-in-a-voltage-divider">Temperatures: a thermistor in a voltage divider</a></li><li><a href="#positions-two-tracks-that-must-agree">Positions: two tracks that must agree</a></li><li><a href="#air-flow-and-pressure">Air flow and pressure</a></li><li><a href="#engine-position-toothed-wheels">Engine position: toothed wheels</a></li><li><a href="#oxygen-in-the-exhaust-narrow-band-and-wide-band">Oxygen in the exhaust: narrow-band and wide-band</a></li><li><a href="#knock-a-piezoelectric-accelerometer">Knock: a piezoelectric accelerometer</a></li><li><a href="#outputs-a-switch-to-ground">Outputs: a switch to ground</a></li></ul></li><li><a href="#signal-path">From the terminal to the variable</a><ul><li><a href="#how-the-mapping-was-established">How the mapping was established</a></li><li><a href="#limits">Limits</a></li><li><a href="#where-each-link-can-be-read">Where each link can be read</a></li></ul></li><li><a href="#io-architecture">Input and output resources of the microcontroller</a></li><li><a href="#pfc">Pin configuration</a></li><li><a href="#analogue-inputs">Analogue inputs</a><ul><li><a href="#mechanism">Mechanism</a></li><li><a href="#channel-table">Channel table</a></li><li><a href="#points-to-note">Points to note</a></li></ul></li><li><a href="#digital-inputs">Digital and timing inputs</a><ul><li><a href="#direct-port-inputs">Direct port inputs</a></li><li><a href="#inputs-through-the-serial-link-sci0">Inputs through the serial link SCI0</a></li><li><a href="#timing-inputs">Timing inputs</a></li></ul></li><li><a href="#outputs">Outputs</a><ul><li><a href="#direct-port-outputs">Direct port outputs</a></li><li><a href="#timer-outputs">Timer outputs</a></li><li><a href="#serial-outputs">Outputs through the serial links</a></li></ul></li><li><a href="#matrix">Terminal-by-terminal matrix</a></li><li><a href="#voltages">Workshop manual voltage table</a><ul><li><a href="#notes-of-the-manual">Notes of the manual</a></li><li><a href="#connector-1-1a-to-1bh">Connector 1 (1A to 1BH)</a></li><li><a href="#connector-2-2a-to-2bh">Connector 2 (2A to 2BH)</a></li><li><a href="#unused-terminals">Terminals without function</a></li></ul></li><li><a href="#oscilloscope">Oscilloscope reference</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto-tests de l&#x27;ECU et défaut processeur P0606 · Calculateur moteur Mazda MX-5 NC</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Ouvrir le menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Calculateur moteur Mazda MX-5 NC<small>Base de connaissance · calibration LFH9EE</small></a>
+  <div class="lang"><a href="../en/self-test.html" hreflang="en" lang="en" title="English version">EN</a><span class="on" aria-current="true">FR</span></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Rechercher : mot, nom, adresse…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Périmètre, validité et méthode</a></li>
+<li><a href="sources.html">Sources et personnes</a></li>
+<li><a href="conventions.html">Conventions de lecture</a></li>
+<li><a href="primer.html">Le contrôle moteur en dix idées</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>Le calculateur</summary><ul>
+<li><a href="hardware.html">Le microcontrôleur et ses périphériques</a></li>
+<li><a href="pinout.html">Connecteurs, capteurs et actionneurs</a></li>
+<li><a href="memory-map.html">Carte mémoire et symboles principaux</a></li>
+<li><a href="rom-layout.html">Organisation de la ROM, identifiants et sommes de contrôle</a></li>
+<li><a href="boot-reflash.html">Bloc de démarrage (boot block), principe de reprogrammation et valeurs apprises</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Architecture du firmware : planificateur et tâches</a></li>
+<li><a href="tables.html">Tables de calibration et interpolation</a></li>
+<li><a href="startup.html">Démarrage du moteur : contact, démarreur, première rotation</a></li>
+<li><a href="can-bus.html">Bus CAN : trames, identifiants et signaux</a></li>
+<li><a href="diagnostics.html">Protocole de diagnostic : services sur CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Fonctions</summary><ul>
+<li><a href="functions-overview.html">Vue d&#x27;ensemble des fonctions</a></li>
+<li class="grp">Air et charge</li>
+<li><a href="load-model.html">Modèle de charge du moteur</a></li>
+<li><a href="load-scaling.html">Mise à l&#x27;échelle de la charge et correction du rendement volumétrique</a></li>
+<li><a href="maf-ltft-grid.html">Points de rupture du débit d&#x27;air et grille de correction long terme</a></li>
+<li><a href="vct.html">Calage variable de l&#x27;arbre à cames</a></li>
+<li class="grp">Carburant</li>
+<li><a href="fuel-modes.html">Modes carburant : boucle ouverte et boucle fermée</a></li>
+<li><a href="fuel-trims.html">Corrections de carburant et durée d&#x27;impulsion</a></li>
+<li><a href="dfco.html">Coupure de carburant en décélération</a></li>
+<li><a href="transients.html">Coup d&#x27;accélérateur et transitoires</a></li>
+<li class="grp">Allumage</li>
+<li><a href="spark-timing.html">Calage de l&#x27;allumage</a></li>
+<li><a href="knock.html">Détection du cliquetis et mode HiDet</a></li>
+<li><a href="misfire.html">Détection des ratés de combustion</a></li>
+<li class="grp">Couple et papillon</li>
+<li><a href="torque.html">Modèle de couple et gestion du couple</a></li>
+<li><a href="drive-by-wire.html">Papillon électronique</a></li>
+<li><a href="idle.html">Régulation du régime de ralenti</a></li>
+<li><a href="cruise.html">Régulateur de vitesse (cruise control)</a></li>
+<li class="grp">Auxiliaires</li>
+<li><a href="fan-control.html">Contrôle des ventilateurs de refroidissement</a></li>
+<li><a href="switches.html">Entrées des contacteurs et demande de climatisation</a></li>
+<li><a href="evap.html">Purge des vapeurs de carburant et détection de fuite</a></li>
+<li class="grp">Surveillance</li>
+<li><a href="mil-dtc.html">Codes défaut et témoin de défaut</a></li>
+<li><a href="self-test.html" class="cur">Auto-tests de l&#x27;ECU et défaut processeur P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Mesures et indicateurs</summary><ul>
+<li><a href="logging.html">Ce qui peut être mesuré, et comment</a></li>
+<li><a href="pid-did.html">PID, DID et adresses RAM</a></li>
+<li><a href="polling.html">Débit d&#x27;enregistrement</a></li>
+<li><a href="live-control.html">Tests d&#x27;actionneurs et calibration en direct</a></li>
+<li><a href="metrics.html">Métriques et formules : lire un journal</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Stratégie de réglage</summary><ul>
+<li><a href="tuning-method.html">Méthode et ordre de travail</a></li>
+<li><a href="tuning-fuel.html">Carburant : injecteurs, débitmètre d&#x27;air, mise à l&#x27;échelle de la charge et cibles de mélange</a></li>
+<li><a href="tuning-spark.html">Allumage et cliquetis</a></li>
+<li><a href="tuning-vct.html">Calage des cames, volets d&#x27;admission et mélange manuel</a></li>
+<li><a href="tuning-driveability.html">Maniabilité, limiteurs et protections</a></li>
+<li><a href="tuning-displacement.html">Cylindrée plus grande : le cas du 2.5 L</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Annexes</summary><ul>
+<li><a href="open-points.html">Points ouverts et travail restant</a></li>
+<li><a href="symbols.html">Index des noms et adresses</a></li>
+<li><a href="glossary.html">Glossaire</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Partie 4 · Fonctions › Surveillance</div>
+<h1>Auto-tests de l&#x27;ECU et défaut processeur P0606</h1>
+<div class="callout c-in-short"><div class="c-label">En bref</div>
+<ul>
+<li>L'<abbr title="Calculateur moteur — Le calculateur électronique qui pilote le moteur. Dans ce projet : le calculateur moteur de la Mazda MX-5 NC, construit autour d&#x27;un SH7058.">ECU</abbr> <span class="acr">(Calculateur moteur)</span> ouvre le papillon de lui-même, sans câble relié à la pédale. Il se contrôle donc en permanence : ses mémoires, l'ordre et la cadence de son propre programme, et la concordance entre les calculs redondants.</li>
+<li>Au démarrage, il valide la mémoire conservée. En fonctionnement, il additionne 35 plages de la flash, teste la <abbr title="Mémoire vive — Mémoire de travail du SH7058, projetée à partir de 0xFFFF0000. La plupart des noms en RAM portent le préfixe RAM_.">RAM</abbr> <span class="acr">(Mémoire vive)</span> avec des motifs de bits et surveille la séquence de commande du papillon.</li>
+<li>Un test en échec est mémorisé dans un verrou de la mémoire conservée. Le verrou reste à 1 après disparition de la cause, jusqu'à l'effacement des codes défaut.</li>
+<li>P0606, "processor error", est déclenché dès qu'un des neuf verrous est positionné. Deux d'entre eux dépendent du temps d'exécution : un compteur d'étapes qui doit atteindre 10 à chaque cycle, et un compteur de cadence qui doit valoir 477.</li>
+<li>Une somme de contrôle flash erronée conduit à P0601, et non à P0606.</li>
+<li>Seule une lecture de neuf octets de RAM indique quel test est à l'origine d'un P0606 donné. Sans elle, toute solution relève de l'hypothèse.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>Le principe<a class="anchor" href="#principle" aria-label="Lien vers cette section">#</a></h2>
+<h3 id="pourquoi-un-contrôleur-qui-commande-le-papillon-doit-se-surveiller"><span class="secno">1.1</span>Pourquoi un contrôleur qui commande le papillon doit se surveiller<a class="anchor" href="#pourquoi-un-contrôleur-qui-commande-le-papillon-doit-se-surveiller" aria-label="Lien vers cette section">#</a></h3>
+<p>Sur un moteur à câble de papillon, le pied du conducteur règle l'air admis. Un défaut dans le calculateur peut fausser le mélange ou l'allumage, mais il ne peut pas ouvrir le papillon.</p>
+<p>La MX-5 NC possède un papillon électronique (drive-by-wire). La pédale n'est qu'un capteur. L'ECU la lit, calcule une demande de couple et pilote un moteur électrique qui déplace le volet du papillon (voir <a href="drive-by-wire.html">Drive-by-wire</a>). Un calcul erroné peut donc ouvrir le papillon davantage que ce que demande le conducteur. Les capteurs sont doublés pour cette raison, mais deux bons capteurs ne servent à rien si le calculateur qui les lit est lui-même défaillant.</p>
+<p>La réponse est une seconde ligne de défense : le calculateur se contrôle en permanence et abandonne son autorité sur le papillon lorsqu'il ne peut plus se fier à lui-même. Trois familles de contrôles couvrent trois manières différentes de dérailler.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Famille</th>
+<th>La question posée</th>
+<th>Moyens habituels</th>
+<th>Dans cette ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intégrité de la mémoire</td>
+<td>Ce qui est stocké est-il toujours ce qui a été écrit ?</td>
+<td>Une somme de contrôle sur le programme et les tables ; un test écriture-relecture de la RAM ; une seconde copie complémentaire de chaque valeur stockée</td>
+<td><a href="#memory-tests">Tests de mémoire</a>, <a href="#start-up">validation au démarrage</a></td>
+</tr>
+<tr>
+<td>Enchaînement du programme et cadence</td>
+<td>Chaque étape s'est-elle exécutée, dans le bon ordre, à la bonne cadence ?</td>
+<td>Un chien de garde ; un compteur d'étapes ; une comparaison de deux compteurs</td>
+<td><a href="#timing-tests">Les deux tests de cadence</a>, <a href="#exceptions">exceptions et chien de garde</a></td>
+</tr>
+<tr>
+<td>Vraisemblance</td>
+<td>Deux voies indépendantes donnent-elles la même réponse ?</td>
+<td>Deux capteurs pour une grandeur ; une seconde copie des tables lue par un second jeu de fonctions ; une limite sur la vitesse de variation d'une valeur</td>
+<td><a href="#plausibility">Contrôles de vraisemblance du papillon</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="intégrité-de-la-mémoire"><span class="secno">1.2</span>Intégrité de la mémoire<a class="anchor" href="#intégrité-de-la-mémoire" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Flash.</strong> Le programme et les tables sont en mémoire flash. Une somme de contrôle est un nombre calculé à partir du contenu : tous les mots d'une plage sont additionnés, et le résultat est comparé à une valeur stockée lors de la création de l'image. Un bit modifié change la somme. Le principe et le format sont expliqués dans <a href="rom-layout.html">Organisation de la ROM</a>.</p>
+<p><strong>RAM.</strong> Une cellule de RAM peut échouer en restant bloquée à 0 ou à 1, ou en suivant son voisin. Le test classique écrit un motif, le relit, puis fait de même avec le motif inverse. Les motifs utilisés ici sont <code>0x55555555</code> et <code>0xAAAAAAAA</code> : en binaire, <code>0101...</code> et <code>1010...</code>. Chaque bit est testé à 0 et à 1, et deux bits voisins prennent toujours des valeurs opposées.</p>
+<p><strong>Mémoire conservée.</strong> Les valeurs apprises se trouvent dans une partie de la RAM qui reste alimentée lorsque le contact est coupé. Après une déconnexion de la batterie, son contenu est aléatoire. Chaque valeur est donc stockée avec son complément, et une clé marque tout le bloc comme valide (voir <a href="boot-reflash.html">Bloc de démarrage, principe de reprogrammation et valeurs apprises</a>).</p>
+<h3 id="enchaînement-du-programme-et-cadence"><span class="secno">1.3</span>Enchaînement du programme et cadence<a class="anchor" href="#enchaînement-du-programme-et-cadence" aria-label="Lien vers cette section">#</a></h3>
+<p>Un programme peut être intact en mémoire et s'exécuter mal : une étape sautée, une boucle qui ne se termine jamais, une tâche qui dure trop longtemps. Trois moyens détectent cela.</p>
+<ul>
+<li><strong>Un chien de garde</strong> est un temporisateur qui redémarre le processeur sauf si le programme le réarme. Il détecte un programme bloqué.</li>
+<li><strong>Un compteur d'étapes</strong> détecte une étape sautée. Chaque étape vérifie que le compteur contient la valeur laissée par l'étape précédente, puis ajoute un. À la fin du cycle, le compteur doit contenir la valeur finale.</li>
+<li><strong>Un contrôle de cadence</strong> détecte une tâche qui tourne trop lentement ou trop souvent. Un compteur piloté par une source est comparé à la valeur qu'il doit avoir si la cadence est correcte.</li>
+</ul>
+<div class="callout c-example"><div class="c-label">Exemple</div><p>Une séquence comporte cinq étapes qui font passer un compteur de 5 à 10. Si la troisième étape est sautée, la quatrième trouve 7 là où elle attend 8. Elle n'ajoute pas un : elle écrit une valeur impossible. À la fin, le compteur n'est pas à 10, et le contrôleur sait que la séquence ne s'est pas déroulée comme prévu, même si aucune étape seule n'a vu d'erreur dans son propre travail.</p>
+</div>
+<figure class="fig fig-timing" id="fig-1"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi199" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha199" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr199" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm199" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="146.1" y1="26" x2="146.1" y2="128" stroke="#e3e6ea"/><text x="146.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="239.4" y1="26" x2="239.4" y2="128" stroke="#e3e6ea"/><text x="239.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="332.8" y1="26" x2="332.8" y2="128" stroke="#e3e6ea"/><text x="332.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="426.1" y1="26" x2="426.1" y2="128" stroke="#e3e6ea"/><text x="426.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="519.4" y1="26" x2="519.4" y2="128" stroke="#e3e6ea"/><text x="519.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="612.7" y1="26" x2="612.7" y2="128" stroke="#e3e6ea"/><text x="612.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="146.1" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="426.1" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Temps (périodes de tâche)</text><text x="137.1" y="47" font-size="11" text-anchor="end" fill="#1f2328">Tâche saine</text><rect x="146.1" y="30" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="174.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><rect x="239.4" y="30" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="267.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><rect x="332.8" y="30" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="360.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><rect x="426.1" y="30" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="454.1" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><rect x="519.4" y="30" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="547.4" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><rect x="612.7" y="30" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="640.7" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><text x="137.1" y="81" font-size="11" text-anchor="end" fill="#1f2328">Tâche surchargée</text><rect x="146.1" y="64" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="174.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><rect x="239.4" y="64" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="267.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><rect x="332.8" y="64" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="360.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><rect x="426.1" y="64" width="126" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="489.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">trop long</text><rect x="552" y="64" width="56" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="580" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">en retard</text><rect x="612.7" y="64" width="56" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="640.7" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">exécution</text><text x="137.1" y="115" font-size="11" text-anchor="end" fill="#1f2328">Contrôle en fin de période</text><line x1="146.1" y1="111" x2="706" y2="111" stroke="#e3e6ea"/><path d="M239.4 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="244.4" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">réussi</text><path d="M332.8 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="337.8" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">réussi</text><path d="M426.1 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="431.1" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">réussi</text><path d="M519.4 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="524.4" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">échec</text><path d="M612.7 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="617.7" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">réussi</text><line x1="519.4" y1="24" x2="519.4" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="519.4" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">échéance</text></svg></div><figcaption><b>Figure 1.</b> Une échéance manquée, à titre d'illustration. La tâche doit se terminer avant le début de la période suivante. Lors de la quatrième période, elle dure trop longtemps : le contrôle en fin de période constate que le travail n'est pas achevé et compte une défaillance.</figcaption></figure>
+<p>Une défaillance isolée n'est pas encore un défaut. Une perturbation peut retarder un cycle sans aucun danger. Les contrôleurs comptent donc les défaillances consécutives et n'agissent qu'au-delà d'un seuil. C'est la même logique que les deux étapes d'un code défaut ordinaire, expliquée dans <a href="mil-dtc.html">Codes défaut et témoin lumineux</a>.</p>
+<h3 id="ce-qui-suit-un-auto-test-en-échec-verrou-et-mode-dégradé"><span class="secno">1.4</span>Ce qui suit un auto-test en échec : verrou et mode dégradé<a class="anchor" href="#ce-qui-suit-un-auto-test-en-échec-verrou-et-mode-dégradé" aria-label="Lien vers cette section">#</a></h3>
+<p>Un auto-test qui échoue durablement positionne un <strong>verrou</strong> : un indicateur qui passe à 1 et y reste, même si le test suivant réussit. Le verrou est conservé dans la mémoire conservée, donc il survit à la coupure du contact. C'est la mémoire de la panne, et tout le reste en découle : le code défaut, le témoin lumineux et la réaction de la commande du papillon.</p>
+<p>La réaction s'appelle <strong>limp-home</strong> (mode dégradé) : l'ECU cesse de suivre la pédale et place le papillon dans un état sûr, de façon que la voiture puisse au mieux être déplacée hors de la route. Sur les papillons électroniques en général, des ressorts maintiennent le volet légèrement ouvert lorsque le moteur n'est pas piloté, ce qui donne un ralenti rapide et rien de plus. Les notes de la <abbr title="Mémoire morte — Ici : l&#x27;image de la mémoire flash de 1 MiB qui contient le code du firmware et les tables de calibration. Adresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Mémoire morte)</span> ne décrivent pas le corps de papillon de la NC sur ce point ; ce qu'elles établissent figure dans <a href="#reaction">Ce qu'un test en échec fait à la voiture</a>.</p>
+<div class="callout c-principle"><div class="c-label">Principe</div><p>Un défaut d'auto-test n'est pas un défaut de capteur. Aucune pièce extérieure à l'ECU n'est mise en cause. L'ECU indique qu'il ne peut pas prouver que son propre calcul est juste, et il préfère une pédale morte à une accélération non commandée.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>Ce que fait l'ECU<a class="anchor" href="#implementation" aria-label="Lien vers cette section">#</a></h2>
+<p>Les auto-tests sont répartis en trois endroits : le code de démarrage, un groupe de neuf contrôleurs exécutés en fonctionnement, et la séquence de commande du papillon elle-même. Chaque échec aboutit à un verrou de la mémoire conservée.</p>
+<figure class="fig fig-flow" id="fig-2"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 916 496.5" width="916" height="496.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm200" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M101 52 L101 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M101 174.5 L101 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M101 270 L101 304" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi200)"/><path d="M443.8 52 L443.8 63 Q443.8 69 437.8 69 L345 69 Q339 69 339 75 L339 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M577 52 L577 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M710.2 52 L710.2 63 Q710.2 69 716.2 69 L809 69 Q815 69 815 75 L815 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M339 174.5 L339 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M577 174.5 L577 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M815 174.5 L815 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M339 270 L339 304" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M577 270 L577 281 Q577 287 583 287 L632.9 287 Q638.9 287 638.9 293 L638.9 304" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M815 270 L815 281 Q815 287 809 287 L759.1 287 Q753.1 287 753.1 293 L753.1 304" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><path d="M696 399.5 L696 365.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi200)"/><rect x="6" y="6" width="190" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Démarrage de l&#x27;ECU</text><rect x="244" y="6" width="666" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">En fonctionnement</text><text x="577" y="40.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_Task_SubScheduler_9Groups et ECU_PeriodicTask_Main</text><polygon points="20,86 182,86 196,130.2 182,174.5 20,174.5 6,130.2" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Mémoire conservée</text><text x="101" y="122" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">valide ?</text><text x="101" y="136" font-size="11" text-anchor="middle" fill="#5f6770">clé 0xAA55, paires</text><text x="101" y="149.5" font-size="11" text-anchor="middle" fill="#5f6770">redondantes</text><text x="101" y="163" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_KAM_MasterKey_Check</text><rect x="244" y="86" width="190" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="339" y="120.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sommes de contrôle flash</text><text x="339" y="134.8" font-size="11" text-anchor="middle" fill="#5f6770">35 plages</text><text x="339" y="148.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_Diag_ROMChecksum_Monitor</text><rect x="482" y="86" width="190" height="88.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="577" y="127.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Test de motifs de la RAM</text><text x="577" y="141.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_Diag_RAMCheck_Monitor</text><rect x="720" y="86" width="190" height="88.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="815" y="120.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Séquence du papillon</text><text x="815" y="134.8" font-size="11" text-anchor="middle" fill="#5f6770">test de flux FUN_000AE082</text><text x="815" y="148.2" font-size="11" text-anchor="middle" fill="#5f6770">test de cadence FUN_000AEABA</text><rect x="6" y="208.5" width="190" height="61.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="101" y="228.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Test mémoire, puis valeurs</text><text x="101" y="244.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">par défaut</text><text x="101" y="258.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_KAM_ColdInit_AllModules</text><rect x="244" y="208.5" width="190" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="339" y="236.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrou</text><text x="339" y="250.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF20FC</text><rect x="482" y="208.5" width="190" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="577" y="236.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrou</text><text x="577" y="250.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF211C</text><rect x="720" y="208.5" width="190" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="815" y="236.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrous</text><text x="815" y="250.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2120 et 0xFFFF2122</text><rect x="6" y="304" width="190" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="101" y="324" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrou si le test mémoire</text><text x="101" y="340" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">échoue</text><text x="101" y="354" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF20F4</text><rect x="244" y="304" width="190" height="61.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="339" y="325.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">P0601</text><text x="339" y="339.2" font-size="11" text-anchor="middle" fill="#5f6770">erreur de somme de contrôle</text><text x="339" y="352.8" font-size="11" text-anchor="middle" fill="#5f6770">mémoire</text><rect x="482" y="304" width="428" height="61.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="696" y="325.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">P0606, erreur processeur</text><text x="696" y="339.2" font-size="11" text-anchor="middle" fill="#5f6770">l&#x27;un quelconque des neuf verrous</text><text x="696" y="352.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0006879C, FUN_00068FEA</text><rect x="482" y="399.5" width="428" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="696" y="419.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Six verrous d&#x27;état</text><text x="696" y="433.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0001F0E2</text><text x="696" y="447" font-size="11" text-anchor="middle" fill="#5f6770">source non tracée</text><text x="107" y="195" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">invalide</text><rect x="8" y="472.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="482.5" font-size="10" fill="#5f6770">traitement</text><rect x="103" y="472.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="133" y="482.5" font-size="10" fill="#5f6770">variable RAM</text><rect x="212.3" y="472.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="242.3" y="482.5" font-size="10" fill="#5f6770">capteur / entrée</text><polygon points="336.4,472.5 354.4,472.5 357.4,478.5 354.4,484.5 336.4,484.5 333.4,478.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="363.4" y="482.5" font-size="10" fill="#5f6770">condition</text><rect x="422.7" y="472.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="452.7" y="482.5" font-size="10" fill="#5f6770">étape clé</text><rect x="512.8" y="472.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="542.8" y="482.5" font-size="10" fill="#5f6770">défaut / protection</text></svg></div><figcaption><b>Figure 2.</b> La chaîne des auto-tests. À gauche : au démarrage. À droite : en fonctionnement. Chaque test en échec positionne un verrou dans la mémoire conservée ; ce sont les verrous, et non les tests, qui alimentent les codes défaut.</figcaption></figure>
+<div class="callout c-note"><div class="c-label">Note</div><p>Un nom formé de <code>FUN_</code> et de huit chiffres hexadécimaux désigne une fonction qui n'a pas encore de nom descriptif. Les chiffres sont son adresse : <code>FUN_0006879C</code> est la fonction située à <code>0x0006879C</code>.</p>
+</div>
+<h3 id="start-up"><span class="secno">2.1</span>Au démarrage<a class="anchor" href="#start-up" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Mémoire conservée.</strong> Avant que quoi que ce soit n'utilise les valeurs apprises, <code>ECU_KAM_MasterKey_Check</code> (<code>0x0000EC68</code>) et <code>ECU_KAM_ColdInit_IfInvalid</code> (<code>0x0000ECC4</code>) valident le bloc <code>0xFFFF2000</code>–<code>0xFFFF3FFF</code>. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<ol>
+<li>La clé 16 bits <code>RAM_g_wKAM_MasterKey</code> à <code>0xFFFF2000</code> doit valoir <code>0xAA55</code>. Sinon, l'indicateur d'erreur <code>g_bRAM_Integrity_Error</code> (<code>0xFFFF5133</code>) est positionné.</li>
+<li>Sinon, <code>ECU_RAM_IntegrityCheck_TopLevel</code> (<code>0x0001119E</code>) relit chaque paire redondante de chaque module et contrôle l'indicateur d'intégrité <code>g_bRAM_IntegCheck_Flag</code> (<code>0xFFFF203C</code>). Une seule paire invalide suffit : <code>RAM_Integrity_SetError</code> (<code>0x0000EB40</code>) positionne le même indicateur d'erreur.</li>
+<li>Indicateur d'erreur à 1, un test mémoire destructif s'exécute sur le bloc (routine à <code>0x0000EF00</code>, avec la table des segments de RAM à <code>0x00010B78</code>), la clé est mise à <code>0x55AA</code>, <code>ECU_KAM_ColdInit_AllModules</code> (<code>0x0001299C</code>) remet chaque module à ses valeurs par défaut, et la clé est réécrite en dernier à <code>0xAA55</code>.</li>
+</ol>
+<p>Si le test mémoire lui-même échoue, <code>ECU_KAM_MasterKey_Check</code> positionne <code>RAM_g_bKAM_RamTestFailed</code> (<code>0xFFFF5128</code>). Cet indicateur est repris plus tard par l'un des neuf contrôleurs. La séquence, son schéma et son effet sur les valeurs apprises figurent dans <a href="boot-reflash.html">Bloc de démarrage, principe de reprogrammation et valeurs apprises</a>.</p>
+<p><strong>Processeur.</strong> Un ensemble de constantes à <code>0x00011100</code> appartient à un auto-test du processeur et de son unité flottante. Le test lui-même n'est pas décrit dans les notes. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></p>
+<p><strong>Ce que le démarrage ne fait pas.</strong> Le code de démarrage ne calcule pas les sommes de contrôle flash. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Une image dont la valeur de contrôle est erronée est donc lancée quand même, et l'erreur n'est détectée que plus tard, en fonctionnement (voir <a href="rom-layout.html">Organisation de la ROM</a>).</p>
+<h3 id="memory-tests"><span class="secno">2.2</span>En fonctionnement : les tests mémoire<a class="anchor" href="#memory-tests" aria-label="Lien vers cette section">#</a></h3>
+<p><code>ECU_Task_SubScheduler_9Groups</code> (<code>0x000262DA</code>) appelle neuf fonctions dans un ordre fixe. Trois sont des tests ; les autres effacent des verrous ou mettent de l'ordre dans des indicateurs d'état. La liste complète figure dans <a href="architecture.html">Architecture du firmware</a>. Les trois tests : <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Contrôleur</th>
+<th>Ce qu'il fait</th>
+<th>Réussite</th>
+<th>Verrou d'échec, dans la mémoire conservée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sommes de contrôle flash</td>
+<td><code>ECU_Diag_ROMChecksum_Monitor</code> (<code>0x000252D4</code>)</td>
+<td>Exécute <code>ROM_BlockChecksum_Verify</code> (<code>0x0000EB4E</code>) sur les 35 plages de la table à <code>0x000FF650</code> et compte les échecs. <code>0xFFFF57D2</code> = 1 quand c'est terminé.</td>
+<td><code>0xFFFF57D0</code> = 1</td>
+<td><code>0xFFFF20FC</code>, recopié dans <code>0xFFFF57FD</code>, lorsque les échecs dépassent <code>ROM_Diag_ROMCheck_MaxRetries</code> (<code>0x000DCA7E</code>)</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td><code>ECU_Diag_RAMCheck_Monitor</code> (<code>0x0002A468</code>)</td>
+<td>Appelle <code>ECU_RAMPatternTest_Run</code> (<code>0x00010F10</code>) avec les motifs <code>0x55555555</code> et <code>0xAAAAAAAA</code> ; le résultat <code>0x55555555</code> signifie réussi. Compteur d'échecs à <code>0xFFFF211E</code>.</td>
+<td><code>0xFFFF59AC</code> = 1 (<code>RAM_g_bDiag_RAMCheckPassed</code>)</td>
+<td><code>0xFFFF211C</code> (<code>g_bKAM_RAMCheckFail_Latched</code>), recopié dans <code>0xFFFF59B8</code>, au-delà de <code>ROM_Diag_RAMCheck_FailThreshold</code> (<code>0x000DCA84</code>)</td>
+</tr>
+<tr>
+<td>Test mémoire du bloc de mémoire conservée</td>
+<td><code>ECU_Diag_KAMRamTest_Latch</code> (<code>0x00024342</code>)</td>
+<td>Lit le résultat laissé par le démarrage : <code>RAM_g_bKAM_RamTestFailed</code> (<code>0xFFFF5128</code>) ou <code>0xFFFF5129</code> non nul.</td>
+<td><code>0xFFFF57AC</code> = 1</td>
+<td><code>0xFFFF20F4</code>, recopié dans <code>0xFFFF57BC</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Deux autres verrous du même groupe, <code>0xFFFF20F6</code> (recopié dans <code>0xFFFF57BD</code>) et <code>0xFFFF20FE</code> (recopié dans <code>0xFFFF57FE</code>), sont effacés par ce groupe ; le test qui les positionne n'est pas identifié. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></p>
+<p>Les noms donnés jusqu'ici à ces indicateurs sont <code>RAM_g_bKAM_ROMChecksumFail_Latched</code>, <code>RAM_g_bROMCheck_Passed</code>, <code>RAM_g_bDiag_RAMCheckPassed</code>, <code>RAM_g_bKAM_KAMRamTestFail_Latched</code>, <code>RAM_g_bKAM_Latched_20F6</code> et <code>RAM_g_bKAM_Latched_20FE</code>. Les deux derniers portent leur adresse. D'après leur libellé, le premier est le verrou <code>0xFFFF20FC</code>, le deuxième l'indicateur <code>0xFFFF57D0</code>, et le quatrième le verrou <code>0xFFFF20F4</code>. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span> Deux grosses fonctions les traitent : <code>FUN_00067DEC</code> (2 480 octets) et <code>FUN_0006879C</code> (2 126 octets).</p>
+<p>Une seconde surveillance de la mémoire conservée s'exécute dans la tâche périodique : <code>ECU_KAM_ResetAll_OnVerifyMismatch</code> (<code>0x0001AE08</code>). Lorsqu'une lecture protégée a rencontré une paire incohérente, l'indicateur <code>RAM_g_bKAM_VerifyMismatch</code> (<code>0xFFFF5404</code>) vaut 1 et chaque module revient à ses valeurs par défaut. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<p><strong>De la somme de contrôle au code défaut.</strong> Un échec persistant de somme de contrôle, verrou <code>0xFFFF20FC</code>, conduit à P0601 et non à P0606. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Les notes énoncent ce lien tel qu'il se lit dans le code, sans nommer la fonction qui le réalise ; <code>FUN_00067DEC</code> est l'emplacement probable. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span> Les verrous à lire pour un P0601 sont <code>0xFFFF20FC</code>, <code>0xFFFF20FE</code>, <code>0xFFFF20F4</code> et <code>0xFFFF20F6</code>. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></p>
+<h3 id="p0606"><span class="secno">2.3</span>Le défaut processeur P0606<a class="anchor" href="#p0606" aria-label="Lien vers cette section">#</a></h3>
+<p>P0606 est l'entrée 107 du catalogue <code>ROM_DTC_CodeTable_MainList</code> (<code>0x000DD06C</code>). Ses voisines sont les autres codes d'auto-test. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entrée</th>
+<th>Code</th>
+<th>Signification dans la définition de la table, reformulée</th>
+<th>État dans les notes de la ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>103</td>
+<td>P0602</td>
+<td>Erreur de programmation de l'ECU</td>
+<td>Entrée de catalogue seulement</td>
+</tr>
+<tr>
+<td>104</td>
+<td>P0610</td>
+<td>Erreur d'options véhicule de l'ECU</td>
+<td>Entrée de catalogue seulement</td>
+</tr>
+<tr>
+<td>105</td>
+<td>P0601</td>
+<td>Erreur de somme de contrôle mémoire de l'ECU</td>
+<td>Atteint depuis le verrou de somme de contrôle flash</td>
+</tr>
+<tr>
+<td>106</td>
+<td>P0604</td>
+<td>Erreur de mémoire vive (RAM) de l'ECU</td>
+<td>Entrée de catalogue seulement</td>
+</tr>
+<tr>
+<td>107</td>
+<td>P0606</td>
+<td>Erreur processeur de l'ECU</td>
+<td>Décrit ci-dessous</td>
+</tr>
+</tbody>
+</table></div>
+<p>P0606 est déclenché en deux temps. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<ol>
+<li><code>FUN_0006879C</code> calcule un octet, <code>0xFFFF8806</code>. Il le met à 1 si l'un quelconque des neuf verrous de la mémoire conservée vaut 1.</li>
+<li><code>FUN_00068FEA</code> appelle <code>DTC_EvalConditionAndSetState(0x6B, 1)</code> lorsque <code>0xFFFF8806</code> vaut 1. L'index <code>0x6B</code> vaut 107. L'octet voisin <code>0xFFFF8807</code> correspond à l'état « test réussi ».</li>
+</ol>
+<p>À partir de là, le code suit le chemin ordinaire d'un code défaut : enregistrement, états en attente et confirmé, témoin lumineux (voir <a href="mil-dtc.html">Codes défaut et témoin lumineux</a>).</p>
+<p><strong>Les neuf verrous.</strong> <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> L'indicateur « réussi » de chaque test est apparié par l'ordre du code. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>N°</th>
+<th>Verrou d'échec</th>
+<th>Indicateur « réussi »</th>
+<th>Origine du résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>0xFFFF204A</code></td>
+<td><code>0xFFFF554A</code></td>
+<td>État produit par <code>FUN_0001F0E2</code>, qui décode des octets d'état</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0xFFFF206A</code></td>
+<td><code>0xFFFF555A</code></td>
+<td>Idem</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0xFFFF211C</code> (<code>g_bKAM_RAMCheckFail_Latched</code>)</td>
+<td><code>0xFFFF59AC</code> (<code>RAM_g_bDiag_RAMCheckPassed</code>)</td>
+<td><code>ECU_Diag_RAMCheck_Monitor</code> : le test de motifs de la RAM</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0xFFFF2122</code></td>
+<td><code>0xFFFF59BF</code></td>
+<td><code>FUN_000AEABA</code> : le test de cadence de la commande du papillon</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0xFFFF2120</code></td>
+<td><code>0xFFFF59BE</code></td>
+<td><code>FUN_000AE082</code> : le test de flux de la commande du papillon</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>0xFFFF2064</code></td>
+<td><code>0xFFFF5557</code></td>
+<td><code>FUN_0001F0E2</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0xFFFF2062</code></td>
+<td><code>0xFFFF5556</code></td>
+<td>Idem</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0xFFFF2068</code></td>
+<td><code>0xFFFF5559</code></td>
+<td>Idem</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>0xFFFF2066</code></td>
+<td><code>0xFFFF5558</code></td>
+<td>Idem</td>
+</tr>
+</tbody>
+</table></div>
+<p>Trois remarques sur cette liste.</p>
+<ul>
+<li>La somme de contrôle flash n'en fait pas partie. Une somme erronée donne P0601.</li>
+<li>Le test de RAM en fait partie : un défaut de RAM est signalé comme une erreur processeur. Le catalogue comporte aussi un code RAM, P0604, dont le contrôleur n'a pas été lu.</li>
+<li>Six des neuf verrous proviennent de <code>FUN_0001F0E2</code> (2 270 octets). L'origine des octets d'état qu'elle décode n'a pas été tracée. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span> L'un d'eux, <code>0xFFFF2064</code>, appartient au même groupe de verrous que le verrou de somme de contrôle <code>0xFFFF20FC</code> dans <code>FUN_0001CA82</code> : un lien avec la flash est possible et non établi. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+</ul>
+<p><strong>Effacement.</strong> Les neuf verrous reviennent à 0 lorsque <code>RAM_g_bDTC_ClearInProgress</code> (<code>0xFFFF9052</code>) vaut 1, c'est-à-dire pendant qu'un outil de diagnostic efface les codes défaut, ou lorsque <code>RAM_g_bKAM_LatchClearFlag</code> (<code>0xFFFF2044</code>) est active. <code>FUN_0001F9C0</code> et <code>FUN_000AE052</code> le font. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Le second indicateur est mis à 1 par <code>FUN_0001DDC8</code> lorsque le contact est coupé et qu'un délai s'est écoulé, et remis à 0 par l'initialisation (<code>FUN_0001DDC0</code>) ; le délai n'est pas chiffré.</p>
+<p>Deux conséquences en découlent.</p>
+<ul>
+<li>Le code reste affiché tant que le verrou n'est pas effacé, même si la cause a disparu.</li>
+<li>Écrire une autre ROM dans la flash ne touche pas au verrou : la mémoire conservée est de la RAM. Une reprogrammation qui change l'identifiant de calibration déclenche un effacement des codes au démarrage suivant (voir <a href="mil-dtc.html">Codes défaut et témoin lumineux</a>), qui efface aussi les verrous. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+</ul>
+<h3 id="timing-tests"><span class="secno">2.4</span>Les deux tests qui dépendent du temps d'exécution<a class="anchor" href="#timing-tests" aria-label="Lien vers cette section">#</a></h3>
+<p>Les verrous 4 et 5 ne testent pas une mémoire. Ils vérifient que la commande du papillon s'est exécutée entièrement, dans l'ordre et à la bonne cadence.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 783 651.5" width="783" height="651.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi201" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha201" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr201" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm201" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M118.5 65 L118.5 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M118.5 171.5 L118.5 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 171.5 L391.5 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M118.5 280.5 L118.5 314.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 280.5 L391.5 314.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M118.5 360.5 L118.5 394.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 360.5 L391.5 394.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M664.5 280.5 L664.5 394.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi201)"/><path d="M118.5 440.5 L118.5 451.5 Q118.5 457.5 124.5 457.5 L231.3 457.5 Q237.3 457.5 237.3 463.5 L237.3 474.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 440.5 L391.5 474.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M664.5 440.5 L664.5 451.5 Q664.5 457.5 658.5 457.5 L551.7 457.5 Q545.7 457.5 545.7 463.5 L545.7 474.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><path d="M391.5 520.5 L391.5 554.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi201)"/><rect x="6" y="6" width="225" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118.5" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Compteur mis à 4</text><text x="118.5" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_000AE052</text><text x="118.5" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF5E84</text><rect x="6" y="99" width="225" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="118.5" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cinq étapes comptent de 5 à 10</text><text x="118.5" y="133" font-size="11" text-anchor="middle" fill="#5f6770">chacune ajoute 1 seulement si l&#x27;étape</text><text x="118.5" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">précédente a été exécutée</text><text x="118.5" y="160" font-size="11" text-anchor="middle" fill="#5f6770">sinon 0xFFFF</text><rect x="279" y="99" width="225" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.5" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Compteur de cadence</text><text x="391.5" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF59C4</text><polygon points="20,205.5 217,205.5 231,243 217,280.5 20,280.5 6,243" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118.5" y="225.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Test de flux : compteur = 10</text><text x="118.5" y="241.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">?</text><text x="118.5" y="255.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_000AE082</text><text x="118.5" y="269" font-size="11" text-anchor="middle" fill="#5f6770">valeur recopiée dans 0xFFFF59C6</text><polygon points="293,205.5 490,205.5 504,243 490,280.5 293,280.5 279,243" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="391.5" y="232.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Test de cadence : compteur =</text><text x="391.5" y="248.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">477 ?</text><text x="391.5" y="262.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_000AEABA</text><text x="664.5" y="233.5" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Verrous effacés</text><text x="664.5" y="247.5" font-size="11" text-anchor="middle" fill="#5f6770">avec les codes défaut</text><text x="664.5" y="261" font-size="11" text-anchor="middle" fill="#5f6770">ou par RAM_g_bKAM_LatchClearFlag</text><rect x="6" y="314.5" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118.5" y="341.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">20 écarts consécutifs</text><rect x="279" y="314.5" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="391.5" y="341.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">16 écarts consécutifs</text><rect x="6" y="394.5" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="118.5" y="414.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrou 5</text><text x="118.5" y="428.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2120</text><rect x="279" y="394.5" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="391.5" y="414.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrou 4</text><text x="391.5" y="428.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2122</text><rect x="552" y="394.5" width="225" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="664.5" y="414.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sept autres verrous</text><text x="664.5" y="428.8" font-size="11" text-anchor="middle" fill="#5f6770">test de RAM, six verrous d&#x27;état</text><rect x="6" y="474.5" width="771" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="391.5" y="494.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Un verrou quelconque à 1</text><text x="391.5" y="508.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0006879C met 0xFFFF8806 à 1</text><rect x="6" y="554.5" width="771" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="391.5" y="574.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">P0606</text><text x="391.5" y="588.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_00068FEA</text><text x="391.5" y="602" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DTC_EvalConditionAndSetState(0x6B, 1)</text><text x="124.5" y="301" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">non</text><text x="397.5" y="301" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">non</text><rect x="8" y="627.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="637.5" font-size="10" fill="#5f6770">traitement</text><rect x="103" y="627.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="133" y="637.5" font-size="10" fill="#5f6770">variable RAM</text><polygon points="215.3,627.5 233.3,627.5 236.3,633.5 233.3,639.5 215.3,639.5 212.3,633.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="242.3" y="637.5" font-size="10" fill="#5f6770">condition</text><rect x="301.6" y="627.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="331.6" y="637.5" font-size="10" fill="#5f6770">étape clé</text><rect x="391.7" y="627.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="421.7" y="637.5" font-size="10" fill="#5f6770">défaut / protection</text></svg></div><figcaption><b>Figure 3.</b> Des deux tests de cadence au code défaut. À gauche : le compteur d'étapes de la séquence du papillon. Au centre : le compteur de cadence. Les deux aboutissent à un verrou, et tout verrou à 1 déclenche P0606.</figcaption></figure>
+<p><strong>Test 5 : le test de flux.</strong> <code>FUN_000AE082</code> compare le compteur à <code>0xFFFF5E84</code> avec la constante de ROM 10 (<code>0x000DCB10</code>). <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<p>Ce compteur est un contrôle du déroulement du programme. Chaque étape de la commande du papillon vérifie que l'étape précédente s'est exécutée, puis ajoute un.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Étape</th>
+<th>Fonction</th>
+<th>Compteur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Début de la séquence</td>
+<td><code>FUN_000AE052</code>, dans <code>ECU_Task_10ms_MainGroup</code></td>
+<td>mis à 4</td>
+</tr>
+<tr>
+<td>Première étape tracée</td>
+<td><code>FUN_000AEFAC</code></td>
+<td>si 5, devient 6 ; sinon <code>0xFFFF</code></td>
+</tr>
+<tr>
+<td>Suivante</td>
+<td><code>FUN_000AF25C</code></td>
+<td>de 6 à 7</td>
+</tr>
+<tr>
+<td>Suivante</td>
+<td>étape non nommée dans les notes</td>
+<td>de 7 à 8</td>
+</tr>
+<tr>
+<td>Suivante</td>
+<td><code>DBW_UpdateFaultState_Motor2</code></td>
+<td>de 8 à 9</td>
+</tr>
+<tr>
+<td>Dernière</td>
+<td><code>DBW_RunFaultCheckSequence</code></td>
+<td>si 9, devient 10 ; sinon <code>0xFFFF</code></td>
+</tr>
+<tr>
+<td>Fin du cycle</td>
+<td><code>FUN_000AE082</code></td>
+<td>doit valoir 10 ; la valeur trouvée est recopiée dans <code>0xFFFF59C6</code>, puis le compteur revient à 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>Une étape qui trouve une valeur inattendue écrit <code>0xFFFF</code>, valeur qu'aucune étape suivante n'accepte. Si une étape manque ou se déroule dans le désordre, le compteur n'est pas à 10 en fin de cycle. Le test positionne le verrou après 20 comparaisons consécutives en désaccord (<code>0x000DCB12</code>), et ne se réarme qu'après 80 comparaisons correctes (<code>0x000DCB14</code>). <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 290" width="700" height="290" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi202" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha202" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr202" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm202" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp202"><rect x="43.8" y="33" width="640.2" height="214"/></clipPath><rect x="577.3" y="34" width="106.7" height="212" fill="#faf2f0"/><text x="630.6" y="239" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">verrou 5 positionné</text><line x1="43.8" y1="34" x2="43.8" y2="246" stroke="#e3e6ea"/><text x="43.8" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="150.5" y1="34" x2="150.5" y2="246" stroke="#e3e6ea"/><text x="150.5" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="257.2" y1="34" x2="257.2" y2="246" stroke="#e3e6ea"/><text x="257.2" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="363.9" y1="34" x2="363.9" y2="246" stroke="#e3e6ea"/><text x="363.9" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="470.6" y1="34" x2="470.6" y2="246" stroke="#e3e6ea"/><text x="470.6" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="577.3" y1="34" x2="577.3" y2="246" stroke="#e3e6ea"/><text x="577.3" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="684" y1="34" x2="684" y2="246" stroke="#e3e6ea"/><text x="684" y="262" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="43.8" y1="246" x2="684" y2="246" stroke="#e3e6ea"/><text x="36.8" y="249.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="203.6" x2="684" y2="203.6" stroke="#e3e6ea"/><text x="36.8" y="207.1" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="43.8" y1="161.2" x2="684" y2="161.2" stroke="#e3e6ea"/><text x="36.8" y="164.7" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="118.8" x2="684" y2="118.8" stroke="#e3e6ea"/><text x="36.8" y="122.3" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="43.8" y1="76.4" x2="684" y2="76.4" stroke="#e3e6ea"/><text x="36.8" y="79.9" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><path d="M43.8 34 V246 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="282" font-size="11.5" text-anchor="middle" fill="#1f2328">Comparaisons (appels du test de flux)</text><text transform="translate(13 140) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Écarts consécutifs</text><path d="M43.8 246 L129.1 246 L193.1 195.1 L193.1 246 L363.9 246 L577.3 76.4 L684 76.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp202)"/><line x1="43.8" y1="76.4" x2="684" y2="76.4" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="71.4" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">limite, 20</text><text x="203.8" y="186.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">perturbation pardonnée</text><text x="214.5" y="127.3" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">séquence rompue à chaque cycle</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Compte</text></svg></div><figcaption><b>Figure 4.</b> Compte des écarts consécutifs dans le test de flux, à titre d'illustration. Une courte perturbation est pardonnée : une seule comparaison correcte met fin à la série. Vingt écarts consécutifs positionnent le verrou 5.</figcaption></figure>
+<p>La copie à <code>0xFFFF59C6</code> est la valeur la plus utile de tout le chapitre : elle indique à quelle étape la séquence s'est arrêtée. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>0xFFFF59C6</code></th>
+<th>Signification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>Normal</td>
+</tr>
+<tr>
+<td>0</td>
+<td>La commande du papillon ne s'est pas exécutée</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Aucune étape ne s'est exécutée après le début de la séquence</td>
+</tr>
+<tr>
+<td><code>0xFFFF</code></td>
+<td>Une étape a trouvé un compteur qu'elle n'attendait pas</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Test 4 : le test de cadence.</strong> <code>FUN_000AEABA</code> compare le compteur à <code>0xFFFF59C4</code> avec la constante de ROM 477 (<code>0x000DCB80</code>), ou avec la variable à <code>0xFFFF62C0</code>, selon un sélecteur. Le compteur est voisin du contexte principal de la commande du papillon à <code>0xFFFF59CC</code>. Le défaut est verrouillé après 16 écarts consécutifs, et le test se réarme après 63. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<p>La lecture de ce test est une surveillance de la cadence à laquelle tournent les tâches du papillon : une tâche qui tourne trop lentement ou trop souvent fait échouer la comparaison. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span> Ce qui alimente le compteur, et pourquoi 477, n'a pas été tracé.</p>
+<div class="callout c-validity"><div class="c-label">Validité</div><p>Les constantes 10, 20, 80 et 477 ainsi que les vecteurs d'exception cités plus bas ont été relus dans l'image LFH9EE d'origine et concordent avec les notes. L'effet d'un code ajouté sur la cadence de ces tâches n'a été mesuré sur aucune image.</p>
+</div>
+<h3 id="throttle-path"><span class="secno">2.5</span>Le chemin de la commande du papillon qui mène à P0606<a class="anchor" href="#throttle-path" aria-label="Lien vers cette section">#</a></h3>
+<p>Trois faits décrivent ce chemin. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<ol>
+<li><strong>La commande du papillon est appelée sans aucune condition.</strong> <code>ECU_PeriodicTask_Main</code> (<code>0x00013A08</code> à <code>0x000173B5</code>) est une simple liste d'appels. Elle appelle <code>FUN_00026556</code>, qui exécute <code>DBW_RunControlTasks(1)</code> puis le test de flux <code>FUN_000AE082</code>, sous un verrouillage matériel. Un second contexte, <code>DBW_RunControlTasks(2)</code>, est appelé par <code>FUN_00026576</code>. Aucun test d'activation n'ignore ces appels.</li>
+<li><strong>Chaque étape ne fait avancer le compteur que si l'étape précédente s'est exécutée</strong>, comme dans le tableau ci-dessus. Vingt échecs consécutifs positionnent le verrou 5 (<code>0xFFFF2120</code>), qui met <code>0xFFFF8806</code> à 1, ce qui déclenche P0606.</li>
+<li><strong>La valeur conservée à <code>0xFFFF59C6</code></strong> indique où la séquence s'est arrêtée.</li>
+</ol>
+<p>Puisque l'appel est inconditionnel, une étape manquante a sa cause dans la séquence ou en amont : une étape qui abandonne tôt, ou un programme qui ne l'atteint jamais. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span> Un P0606 issu du verrou 5 est alors un effet : la commande du papillon ne s'est pas exécutée entièrement, et la question devient pourquoi.</p>
+<p><code>DBW_RunControlTasks</code> est le chef d'orchestre de la commande du papillon : entrées, tâches de contrôle (<code>FUN_000AEFAC</code>, <code>FUN_000AF25C</code>), <code>DBW_UpdateFaultStateMachine</code>, <code>DBW_UpdateFaultState_Motor2</code>, <code>DBW_RunFaultCheckSequence</code> et une surveillance finale. Son contenu est décrit dans <a href="drive-by-wire.html">Drive-by-wire</a>.</p>
+<p>Le moment d'apparition du défaut apporte aussi une information. Les notes proposent une aide à la lecture : un P0606 présent au contact mis, moteur à l'arrêt, désigne les verrous d'état 1, 2 et 6 à 9 et le test de RAM ; un P0606 qui apparaît moteur tournant désigne les tests de cadence 4 et 5. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span> C'est une aide et non une règle, puisque la commande du papillon est appelée sans condition.</p>
+<h3 id="exceptions"><span class="secno">2.6</span>Lorsque le processeur lui-même s'arrête<a class="anchor" href="#exceptions" aria-label="Lien vers cette section">#</a></h3>
+<p><strong>Exceptions.</strong> Le processeur déclenche une exception lorsqu'il rencontre une instruction illégale, une erreur d'adresse et des événements semblables. Dans cette ROM, les vecteurs 4 à 13 pointent tous vers <code>0x00000AA8</code>, et l'instruction située à cette adresse se branche sur elle-même : une boucle sans fin. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Seul le chien de garde fait sortir de cette boucle, en redémarrant l'ECU. Le chien de garde et la broche qu'il bascule pour un superviseur externe sont décrits dans <a href="hardware.html">Matériel</a>.</p>
+<p>Un redémarrage qui se répète donnerait ce tableau : le papillon n'est jamais piloté, le moteur tourne au démarreur, part et s'arrête. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></p>
+<p><strong>Les erreurs de virgule flottante n'arrêtent pas le programme.</strong> <code>App_Entry_SetVBR</code> (<code>0x0000EA54</code>) charge le registre de contrôle de virgule flottante <abbr title="Registre d&#x27;état et de contrôle de la virgule flottante — Registre du processeur SuperH qui sélectionne le mode d&#x27;arrondi et les exceptions en virgule flottante.">FPSCR</abbr> <span class="acr">(Registre d&#x27;état et de contrôle de la virgule flottante)</span> avec <code>0x00040001</code>. Les exceptions « division par zéro » et « opération invalide » ne sont pas activées. Une division par zéro donne l'infini ; une opération invalide donne une valeur « pas un nombre », notée NaN. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Un NaN se propage ensuite silencieusement : tout calcul qui l'utilise donne aussi NaN. Il peut atteindre la consigne du papillon sans qu'aucune exception ne soit levée en chemin.</p>
+<h3 id="plausibility"><span class="secno">2.7</span>Contrôles de vraisemblance du papillon<a class="anchor" href="#plausibility" aria-label="Lien vers cette section">#</a></h3>
+<p>La troisième famille du principe concerne la commande du papillon et est décrite dans <a href="drive-by-wire.html">Drive-by-wire</a>. Deux points comptent ici, car la communauté les relie aux codes d'auto-test.</p>
+<ul>
+<li><strong>Une limite sur la vitesse de déplacement du papillon.</strong> <code>DBW_CheckTPDeltaFault</code> (<code>0x000B6182</code>) compare la variation du papillon entre deux cycles à des seuils tirés de la table <code>TP Delta - Fault Threshold</code> (<code>0x000F6080</code>). Un dépassement qui dure environ 40 cycles consécutifs positionne un bit persistant à <code>0xFFFF2126</code>. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Le code défaut lié à ce bit n'est pas établi dans les notes de la ROM. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li><strong>Une seconde copie des tables.</strong> Les cartographies de pédale existent en double : les tables principales et des copies dans un groupe « data integrity » de la définition des tables. Dans la ROM d'origine, les copies sont égales aux tables principales. Ce qui compare les deux résultats n'est pas tracé. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+</ul>
+<h3 id="not-the-cause"><span class="secno">2.8</span>Ce qui n'explique pas un P0606<a class="anchor" href="#not-the-cause" aria-label="Lien vers cette section">#</a></h3>
+<ul>
+<li><strong>La somme de contrôle flash.</strong> Elle ne figure pas parmi les neuf verrous. Une somme erronée donne P0601. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Le fait qu'une somme erronée puisse aussi positionner l'un des verrous d'état, comme le suggère le regroupement de <code>0xFFFF2064</code> avec <code>0xFFFF20FC</code>, reste ouvert ; selon la logique lue jusqu'ici, la somme seule ne déclenche pas P0606.</li>
+<li><strong>La cylindrée du moteur, les tables de couple, les données d'injecteurs.</strong> Les fonctions de test lues (<code>FUN_0006879C</code>, <code>FUN_00067DEC</code>, <code>FUN_000AE082</code>, <code>FUN_000AEABA</code>, <code>FUN_0001FDD8</code>) ne lisent aucune de ces tables. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span> Cela ne les écarte pas complètement : les octets d'état décodés par <code>FUN_0001F0E2</code>, qui alimentent six verrous, n'ont pas été remontés à leur source. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li><strong>Un capteur.</strong> Aucune valeur de capteur n'entre dans <code>FUN_0006879C</code>. Le code désigne l'ECU, et un défaut de capteur a ses propres codes.</li>
+</ul>
+<h3 id="reaction"><span class="secno">2.9</span>Ce qu'un test en échec fait à la voiture<a class="anchor" href="#reaction" aria-label="Lien vers cette section">#</a></h3>
+<p>Ce que les notes de la ROM établissent est limité. <span class="ev ev-ok" title="Prouvé : lu dans le code ou les données de la ROM, dans un manuel, ou recalculé sur des fichiers réels">●</span></p>
+<ul>
+<li><code>DBW_ComputeTPMotorTargets</code> (<code>0x0002062C</code>) calcule les deux consignes du moteur. En cas de défaut ou de condition d'inhibition, il les remplace par une valeur de repli fixe de 10,5. En fonctionnement normal, les consignes sont limitées entre 5,0 et 16,0. L'unité de ces nombres n'est pas établie.</li>
+<li>Le même nombre, 10,5, est la valeur par défaut de la position apprise du papillon fermé (<code>0x000BB200</code>), soit environ 0,5 V sur le capteur. La valeur de repli ressemble donc à « la position fermée telle que l'usine la définit ». <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li>Les conditions de défaut et d'inhibition sont préparées par <code>DBW_RunControlTasks</code> et par les machines d'état de défaut. Il n'a pas été vérifié si <code>0xFFFF8806</code>, ou chacun des neuf verrous, en fait partie. Un P0606 mémorisé qui maintient le papillon désactivé au démarrage suivant est cohérent avec le mécanisme des verrous, sans être prouvé. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+</ul>
+<p>Les retours de la communauté comblent une partie de l'écart ; ils sont comparés dans le <a href="#cross-check">recoupement</a>.</p>
+<h2 id="calibration"><span class="secno">3</span>Données de calibration<a class="anchor" href="#calibration" aria-label="Lien vers cette section">#</a></h2>
+<p>Les auto-tests comportent peu de tables de calibration : surtout des constantes dans la ROM. Aucune ne figure dans la définition des tables, à l'exception de la table d'écart du papillon.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Adresse</th>
+<th>Valeur d'origine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Valeur attendue du compteur de flux</td>
+<td><code>0x000DCB10</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>Test de flux : écarts consécutifs avant verrouillage</td>
+<td><code>0x000DCB12</code></td>
+<td>20</td>
+</tr>
+<tr>
+<td>Test de flux : comparaisons correctes avant réarmement</td>
+<td><code>0x000DCB14</code></td>
+<td>80</td>
+</tr>
+<tr>
+<td>Valeur attendue du compteur de cadence</td>
+<td><code>0x000DCB80</code></td>
+<td>477</td>
+</tr>
+<tr>
+<td>Test de cadence : écarts consécutifs avant verrouillage</td>
+<td>non donnée dans les notes</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Test de cadence : comparaisons avant réarmement</td>
+<td>non donnée dans les notes</td>
+<td>63</td>
+</tr>
+<tr>
+<td><code>ROM_Diag_ROMCheck_MaxRetries</code></td>
+<td><code>0x000DCA7E</code></td>
+<td>non cité dans les notes</td>
+</tr>
+<tr>
+<td><code>ROM_Diag_RAMCheck_FailThreshold</code></td>
+<td><code>0x000DCA84</code></td>
+<td>non cité dans les notes</td>
+</tr>
+<tr>
+<td>Table des sommes de contrôle : 35 entrées de 12 octets</td>
+<td><code>0x000FF650</code></td>
+<td>chaque plage plus sa valeur stockée donne <code>0x5AA5A55A</code></td>
+</tr>
+<tr>
+<td>Clé de la mémoire conservée</td>
+<td><code>0xFFFF2000</code></td>
+<td><code>0xAA55</code> si valide, <code>0x55AA</code> pendant une initialisation</td>
+</tr>
+<tr>
+<td>Entrées de catalogue 103 à 107</td>
+<td><code>ROM_DTC_CodeTable_MainList</code> (<code>0x000DD06C</code>)</td>
+<td>P0602, P0610, P0601, P0604, P0606 ; les cinq peuvent allumer le témoin</td>
+</tr>
+<tr>
+<td><code>TP Delta - Fault Threshold</code> <a class="src src-def" href="sources.html#src-def" title="Nom de table dans la définition RomDrop / EcuFlash pour LFH9EE"><b>Définition</b> TP Delta - Fault Threshold</a></td>
+<td><code>0x000F6080</code> ; variante du régulateur de vitesse à <code>0x000F44AC</code></td>
+<td>29 x 12 cellules ; voir <a href="drive-by-wire.html">Drive-by-wire</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables à observer<a class="anchor" href="#variables" aria-label="Lien vers cette section">#</a></h2>
+<p>Toutes les adresses ci-dessous peuvent être lues avec le service de lecture mémoire (voir <a href="polling.html">Débit de journalisation</a>). Les verrous sont stockés sous forme d'un octet suivi de son complément et sont lus dans la ROM par <code>ReadVerify_Locked_u8_Complement</code>. Un outil qui lit l'octet brut doit le lire deux fois pour être certain de la valeur. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Groupe</th>
+<th>Adresse</th>
+<th>Format</th>
+<th>Lecture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Commutateur P0606</td>
+<td><code>0xFFFF8806</code>, <code>0xFFFF8807</code></td>
+<td>octets</td>
+<td><code>0xFFFF8806</code> = 1 : au moins un des neuf verrous est positionné</td>
+</tr>
+<tr>
+<td>Neuf verrous d'échec</td>
+<td><code>0xFFFF204A</code>, <code>0xFFFF206A</code>, <code>0xFFFF211C</code>, <code>0xFFFF2122</code>, <code>0xFFFF2120</code>, <code>0xFFFF2064</code>, <code>0xFFFF2062</code>, <code>0xFFFF2068</code>, <code>0xFFFF2066</code></td>
+<td>octets</td>
+<td>le verrou à 1 désigne le test en échec</td>
+</tr>
+<tr>
+<td>Neuf indicateurs « réussi »</td>
+<td><code>0xFFFF554A</code>, <code>0xFFFF555A</code>, <code>0xFFFF59AC</code>, <code>0xFFFF59BF</code>, <code>0xFFFF59BE</code>, <code>0xFFFF5557</code>, <code>0xFFFF5556</code>, <code>0xFFFF5559</code>, <code>0xFFFF5558</code></td>
+<td>octets</td>
+<td>1 lorsque le test a réussi <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></td>
+</tr>
+<tr>
+<td>Compteur de flux et sa dernière valeur</td>
+<td><code>0xFFFF5E84</code>, <code>0xFFFF59C6</code></td>
+<td>mots de 16 bits</td>
+<td><code>0xFFFF59C6</code> : 10 normal ; 0, 4 ou <code>0xFFFF</code> sinon</td>
+</tr>
+<tr>
+<td>Compteur de cadence</td>
+<td><code>0xFFFF59C4</code></td>
+<td>mot de 16 bits</td>
+<td>comparé à 477</td>
+</tr>
+<tr>
+<td>Contrôle de la somme de contrôle flash</td>
+<td><code>0xFFFF57D2</code>, <code>0xFFFF57D0</code>, <code>0xFFFF57FD</code></td>
+<td>octets</td>
+<td>terminé = 1, réussi = 1, échec = 0 sur une ECU saine <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></td>
+</tr>
+<tr>
+<td>Résultat de la dernière plage vérifiée</td>
+<td><code>RAM_g_bROM_ChecksumFail</code> (<code>0xFFFF5132</code>)</td>
+<td>octet</td>
+<td>1 si la somme est fausse</td>
+</tr>
+<tr>
+<td>Groupe P0601</td>
+<td><code>0xFFFF20FC</code>, <code>0xFFFF20FE</code>, <code>0xFFFF20F4</code>, <code>0xFFFF20F6</code></td>
+<td>octets</td>
+<td>verrous du groupe mémoire <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></td>
+</tr>
+<tr>
+<td>Test de RAM</td>
+<td><code>0xFFFF211E</code>, <code>0xFFFF59B8</code></td>
+<td>octets</td>
+<td>compteur d'échecs, indicateur d'échec</td>
+</tr>
+<tr>
+<td>Validation de la mémoire conservée</td>
+<td><code>0xFFFF2000</code>, <code>0xFFFF5133</code>, <code>0xFFFF5404</code>, <code>0xFFFF5128</code></td>
+<td>mot, octets</td>
+<td>clé, indicateur d'erreur, indicateur d'écart, test mémoire en échec</td>
+</tr>
+<tr>
+<td>Défaut d'écart du papillon</td>
+<td><code>0xFFFF2126</code></td>
+<td>octet</td>
+<td>bit persistant du contrôle de variation</td>
+</tr>
+<tr>
+<td>Demande de couple du conducteur</td>
+<td><code>g_fDBW_DriverTorqueReq_Nm</code> (<code>0xFFFF3858</code>)</td>
+<td>flottant</td>
+<td>NaN se lit <code>7FC00000</code></td>
+</tr>
+<tr>
+<td>Consigne finale de couple</td>
+<td><code>g_fDBW_FinalTorqueTarget</code> (<code>0xFFFF38F4</code>)</td>
+<td>flottant</td>
+<td>idem</td>
+</tr>
+<tr>
+<td>Ouverture de papillon demandée</td>
+<td><code>g_fDBW_TPCommand</code> (<code>0xFFFF385C</code>)</td>
+<td>flottant</td>
+<td>idem</td>
+</tr>
+<tr>
+<td>Effacement en cours, indicateur d'effacement des verrous</td>
+<td><code>RAM_g_bDTC_ClearInProgress</code> (<code>0xFFFF9052</code>), <code>RAM_g_bKAM_LatchClearFlag</code> (<code>0xFFFF2044</code>)</td>
+<td>octets</td>
+<td>1 pendant l'effacement des verrous</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="measurements"><span class="secno">4.1</span>Les mesures qui tranchent un P0606<a class="anchor" href="#measurements" aria-label="Lien vers cette section">#</a></h3>
+<p>L'ordre compte : lire d'abord, effacer ensuite. Effacer les codes efface les verrous, et avec eux les preuves.</p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 753 532" width="753" height="532" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi203" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha203" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr203" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm203" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M376.5 52 L376.5 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M376.5 132 L376.5 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M269 189 L119.5 189 Q113.5 189 113.5 195 L113.5 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M376.5 212 L376.5 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M484 189 L633.5 189 Q639.5 189 639.5 195 L639.5 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M376.5 305 L376.5 339" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M376.5 385 L376.5 419" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M269 456.5 L221 456.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><path d="M484 456.5 L532 456.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi203)"/><rect x="269" y="6" width="215" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="376.5" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">P0606 mémorisé</text><text x="376.5" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">ne pas encore effacer</text><rect x="269" y="86" width="215" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="376.5" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lire les neuf verrous</text><text x="376.5" y="120.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF204A à 0xFFFF2122</text><polygon points="283,166 470,166 484,189 470,212 283,212 269,189" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="193" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Quel verrou est à 1 ?</text><rect x="6" y="246" width="215" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="266" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrou 3</text><text x="113.5" y="280" font-size="11" text-anchor="middle" fill="#5f6770">test de RAM</text><text x="113.5" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF211C</text><rect x="269" y="246" width="215" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="272.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrou 4 ou 5</text><text x="376.5" y="286.8" font-size="11" text-anchor="middle" fill="#5f6770">tests de cadence</text><rect x="532" y="246" width="215" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="639.5" y="266" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Verrous 1, 2, 6 à 9</text><text x="639.5" y="280" font-size="11" text-anchor="middle" fill="#5f6770">octets d&#x27;état</text><text x="639.5" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_0001F0E2, non tracé</text><rect x="269" y="339" width="215" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="359.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lire 0xFFFF59C6</text><text x="376.5" y="373.2" font-size="11" text-anchor="middle" fill="#5f6770">10, 0, 4 ou 0xFFFF</text><rect x="269" y="419" width="215" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="376.5" y="439" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lire les flottants de couple et</text><text x="376.5" y="455" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">de papillon</text><text x="376.5" y="469" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF3858, 0xFFFF38F4,</text><text x="376.5" y="482.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF385C</text><rect x="6" y="419" width="215" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="113.5" y="447" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">NaN ou valeur absurde</text><text x="113.5" y="461" font-size="11" text-anchor="middle" fill="#5f6770">mauvaise valeur dans la chaîne de</text><text x="113.5" y="474.5" font-size="11" text-anchor="middle" fill="#5f6770">commande</text><rect x="532" y="419" width="215" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="639.5" y="445.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Valeurs plausibles, liaison</text><text x="639.5" y="461.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">coupée</text><text x="639.5" y="475.8" font-size="11" text-anchor="middle" fill="#5f6770">l&#x27;ECU redémarre</text><rect x="8" y="508" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="518" font-size="10" fill="#5f6770">traitement</text><polygon points="106,508 124,508 127,514 124,520 106,520 103,514" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="133" y="518" font-size="10" fill="#5f6770">condition</text><rect x="192.3" y="508" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="222.3" y="518" font-size="10" fill="#5f6770">étape clé</text><rect x="282.4" y="508" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="312.4" y="518" font-size="10" fill="#5f6770">défaut / protection</text></svg></div><figcaption><b>Figure 5.</b> Ordre de lecture pour un P0606. Les neuf verrous désignent le test ; la copie du compteur de flux et trois flottants séparent ensuite les deux façons dont la séquence du papillon peut se rompre.</figcaption></figure>
+<ol>
+<li><strong>Quel test.</strong> Lire <code>0xFFFF8806</code>, les neuf verrous et les neuf indicateurs « réussi » juste après l'apparition du défaut, avant tout effacement. Le verrou à 1 désigne le test.</li>
+<li><strong>Quand.</strong> Noter si le code apparaît au contact mis moteur arrêté, ou seulement moteur tournant. Un P0606 qui n'apparaît qu'après une tentative de démarrage, ou après un calage, peut être une conséquence de ce qui a arrêté le moteur et non sa cause. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li><strong>Où la séquence s'arrête.</strong> Avec le verrou 5, lire <code>0xFFFF59C6</code> et les compteurs <code>0xFFFF5E84</code> et <code>0xFFFF59C4</code>.</li>
+<li><strong>Une mauvaise valeur ou un redémarrage.</strong> Deux explications restent ouvertes lorsque la séquence du papillon ne s'achève pas sur une ROM modifiée. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hypothèse</th>
+<th>Ce qui se passe</th>
+<th>Quoi lire</th>
+<th>Signe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Un NaN ou une valeur absurde dans la chaîne de commande</td>
+<td>Pas d'exception ; la commande du papillon refuse la consigne</td>
+<td><code>0xFFFF3858</code>, <code>0xFFFF38F4</code>, <code>0xFFFF385C</code></td>
+<td><code>7FC00000</code> ou une valeur hors de toute plage physique</td>
+</tr>
+<tr>
+<td>L'ECU redémarre</td>
+<td>Une exception envoie le programme dans la boucle sans fin, ou une boucle dure trop longtemps ; le chien de garde redémarre l'ECU</td>
+<td>Un compteur de temps de fonctionnement de l'ECU, ou la liaison de diagnostic elle-même</td>
+<td>Le compteur repart de zéro ; l'ECU cesse de répondre pendant environ une seconde à l'apparition du défaut</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="5">
+<li><strong>La flash.</strong> Lire <code>0xFFFF57D2</code>, <code>0xFFFF57D0</code> et <code>0xFFFF57FD</code> une fois, contact mis, moteur arrêté. Un indicateur « réussi » à 0 ou un indicateur « échec » à 1 signifie que la vérification de somme échoue : les valeurs de contrôle de l'image, ou la façon dont elle a été écrite, sont alors les premiers suspects.</li>
+<li><strong>La ROM d'origine comme témoin.</strong> Si le défaut apparaît aussi avec la ROM d'origine écrite avec le même outil et la même batterie, la cause est l'écriture ou la mémoire conservée, et non les modifications. Une tension d'alimentation qui chute pendant l'écriture peut laisser des verrous incohérents. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li><strong>Un démarrage propre entre deux essais.</strong> Effacer les codes et déconnecter la batterie pendant quelques minutes. Sinon, un verrou mémorisé lors d'un essai peut fausser le suivant. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+</ol>
+<h2 id="cross-check"><span class="secno">5</span>Recoupement avec les sources de la communauté<a class="anchor" href="#cross-check" aria-label="Lien vers cette section">#</a></h2>
+<p>Le guide de réglage de NyxOne ne rencontre les codes d'auto-test qu'à un seul endroit : la suppression de la limite de couple en deuxième. Le fil du forum compte de nombreux rapports de P0601 et P0606 après des changements de papillon ou de cylindrée, et les remarques de speeps sur ce qu'il a tracé. Aucune de ces sources ne mentionne P0602, P0604 ou P0610, et le guide ne dit rien des sommes de contrôle flash.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sujet</th>
+<th>Ce que disent les sources</th>
+<th>Ce que montre la ROM</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ce que signifie P0601 en pratique</td>
+<td>Un "checksum fault" lié au papillon : l'ECU vérifie la vitesse de variation du papillon et déclenche hors de la table de delta <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a>. Le guide donne le remède : relever <code>TP Delta - Fault threshold</code> à 22 ou 44 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – édition RomDrop (NyxOne)"><b>Guide</b> Removing the 2nd gear torque limiter</a></td>
+<td>P0601 est l'entrée 105. Le verrou de somme de contrôle flash <code>0xFFFF20FC</code> y mène. Le test de delta existe et positionne un bit persistant à <code>0xFFFF2126</code> ; le code lié à ce bit n'est pas établi.</td>
+<td>Concorde sur les deux mécanismes ; le lien entre le test de delta et P0601 reste ouvert dans les notes de la ROM</td>
+</tr>
+<tr>
+<td>Sommes de contrôle flash erronées</td>
+<td>Une image modifiée, écrite avec un outil de programmation générique de la puce, qui ne corrige pas les valeurs de contrôle, a donné P0601 dès le démarrage, avec une pédale morte <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, mr47</a>. La cause est confirmée : l'outil de flashage doit corriger les sommes de contrôle <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, speeps</a></td>
+<td>Le contrôleur additionne 35 plages en fonctionnement et positionne le verrou <code>0xFFFF20FC</code> ; le verrou mène à P0601.</td>
+<td>Concorde. La pédale morte est un ajout : les notes de la ROM n'établissent pas la réaction.</td>
+</tr>
+<tr>
+<td>Nombre de causes de P0606</td>
+<td>"the p606 seems tied to a number of tables", alors que la table de delta va avec P0601 <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, speeps</a>. Plus tard, sur un autre déclencheur : un autre contrôle, semblable à ceux de P0601, avec une autre valeur de validation, atteint par une table de répartition introuvable <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a></td>
+<td>Neuf verrous, dont l'un quelconque déclenche le code ; six proviennent d'un seul décodeur d'octets d'état dont la source n'est pas tracée.</td>
+<td>Concorde, plus précis sur le nombre ; ouvert sur le même point</td>
+</tr>
+<tr>
+<td>Les tables de « data integrity »</td>
+<td>Un jeu double de tables, lu par un jeu séparé de fonctions qui reflètent les originales, avec des décalages depuis un seul emplacement de RAM ; "they tend to double back into the P606 code" <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a>. La définition comporte deux de ces groupes, à seuils et à données en miroir <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>Un second contexte de la commande du papillon existe, <code>DBW_RunControlTasks(2)</code>, à côté d'un contexte principal à <code>0xFFFF59CC</code>. Les copies des cartographies de pédale existent. La comparaison des deux résultats n'est pas tracée ; les six verrous d'état sont un candidat. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></td>
+<td>Concorde dans les grandes lignes</td>
+</tr>
+<tr>
+<td>Modification des copies</td>
+<td>Le conseil a changé avec le temps. D'abord : égaliser les copies n'est peut-être pas nécessaire mais ne devrait pas nuire <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.13, speeps</a>. Ensuite : les laisser d'origine, car certaines calibrations acceptent des modifications identiques des deux côtés et d'autres déclenchent P0606 <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, speeps</a>. Rapports d'un P0606 immédiat avec pédale morte après modification des deux jeux <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, Slider</a> <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, trikwires</a></td>
+<td>Dans la ROM d'origine, les copies sont égales aux tables principales. Rien dans les notes n'explique pourquoi des modifications égales des deux côtés échoueraient.</td>
+<td>Ouvert : les sources se contredisent entre elles</td>
+</tr>
+<tr>
+<td>Quel code pour quel test</td>
+<td>"usually a value exceeding the throttle delta table would result in a P601, not a P606" <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, speeps</a></td>
+<td>Le test de delta et les neuf verrous sont des mécanismes distincts.</td>
+<td>Concorde, dans la mesure où les notes le permettent</td>
+</tr>
+<tr>
+<td>Symptômes de P0606</td>
+<td>Ralenti élevé, papillon non réactif, mélange très pauvre ; une reprogrammation complète a été nécessaire <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, albuquerquefx</a>. Saccades, ralenti élevé et pas de papillon, juste après le démarrage <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, trikwires</a></td>
+<td>Valeur de repli de 10,5 pour la consigne moteur en cas de défaut. Le lien entre les verrous et ce repli n'est pas lu.</td>
+<td>Concorde dans les grandes lignes</td>
+</tr>
+<tr>
+<td>Symptômes de P0601 issus du test de delta</td>
+<td>Sur une calibration européenne : le papillon se coupe à grande ouverture ; témoins moteur et antipatinage allumés ; il faut couper le contact puis la voiture roule à nouveau avec moins de gaz <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.112, Symtomatics</a></td>
+<td>Un bit persistant après environ 40 cycles ; une trentaine de verrous de commande du papillon et de diagnostic sont effacés par <code>RAM_g_bKAM_LatchClearFlag</code>, positionné lorsque le contact est coupé depuis un délai.</td>
+<td>Concorde <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></td>
+</tr>
+<tr>
+<td>Les défaillances sont comptées</td>
+<td>En coulisse, les compteurs de défauts filtrent les défauts qui ne se déclenchent pas consécutivement au-delà d'un seuil <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, speeps</a></td>
+<td>20 consécutifs pour le test de flux, 16 pour le test de cadence, environ 40 pour le test de delta.</td>
+<td>Concorde, plus précis</td>
+</tr>
+<tr>
+<td>Le code revient</td>
+<td>Un P0606 revient même après avoir été effacé <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, LetThingsDrift</a></td>
+<td>Un effacement remet les verrous à 0 ; un test qui échoue encore repositionne son verrou.</td>
+<td>Concorde</td>
+</tr>
+<tr>
+<td>Désactiver le code</td>
+<td>Avec P0601 désactivé dans les indicateurs de codes défaut, le code n'est plus mémorisé mais la voiture se comporte de la même façon <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.40, germansupercharger</a></td>
+<td>La réaction vient du verrou et de la logique de défaut du papillon, non de l'entrée du catalogue.</td>
+<td>Concorde <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></td>
+</tr>
+<tr>
+<td>Cylindrée du moteur</td>
+<td>Passer la valeur de cylindrée de 2,0 à 2,5 L perturbe les demandes de couple, calibrées pour 2,0 L, et donne P0606 à lui seul <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.18, speeps</a> ; signalé comme immédiat <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.19, Slider</a></td>
+<td>Les fonctions de test ne lisent ni cylindrée ni table de couple. La source de six verrous n'est pas tracée ; l'affirmation n'est ni confirmée ni exclue.</td>
+<td>Ouvert</td>
+</tr>
+<tr>
+<td>Journalisation des indicateurs</td>
+<td>La voie à suivre est de journaliser, avec le service de lecture mémoire d'une ROM modifiée, les indicateurs qui déclenchent le code <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a> ; une liste d'adresses de défaut a été publiée pour la calibration LFFCED <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a></td>
+<td>Même méthode ; les adresses LFH9EE figurent dans <a href="#variables">Variables à observer</a>.</td>
+<td>Concorde ; les adresses sont propres à chaque calibration</td>
+</tr>
+<tr>
+<td>Mises à jour de calibration</td>
+<td>Des mises à jour de calibration d'usine concernant P0601 ont existé sur certaines années, citées de mémoire <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.17, speeps</a></td>
+<td>Non examiné.</td>
+<td>Non couvert par les notes de la ROM</td>
+</tr>
+<tr>
+<td>Mode dégradé (limp mode)</td>
+<td>L'entrée du glossaire est vide <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – édition RomDrop (NyxOne)"><b>Guide</b> Glossary</a> ; un fichier édité avec la mauvaise version de définition peut le provoquer <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – édition RomDrop (NyxOne)"><b>Guide</b> Versions</a></td>
+<td>Consigne de repli et verrous persistants, voir <a href="#reaction">ci-dessus</a>.</td>
+<td>Non couvert par les sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Recoupement</div><p>Les deux côtés décrivent le même bâtiment par des portes différentes. La communauté connaît les codes d'auto-test par leurs déclencheurs : P0601 pour la table de delta du papillon et pour les sommes de contrôle flash erronées, P0606 pour "a number of tables". Les notes de la ROM les connaissent par leurs verrous : un verrou de somme de contrôle vers P0601, neuf verrous vers P0606, dont trois sont compris. Le chaînon manquant est le même des deux côtés : les six verrous d'état de <code>FUN_0001F0E2</code>, qui constituent l'emplacement naturel de la comparaison entre les calculs principaux et les calculs en miroir. Le mot "checksum" dans le nom de P0601 induit en erreur en pratique : sur cette ECU, le code répond aussi à un contrôle de vraisemblance du papillon.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Notes de réglage<a class="anchor" href="#tuning" aria-label="Lien vers cette section">#</a></h2>
+<p>La méthode pour les modifications du papillon figure dans <a href="tuning-driveability.html">Maniabilité</a> ; la valeur de cylindrée est traitée dans <a href="tuning-displacement.html">Cylindrée du moteur</a>. Ce qui suit provient du mécanisme.</p>
+<ul>
+<li><strong>Le code désigne un verrou, non une pièce.</strong> Remplacer une ECU ou un capteur à cause d'un P0606 sur une calibration modifiée est prématuré. Les neuf verrous indiquent quel test a échoué.</li>
+<li><strong>Lire avant d'effacer.</strong> Effacer les codes efface les verrous. Il en va de même pour une déconnexion de la batterie.</li>
+<li><strong>Vérifier d'abord les valeurs de contrôle.</strong> Une image doit parvenir à l'ECU avec ses 35 valeurs de contrôle corrigées. L'outil de flashage de la communauté le fait ; un outil de programmation générique ne le fait pas (voir <a href="rom-layout.html">Organisation de la ROM</a>).</li>
+<li><strong>Le code ajouté coûte du temps et des étapes.</strong> Le test de flux exige que chaque étape de la séquence du papillon s'exécute à chaque cycle, et le test de cadence exige la bonne cadence. Un correctif qui ajoute du code sur le chemin de ces tâches, ou qui fait qu'une étape retourne plus tôt, peut les faire échouer. L'effet du code ajouté sur la cadence n'a pas été mesuré. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li><strong>La valeur de cylindrée a une portée étendue.</strong> Elle entre dans l'air théorique, l'air de ralenti (<code>FUN_00055C6C</code>, <code>FUN_000B4522</code> et d'autres), la conversion entre pression moyenne effective et couple, et un octet de cylindrée envoyé sur le bus <abbr title="Réseau de communication embarqué (Controller Area Network) — Le bus série du véhicule (de l&#x27;ordre de 500 kbit/s) qui relie l&#x27;ECU, l&#x27;ABS/DSC, le combiné, etc.">CAN</abbr> <span class="acr">(Réseau de communication embarqué (Controller Area Network))</span>. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span> Aucune des fonctions de test ne la lit. Savoir si une valeur qui perturbe la chaîne de couple peut arrêter la séquence du papillon est l'une des deux hypothèses de <a href="#measurements">les mesures</a>.</li>
+<li><strong>Observé sur une voiture.</strong> Une calibration modifiée qui a changé la valeur de cylindrée avec d'autres tables, et qui portait du code ajouté appelé depuis le cycle de réception CAN, le contrôle de ralenti et la routine de défaut papillon fermé <code>DBW_CheckTP_ClosedDevFault</code>, a rendu le papillon muet au contact mis et a déclenché P0606 après quelques tours du démarreur. Le défaut est resté après l'effacement des codes, ce n'était donc pas un verrou mémorisé. Le verrou parmi les neuf qui était positionné n'a pas été lu. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li><strong>Un signe rapide.</strong> Sur cette voiture, le corps de papillon est audible au contact mis lorsqu'on le pilote. Le silence au contact mis montre que la commande du papillon ne tourne pas, avant toute tentative de démarrage. <span class="ev ev-inf" title="Inféré : cohérent avec les éléments disponibles, non prouvé de bout en bout">◐</span></li>
+<li><strong>Conserver les garde-fous.</strong> La table de delta du papillon peut être relevée jusqu'à ce que le défaut disparaisse, mais une table réglée très haut ne protège plus contre un papillon qui s'ouvre brusquement. Le conseil du forum est la plus petite valeur qui ne déclenche pas de défaut <a class="src src-forum" href="sources.html#src-forum" title="forum forum.miata.net, fil 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, speeps</a>.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Points ouverts<a class="anchor" href="#open-points" aria-label="Lien vers cette section">#</a></h2>
+<ul>
+<li>Source des octets d'état décodés par <code>FUN_0001F0E2</code>, donc signification des verrous 1, 2 et 6 à 9. C'est le principal manque : six des neuf causes de P0606. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Fonction qui fait passer le compteur de flux de 0 à 4 et de 4 à 5 à chaque cycle. <code>FUN_000AE052</code> figure dans <code>ECU_Task_10ms_MainGroup</code>, dont la périodicité propre est un point ouvert de <a href="architecture.html">Architecture du firmware</a>. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Ce qui alimente le compteur de cadence à <code>0xFFFF59C4</code>, pourquoi sa valeur attendue est 477, et ce que représentent le sélecteur et <code>0xFFFF62C0</code>. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Fonction qui positionne P0601, liste complète de ses verrous, et savoir si le bit de delta du papillon <code>0xFFFF2126</code> en fait partie, comme l'affirme l'expérience de la communauté. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Tests derrière les verrous <code>0xFFFF20F6</code> et <code>0xFFFF20FE</code> ; contrôleurs de P0602, P0604 et P0610. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Réaction de la commande du papillon à chaque verrou : quel verrou désactive le papillon, immédiatement ou au démarrage suivant, et l'état que prend alors le papillon. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Délai après lequel <code>RAM_g_bKAM_LatchClearFlag</code> est positionné contact coupé, donc durée de survie d'un verrou à travers un cycle de clé. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Auto-test du processeur et de l'unité flottante derrière les constantes à <code>0x00011100</code> : quand il s'exécute et ce qu'il fait en cas d'échec. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Effet sur un véhicule d'une somme de contrôle flash erronée sur une ROM à logique d'origine : confirmé comme P0601 avec pédale morte par un rapport du forum, non par un test contrôlé. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+<li>Rôle de <code>FUN_00092B24</code> (4 406 octets), qui participe au traitement d'un effacement des codes. <span class="ev ev-open" title="Ouvert : non établi, ou rapporté par une source extérieure sans confirmation dans la ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="mil-dtc.html"><span>Précédent</span>Codes défaut et témoin de défaut</a><a class="next" href="logging.html"><span>Suivant</span>Ce qui peut être mesuré, et comment</a></nav>
+      <footer class="foot">Adresses, noms et valeurs sont ceux de la calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). La logique devrait s'appliquer aux autres calibrations NC, à d'autres adresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">Sur cette page</div><ul><li><a href="#principle">Le principe</a><ul><li><a href="#pourquoi-un-contrôleur-qui-commande-le-papillon-doit-se-surveiller">Pourquoi un contrôleur qui commande le papillon doit se surveiller</a></li><li><a href="#intégrité-de-la-mémoire">Intégrité de la mémoire</a></li><li><a href="#enchaînement-du-programme-et-cadence">Enchaînement du programme et cadence</a></li><li><a href="#ce-qui-suit-un-auto-test-en-échec-verrou-et-mode-dégradé">Ce qui suit un auto-test en échec : verrou et mode dégradé</a></li></ul></li><li><a href="#implementation">Ce que fait l&#x27;ECU</a><ul><li><a href="#start-up">Au démarrage</a></li><li><a href="#memory-tests">En fonctionnement : les tests mémoire</a></li><li><a href="#p0606">Le défaut processeur P0606</a></li><li><a href="#timing-tests">Les deux tests qui dépendent du temps d&#x27;exécution</a></li><li><a href="#throttle-path">Le chemin de la commande du papillon qui mène à P0606</a></li><li><a href="#exceptions">Lorsque le processeur lui-même s&#x27;arrête</a></li><li><a href="#plausibility">Contrôles de vraisemblance du papillon</a></li><li><a href="#not-the-cause">Ce qui n&#x27;explique pas un P0606</a></li><li><a href="#reaction">Ce qu&#x27;un test en échec fait à la voiture</a></li></ul></li><li><a href="#calibration">Données de calibration</a></li><li><a href="#variables">Variables à observer</a><ul><li><a href="#measurements">Les mesures qui tranchent un P0606</a></li></ul></li><li><a href="#cross-check">Recoupement avec les sources de la communauté</a></li><li><a href="#tuning">Notes de réglage</a></li><li><a href="#open-points">Points ouverts</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">cliquer ou appuyer sur Échap pour fermer</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Idle speed control · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/idle.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html" class="cur">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Torque and throttle</div>
+<h1>Idle speed control</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>At idle nobody presses the accelerator. The engine must produce exactly the torque that its own friction and its accessories absorb. The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> holds a target speed: 720 rpm on a warm stock engine.</li>
+<li>The target comes from a table by coolant temperature (one table with a gear engaged, one in neutral), plus an offset, under a ceiling of 2000 rpm. Floors raise it when a load is present: 750 rpm with the power steering switch.</li>
+<li>The final target is one variable, <code>g_fIdle_Speed_Target</code>, read by more than 60 places in the code and by <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x096E</code>.</li>
+<li>Two actuators hold the speed: air through the throttle (strong but slow) and spark advance (weak but immediate). The spark side is traced: about 13° of advance per 100 rpm of error, with no dead band. The air side is not traced in the <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>.</li>
+<li>What the ECU learns for idle is the closed position of the throttle, kept in battery-backed memory. After a memory reset the idle can hunt until this position is learnt again.</li>
+<li>DID <code>0x1111</code> is a counter of ignition cycles that selects alternative idle tables. Its stock calibration is zero: the mechanism never runs.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="a-balance-of-torques"><span class="secno">1.1</span>A balance of torques<a class="anchor" href="#a-balance-of-torques" aria-label="Link to this section">#</a></h3>
+<p>At idle the driver asks for nothing, but the engine must keep turning. It has to overcome its own friction (pistons, bearings, valve train, oil and water pumps), the work of pumping air past a nearly closed throttle, and the accessories: alternator, power steering pump, air conditioning (<abbr title="Air Conditioning — Cabin air-conditioning compressor system.">A/C</abbr>) compressor.</p>
+<p>The speed is steady only when the torque produced equals the torque absorbed. A little too much torque and the speed climbs. A little too little and it falls, down to a stall.</p>
+<p>At idle the throttle is almost closed and the air flow through it is nearly constant: it depends on the opening, hardly on the engine speed. If the engine turns faster, the same flow is shared between more intake strokes, each cylinder gets less air and the torque falls. If it turns slower, each cylinder gets more air and the torque rises. This is why an engine can idle at all: for a given opening there is one speed where the two torques meet.</p>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="720" height="340" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi164" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha164" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr164" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm164" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp164"><rect x="43.8" y="33" width="660.2" height="264"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="296" stroke="#e3e6ea"/><text x="43.8" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="117.1" y1="34" x2="117.1" y2="296" stroke="#e3e6ea"/><text x="117.1" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">400</text><line x1="190.5" y1="34" x2="190.5" y2="296" stroke="#e3e6ea"/><text x="190.5" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="263.8" y1="34" x2="263.8" y2="296" stroke="#e3e6ea"/><text x="263.8" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">600</text><line x1="337.2" y1="34" x2="337.2" y2="296" stroke="#e3e6ea"/><text x="337.2" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">700</text><line x1="410.6" y1="34" x2="410.6" y2="296" stroke="#e3e6ea"/><text x="410.6" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">800</text><line x1="483.9" y1="34" x2="483.9" y2="296" stroke="#e3e6ea"/><text x="483.9" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">900</text><line x1="557.3" y1="34" x2="557.3" y2="296" stroke="#e3e6ea"/><text x="557.3" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="630.6" y1="34" x2="630.6" y2="296" stroke="#e3e6ea"/><text x="630.6" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">1100</text><line x1="704" y1="34" x2="704" y2="296" stroke="#e3e6ea"/><text x="704" y="312" font-size="10.5" text-anchor="middle" fill="#5f6770">1200</text><line x1="43.8" y1="296" x2="704" y2="296" stroke="#e3e6ea"/><text x="36.8" y="299.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="263.2" x2="704" y2="263.2" stroke="#e3e6ea"/><text x="36.8" y="266.8" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="43.8" y1="230.5" x2="704" y2="230.5" stroke="#e3e6ea"/><text x="36.8" y="234" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="43.8" y1="197.8" x2="704" y2="197.8" stroke="#e3e6ea"/><text x="36.8" y="201.2" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="43.8" y1="165" x2="704" y2="165" stroke="#e3e6ea"/><text x="36.8" y="168.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="132.2" x2="704" y2="132.2" stroke="#e3e6ea"/><text x="36.8" y="135.8" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="43.8" y1="99.5" x2="704" y2="99.5" stroke="#e3e6ea"/><text x="36.8" y="103" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><line x1="43.8" y1="66.8" x2="704" y2="66.8" stroke="#e3e6ea"/><text x="36.8" y="70.2" font-size="10.5" text-anchor="end" fill="#5f6770">35</text><line x1="43.8" y1="34" x2="704" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><path d="M43.8 34 V296 H704" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="373.9" y="332" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 165) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (N·m)</text><path d="M43.8 77.2 L47.9 81.2 L52 85.1 L56.1 88.8 L60.3 92.5 L64.4 95.9 L68.5 99.3 L72.6 102.6 L76.8 105.7 L80.9 108.8 L85 111.7 L89.2 114.6 L93.3 117.4 L97.4 120.1 L101.5 122.7 L105.7 125.2 L109.8 127.7 L113.9 130.1 L118 132.4 L122.2 134.7 L126.3 136.9 L130.4 139 L134.5 141.1 L138.7 143.1 L142.8 145.1 L146.9 147 L151 148.9 L155.2 150.7 L159.3 152.5 L163.4 154.3 L167.6 156 L171.7 157.6 L175.8 159.2 L179.9 160.8 L184.1 162.4 L188.2 163.9 L192.3 165.4 L196.4 166.8 L200.6 168.2 L204.7 169.6 L208.8 171 L212.9 172.3 L217.1 173.6 L221.2 174.9 L225.3 176.1 L229.5 177.3 L233.6 178.5 L237.7 179.7 L241.8 180.8 L246 182 L250.1 183.1 L254.2 184.1 L258.3 185.2 L262.5 186.3 L266.6 187.3 L270.7 188.3 L274.8 189.3 L279 190.2 L283.1 191.2 L287.2 192.1 L291.4 193 L295.5 193.9 L299.6 194.8 L303.7 195.7 L307.9 196.5 L312 197.4 L316.1 198.2 L320.2 199 L324.4 199.8 L328.5 200.6 L332.6 201.4 L336.7 202.1 L340.9 202.9 L345 203.6 L349.1 204.4 L353.2 205.1 L357.4 205.8 L361.5 206.5 L365.6 207.1 L369.8 207.8 L373.9 208.5 L378 209.1 L382.1 209.8 L386.3 210.4 L390.4 211 L394.5 211.6 L398.6 212.2 L402.8 212.8 L406.9 213.4 L411 214 L415.1 214.6 L419.3 215.1 L423.4 215.7 L427.5 216.3 L431.7 216.8 L435.8 217.3 L439.9 217.9 L444 218.4 L448.2 218.9 L452.3 219.4 L456.4 219.9 L460.5 220.4 L464.7 220.9 L468.8 221.4 L472.9 221.8 L477 222.3 L481.2 222.8 L485.3 223.2 L489.4 223.7 L493.5 224.1 L497.7 224.6 L501.8 225 L505.9 225.4 L510.1 225.8 L514.2 226.3 L518.3 226.7 L522.4 227.1 L526.6 227.5 L530.7 227.9 L534.8 228.3 L538.9 228.7 L543.1 229.1 L547.2 229.4 L551.3 229.8 L555.4 230.2 L559.6 230.6 L563.7 230.9 L567.8 231.3 L572 231.6 L576.1 232 L580.2 232.3 L584.3 232.7 L588.5 233 L592.6 233.4 L596.7 233.7 L600.8 234 L605 234.4 L609.1 234.7 L613.2 235 L617.3 235.3 L621.5 235.6 L625.6 235.9 L629.7 236.3 L633.8 236.6 L638 236.9 L642.1 237.2 L646.2 237.5 L650.4 237.7 L654.5 238 L658.6 238.3 L662.7 238.6 L666.9 238.9 L671 239.2 L675.1 239.4 L679.2 239.7 L683.4 240 L687.5 240.3 L691.6 240.5 L695.7 240.8 L699.9 241 L704 241.3" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp164)"/><path d="M117.1 37.6 L120.8 40.8 L124.5 43.9 L128.1 46.9 L131.8 49.9 L135.5 52.8 L139.1 55.6 L142.8 58.4 L146.5 61.1 L150.1 63.7 L153.8 66.3 L157.5 68.8 L161.1 71.3 L164.8 73.7 L168.5 76.1 L172.1 78.4 L175.8 80.6 L179.5 82.9 L183.1 85 L186.8 87.2 L190.5 89.3 L194.1 91.3 L197.8 93.3 L201.5 95.3 L205.2 97.2 L208.8 99.1 L212.5 101 L216.2 102.8 L219.8 104.6 L223.5 106.3 L227.2 108.1 L230.8 109.7 L234.5 111.4 L238.2 113 L241.8 114.6 L245.5 116.2 L249.2 117.8 L252.8 119.3 L256.5 120.8 L260.2 122.3 L263.8 123.7 L267.5 125.1 L271.2 126.5 L274.8 127.9 L278.5 129.3 L282.2 130.6 L285.8 131.9 L289.5 133.2 L293.2 134.5 L296.9 135.7 L300.5 137 L304.2 138.2 L307.9 139.4 L311.5 140.6 L315.2 141.7 L318.9 142.9 L322.5 144 L326.2 145.1 L329.9 146.2 L333.5 147.3 L337.2 148.3 L340.9 149.4 L344.5 150.4 L348.2 151.4 L351.9 152.4 L355.5 153.4 L359.2 154.4 L362.9 155.4 L366.5 156.3 L370.2 157.2 L373.9 158.2 L377.5 159.1 L381.2 160 L384.9 160.9 L388.6 161.8 L392.2 162.6 L395.9 163.5 L399.6 164.3 L403.2 165.1 L406.9 166 L410.6 166.8 L414.2 167.6 L417.9 168.4 L421.6 169.2 L425.2 169.9 L428.9 170.7 L432.6 171.5 L436.2 172.2 L439.9 172.9 L443.6 173.7 L447.2 174.4 L450.9 175.1 L454.6 175.8 L458.2 176.5 L461.9 177.2 L465.6 177.9 L469.2 178.5 L472.9 179.2 L476.6 179.9 L480.3 180.5 L483.9 181.1 L487.6 181.8 L491.3 182.4 L494.9 183 L498.6 183.6 L502.3 184.2 L505.9 184.8 L509.6 185.4 L513.3 186 L516.9 186.6 L520.6 187.2 L524.3 187.8 L527.9 188.3 L531.6 188.9 L535.3 189.4 L538.9 190 L542.6 190.5 L546.3 191.1 L549.9 191.6 L553.6 192.1 L557.3 192.6 L560.9 193.1 L564.6 193.7 L568.3 194.2 L572 194.7 L575.6 195.1 L579.3 195.6 L583 196.1 L586.6 196.6 L590.3 197.1 L594 197.6 L597.6 198 L601.3 198.5 L605 198.9 L608.6 199.4 L612.3 199.8 L616 200.3 L619.6 200.7 L623.3 201.2 L627 201.6 L630.6 202 L634.3 202.5 L638 202.9 L641.6 203.3 L645.3 203.7 L649 204.1 L652.6 204.5 L656.3 204.9 L660 205.3 L663.7 205.7 L667.3 206.1 L671 206.5 L674.7 206.9 L678.3 207.3 L682 207.6 L685.7 208 L689.3 208.4 L693 208.8 L696.7 209.1 L700.3 209.5 L704 209.9" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp164)"/><path d="M43.8 221.3 L47.9 221.1 L52 220.9 L56.1 220.7 L60.3 220.4 L64.4 220.2 L68.5 220 L72.6 219.8 L76.8 219.6 L80.9 219.3 L85 219.1 L89.2 218.9 L93.3 218.7 L97.4 218.5 L101.5 218.2 L105.7 218 L109.8 217.8 L113.9 217.6 L118 217.4 L122.2 217.1 L126.3 216.9 L130.4 216.7 L134.5 216.5 L138.7 216.2 L142.8 216 L146.9 215.8 L151 215.6 L155.2 215.4 L159.3 215.1 L163.4 214.9 L167.6 214.7 L171.7 214.5 L175.8 214.3 L179.9 214 L184.1 213.8 L188.2 213.6 L192.3 213.4 L196.4 213.2 L200.6 212.9 L204.7 212.7 L208.8 212.5 L212.9 212.3 L217.1 212 L221.2 211.8 L225.3 211.6 L229.5 211.4 L233.6 211.2 L237.7 210.9 L241.8 210.7 L246 210.5 L250.1 210.3 L254.2 210.1 L258.3 209.8 L262.5 209.6 L266.6 209.4 L270.7 209.2 L274.8 209 L279 208.7 L283.1 208.5 L287.2 208.3 L291.4 208.1 L295.5 207.8 L299.6 207.6 L303.7 207.4 L307.9 207.2 L312 207 L316.1 206.7 L320.2 206.5 L324.4 206.3 L328.5 206.1 L332.6 205.9 L336.7 205.6 L340.9 205.4 L345 205.2 L349.1 205 L353.2 204.8 L357.4 204.5 L361.5 204.3 L365.6 204.1 L369.8 203.9 L373.9 203.6 L378 203.4 L382.1 203.2 L386.3 203 L390.4 202.8 L394.5 202.5 L398.6 202.3 L402.8 202.1 L406.9 201.9 L411 201.7 L415.1 201.4 L419.3 201.2 L423.4 201 L427.5 200.8 L431.7 200.6 L435.8 200.3 L439.9 200.1 L444 199.9 L448.2 199.7 L452.3 199.4 L456.4 199.2 L460.5 199 L464.7 198.8 L468.8 198.6 L472.9 198.3 L477 198.1 L481.2 197.9 L485.3 197.7 L489.4 197.5 L493.5 197.2 L497.7 197 L501.8 196.8 L505.9 196.6 L510.1 196.3 L514.2 196.1 L518.3 195.9 L522.4 195.7 L526.6 195.5 L530.7 195.2 L534.8 195 L538.9 194.8 L543.1 194.6 L547.2 194.4 L551.3 194.1 L555.4 193.9 L559.6 193.7 L563.7 193.5 L567.8 193.3 L572 193 L576.1 192.8 L580.2 192.6 L584.3 192.4 L588.5 192.1 L592.6 191.9 L596.7 191.7 L600.8 191.5 L605 191.3 L609.1 191 L613.2 190.8 L617.3 190.6 L621.5 190.4 L625.6 190.2 L629.7 189.9 L633.8 189.7 L638 189.5 L642.1 189.3 L646.2 189.1 L650.4 188.8 L654.5 188.6 L658.6 188.4 L662.7 188.2 L666.9 187.9 L671 187.7 L675.1 187.5 L679.2 187.3 L683.4 187.1 L687.5 186.8 L691.6 186.6 L695.7 186.4 L699.9 186.2 L704 186" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp164)"/><path d="M43.8 168.9 L47.9 168.7 L52 168.5 L56.1 168.3 L60.3 168 L64.4 167.8 L68.5 167.6 L72.6 167.4 L76.8 167.2 L80.9 166.9 L85 166.7 L89.2 166.5 L93.3 166.3 L97.4 166.1 L101.5 165.8 L105.7 165.6 L109.8 165.4 L113.9 165.2 L118 165 L122.2 164.7 L126.3 164.5 L130.4 164.3 L134.5 164.1 L138.7 163.8 L142.8 163.6 L146.9 163.4 L151 163.2 L155.2 163 L159.3 162.7 L163.4 162.5 L167.6 162.3 L171.7 162.1 L175.8 161.9 L179.9 161.6 L184.1 161.4 L188.2 161.2 L192.3 161 L196.4 160.8 L200.6 160.5 L204.7 160.3 L208.8 160.1 L212.9 159.9 L217.1 159.6 L221.2 159.4 L225.3 159.2 L229.5 159 L233.6 158.8 L237.7 158.5 L241.8 158.3 L246 158.1 L250.1 157.9 L254.2 157.7 L258.3 157.4 L262.5 157.2 L266.6 157 L270.7 156.8 L274.8 156.6 L279 156.3 L283.1 156.1 L287.2 155.9 L291.4 155.7 L295.5 155.4 L299.6 155.2 L303.7 155 L307.9 154.8 L312 154.6 L316.1 154.3 L320.2 154.1 L324.4 153.9 L328.5 153.7 L332.6 153.5 L336.7 153.2 L340.9 153 L345 152.8 L349.1 152.6 L353.2 152.4 L357.4 152.1 L361.5 151.9 L365.6 151.7 L369.8 151.5 L373.9 151.2 L378 151 L382.1 150.8 L386.3 150.6 L390.4 150.4 L394.5 150.1 L398.6 149.9 L402.8 149.7 L406.9 149.5 L411 149.3 L415.1 149 L419.3 148.8 L423.4 148.6 L427.5 148.4 L431.7 148.2 L435.8 147.9 L439.9 147.7 L444 147.5 L448.2 147.3 L452.3 147 L456.4 146.8 L460.5 146.6 L464.7 146.4 L468.8 146.2 L472.9 145.9 L477 145.7 L481.2 145.5 L485.3 145.3 L489.4 145.1 L493.5 144.8 L497.7 144.6 L501.8 144.4 L505.9 144.2 L510.1 143.9 L514.2 143.7 L518.3 143.5 L522.4 143.3 L526.6 143.1 L530.7 142.8 L534.8 142.6 L538.9 142.4 L543.1 142.2 L547.2 142 L551.3 141.7 L555.4 141.5 L559.6 141.3 L563.7 141.1 L567.8 140.9 L572 140.6 L576.1 140.4 L580.2 140.2 L584.3 140 L588.5 139.7 L592.6 139.5 L596.7 139.3 L600.8 139.1 L605 138.9 L609.1 138.6 L613.2 138.4 L617.3 138.2 L621.5 138 L625.6 137.8 L629.7 137.5 L633.8 137.3 L638 137.1 L642.1 136.9 L646.2 136.7 L650.4 136.4 L654.5 136.2 L658.6 136 L662.7 135.8 L666.9 135.5 L671 135.3 L675.1 135.1 L679.2 134.9 L683.4 134.7 L687.5 134.4 L691.6 134.2 L695.7 134 L699.9 133.8 L704 133.6" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp164)"/><circle cx="351.9" cy="204.8" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><circle cx="180.9" cy="161.7" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><circle cx="351.9" cy="152.4" r="3" fill="#ffffff" stroke="#8f3a2b" stroke-width="1.6"/><text x="346" y="229.2" font-size="10.5" text-anchor="end" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">steady idle: 720 rpm</text><text x="190.5" y="144" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">same air: 490 rpm</text><text x="362.9" y="134.9" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">more air: 720 rpm again</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Engine, idle air</text><line x1="165.6" y1="13" x2="189.6" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="195.6" y="16.5" font-size="10.5" fill="#1f2328">Engine, more air</text><line x1="294.5" y1="13" x2="318.5" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="324.5" y="16.5" font-size="10.5" fill="#1f2328">Friction and accessories</text><line x1="463.4" y1="13" x2="487.4" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="493.4" y="16.5" font-size="10.5" fill="#1f2328">The same with the A/C compressor</text></svg></div><figcaption><b>Figure 1.</b> Torque balance at idle, illustrative curves (not measured). With a fixed throttle opening the engine torque falls when the speed rises: the speed settles where it crosses the absorbed torque. When the compressor comes on, the crossing point drops close to a stall unless more air is supplied.</figcaption></figure>
+<p>Two things move the balance:</p>
+<ul>
+<li><strong>the absorbed torque changes</strong>: cold oil is thick, so a cold engine has more friction; the compressor, the steering pump or the alternator add load, sometimes suddenly;</li>
+<li><strong>the target changes</strong>: a cold engine is asked to idle faster, to run smoothly and to warm up the catalytic converter sooner.</li>
+</ul>
+<h3 id="two-actuators-one-slow-and-one-fast"><span class="secno">1.2</span>Two actuators, one slow and one fast<a class="anchor" href="#two-actuators-one-slow-and-one-fast" aria-label="Link to this section">#</a></h3>
+<p>The ECU has two ways to change the engine torque at idle.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Actuator</th>
+<th>What it does</th>
+<th>How fast</th>
+<th>How strong</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Air (throttle opening)</td>
+<td>More air and the matching fuel: more torque</td>
+<td>Slow: the intake manifold must fill, then the cylinders must draw and burn the charge</td>
+<td>Strong: it can cover any load</td>
+</tr>
+<tr>
+<td>Spark advance</td>
+<td>Earlier spark, up to a point: more torque from the same air</td>
+<td>Immediate: it acts on the next combustion</td>
+<td>Weak: a few percent of torque</td>
+</tr>
+</tbody>
+</table></div>
+<p>At 720 rpm one revolution lasts 83 ms and a combustion occurs every 42 ms. A change of spark advance is felt after one combustion. A change of throttle opening needs several engine cycles.</p>
+<p>The spark advance can only add torque quickly if it is not already at its best value. So the idle advance is held on purpose below the advance of best torque: this margin is the <strong>spark reserve</strong>. On this engine the idle table asks for 6 to 8° before top dead centre, where the normal tables would allow about 15 to 16° at the same speed and load (see <a href="#idle-spark">the fast loop</a>).</p>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 310" width="720" height="310" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi165" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha165" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr165" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm165" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp165"><rect x="43.8" y="33" width="660.2" height="234"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="266" stroke="#e3e6ea"/><text x="43.8" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">-0.5</text><line x1="138.1" y1="34" x2="138.1" y2="266" stroke="#e3e6ea"/><text x="138.1" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="232.4" y1="34" x2="232.4" y2="266" stroke="#e3e6ea"/><text x="232.4" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="326.7" y1="34" x2="326.7" y2="266" stroke="#e3e6ea"/><text x="326.7" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="421" y1="34" x2="421" y2="266" stroke="#e3e6ea"/><text x="421" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">1.5</text><line x1="515.4" y1="34" x2="515.4" y2="266" stroke="#e3e6ea"/><text x="515.4" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="609.7" y1="34" x2="609.7" y2="266" stroke="#e3e6ea"/><text x="609.7" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">2.5</text><line x1="704" y1="34" x2="704" y2="266" stroke="#e3e6ea"/><text x="704" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="43.8" y1="266" x2="704" y2="266" stroke="#e3e6ea"/><text x="36.8" y="269.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="219.6" x2="704" y2="219.6" stroke="#e3e6ea"/><text x="36.8" y="223.1" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="43.8" y1="173.2" x2="704" y2="173.2" stroke="#e3e6ea"/><text x="36.8" y="176.7" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="43.8" y1="126.8" x2="704" y2="126.8" stroke="#e3e6ea"/><text x="36.8" y="130.3" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="43.8" y1="80.4" x2="704" y2="80.4" stroke="#e3e6ea"/><text x="36.8" y="83.9" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><line x1="43.8" y1="34" x2="704" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><path d="M43.8 34 V266 H704" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="373.9" y="302" font-size="11.5" text-anchor="middle" fill="#1f2328">Time after the load comes on (s)</text><text transform="translate(13 150) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Extra engine torque (N·m)</text><path d="M43.8 266 L138.1 266 L138.1 80.4 L704 80.4" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp165)"/><path d="M43.8 266 L47.9 266 L52 266 L56.1 266 L60.3 266 L64.4 266 L68.5 266 L72.6 266 L76.8 266 L80.9 266 L85 266 L89.2 266 L93.3 266 L97.4 266 L101.5 266 L105.7 266 L109.8 266 L113.9 266 L118 266 L122.2 266 L126.3 266 L130.4 266 L134.5 266 L138.7 256.5 L142.8 209.1 L146.9 184.5 L151 172.6 L155.2 167.7 L159.3 166.6 L163.4 167.5 L167.6 169.6 L171.7 172.3 L175.8 175.2 L179.9 178.2 L184.1 181.2 L188.2 184.2 L192.3 187 L196.4 189.8 L200.6 192.6 L204.7 195.2 L208.8 197.7 L212.9 200.1 L217.1 202.5 L221.2 204.8 L225.3 207 L229.5 209.1 L233.6 211.1 L237.7 213.1 L241.8 215 L246 216.8 L250.1 218.6 L254.2 220.3 L258.3 221.9 L262.5 223.5 L266.6 225 L270.7 226.5 L274.8 227.9 L279 229.3 L283.1 230.6 L287.2 231.8 L291.4 233.1 L295.5 234.2 L299.6 235.4 L303.7 236.5 L307.9 237.5 L312 238.5 L316.1 239.5 L320.2 240.5 L324.4 241.4 L328.5 242.3 L332.6 243.1 L336.7 243.9 L340.9 244.7 L345 245.5 L349.1 246.2 L353.2 246.9 L357.4 247.6 L361.5 248.3 L365.6 248.9 L369.8 249.5 L373.9 250.1 L378 250.7 L382.1 251.2 L386.3 251.8 L390.4 252.3 L394.5 252.8 L398.6 253.2 L402.8 253.7 L406.9 254.1 L411 254.6 L415.1 255 L419.3 255.4 L423.4 255.7 L427.5 256.1 L431.7 256.5 L435.8 256.8 L439.9 257.1 L444 257.5 L448.2 257.8 L452.3 258.1 L456.4 258.3 L460.5 258.6 L464.7 258.9 L468.8 259.1 L472.9 259.4 L477 259.6 L481.2 259.8 L485.3 260.1 L489.4 260.3 L493.5 260.5 L497.7 260.7 L501.8 260.9 L505.9 261.1 L510.1 261.2 L514.2 261.4 L518.3 261.6 L522.4 261.7 L526.6 261.9 L530.7 262 L534.8 262.2 L538.9 262.3 L543.1 262.4 L547.2 262.6 L551.3 262.7 L555.4 262.8 L559.6 262.9 L563.7 263 L567.8 263.1 L572 263.2 L576.1 263.3 L580.2 263.4 L584.3 263.5 L588.5 263.6 L592.6 263.7 L596.7 263.8 L600.8 263.9 L605 263.9 L609.1 264 L613.2 264.1 L617.3 264.2 L621.5 264.2 L625.6 264.3 L629.7 264.3 L633.8 264.4 L638 264.5 L642.1 264.5 L646.2 264.6 L650.4 264.6 L654.5 264.7 L658.6 264.7 L662.7 264.8 L666.9 264.8 L671 264.8 L675.1 264.9 L679.2 264.9 L683.4 265 L687.5 265 L691.6 265 L695.7 265.1 L699.9 265.1 L704 265.1" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp165)"/><path d="M43.8 266 L47.9 266 L52 266 L56.1 266 L60.3 266 L64.4 266 L68.5 266 L72.6 266 L76.8 266 L80.9 266 L85 266 L89.2 266 L93.3 266 L97.4 266 L101.5 266 L105.7 266 L109.8 266 L113.9 266 L118 266 L122.2 266 L126.3 266 L130.4 266 L134.5 266 L138.7 265 L142.8 258.4 L146.9 252.1 L151 245.9 L155.2 240 L159.3 234.3 L163.4 228.8 L167.6 223.4 L171.7 218.3 L175.8 213.4 L179.9 208.6 L184.1 204 L188.2 199.6 L192.3 195.3 L196.4 191.2 L200.6 187.3 L204.7 183.4 L208.8 179.7 L212.9 176.2 L217.1 172.8 L221.2 169.5 L225.3 166.3 L229.5 163.2 L233.6 160.2 L237.7 157.4 L241.8 154.6 L246 152 L250.1 149.4 L254.2 146.9 L258.3 144.5 L262.5 142.2 L266.6 140 L270.7 137.9 L274.8 135.8 L279 133.9 L283.1 131.9 L287.2 130.1 L291.4 128.3 L295.5 126.6 L299.6 124.9 L303.7 123.4 L307.9 121.8 L312 120.3 L316.1 118.9 L320.2 117.5 L324.4 116.2 L328.5 114.9 L332.6 113.7 L336.7 112.5 L340.9 111.3 L345 110.2 L349.1 109.2 L353.2 108.1 L357.4 107.1 L361.5 106.2 L365.6 105.3 L369.8 104.4 L373.9 103.5 L378 102.7 L382.1 101.9 L386.3 101.1 L390.4 100.4 L394.5 99.7 L398.6 99 L402.8 98.3 L406.9 97.7 L411 97 L415.1 96.4 L419.3 95.9 L423.4 95.3 L427.5 94.8 L431.7 94.3 L435.8 93.8 L439.9 93.3 L444 92.8 L448.2 92.4 L452.3 92 L456.4 91.5 L460.5 91.1 L464.7 90.8 L468.8 90.4 L472.9 90 L477 89.7 L481.2 89.4 L485.3 89 L489.4 88.7 L493.5 88.4 L497.7 88.1 L501.8 87.9 L505.9 87.6 L510.1 87.3 L514.2 87.1 L518.3 86.9 L522.4 86.6 L526.6 86.4 L530.7 86.2 L534.8 86 L538.9 85.8 L543.1 85.6 L547.2 85.4 L551.3 85.2 L555.4 85 L559.6 84.9 L563.7 84.7 L567.8 84.6 L572 84.4 L576.1 84.3 L580.2 84.1 L584.3 84 L588.5 83.9 L592.6 83.7 L596.7 83.6 L600.8 83.5 L605 83.4 L609.1 83.3 L613.2 83.2 L617.3 83.1 L621.5 83 L625.6 82.9 L629.7 82.8 L633.8 82.7 L638 82.6 L642.1 82.6 L646.2 82.5 L650.4 82.4 L654.5 82.3 L658.6 82.3 L662.7 82.2 L666.9 82.1 L671 82.1 L675.1 82 L679.2 82 L683.4 81.9 L687.5 81.8 L691.6 81.8 L695.7 81.7 L699.9 81.7 L704 81.7" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp165)"/><path d="M43.8 266 L47.9 266 L52 266 L56.1 266 L60.3 266 L64.4 266 L68.5 266 L72.6 266 L76.8 266 L80.9 266 L85 266 L89.2 266 L93.3 266 L97.4 266 L101.5 266 L105.7 266 L109.8 266 L113.9 266 L118 266 L122.2 266 L126.3 266 L130.4 266 L134.5 266 L138.7 255.5 L142.8 201.5 L146.9 170.6 L151 152.5 L155.2 141.7 L159.3 134.8 L163.4 130.3 L167.6 127.1 L171.7 124.6 L175.8 122.6 L179.9 120.8 L184.1 119.2 L188.2 117.8 L192.3 116.4 L196.4 115.1 L200.6 113.8 L204.7 112.6 L208.8 111.5 L212.9 110.3 L217.1 109.3 L221.2 108.2 L225.3 107.2 L229.5 106.3 L233.6 105.3 L237.7 104.5 L241.8 103.6 L246 102.8 L250.1 102 L254.2 101.2 L258.3 100.4 L262.5 99.7 L266.6 99 L270.7 98.4 L274.8 97.7 L279 97.1 L283.1 96.5 L287.2 95.9 L291.4 95.4 L295.5 94.8 L299.6 94.3 L303.7 93.8 L307.9 93.3 L312 92.9 L316.1 92.4 L320.2 92 L324.4 91.6 L328.5 91.2 L332.6 90.8 L336.7 90.4 L340.9 90.1 L345 89.7 L349.1 89.4 L353.2 89.1 L357.4 88.8 L361.5 88.5 L365.6 88.2 L369.8 87.9 L373.9 87.6 L378 87.4 L382.1 87.1 L386.3 86.9 L390.4 86.6 L394.5 86.4 L398.6 86.2 L402.8 86 L406.9 85.8 L411 85.6 L415.1 85.4 L419.3 85.2 L423.4 85.1 L427.5 84.9 L431.7 84.7 L435.8 84.6 L439.9 84.4 L444 84.3 L448.2 84.1 L452.3 84 L456.4 83.9 L460.5 83.8 L464.7 83.6 L468.8 83.5 L472.9 83.4 L477 83.3 L481.2 83.2 L485.3 83.1 L489.4 83 L493.5 82.9 L497.7 82.8 L501.8 82.7 L505.9 82.6 L510.1 82.6 L514.2 82.5 L518.3 82.4 L522.4 82.3 L526.6 82.3 L530.7 82.2 L534.8 82.1 L538.9 82.1 L543.1 82 L547.2 82 L551.3 81.9 L555.4 81.9 L559.6 81.8 L563.7 81.7 L567.8 81.7 L572 81.7 L576.1 81.6 L580.2 81.6 L584.3 81.5 L588.5 81.5 L592.6 81.4 L596.7 81.4 L600.8 81.4 L605 81.3 L609.1 81.3 L613.2 81.3 L617.3 81.2 L621.5 81.2 L625.6 81.2 L629.7 81.2 L633.8 81.1 L638 81.1 L642.1 81.1 L646.2 81.1 L650.4 81 L654.5 81 L658.6 81 L662.7 81 L666.9 80.9 L671 80.9 L675.1 80.9 L679.2 80.9 L683.4 80.9 L687.5 80.9 L691.6 80.8 L695.7 80.8 L699.9 80.8 L704 80.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp165)"/><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">Load to cover</text><line x1="160.8" y1="13" x2="184.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="190.8" y="16.5" font-size="10.5" fill="#1f2328">From the spark (fast)</text><line x1="314.6" y1="13" x2="338.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="344.6" y="16.5" font-size="10.5" fill="#1f2328">From the air (slow)</text><line x1="458.9" y1="13" x2="482.9" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="488.9" y="16.5" font-size="10.5" fill="#1f2328">Sum</text></svg></div><figcaption><b>Figure 2.</b> Why two actuators, illustrative curves (not measured). A load of 8 N·m comes on at time 0. The spark advance gives torque within one or two combustions, the air needs about a second. Together they cover the load almost at once, and the spark returns to its reserve when the air has arrived.</figcaption></figure>
+<h3 id="feedback-and-anticipation"><span class="secno">1.3</span>Feedback and anticipation<a class="anchor" href="#feedback-and-anticipation" aria-label="Link to this section">#</a></h3>
+<p>Holding a speed is a feedback loop: measure the speed, compare it with the target, correct in the direction that reduces the gap (the error). Feedback has one weakness: it reacts only after the speed has moved.</p>
+<p>Some loads are known in advance. The ECU itself switches the compressor on. It sees the power steering pressure switch close. It commands the alternator. For these loads it does not wait for the speed to drop: it raises the target or adds torque at the moment the load arrives. This is anticipation, also called feed-forward.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 809.1 369" width="809.1" height="369" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi166" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha166" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr166" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm166" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M603.1 35.5 L504.6 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi166)"/><path d="M404.6 65 L404.6 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi166)"/><path d="M206 128.5 L304.6 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi166)"/><path d="M404.6 158 L404.6 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi166)"/><path d="M504.6 128.5 L670.5 128.5 Q676.5 128.5 676.5 134.5 L676.5 192" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi166)"/><path d="M703.1 65 L703.1 122.5 Q703.1 128.5 709.1 128.5 L723.8 128.5 Q729.8 128.5 729.8 134.5 L729.8 192" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi166)"/><path d="M404.6 251 L404.6 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi166)"/><path d="M703.1 251 L703.1 302 Q703.1 308 697.1 308 L504.6 308" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi166)"/><path d="M304.6 308 L112 308 Q106 308 106 302 L106 158" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi166)"/><rect x="603.1" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="703.1" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Known loads</text><text x="703.1" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">power steering, A/C, alternator</text><rect x="304.6" y="6" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="404.6" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle target</text><text x="404.6" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fIdle_Speed_Target</text><text x="404.6" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7130</text><rect x="6" y="99" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="106" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed</text><text x="106" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fRPM_Filtered</text><text x="106" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6D5C</text><polygon points="318.6,99 490.6,99 504.6,128.5 490.6,158 318.6,158 304.6,128.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="404.6" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Error</text><text x="404.6" y="139.8" font-size="11" text-anchor="middle" fill="#5f6770">engine speed minus target</text><rect x="304.6" y="192" width="200" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="404.6" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fast path: spark advance</text><text x="404.6" y="226" font-size="11" text-anchor="middle" fill="#5f6770">13° per 100 rpm, no dead band</text><text x="404.6" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">plus anticipation of loads</text><rect x="603.1" y="192" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="703.1" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Slow path: air</text><text x="703.1" y="226" font-size="11" text-anchor="middle" fill="#5f6770">throttle opening</text><text x="703.1" y="239.5" font-size="11" text-anchor="middle" fill="#5f6770">not traced</text><rect x="304.6" y="285" width="200" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="404.6" y="305.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine</text><text x="404.6" y="319.2" font-size="11" text-anchor="middle" fill="#5f6770">torque against friction and loads</text><text x="553.8" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">raises the floor</text><text x="709.1" y="100.2" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">expected</text><rect x="8" y="345" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="355" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="345" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="355" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="345" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="355" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="345" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="356.1" y="355" font-size="10" fill="#5f6770">actuator / output</text><polygon points="453.7,345 471.7,345 474.7,351 471.7,357 453.7,357 450.7,351" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="480.7" y="355" font-size="10" fill="#5f6770">condition</text><rect x="540" y="345" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="570" y="355" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> The idle loop. The target and the spark path are traced in the ROM. The air path is drawn dashed: it must exist, but the function that turns the speed error into a throttle opening is not located.</figcaption></figure>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The slow actuator does the real work and the fast one covers the delay. In steady state the air carries the whole load and the spark sits in the middle of its reserve, ready to move either way.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<h3 id="target-chain"><span class="secno">2.1</span>The target chain<a class="anchor" href="#target-chain" aria-label="Link to this section">#</a></h3>
+<p>The idle target is built in four steps, then read everywhere.</p>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 696 755" width="696" height="755" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M348 52 L348 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M202 115.5 L250 115.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M494 115.5 L446 115.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M348 145 L348 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M348 238 L348 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M104 238 L104 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M202 301.5 L250 301.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M494 301.5 L446 301.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M348 331 L348 365" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M348 437.5 L348 471.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M494 507.8 L446 507.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M348 544 L348 578" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M250 607.5 L110 607.5 Q104 607.5 104 613.5 L104 671" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M348 637 L348 671" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><path d="M446 607.5 L586 607.5 Q592 607.5 592 613.5 L592 671" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi167)"/><rect x="250" y="6" width="196" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Coolant temperature</text><rect x="6" y="86" width="196" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="86" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="106" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle Speed tables</text><text x="106" y="120" font-size="11" text-anchor="middle" fill="#5f6770">In-Gear, Not In-Gear</text><text x="106" y="133.5" font-size="11" text-anchor="middle" fill="#5f6770">720 rpm when warm</text><rect x="250" y="86" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Base target</text><text x="348" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Idle_Speed_Target_Calculate</text><text x="348" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003E54E</text><rect x="494" y="86" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="592" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Offset</text><text x="592" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fIdle_SVT_BaseAdv_Max</text><text x="592" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF71A4</text><rect x="250" y="179" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="348" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Calculated target</text><text x="348" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fIdle_Speed_Calculated</text><text x="348" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7140</text><rect x="6" y="179" width="196" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Loads</text><text x="104" y="213" font-size="11" text-anchor="middle" fill="#5f6770">power steering switch,</text><text x="104" y="226.5" font-size="11" text-anchor="middle" fill="#5f6770">A/C, others</text><rect x="6" y="272" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Floors, largest wins</text><text x="104" y="306" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Idle_TargetFloor_Compute</text><text x="104" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIdle_TargetFloor_Max</text><rect x="250" y="272" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ramp</text><text x="348" y="306" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Idle_SpeedTarget_Ramp_Update</text><text x="348" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003EDCE</text><rect x="494" y="272" width="196" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Phase</text><text x="592" y="306" font-size="11" text-anchor="middle" fill="#5f6770">fuel cut, brake, gear,</text><text x="592" y="319.5" font-size="11" text-anchor="middle" fill="#5f6770">diagnostic flags</text><rect x="250" y="365" width="196" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="348" y="385" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Target before override</text><text x="348" y="399" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIdle_Speed_Target_</text><text x="348" y="412.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">PreOverride</text><text x="348" y="426" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF71E8</text><rect x="250" y="471.5" width="196" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="491.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Override stage</text><text x="348" y="505.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_Svc2F_IdleTarget_</text><text x="348" y="519" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OverrideApply</text><text x="348" y="532.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0007B770</text><rect x="494" y="471.5" width="196" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="592" y="505" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Diagnostic tester</text><text x="592" y="519" font-size="11" text-anchor="middle" fill="#5f6770">service 0x2F, DID 0x096E</text><rect x="250" y="578" width="196" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="348" y="598" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final target</text><text x="348" y="612" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fIdle_Speed_Target</text><text x="348" y="625.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7130</text><rect x="6" y="671" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="691.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle spark advance</text><text x="104" y="705.2" font-size="11" text-anchor="middle" fill="#5f6770">fast loop</text><rect x="250" y="671" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="348" y="691.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel resume speed</text><text x="348" y="705.2" font-size="11" text-anchor="middle" fill="#5f6770">after deceleration cut-off</text><rect x="494" y="671" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="592" y="691.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load models, CAN,</text><text x="592" y="705.2" font-size="11" text-anchor="middle" fill="#5f6770">diagnostic timers</text><rect x="8" y="731" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="741" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="731" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="731" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="741" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="731" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="741" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="731" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="741" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="731" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="477.5" y="741" font-size="10" fill="#5f6770">other module</text><rect x="555.2" y="731" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="585.2" y="741" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> From the coolant temperature to the final idle target. The middle column is the main chain; each step writes a variable that can be logged.</figcaption></figure>
+<p><strong>Step 1: base target.</strong> <code>Idle_Speed_Target_Calculate</code> (<code>0x0003E54E</code>) reads a table by coolant temperature. Two tables exist: one used with a gear engaged (table descriptor <code>0x000946C8</code>) and one in neutral (descriptor <code>0x000946D4</code>). The choice follows <code>g_bSwitch_InGear</code> (<code>0xFFFF6FBA</code>), a state computed from the clutch and neutral switches (see <a href="switches.html">Switch inputs</a>). The function then adds an offset, <code>g_fIdle_SVT_BaseAdv_Max</code> (<code>0xFFFF71A4</code>), limits the result with <code>ROM_Idle_Speed_Max</code> (2000 rpm) and writes <code>g_fIdle_Speed_Calculated</code> (<code>0xFFFF7140</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi168" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha168" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr168" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm168" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp168"><rect x="55.5" y="33" width="628.5" height="244"/></clipPath><line x1="55.5" y1="34" x2="55.5" y2="276" stroke="#e3e6ea"/><text x="55.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-40</text><line x1="145.3" y1="34" x2="145.3" y2="276" stroke="#e3e6ea"/><text x="145.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">-20</text><line x1="235.1" y1="34" x2="235.1" y2="276" stroke="#e3e6ea"/><text x="235.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="324.9" y1="34" x2="324.9" y2="276" stroke="#e3e6ea"/><text x="324.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="414.7" y1="34" x2="414.7" y2="276" stroke="#e3e6ea"/><text x="414.7" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="504.4" y1="34" x2="504.4" y2="276" stroke="#e3e6ea"/><text x="504.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="594.2" y1="34" x2="594.2" y2="276" stroke="#e3e6ea"/><text x="594.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="55.5" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="48.5" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">600</text><line x1="55.5" y1="235.7" x2="684" y2="235.7" stroke="#e3e6ea"/><text x="48.5" y="239.2" font-size="10.5" text-anchor="end" fill="#5f6770">800</text><line x1="55.5" y1="195.3" x2="684" y2="195.3" stroke="#e3e6ea"/><text x="48.5" y="198.8" font-size="10.5" text-anchor="end" fill="#5f6770">1000</text><line x1="55.5" y1="155" x2="684" y2="155" stroke="#e3e6ea"/><text x="48.5" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">1200</text><line x1="55.5" y1="114.7" x2="684" y2="114.7" stroke="#e3e6ea"/><text x="48.5" y="118.2" font-size="10.5" text-anchor="end" fill="#5f6770">1400</text><line x1="55.5" y1="74.3" x2="684" y2="74.3" stroke="#e3e6ea"/><text x="48.5" y="77.8" font-size="10.5" text-anchor="end" fill="#5f6770">1600</text><line x1="55.5" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="48.5" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1800</text><path d="M55.5 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="369.8" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Coolant temperature (°C)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Idle target (rpm)</text><path d="M55.5 44.1 L145.3 44.1 L235.1 94.5 L324.9 144.9 L414.7 195.3 L504.4 225.6 L594.2 251.8 L684 251.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp168)"/><circle cx="55.5" cy="44.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="145.3" cy="44.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="235.1" cy="94.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="324.9" cy="144.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="414.7" cy="195.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="504.4" cy="225.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="594.2" cy="251.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="684" cy="251.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M55.5 165.1 L145.3 165.1 L235.1 175.2 L324.9 195.3 L414.7 225.6 L504.4 235.7 L594.2 251.8 L684 251.8" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp168)"/><circle cx="55.5" cy="165.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="145.3" cy="165.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="235.1" cy="175.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="324.9" cy="195.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="414.7" cy="225.6" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="504.4" cy="235.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="594.2" cy="251.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="684" cy="251.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><line x1="55.5" y1="245.8" x2="684" y2="245.8" stroke="#7a828c" stroke-dasharray="4 3"/><text x="64.5" y="240.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">floor with the power steering switch: 750 rpm</text><text x="639.1" y="264.9" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">720 rpm</text><line x1="55.5" y1="13" x2="79.5" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="67.5" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="85.5" y="16.5" font-size="10.5" fill="#1f2328">Idle Speed, Not In-Gear</text><line x1="216.4" y1="13" x2="240.4" y2="13" stroke="#1f2328" stroke-width="2.0"/><circle cx="228.4" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="246.4" y="16.5" font-size="10.5" fill="#1f2328">Idle Speed, In-Gear</text></svg></div><figcaption><b>Figure 5.</b> Idle target by coolant temperature, stock tables. Both tables give 720 rpm from 80 °C upwards; they differ only on a cold engine, where the target in neutral is much higher.</figcaption></figure>
+<div class="callout c-example"><div class="c-label">Example</div><p>A cold start at 20 °C in neutral: the table asks for 1250 rpm. As the coolant warms up the target comes down: 1000 rpm at 40 °C, 850 rpm at 60 °C, 720 rpm from 80 °C. With a gear engaged the same warm-up goes from 1000 rpm to 720 rpm.</p>
+</div>
+<p><strong>The offset.</strong> <code>g_fIdle_SVT_BaseAdv_Max</code> is the larger of two values, <code>0xFFFF7138</code> and <code>0xFFFF7134</code>, selected by <code>SVT_BaseAdv_MaxSelect</code> (<code>0x0003F84E</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> What these two values represent is not established. A function of the same family, <code>SVT_BaseAdv_ECT_Compute</code> (<code>0x0003F470</code>), reads two "ramp cap" tables by engine temperature, described with the <a href="#alt-tables">alternative idle tables</a>. The names suggest that these caps bound the offset; this link is not traced end to end. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Step 2: floors.</strong> <code>Idle_TargetFloor_Compute</code> (<code>0x0003E78C</code>) computes several minimum speeds, one per kind of load, and keeps the largest in <code>RAM_g_fIdle_TargetFloor_Max</code> (<code>0xFFFF7144</code>). The floor that is fully read is the one of the <a href="#loads">power steering switch</a>: 750 rpm. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The other floors (A/C, fans, electrical load) are known only in general terms. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Step 3: ramp.</strong> <code>Idle_SpeedTarget_Ramp_Update</code> (<code>0x0003EDCE</code>, formerly <code>FUN_0003EDCE</code>) moves the target towards the floor or towards the calculated value, a few rpm at a time, and writes <code>RAM_g_fIdle_Speed_Target_PreOverride</code> (<code>0xFFFF71E8</code>). The steps are ROM constants between <code>0x000D6AA0</code> and <code>0x000D6AC8</code>: 0.6 to 15 rpm per call. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The call period (task <code>ECU_PeriodicTask_Main</code>) is not established, so the ramp cannot be given in rpm per second. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>The function chooses the value and the step according to the phase: deceleration fuel cut-off, brake (<code>g_bSwitch_BOO</code>), gear engaged, A/C conditions, and the flags <code>RAM_g_bDFCO_DiagInhibit_*</code>. When the flags <code>_C</code> or <code>_D</code> of this family are set, the target is forced to 2000 rpm (constant <code>0x44FA</code>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Step 4: override stage.</strong> <code>OBD_Svc2F_IdleTarget_OverrideApply</code> (<code>0x0007B770</code>) lets a diagnostic tester replace the result (see <a href="#override">Forcing the target</a>). Without a tester it passes the value through. The output is the final target <code>g_fIdle_Speed_Target</code> (<code>0xFFFF7130</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>A second copy of the ramp exists in the upper part of the ROM: <code>FUN_000B3314</code>, called by <code>FUN_000AF25C</code>. It calls the same override stage. This variant is not analysed. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><code>Idle_Speed_Target_Commit</code> (<code>0x0003E514</code>) stores the state of the switches used by this chain. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="consumers"><span class="secno">2.2</span>Who reads the target<a class="anchor" href="#consumers" aria-label="Link to this section">#</a></h3>
+<p>More than 60 places in the code read <code>g_fIdle_Speed_Target</code>. All of them read the final value, after the override stage, so a change of the target is consistent everywhere. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Reader</th>
+<th>What it does with the target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Idle_SparkCorrection_RPMError_Compute</code> (<code>0x000516B0</code>), <code>Idle_SparkLimit_Compute</code> (<code>0x000515BC</code>)</td>
+<td>The fast loop: spark advance from the error <code>engine speed - target</code>. A rising target removes idle advance, a falling one adds some.</td>
+</tr>
+<tr>
+<td><code>DFCO_ExitRPM_Compute</code> (<code>0x00041ACA</code>)</td>
+<td>The speed at which fuel comes back after a deceleration cut-off is the target plus an offset (see <a href="dfco.html">Deceleration fuel cut-off</a>).</td>
+</tr>
+<tr>
+<td><code>Idle_RPMRange_Check</code></td>
+<td>Tells whether the speed is far above the target: thresholds 4000 and 4500 rpm above it (<code>0x000BFC38</code>, <code>0x000BFC08</code>).</td>
+</tr>
+<tr>
+<td><code>SparkTransient_*</code> functions</td>
+<td>Transient spark corrections (see <a href="transients.html">Transients</a>).</td>
+</tr>
+<tr>
+<td>Load models <code>FUN_0003AB80</code>, <code>FUN_0003ACC0</code></td>
+<td>Not detailed.</td>
+</tr>
+<tr>
+<td><code>CAN_TX_0x201_UpdateRPMSource</code></td>
+<td>Holds the engine speed published in <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frame <code>0x201</code> close to the target near idle (see <a href="can-bus.html">CAN bus</a>).</td>
+</tr>
+<tr>
+<td><code>Idle_RPMError_Timer_Update_A</code> (<code>0x00066778</code>), <code>Idle_RPMError_Timer_Update_B</code> (<code>0x0006E282</code>)</td>
+<td>Two timers on the speed error, probably the idle monitoring of the diagnostics. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>AC_IdleDroop_Detect</code> (<code>0x0002E774</code>)</td>
+<td>Compares the speed with the target minus a margin (see <a href="#loads">loads</a>).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="idle-spark"><span class="secno">2.3</span>The fast loop: spark advance<a class="anchor" href="#idle-spark" aria-label="Link to this section">#</a></h3>
+<p>This part is a summary. The complete chain, with all its tables, is in <a href="spark-timing.html">Spark timing</a>.</p>
+<p><strong>When the idle advance applies.</strong> <code>SparkMode_Byte_Update</code> (<code>0x0004D6EC</code>) writes the mode byte <code>RAM_g_u8SparkMode</code> (<code>0xFFFF7A94</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Condition</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x80</code></td>
+<td>Engine stalled, speed below 500 rpm, fuel adaptation fault, or <code>0xFFFF7CE8</code> = 0</td>
+<td>Fixed advance of 9.86° (<code>0x000CE204</code>): start</td>
+</tr>
+<tr>
+<td><code>0x20</code></td>
+<td>Speed not above target + 4000 rpm, and flag <code>0xFFFF7337</code> = 1</td>
+<td>The idle advance takes over</td>
+</tr>
+<tr>
+<td><code>0x40</code></td>
+<td>Calibration byte <code>0x000BFC04</code> not zero (stock: 0)</td>
+<td>Same</td>
+</tr>
+<tr>
+<td><code>0x10</code></td>
+<td>Otherwise</td>
+<td>Normal operation</td>
+</tr>
+</tbody>
+</table></div>
+<p>When the mode leaves <code>0x10</code>, a blend factor <code>RAM_g_fSparkIdleLimit_Blend</code> (<code>0xFFFF7AB4</code>, updated by <code>SparkIdleLimit_BlendFactor_Update</code>, <code>0x0004DB98</code>) slides from 1 to 0, by 0.02 per call, and back by 0.03 per call (<code>0x000CE224</code>). At 0 the idle limit replaces the normal spark limit. The physical meaning of <code>0xFFFF7337</code> is not proven. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>The idle limit.</strong> <code>Idle_SparkLimit_Compute</code> (<code>0x000515BC</code>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fIdle_SparkLimit = Spark Idle Limit(target speed, idle load)                      table
+                       + RAM_g_fIdle_SparkCorrection                                    speed correction
+                       + RAM_g_fIdle_SparkAnticip_Pos - RAM_g_fIdle_SparkAnticip_Neg    anticipation of loads
+</code></pre>
+<ul>
+<li>The table <code>Spark Idle Limit</code> (<code>0x000D6428</code>; version with the intake runner valves open <code>0x000D6604</code>) has 11 columns of target speed, 500 to 1500 rpm, and 9 rows of idle load, 0.125 to 0.625. At 700 to 900 rpm and light load it gives 8° (6° in the second version).</li>
+<li>The idle load <code>RAM_g_fIdle_LoadAxis</code> (<code>0xFFFF7D3C</code>) is not the usual engine load. <code>Idle_LoadAxis_Compute</code> (<code>0x00051632</code>) builds it as a sum of six terms, among them the filtered cam position. The nature of each term is not identified. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p><strong>The speed correction.</strong> <code>Idle_SparkCorrection_RPMError_Compute</code> (<code>0x000516B0</code>) reads a correction in degrees from the error <code>engine speed - target</code>. Four tables exist. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error (rpm)</th>
+<th>-150</th>
+<th>-100</th>
+<th>-50</th>
+<th>0</th>
+<th>+50</th>
+<th>+100</th>
+<th>+150</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>In gear, clutch released (<code>0x000D680C</code>)</td>
+<td>+8</td>
+<td>+8</td>
+<td>+5</td>
+<td>0</td>
+<td>-8</td>
+<td>-15</td>
+<td>-22.5</td>
+</tr>
+<tr>
+<td>Neutral or clutch pressed (<code>0x000D6914</code>)</td>
+<td>+15</td>
+<td>+10</td>
+<td>+5.6</td>
+<td>0</td>
+<td>-8</td>
+<td>-15</td>
+<td>-22.5</td>
+</tr>
+<tr>
+<td>Power steering loaded (<code>0x000D68BC</code>)</td>
+<td>+15</td>
+<td>+14.2</td>
+<td>+13</td>
+<td>0</td>
+<td>-11.25</td>
+<td>-20</td>
+<td>-20</td>
+</tr>
+<tr>
+<td>Soft table (<code>0x000D6864</code>)</td>
+<td>+4.95</td>
+<td>+3.3</td>
+<td>+1.65</td>
+<td>0</td>
+<td>-1.65</td>
+<td>-3.3</td>
+<td>-4.95</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi169" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha169" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr169" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm169" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp169"><rect x="47.4" y="33" width="656.6" height="254"/></clipPath><line x1="47.4" y1="34" x2="47.4" y2="286" stroke="#e3e6ea"/><text x="47.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-250</text><line x1="113.1" y1="34" x2="113.1" y2="286" stroke="#e3e6ea"/><text x="113.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-200</text><line x1="178.7" y1="34" x2="178.7" y2="286" stroke="#e3e6ea"/><text x="178.7" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-150</text><line x1="244.4" y1="34" x2="244.4" y2="286" stroke="#e3e6ea"/><text x="244.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-100</text><line x1="310.1" y1="34" x2="310.1" y2="286" stroke="#e3e6ea"/><text x="310.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">-50</text><line x1="375.7" y1="34" x2="375.7" y2="286" stroke="#e3e6ea"/><text x="375.7" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="441.4" y1="34" x2="441.4" y2="286" stroke="#e3e6ea"/><text x="441.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="507" y1="34" x2="507" y2="286" stroke="#e3e6ea"/><text x="507" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="572.7" y1="34" x2="572.7" y2="286" stroke="#e3e6ea"/><text x="572.7" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">150</text><line x1="638.3" y1="34" x2="638.3" y2="286" stroke="#e3e6ea"/><text x="638.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="704" y1="34" x2="704" y2="286" stroke="#e3e6ea"/><text x="704" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">250</text><line x1="47.4" y1="286" x2="704" y2="286" stroke="#e3e6ea"/><text x="40.4" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">-25</text><line x1="47.4" y1="258" x2="704" y2="258" stroke="#e3e6ea"/><text x="40.4" y="261.5" font-size="10.5" text-anchor="end" fill="#5f6770">-20</text><line x1="47.4" y1="230" x2="704" y2="230" stroke="#e3e6ea"/><text x="40.4" y="233.5" font-size="10.5" text-anchor="end" fill="#5f6770">-15</text><line x1="47.4" y1="202" x2="704" y2="202" stroke="#e3e6ea"/><text x="40.4" y="205.5" font-size="10.5" text-anchor="end" fill="#5f6770">-10</text><line x1="47.4" y1="174" x2="704" y2="174" stroke="#e3e6ea"/><text x="40.4" y="177.5" font-size="10.5" text-anchor="end" fill="#5f6770">-5</text><line x1="47.4" y1="146" x2="704" y2="146" stroke="#e3e6ea"/><text x="40.4" y="149.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="47.4" y1="118" x2="704" y2="118" stroke="#e3e6ea"/><text x="40.4" y="121.5" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="47.4" y1="90" x2="704" y2="90" stroke="#e3e6ea"/><text x="40.4" y="93.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="47.4" y1="62" x2="704" y2="62" stroke="#e3e6ea"/><text x="40.4" y="65.5" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="47.4" y1="34" x2="704" y2="34" stroke="#e3e6ea"/><text x="40.4" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><path d="M47.4 34 V286 H704" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="375.7" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed minus idle target (rpm)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Spark correction (degrees)</text><path d="M47.4 101.2 L113.1 101.2 L178.7 101.2 L244.4 101.2 L310.1 118 L375.7 146 L441.4 190.8 L507 230 L572.7 272 L638.3 272 L704 272" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp169)"/><path d="M47.4 62 L113.1 62 L178.7 62 L244.4 90 L310.1 114.6 L375.7 146 L441.4 190.8 L507 230 L572.7 272 L638.3 272 L704 272" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp169)"/><path d="M47.4 62 L113.1 62 L178.7 62 L244.4 66.5 L310.1 73.2 L375.7 146 L441.4 209 L507 258 L572.7 258 L638.3 272 L704 272" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp169)"/><path d="M47.4 99.8 L113.1 109 L178.7 118.3 L244.4 127.5 L310.1 136.8 L375.7 146 L441.4 155.2 L507 164.5 L572.7 173.7 L638.3 183 L704 192.2" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp169)"/><line x1="375.7" y1="34" x2="375.7" y2="286" stroke="#7a828c" stroke-dasharray="4 3"/><text x="380.7" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">on target</text><line x1="47.4" y1="13" x2="71.4" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="77.4" y="16.5" font-size="10.5" fill="#1f2328">In gear</text><line x1="130.3" y1="13" x2="154.3" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="160.3" y="16.5" font-size="10.5" fill="#1f2328">Neutral or clutch pressed</text><line x1="301.7" y1="13" x2="325.7" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="331.7" y="16.5" font-size="10.5" fill="#1f2328">Power steering</text><line x1="425" y1="13" x2="449" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="455" y="16.5" font-size="10.5" fill="#1f2328">Soft table</text></svg></div><figcaption><b>Figure 6.</b> Idle spark correction as a function of the speed error, stock tables. Engine too slow (left): advance is added. Engine too fast (right): advance is removed. The curves pass through zero with a steep slope and without any flat zone.</figcaption></figure>
+<ul>
+<li>Around zero the slope is about 0.13° per rpm for the three mode tables, and 0.033° per rpm for the soft table.</li>
+<li>There is no dead band: the threshold <code>ROM_Idle_SparkCorr_Deadband_RPM</code> (<code>0x000D679C</code>) is 0.0. The correction reacts to the smallest change of speed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The correction has a floor, <code>RAM_g_fIdle_SparkCorrection_Floor</code> (<code>0xFFFF7D48</code>), read by coolant temperature and ramped by <code>Idle_SparkCorrection_FloorRamp_Update</code> (<code>0x000517E4</code>): in gear 0° below 60 °C, -5° at 60 °C, -10° from 80 °C; in neutral -10° when cold and -20° from 20 °C.</li>
+<li>The correction is cut to 0° when <code>RAM_g_bIdle_SparkCorr_Enable</code> (<code>0xFFFF7D5A</code>, written by <code>Idle_SparkCorrection_EnableGate_Update</code>, <code>0x00051AAE</code>) is 0, or when the flag <code>0xFFFF6FA8</code> is 1.</li>
+<li>A ramp, <code>RAM_g_fIdle_SparkCorr_BlendRamp</code> (<code>0xFFFF7D54</code>, <code>Idle_SparkCorrection_BlendRamp_Update</code>, <code>0x000517A0</code>), blends the mode table towards the soft table. The flag <code>0xFFFF7208</code> that drives it is not identified. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<div class="callout c-example"><div class="c-label">Example</div><p>In neutral, an engine 30 rpm below its target gets about +3.4° of advance; 30 rpm above, about -4.8°. A speed that wanders by 30 rpm either side therefore moves the advance over about 8°. An idle advance that never stops moving is the normal behaviour of this loop, not a fault.</p>
+</div>
+<p><strong>Anticipation of loads.</strong> <code>Idle_SparkAnticipation_PSP_Update</code> (<code>0x0004FFDE</code>) and <code>Idle_SparkAnticipation_AC_Update</code> (<code>0x000501C8</code>), merged by <code>Idle_SparkAnticipation_Combine</code> (<code>0x0005035E</code>), add a temporary advance when the power steering loads the engine or when the compressor starts. The constants read are 0, 4, 5, 8, 15 and 20°, depending on the case (in gear or not, compressor permitted or not), and the added advance decays at each call. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The exact sequence is not fully decoded. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Typical values.</strong> Computed from the stock tables, not logged on a running car:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Idle advance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Start (mode <code>0x80</code>)</td>
+<td>9.86° before top dead centre <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Settled idle (mode <code>0x20</code>), target 720 rpm, idle load 0.19 to 0.31</td>
+<td>Table: 6 to 8°, plus the speed correction: -10° to +8° in gear, -20° to +15° in neutral <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Normal mode (<code>0x10</code>), 750 rpm, load 0.19 to 0.25</td>
+<td>About 15 to 16°: the normal limit applies <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="air"><span class="secno">2.4</span>The slow loop: air<a class="anchor" href="#air" aria-label="Link to this section">#</a></h3>
+<p>The air side is the open part of this chapter. What is established is the place where an idle contribution enters the throttle command, not the way it is computed.</p>
+<p><strong>Where the air enters.</strong> The throttle angle target is built from two contributions (see <a href="drive-by-wire.html">Electronic throttle</a>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RAM_g_fETC_DesiredAngle_deg = clamp((RAM_g_fDBW_AdditiveTP_Pct + RAM_g_fDBW_TPCommand_Selected) x 0.85, 0, 85)
+</code></pre>
+<p><code>RAM_g_fDBW_TPCommand_Selected</code> (<code>0xFFFF7248</code>) comes from the driver demand through the torque chain. <code>RAM_g_fDBW_AdditiveTP_Pct</code> (<code>0xFFFF6CA8</code>) is an additive opening, probably the idle air. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Its source is the variable <code>0xFFFF8108</code>, which is referenced only through literal constants: the function that fills it, and so the function that turns the speed error into air, is not located. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>A practical consequence: the speed at which the engine follows a change of target is unknown. It has to be observed on the car, it cannot be computed from the ROM.</p>
+<p><strong>The air adaptation.</strong> One function, <code>FUN_00057AA8</code> (868 bytes), is identified as the adaptation of the idle air, with the tables whose descriptors run from <code>0x000948F8</code> to <code>0x00094940</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> It is not described further. The table definition gives these tables working names that describe a correction by bins of speed error:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Descriptor</th>
+<th>Data</th>
+<th>Points</th>
+<th>Name in the definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x000948F8</code></td>
+<td><code>0x000D7D40</code></td>
+<td>10</td>
+<td><code>TABLE2D_948F8_AirDemandAdaptation_BinnedError_Increase_Default</code></td>
+</tr>
+<tr>
+<td><code>0x00094904</code></td>
+<td><code>0x000D7D90</code></td>
+<td>10</td>
+<td><code>TABLE2D_94904_AirDemandAdaptation_BinnedError_Decrease</code></td>
+</tr>
+<tr>
+<td><code>0x00094910</code></td>
+<td><code>0x000D7DE0</code></td>
+<td>10</td>
+<td><code>TABLE2D_94910_AirDemandAdaptation_BinnedError_Increase_Mode7208</code></td>
+</tr>
+<tr>
+<td><code>0x0009491C</code></td>
+<td><code>0x000D7E30</code></td>
+<td>10</td>
+<td><code>TABLE2D_9491C_AirDemandAdaptation_BinnedError_Increase_Mode80D6</code></td>
+</tr>
+<tr>
+<td><code>0x00094928</code></td>
+<td><code>0x000D7E80</code></td>
+<td>10</td>
+<td><code>TABLE2D_94928_AirDemandAdaptation_BinnedMapMultiplier</code></td>
+</tr>
+<tr>
+<td><code>0x00094934</code></td>
+<td><code>0x000D7EC8</code></td>
+<td>8</td>
+<td><code>TABLE2D_94934_AirDemandAdaptation_ECTLowerBound_Default</code></td>
+</tr>
+<tr>
+<td><code>0x00094940</code></td>
+<td><code>0x000D7F08</code></td>
+<td>8</td>
+<td><code>TABLE2D_94940_AirDemandAdaptation_ECTLowerBound_Mode7104_6774</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The axis of the first four is named "Absolute idle-speed error" in the definition. These names are labels given to anonymous tables: they show an intention, not a traced computation. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The same category of the definition, "Idle / air-demand control", holds about fifty more tables (minimum air, decay, blend by coolant temperature, alternator compensation); they are listed with the <a href="#calibration">calibration data</a>.</p>
+<p><strong>An idle state index.</strong> The notes on the switch inputs describe a few functions of the same address range, all readers of the input <code>RAM_g_bSwitch_DID1102</code> (<code>0xFFFF70F4</code>, see <a href="switches.html">Switch inputs</a>): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FUN_00056920</code>, <code>FUN_0005718a</code></td>
+<td>Compute an idle state index <code>DAT_ffff8083</code>, 0 to 7: +4 if <code>RAM_g_bInGear_AltCond</code> (<code>0xFFFF6FB6</code>) = 0; if <code>RAM_g_bAC_CompressorPermit</code> (<code>0xFFFF6774</code>) = 0, +2 when <code>DAT_ffff6c7c</code> = 1, otherwise +3; if the compressor is permitted, +1 when <code>RAM_g_bSwitch_DID1102</code> = 0. The index selects one value in a <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> table at <code>0xFFFF230C</code> (8 bytes per entry), copied into <code>DAT_ffff8078</code>.</td>
+</tr>
+<tr>
+<td><code>FUN_00057e0c</code></td>
+<td>Detects a change of the switch (with <code>DAT_ffff6c7c</code>) and corrects <code>DAT_ffff80bc</code> with <code>DAT_ffff8078</code>.</td>
+</tr>
+<tr>
+<td><code>FUN_00055758</code></td>
+<td>Ramps <code>DAT_ffff7fcc</code> between 0 and 1 in steps of 0.007: up when the switch is 1, down otherwise.</td>
+</tr>
+<tr>
+<td><code>FUN_0002f4b0</code>, <code>FUN_0009914e</code></td>
+<td>The switch at 1 is one of the conditions that set <code>DAT_ffff68ff</code>; it sets <code>DAT_ffffa001</code> to 3.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table at <code>0xFFFF230C</code> lies inside the battery-backed block <code>0xFFFF2000</code> to <code>0xFFFF3FFF</code>, and 8 bytes is the size of a value stored with its check word. One learnt value per idle state (gear engaged or not, compressor on or off) would fit this description. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The notes on the learned values do not list it: see <a href="#open-points">Open points</a>.</p>
+<h3 id="loads"><span class="secno">2.5</span>Loads: power steering and air conditioning<a class="anchor" href="#loads" aria-label="Link to this section">#</a></h3>
+<p><strong>The power steering switch.</strong> The hydraulic pump loads the engine when the wheel is turned at low speed. A pressure switch on the pump circuit tells the ECU: its terminal is at battery voltage with the wheels straight and below 1.0 V while the wheel is turned. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 2T, power steering pressure</a> The ECU reads it as <code>g_bSwitch_PSP</code> (<code>0xFFFF7104</code>), written by <code>Switch_PSP_Update</code> (<code>0x0003E142</code>) and visible as bit <code>0x80</code> of DID <code>0x1101</code>. Its effects: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>Where</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Idle floor</td>
+<td><code>Idle_TargetFloor_Compute</code> (<code>0x0003E78C</code>): <code>RAM_g_fIdle_Floor_AC</code> (<code>0xFFFF715C</code>) = <code>ROM_Idle_Floor_AC_BOO</code> with a gear engaged, <code>ROM_Idle_Floor_AC</code> otherwise</td>
+<td>750 rpm in both cases</td>
+</tr>
+<tr>
+<td>Its own spark correction table</td>
+<td><code>0x000D68BC</code>, see <a href="#idle-spark">the fast loop</a></td>
+<td>steeper than the others</td>
+</tr>
+<tr>
+<td>Temporary spark advance</td>
+<td><code>Idle_SparkAnticipation_PSP_Update</code> (<code>0x0004FFDE</code>)</td>
+<td>0 to 20°</td>
+</tr>
+<tr>
+<td>Floor of the fuel resume speed after a deceleration cut-off</td>
+<td><code>DFCO_ExitRPM_Compute</code> (<code>0x00041ACA</code>): <code>RAM_g_fDFCO_ExitRPM_ACFloor</code> (<code>0xFFFF7350</code>)</td>
+<td>1531.25 or 1250 rpm</td>
+</tr>
+<tr>
+<td>Switch test of the diagnostics</td>
+<td>bit <code>0x10</code> of <code>RAM_g_u8SwitchTest_Pending1</code> (<code>0xFFFF2828</code>), byte 5 of DID <code>0x1710</code></td>
+<td>cleared at the first change of state</td>
+</tr>
+</tbody>
+</table></div>
+<p>The same floor is applied when <code>RAM_g_bIdle_ACFloor_AltReq</code> (<code>0xFFFF71D1</code>) is not zero. A branch with higher priority compares with the constant at <code>0x000D6A6C</code>, which is 9999: it cannot be reached in practice. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> About twenty other readers of <code>g_bSwitch_PSP</code>, in the idle, torque and transient code, are not analysed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="callout c-note"><div class="c-label">Note</div><p>The constants <code>ROM_Idle_Floor_AC</code>, <code>ROM_Idle_Floor_AC_BOO</code>, <code>ROM_DFCO_ExitRPM_ACFloor</code> and <code>ROM_AC_HoldCancelByACCS_Enable</code> carry names that point to the A/C. They were named before the input was identified. The code applies them to the power steering switch and, for the fuel resume floor, to the A/C request as well. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+</div>
+<div class="callout c-example"><div class="c-label">Example</div><p>Warm engine in neutral: the table asks for 720 rpm. The driver turns the wheel while parking: the switch closes, the floor of 750 rpm is above 720, and the target ramps up to 750 rpm. At the same moment the spark path adds advance. When the wheel is released the target ramps back to 720 rpm.</p>
+</div>
+<p><strong>The air conditioning request.</strong> The request is the input <code>g_bSwitch_ACCS</code> (<code>0xFFFF70F7</code>), bit <code>0x01</code> of DID <code>0x1101</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It stands for the A/C button and the blower, seen through the refrigerant pressure switch. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> It does not drive the compressor directly: the relay command is computed by a chain of its own. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Function</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request held after release</td>
+<td><code>ACCS_Latch_Update</code> (<code>0x0003C208</code>): a counter is reloaded while the request is 1 and counts down afterwards (4 cycles, <code>0x000B875A</code>)</td>
+<td><code>RAM_g_bSwitch_ACCS_Latched</code> (<code>0xFFFF6FBC</code>)</td>
+</tr>
+<tr>
+<td>Conditions</td>
+<td><code>AC_PermitConditions_Check</code> (<code>0x0002E550</code>): held request at 1, no fuel cut-off, no inhibit timer running</td>
+<td><code>RAM_g_bAC_PermitConditions</code> (<code>0xFFFF6776</code>)</td>
+</tr>
+<tr>
+<td>Permission</td>
+<td><code>AC_CompressorPermit_Update</code> (<code>0x0002E5E6</code>)</td>
+<td><code>RAM_g_bAC_CompressorPermit</code> (<code>0xFFFF6774</code>)</td>
+</tr>
+<tr>
+<td>Relay request</td>
+<td><code>AC_RelayRequest_Compute</code> (<code>0x0002E1F8</code>)</td>
+<td><code>RAM_g_bAC_RelayRequest</code> (<code>0xFFFF6772</code>)</td>
+</tr>
+<tr>
+<td>Relay command</td>
+<td><code>AC_Relay_OutputUpdate</code> (<code>0x0002E8B2</code>), through the override stage <code>OBD_Svc2F_ACRelay_WriteBoolean</code> (<code>0x0007B520</code>)</td>
+<td><code>RAM_g_bAC_Relay_Cmd</code> (<code>0xFFFF6784</code>), read as DID <code>0x1104</code> (<code>AC_REQ_SW</code>)</td>
+</tr>
+<tr>
+<td>Output</td>
+<td><code>IO_OutputLatch_SetBit</code> (<code>0x0000FB94</code>), active low</td>
+<td>bit 0 of byte 2 of <code>RAM_g_u8OutputLatch</code> (<code>0xFFFF5171</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the idle logic does with the A/C:</p>
+<ul>
+<li><code>RAM_g_bAC_CompressorPermit</code> is the flag the idle code reads: in the state index above, in the spark anticipation, and in <code>Idle_TargetFloor_Compute</code>, which reads the input <code>RAM_g_bSwitch_DID1102</code> when the compressor is permitted without visibly using the value. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>No direct effect of <code>g_bSwitch_ACCS</code> on the idle floor was found: the 750 rpm floor follows the power steering switch. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The general description of the chain nevertheless counts the A/C, the fans and the electrical load among the loads that raise the floor. Which floor each of them sets, and its value, is not read. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The held request, or the power steering switch, raises the fuel resume speed after a deceleration cut-off. <code>DFCO_ExitRPM_Compute</code> sets <code>RAM_g_fDFCO_ExitRPM_ACFloor</code> to <code>ROM_DFCO_ExitRPM_ACFloor</code> (<code>0x000C48E0</code>, 1531.25 rpm) when <code>RAM_g_bDFCO_ACFloor_Sel</code> (<code>0xFFFF7D82</code>) is 0, and to <code>ROM_DFCO_ExitRPM_ACFloor_Alt</code> (<code>0x000C48E4</code>, 1250 rpm) otherwise. Without either load this floor is 0. The final threshold <code>RAM_g_fDFCO_RPM_ExitThresh</code> (<code>0xFFFF72F8</code>) is the largest of all the floors. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>Two protections against a falling idle exist in the compressor chain. Both involve the power steering switch and both are switched off by the stock calibration: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Role</th>
+<th>Calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AC_IdleDroop_Detect</code> (<code>0x0002E774</code>)</td>
+<td>If the power steering switch is 1, the compressor is permitted and the engine speed is below the idle target minus a margin by coolant temperature (<code>TABLE2D_9497C</code>, <code>0x0009497C</code>), it sets <code>RAM_g_bAC_IdleDroop</code> (<code>0xFFFF677A</code>). <code>AC_IdleDroop_CutTimer_Update</code> (<code>0x0002E752</code>) then arms a compressor cut.</td>
+<td><code>ROM_AC_IdleDroop_CutTime</code> (<code>0x000D80CB</code>) = 0: no cut</td>
+</tr>
+<tr>
+<td><code>AC_RelayHoldTimer_Update</code> (<code>0x0002E344</code>)</td>
+<td>If the permission drops while the power steering switch is 1, the relay hold timer <code>RAM_g_u8AC_RelayHoldTimer</code> (<code>0xFFFF676E</code>) is cleared. The hold time is <code>ROM_AC_RelayHold_BOO</code> or <code>ROM_AC_RelayHold</code>, chosen by <code>g_bSwitch_InGear</code>.</td>
+<td><code>ROM_AC_HoldCancelByACCS_Enable</code> (<code>0x000D80D2</code>) = 0: never</td>
+</tr>
+</tbody>
+</table></div>
+<p>The definition names the margin table <code>TABLE2D_9497C_GeneratorUnderspeed_IdleTargetMargin</code>, in an alternator category: the two sources read the same table differently. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="alt-tables"><span class="secno">2.6</span>Alternative idle tables and DID 0x1111<a class="anchor" href="#alt-tables" aria-label="Link to this section">#</a></h3>
+<p>DID <code>0x1111</code> looks like a fuel trim value in some parameter lists. It is not: it returns a counter of ignition cycles that can replace some idle tables by alternative ones for the first drives after an event. In the stock ROM the mechanism is never started.</p>
+<p><strong>What the DID returns.</strong> <code>OBD_PID_22_1111</code> (<code>0x0008073C</code>) returns the 16-bit word at <code>0xFFFF2A0C</code> (<code>RAM_g_wIdleAlt_Counter</code>), read through <code>FUN_0001B6B2</code>, a read with a complement check whose default value is <code>0x00FF</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Byte of the response</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>High</td>
+<td><code>n</code>: number of ignition cycles left</td>
+</tr>
+<tr>
+<td>Low</td>
+<td><code>255 - n</code>, a check value. The default <code>0x00FF</code> means <code>n</code> = 0</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The word is stored by <code>WriteVerify_Pack_u16</code> (<code>0x0001B7B6</code>): value and complement, at <code>0xFFFF2A0C</code> and 2 bytes further. If the complement does not match, the read returns the default and raises the storage error flag (<code>VerifyStorage_SetMismatchFlag</code>).</li>
+<li><code>0xFFFF2A10</code> (<code>RAM_g_wIdleAlt_CounterShadow</code>) is a shadow copy, refreshed at the end of each call of <code>IdleAlt_Counter_Update</code>.</li>
+<li>Reset of the learned memory: <code>ECU_KAM_ResetAll_OnVerifyMismatch</code> (<code>0x0001AE08</code>, quoted as <code>FUN_0001AE08</code> in the counter notes) calls <code>IdleAlt_Counter_NvmReset</code> (<code>0x00082FD0</code>), which writes <code>0x00FF</code> to the counter and 0 to the shadow. Validation at start-up: <code>IdleAlt_Counter_NvmValidate</code> (<code>0x00082FBE</code>), called by <code>FUN_0001B20C</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p><strong>Loading.</strong> <code>IdleAlt_Counter_Load</code> (<code>0x000831B2</code>), called by <code>ECU_PeriodicTask_Main</code>, reads the calibration byte <code>IdleAlt_Counter_Reload_Cal</code> (<code>0x000DC868</code>), called <code>cal</code> below. Its stock value is 0. The counter is loaded with <code>n = cal</code> in two cases: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the previous value of <code>cal</code>, kept in <code>RAM_g_u8IdleAlt_CalPrev</code> (<code>0xFFFF92AA</code>), was 0 and <code>cal</code> is not 0: the calibration has just changed from zero to something;</li>
+<li><code>cal</code> is <code>0xFF</code>: the counter is reloaded all the time.</li>
+</ul>
+<p>The first case looks like the detection of a new calibration after reprogramming. It only works if <code>0xFFFF92AA</code> survives a loss of power, which is not verified. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Counting down.</strong> <code>IdleAlt_Counter_Update</code> (<code>0x00083046</code>), also called by <code>ECU_PeriodicTask_Main</code>, does this at each call: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">1. if 0xFFFF92AC = 1 : call FUN_000831FC (restarts OBD_Service22_PIDLookup for the received identifier,
+                       clears 0xFFFF92AC and the identifier, then FUN_00079F32(0x2E, ...))        role not analysed
+2. A = counter 0xFFFF2A0C, B = shadow 0xFFFF2A10
+   if A != B : RAM_g_bIdleAlt_DecrementLatch (0xFFFF92A2) = 0        the counter was changed from outside
+3. RAM_g_u8IdleAlt_CounterHi (0xFFFF92A3) = high byte of A, RAM_g_u8IdleAlt_CounterLo (0xFFFF92A4) = low byte
+4. RAM_g_fIdleAlt_DistanceKm (0xFFFF929C) += RAM_g_fVehicleSpeed_kph x 0.1 / 3600
+5. if RAM_g_bGearRatio_LockFlag = 1 or distance &gt; 8.0 km (IdleAlt_DistanceLimit_km, 0x000DC86C) :
+       RAM_g_bIdleAlt_TablesActive (0xFFFF92A0) = 0, counter = 0x00FF                             end of the mechanism
+6. else if the latch = 0 :
+       if n &gt; 0 and low byte = 255 - n :
+           RAM_g_bIdleAlt_TablesActive = 1
+           on the rising edge of RAM_g_bFuelMode_OL_Condition (0xFFFF520D) : n = n - 1, latch = 1
+       else : RAM_g_bIdleAlt_TablesActive = 0
+7. RAM_g_bIdleAlt_OLCondPrev (0xFFFF92AB) = open-loop condition ; shadow = counter
+</code></pre>
+<ul>
+<li>In step 4 the factors 0.1 and 3600 suggest a call every 100 ms; this is not verified. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>In step 6 the decrement is written as an addition of <code>0xFF01</code> to the word: <code>n</code> goes down by one and the check byte goes up by one.</li>
+<li>Overall: once <code>n</code> is loaded, the first <code>n</code> ignition cycles use the alternative tables, unless more than 8 km are driven within one cycle or the gear ratio is locked; the counter then returns to zero. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p><strong>What the flag changes.</strong> <code>RAM_g_bIdleAlt_TablesActive</code> selects between two sets of tables with 7 points by engine temperature, 0 to 60 °C in steps of 10: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Use</th>
+<th>Default set (flag = 0)</th>
+<th>Alternative set (flag = 1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SVT_BaseAdv_ECT_Compute</code> (<code>0x0003F470</code>), ramp cap A</td>
+<td>descriptor <code>0x000946E0</code>: 0, 0, 350, 400, 450, 400, 0</td>
+<td>descriptor <code>0x000946EC</code>: all 0</td>
+</tr>
+<tr>
+<td>The same function, ramp cap B</td>
+<td>descriptor <code>0x000946F8</code>: 0, 0, 350, 400, 450, 400, 0</td>
+<td>descriptor <code>0x00094704</code>: all 0</td>
+</tr>
+<tr>
+<td><code>FUN_0003F1BE</code>, transient A</td>
+<td>descriptor <code>0x00094710</code>: 0, 10, 20, 20, 20, 0, 0</td>
+<td>descriptor <code>0x00094740</code>: all 0</td>
+</tr>
+<tr>
+<td>The same function, transient B</td>
+<td>descriptor <code>0x00094728</code>: 0, 425, 600, 675, 200, 0, 0</td>
+<td>descriptor <code>0x0009474C</code>: 0, 175, 350, 300, 250, 125, 0</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-7"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" width="640" height="280" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi170" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha170" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr170" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm170" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp170"><rect x="49.6" y="33" width="574.4" height="204"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="236" stroke="#e3e6ea"/><text x="49.6" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="145.4" y1="34" x2="145.4" y2="236" stroke="#e3e6ea"/><text x="145.4" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="241.1" y1="34" x2="241.1" y2="236" stroke="#e3e6ea"/><text x="241.1" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="336.8" y1="34" x2="336.8" y2="236" stroke="#e3e6ea"/><text x="336.8" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="432.5" y1="34" x2="432.5" y2="236" stroke="#e3e6ea"/><text x="432.5" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="528.3" y1="34" x2="528.3" y2="236" stroke="#e3e6ea"/><text x="528.3" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="624" y1="34" x2="624" y2="236" stroke="#e3e6ea"/><text x="624" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="49.6" y1="236" x2="624" y2="236" stroke="#e3e6ea"/><text x="42.6" y="239.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="195.6" x2="624" y2="195.6" stroke="#e3e6ea"/><text x="42.6" y="199.1" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="155.2" x2="624" y2="155.2" stroke="#e3e6ea"/><text x="42.6" y="158.7" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="49.6" y1="114.8" x2="624" y2="114.8" stroke="#e3e6ea"/><text x="42.6" y="118.3" font-size="10.5" text-anchor="end" fill="#5f6770">300</text><line x1="49.6" y1="74.4" x2="624" y2="74.4" stroke="#e3e6ea"/><text x="42.6" y="77.9" font-size="10.5" text-anchor="end" fill="#5f6770">400</text><line x1="49.6" y1="34" x2="624" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">500</text><path d="M49.6 34 V236 H624" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="336.8" y="272" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine temperature (°C)</text><text transform="translate(13 135) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Ramp cap (unit not established)</text><path d="M49.6 236 L145.4 236 L241.1 94.6 L336.8 74.4 L432.5 54.2 L528.3 74.4 L624 236" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp170)"/><circle cx="49.6" cy="236" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="145.4" cy="236" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="241.1" cy="94.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="336.8" cy="74.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="432.5" cy="54.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="528.3" cy="74.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="624" cy="236" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M49.6 236 L145.4 236 L241.1 236 L336.8 236 L432.5 236 L528.3 236 L624 236" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp170)"/><circle cx="49.6" cy="236" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="145.4" cy="236" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="241.1" cy="236" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="336.8" cy="236" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="432.5" cy="236" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="528.3" cy="236" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="624" cy="236" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="61.6" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Default set (0x000946E0, 0x000946F8)</text><line x1="289.3" y1="13" x2="313.3" y2="13" stroke="#7a828c" stroke-width="2.0"/><circle cx="301.3" cy="13" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><text x="319.3" y="16.5" font-size="10.5" fill="#1f2328">Alternative set (0x000946EC, 0x00094704)</text></svg></div><figcaption><b>Figure 7.</b> Ramp caps A and B of the idle target by engine temperature, stock values. The default set is active between 10 and 60 °C; the alternative set is zero everywhere. The unit is not established; the values have the size of an engine speed in rpm.</figcaption></figure>
+<p>The units and the physical meaning of these tables are not established. With caps at zero, the ramp of the idle target that they bound is suppressed during the alternative cycles. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The "transient B" pair does not follow this pattern: its alternative table is lower than the default one but not zero.</p>
+<p>Two other functions read the flag: <code>FUN_00049FFC</code>, which does not visibly use the value, and <code>TorqueCoordinator_ConsumeDSCRequests</code> (<code>0x000243D0</code>), through the integrity check <code>NVM_IsDataCorrupted</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>In the stock calibration <code>IdleAlt_Counter_Reload_Cal</code> is 0. The counter stays at <code>n</code> = 0, the flag stays at 0 and the default tables are always used. Reading DID <code>0x1111</code> on a car should return <code>0x00FF</code>. Any other value would mean that the battery-backed memory holds something else.</p>
+</div>
+<h3 id="learned"><span class="secno">2.7</span>Learned values<a class="anchor" href="#learned" aria-label="Link to this section">#</a></h3>
+<p>The ECU keeps what it learns in a block of internal RAM that stays powered by the battery, <code>0xFFFF2000</code> to <code>0xFFFF3FFF</code> (see <a href="memory-map.html">Memory map</a>). For idle, the notes on this block find no trim by engine speed or by air. What is learnt is the <strong>closed position of the throttle</strong>, on the two position sensor channels. The functions are <code>DBW_ComputeTPMotorTargets</code> (<code>0x0002062C</code>), <code>DBW_TPClosedOffset_Learn</code> (<code>0x00020376</code>, also quoted as <code>FUN_00020376</code>), <code>DBW_Learned2080_Update</code> (<code>0x00020918</code>, also <code>FUN_00020918</code>) and <code>DBW_TrackTPClosedPos_Motor1</code> and <code>DBW_TrackTPClosedPos_Motor2</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Value</th>
+<th>Default</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF2070</code></td>
+<td><code>RAM_g_fTP_Closed_Learned</code>: learned closed throttle, channel 1. Readable as DID <code>0x1169</code> (<code>TPCT</code>); divided by 21 it gives volts</td>
+<td><code>TP_Closed_Default</code> (<code>0x000BB200</code>) = 10.5</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF2078</code></td>
+<td><code>RAM_g_fTP_Closed_Learned_Ch2</code>: the same for channel 2</td>
+<td>10.5</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF20A8</code>, <code>0xFFFF20B0</code></td>
+<td><code>RAM_g_fTP_ClosedOffset_Ch1</code>, <code>RAM_g_fTP_ClosedOffset_Ch2</code>: learned offset, added to the learned closed value and bounded. Updated by <code>DBW_TPClosedOffset_Learn</code> when the throttle is stable at idle for long enough</td>
+<td>0.0</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF20A0</code>, <code>0xFFFF20A2</code>, <code>0xFFFF20A4</code>, <code>0xFFFF20A6</code>, <code>0xFFFF20C8</code></td>
+<td>Flags of the learning state (<code>RAM_g_bDBW_LearnFlag_&lt;addr&gt;</code>)</td>
+<td>0</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF2080</code></td>
+<td>Bounded learned value that grows and decays in steps (<code>DBW_Learned2080_Update</code>)</td>
+<td><code>0x000BB224</code> = 100</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><code>0xFFFF2088</code>, <code>0xFFFF2090</code>, <code>0xFFFF2098</code>, <code>0xFFFF20B8</code>, <code>0xFFFF20C0</code></td>
+<td>Other throttle values (<code>RAM_g_fDBW_Learned_&lt;addr&gt;</code>)</td>
+<td><code>0x000BB22C</code> = 16.1; <code>0x000BB154</code> and <code>0x000BB158</code> = 10.856; 0</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Outside the throttle, the only other learned value that acts at idle is cell 0 of the long-term fuel trim table (<code>0xFFFF218C</code>, see <a href="maf-ltft-grid.html">MAF breakpoints and LTFT grid</a>).</p>
+<p><strong>What a memory reset does.</strong> The block is checked at start-up. If its master key or any single stored pair is invalid, every module is initialised again: there is no selective erase. <code>ECU_KAM_ColdInit_AllModules</code> (<code>0x0001299C</code>) calls <code>DBW_KAM_Init_All</code> (<code>0x00022148</code>), which calls <code>DBW_ResetTPToDefault</code> (<code>0x00021008</code>). The learned closed position returns to 10.5, about 0.5 V, and the offsets to 0. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The other initialisation functions of the throttle are <code>DBW_KAM_Init_20B8_20C0</code> (<code>0x00021E56</code>), <code>DBW_KAM_Init_Flag20A6</code> (<code>0x00020FD2</code>), <code>DBW_KAM_Init_2088_2098_2090</code> (<code>0x00020FE6</code>), <code>DBW_KAM_Init_2080</code> (<code>0x00021046</code>) and <code>DBW_KAM_Init_ClosedOffsets</code> (<code>0x00021050</code>).</p>
+<p>Until the position is learnt again (warm engine, stable throttle, at idle), the idle may be unstable or high. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Why a reflash sometimes triggers this reset is an open question treated in <a href="boot-reflash.html">Boot and reflash</a>.</p>
+<h3 id="override"><span class="secno">2.8</span>Forcing the target with a diagnostic service<a class="anchor" href="#override" aria-label="Link to this section">#</a></h3>
+<p>The stock ROM lets a diagnostic tester replace the idle target while the engine runs, with no change of calibration. The method, the frames and the safety rules are in <a href="live-control.html">Live control</a>. In five lines:</p>
+<ul>
+<li>The service is InputOutputControl <code>0x2F</code>, with the same DID <code>0x096E</code> that is read as <code>IDLE</code>. It is entry 14 of the service table: two data bytes, value = rpm x 4.</li>
+<li>The stage <code>OBD_Svc2F_IdleTarget_OverrideApply</code> (<code>0x0007B770</code>) knows three states, kept in <code>g_bOBD_Svc2F_IdleTarget_CtrlState</code> (<code>0xFFFF90F4</code>): 0 passes the computed target and copies it into <code>g_wOBD_Svc2F_IdleTarget_Raw</code> (<code>0xFFFF9121</code>); 5 freezes the last value; 7 uses the value sent.</li>
+<li>The ECU accepts the request only during cranking, or with the pedal released and no gear engaged, or in an extended diagnostic session (permission byte <code>0xC0</code>). Pressing the pedal or engaging a gear cancels the override at once, and it does not come back by itself.</li>
+<li>The ECU does not limit the value: the descriptor allows 0 to <code>0xFFFF</code>. The tester must set its own limits and its own ramp. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Everything above is read in the code. Nothing has been tried on a vehicle. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>Because the override sits after the ramp and all readers use the final value, a forced target moves the idle spark, the fuel resume speed and the diagnostic timers together.</p>
+<p>Other entries of the same service change the load that the idle must carry:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>DID</th>
+<th>Output forced</th>
+<th>Effect at idle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x097C</code></td>
+<td>Voltage asked from the alternator</td>
+<td>Electrical load, hence torque to overcome</td>
+</tr>
+<tr>
+<td><code>0x16E8</code></td>
+<td>Duty cycle of the alternator field</td>
+<td>Same</td>
+</tr>
+<tr>
+<td><code>0x17C6</code></td>
+<td>A/C relay</td>
+<td>A real load, and a higher floor of the target</td>
+</tr>
+<tr>
+<td><code>0x17C3</code>, <code>0x17C4</code>, <code>0x17C5</code></td>
+<td>Fan relays 1, 2 and 3</td>
+<td>Real loads; may raise the target</td>
+</tr>
+<tr>
+<td><code>0x17E1</code></td>
+<td>Flag <code>0xFFFF6FA8</code> (bit <code>0x40</code> of DID <code>0x1681</code>)</td>
+<td>At 1, the idle spark correction is cut <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xE925</code>, <code>0xE915</code></td>
+<td>Variable intake flap, intake runner valves</td>
+<td>Change the filling of the cylinders</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="faults"><span class="secno">2.9</span>Fault codes<a class="anchor" href="#faults" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning in the definition</th>
+<th>What is known</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0505</td>
+<td>Idle speed control system problem</td>
+<td>One of the 15 codes that do not light the malfunction indicator lamp (<code>ROM_DTC_MIL_Enable_Table</code>, <code>0x000DD1AC</code>). Its monitor is not described. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P0506</td>
+<td>Idle speed lower than expected</td>
+<td>Entry 100 of the code list. Monitor not described. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>P0507</td>
+<td>Idle speed higher than expected</td>
+<td>Entry 101. Monitor not described. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>P050A</td>
+<td>Cold start idle air control performance</td>
+<td>Entry 36. Monitor not described. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>P050B</td>
+<td>Not in the definition; by the standard, cold start ignition timing performance</td>
+<td>Entry 37. Monitor not described. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The definition also lists one activation byte per code: <code>0x000DD363</code> for P0505, <code>0x000DD350</code> for P0506, <code>0x000DD351</code> for P0507 and <code>0x000DD310</code> for P050A. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DTC - Activation Flags</a> The two timers <code>Idle_RPMError_Timer_Update_A</code> and <code>Idle_RPMError_Timer_Update_B</code> probably belong to the idle monitoring: they compare the engine speed with the final target. Which code each of them feeds is not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> With a forced target they judge the error against the forced value. The catalogue of the codes is in <a href="mil-dtc.html">Fault codes and MIL</a>.</p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values.</p>
+<h3 id="target"><span class="secno">3.1</span>Target<a class="anchor" href="#target" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table or constant</th>
+<th>Data</th>
+<th>Axis</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Idle Speed | In-Gear</code></td>
+<td><code>0x000D6C9C</code></td>
+<td>coolant -40, -20, 0, 20, 40, 60, 80, 100 °C</td>
+<td>1150, 1150, 1100, 1000, 850, 800, 720, 720 rpm</td>
+</tr>
+<tr>
+<td><code>Idle Speed | Not In-Gear</code></td>
+<td><code>0x000D6CDC</code></td>
+<td>same</td>
+<td>1750, 1750, 1500, 1250, 1000, 850, 720, 720 rpm</td>
+</tr>
+<tr>
+<td><code>Idle Speed Max</code> (<code>ROM_Idle_Speed_Max</code>)</td>
+<td><code>0x0003E724</code></td>
+<td>none</td>
+<td>2000 rpm</td>
+</tr>
+<tr>
+<td><code>ROM_Idle_Floor_AC</code>, <code>ROM_Idle_Floor_AC_BOO</code></td>
+<td>not noted</td>
+<td>none</td>
+<td>750 rpm each</td>
+</tr>
+<tr>
+<td>Threshold of the unreachable floor branch</td>
+<td><code>0x000D6A6C</code></td>
+<td>none</td>
+<td>9999</td>
+</tr>
+<tr>
+<td>Ramp steps of the target</td>
+<td><code>0x000D6AA0</code> to <code>0x000D6AC8</code></td>
+<td>none</td>
+<td>0.6 to 15 rpm per call</td>
+</tr>
+<tr>
+<td>Forced target in some diagnostic phases</td>
+<td>constant <code>0x44FA</code> in the code</td>
+<td>none</td>
+<td>2000 rpm</td>
+</tr>
+</tbody>
+</table></div>
+<p>The descriptors of the two target tables are <code>0x000946C8</code> (in gear) and <code>0x000946D4</code> (not in gear).</p>
+<h3 id="alternative-idle-tables"><span class="secno">3.2</span>Alternative idle tables<a class="anchor" href="#alternative-idle-tables" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IdleAlt_Counter_Reload_Cal</code></td>
+<td><code>0x000DC868</code></td>
+<td>0: mechanism off</td>
+</tr>
+<tr>
+<td><code>IdleAlt_DistanceLimit_km</code></td>
+<td><code>0x000DC86C</code></td>
+<td>8.0 km</td>
+</tr>
+<tr>
+<td>Ramp caps A and B, default and alternative</td>
+<td>descriptors <code>0x000946E0</code>, <code>0x000946F8</code>, <code>0x000946EC</code>, <code>0x00094704</code></td>
+<td>see <a href="#alt-tables">above</a></td>
+</tr>
+<tr>
+<td>Transients A and B, default and alternative</td>
+<td>descriptors <code>0x00094710</code>, <code>0x00094728</code>, <code>0x00094740</code>, <code>0x0009474C</code></td>
+<td>see above</td>
+</tr>
+</tbody>
+</table></div>
+<p>The definition names these tables <code>TABLE2D_946E0_IdleTarget_CoolantRampCeiling_PathA_Default</code>, <code>TABLE2D_946EC_IdleTarget_CoolantRampCeiling_PathA_Alternate</code>, <code>TABLE2D_946F8_IdleTarget_CoolantRampCeiling_PathB_Default</code>, <code>TABLE2D_94704_IdleTarget_CoolantRampCeiling_PathB_Alternate</code>, <code>TABLE2D_94710_IdleTargetTransient_HeldCoolant_PrimaryA_Default</code>, <code>TABLE2D_94728_IdleTargetTransient_HeldCoolant_PrimaryB_Default</code>, <code>TABLE2D_94740_IdleTargetTransient_HeldCoolant_PrimaryA_Alternate</code> and <code>TABLE2D_9474C_IdleTargetTransient_HeldCoolant_PrimaryB_Alternate</code>.</p>
+<h3 id="idle-spark-summary"><span class="secno">3.3</span>Idle spark (summary)<a class="anchor" href="#idle-spark-summary" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table or constant</th>
+<th>Address</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Spark Idle Limit</code></td>
+<td><code>0x000D6428</code></td>
+<td>6 to 19° at idle load 0.125; negative at high idle load and low speed</td>
+</tr>
+<tr>
+<td><code>Spark Idle Limit | IMRC</code></td>
+<td><code>0x000D6604</code></td>
+<td>close to the first; 6° at 700 to 900 rpm</td>
+</tr>
+<tr>
+<td>Speed correction, in gear</td>
+<td><code>0x000D680C</code></td>
+<td>+8 to -22.5°</td>
+</tr>
+<tr>
+<td>Speed correction, neutral or clutch pressed</td>
+<td><code>0x000D6914</code></td>
+<td>+15 to -22.5°</td>
+</tr>
+<tr>
+<td>Speed correction, power steering</td>
+<td><code>0x000D68BC</code></td>
+<td>+15 to -22.5°</td>
+</tr>
+<tr>
+<td>Speed correction, soft table</td>
+<td><code>0x000D6864</code></td>
+<td>+8.25 to -8.25°</td>
+</tr>
+<tr>
+<td><code>ROM_Idle_SparkCorr_Deadband_RPM</code></td>
+<td><code>0x000D679C</code></td>
+<td>0.0: no dead band</td>
+</tr>
+<tr>
+<td>Fixed advance at start</td>
+<td><code>0x000CE204</code></td>
+<td>9.86°</td>
+</tr>
+<tr>
+<td>Thresholds of <code>Idle_RPMRange_Check</code></td>
+<td><code>0x000BFC38</code>, <code>0x000BFC08</code></td>
+<td>target + 4000 rpm, target + 4500 rpm</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="loads-2"><span class="secno">3.4</span>Loads<a class="anchor" href="#loads-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROM_DFCO_ExitRPM_ACFloor</code></td>
+<td><code>0x000C48E0</code></td>
+<td>1531.25 rpm</td>
+</tr>
+<tr>
+<td><code>ROM_DFCO_ExitRPM_ACFloor_Alt</code></td>
+<td><code>0x000C48E4</code></td>
+<td>1250 rpm</td>
+</tr>
+<tr>
+<td>Hold of the A/C request after release</td>
+<td><code>0x000B875A</code></td>
+<td>4 cycles</td>
+</tr>
+<tr>
+<td><code>ROM_AC_IdleDroop_CutTime</code></td>
+<td><code>0x000D80CB</code></td>
+<td>0: no cut</td>
+</tr>
+<tr>
+<td><code>ROM_AC_HoldCancelByACCS_Enable</code></td>
+<td><code>0x000D80D2</code></td>
+<td>0: never</td>
+</tr>
+<tr>
+<td>Margin under the idle target, by coolant temperature</td>
+<td><code>TABLE2D_9497C</code> (<code>0x0009497C</code>)</td>
+<td>not read</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="learned-value-defaults"><span class="secno">3.5</span>Learned value defaults<a class="anchor" href="#learned-value-defaults" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TP_Closed_Default</code> (definition: <code>TP Closed - Default</code>)</td>
+<td><code>0x000BB200</code></td>
+<td>10.5</td>
+</tr>
+<tr>
+<td>Conversion of the learned position to volts</td>
+<td><code>0x000BB1BC</code></td>
+<td>divide by 21</td>
+</tr>
+<tr>
+<td>Default of <code>0xFFFF2080</code></td>
+<td><code>0x000BB224</code></td>
+<td>100</td>
+</tr>
+<tr>
+<td>Other throttle defaults</td>
+<td><code>0x000BB22C</code>; <code>0x000BB154</code>, <code>0x000BB158</code></td>
+<td>16.1; 10.856</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="air-demand-tables-of-the-definition"><span class="secno">3.6</span>Air demand tables of the definition<a class="anchor" href="#air-demand-tables-of-the-definition" aria-label="Link to this section">#</a></h3>
+<p>The category "Idle / air-demand control" of the table definition holds the anonymous tables found next to the idle code. The names are working labels. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> None of them is tied to a described function, except the adaptation group. Descriptors are given; the data follow in the same order between <code>0x000D6BB0</code> and <code>0x000D8070</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Family (name prefix in the definition)</th>
+<th>Descriptors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IdleTargetTransient_RequestMultiplier</code> (paths A, B)</td>
+<td><code>0x000946B0</code>, <code>0x000946BC</code></td>
+</tr>
+<tr>
+<td><code>IdleTarget_CoolantRampCeiling</code>, <code>IdleTargetTransient_HeldCoolant</code></td>
+<td><code>0x000946E0</code> to <code>0x0009474C</code></td>
+</tr>
+<tr>
+<td><code>AirDemandAdaptation_CoolantFallbackArgument</code>, <code>_PressureDenominator</code></td>
+<td><code>0x00094758</code>, <code>0x00094764</code></td>
+</tr>
+<tr>
+<td><code>AirDemandDynamicCorrection_CoolantThreshold</code></td>
+<td><code>0x00094770</code></td>
+</tr>
+<tr>
+<td><code>AirDemandMinimum</code> (ramp floor and curve by engine speed)</td>
+<td><code>0x0009477C</code>, <code>0x00094788</code></td>
+</tr>
+<tr>
+<td><code>AirDemandDecay</code> (vehicle speed multiplier, four decrement tables by engine speed)</td>
+<td><code>0x00094794</code> to <code>0x000947C4</code></td>
+</tr>
+<tr>
+<td><code>AirDemandBase_AveragedCoolantCorrection</code></td>
+<td><code>0x00094804</code></td>
+</tr>
+<tr>
+<td><code>AirDemandBlend_Coolant</code> (end points A and B, two modes each)</td>
+<td><code>0x00094824</code> to <code>0x00094848</code></td>
+</tr>
+<tr>
+<td><code>AirDemandAuxiliary_CoolantMultiplier</code></td>
+<td><code>0x00094854</code></td>
+</tr>
+<tr>
+<td><code>GeneratorAirCompensation</code> (demand base, sustained addition, transient seed, event threshold)</td>
+<td><code>0x00094860</code> to <code>0x0009489C</code>; <code>0x00094A9C</code>, <code>0x00094AA8</code></td>
+</tr>
+<tr>
+<td><code>AirDemandSpeedFloor</code> (by vehicle speed, decrement by engine speed)</td>
+<td><code>0x000948A8</code>, <code>0x000948B4</code></td>
+</tr>
+<tr>
+<td><code>AirDemandBase_SpeedRatio</code> (two modes)</td>
+<td><code>0x000948C0</code>, <code>0x000948CC</code></td>
+</tr>
+<tr>
+<td><code>AirDemandAdaptation</code> (binned error, multiplier, lower bound by coolant)</td>
+<td><code>0x000948F8</code> to <code>0x00094940</code></td>
+</tr>
+<tr>
+<td><code>AirDemandUnderspeed_PositiveErrorAddition</code></td>
+<td><code>0x0009494C</code></td>
+</tr>
+<tr>
+<td><code>AirDemand_BaroSubtraction</code></td>
+<td><code>0x00094958</code></td>
+</tr>
+<tr>
+<td><code>AirDemandExternal</code> (coolant multiplier, request base)</td>
+<td><code>0x00094964</code>, <code>0x00094970</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). Floats are 4 bytes, big-endian. The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<h3 id="target-2"><span class="secno">4.1</span>Target<a class="anchor" href="#target-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Final idle target</td>
+<td><code>g_fIdle_Speed_Target</code>, or DID <code>0x096E</code> (<code>IDLE</code>)</td>
+<td><code>0xFFFF7130</code></td>
+<td>float, rpm; the DID is 2 bytes x 0.25 rpm</td>
+</tr>
+<tr>
+<td>Target before the override stage</td>
+<td><code>RAM_g_fIdle_Speed_Target_PreOverride</code></td>
+<td><code>0xFFFF71E8</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Calculated target (table, offset, ceiling)</td>
+<td><code>g_fIdle_Speed_Calculated</code></td>
+<td><code>0xFFFF7140</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Largest floor</td>
+<td><code>RAM_g_fIdle_TargetFloor_Max</code></td>
+<td><code>0xFFFF7144</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Floor of the power steering switch</td>
+<td><code>RAM_g_fIdle_Floor_AC</code></td>
+<td><code>0xFFFF715C</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Offset added to the table</td>
+<td><code>g_fIdle_SVT_BaseAdv_Max</code></td>
+<td><code>0xFFFF71A4</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Engine speed</td>
+<td><code>g_fRPM_Filtered</code>, or <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x0C</code></td>
+<td><code>0xFFFF6D5C</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>State of the override</td>
+<td><code>g_bOBD_Svc2F_IdleTarget_CtrlState</code></td>
+<td><code>0xFFFF90F4</code></td>
+<td>byte: 0, 5 or 7</td>
+</tr>
+<tr>
+<td>Raw value of the override</td>
+<td><code>g_wOBD_Svc2F_IdleTarget_Raw</code></td>
+<td><code>0xFFFF9121</code></td>
+<td>2 bytes x 0.25 rpm</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reading the first six together explains any gap between the table value and the idle seen on a car: which term is above 720 rpm tells whether the offset, a floor or the ramp is responsible.</p>
+<h3 id="switches-and-loads"><span class="secno">4.2</span>Switches and loads<a class="anchor" href="#switches-and-loads" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gear engaged (computed)</td>
+<td><code>g_bSwitch_InGear</code>, or DID <code>0x1101</code> bit <code>0x08</code></td>
+<td><code>0xFFFF6FBA</code></td>
+<td>byte 0 or 1</td>
+</tr>
+<tr>
+<td>Power steering switch</td>
+<td><code>g_bSwitch_PSP</code>, or DID <code>0x1101</code> bit <code>0x80</code></td>
+<td><code>0xFFFF7104</code></td>
+<td>byte 0 or 1</td>
+</tr>
+<tr>
+<td>A/C request</td>
+<td><code>g_bSwitch_ACCS</code>, or DID <code>0x1101</code> bit <code>0x01</code></td>
+<td><code>0xFFFF70F7</code></td>
+<td>byte 0 or 1</td>
+</tr>
+<tr>
+<td>A/C request, held</td>
+<td><code>RAM_g_bSwitch_ACCS_Latched</code></td>
+<td><code>0xFFFF6FBC</code></td>
+<td>byte 0 or 1</td>
+</tr>
+<tr>
+<td>Compressor permitted</td>
+<td><code>RAM_g_bAC_CompressorPermit</code></td>
+<td><code>0xFFFF6774</code></td>
+<td>byte 0 or 1</td>
+</tr>
+<tr>
+<td>A/C relay command</td>
+<td><code>RAM_g_bAC_Relay_Cmd</code>, or DID <code>0x1104</code></td>
+<td><code>0xFFFF6784</code></td>
+<td>byte 0 or 1</td>
+</tr>
+<tr>
+<td>Filtered input byte of the A/C request</td>
+<td><code>RAM_g_u8SerialIn_Byte2_Filt</code></td>
+<td><code>0xFFFF4ED2</code></td>
+<td>byte; bit <code>0x01</code> is active at 0</td>
+</tr>
+<tr>
+<td>Fuel resume floor with a load</td>
+<td><code>RAM_g_fDFCO_ExitRPM_ACFloor</code></td>
+<td><code>0xFFFF7350</code></td>
+<td>float, rpm</td>
+</tr>
+<tr>
+<td>Switches not yet tested</td>
+<td><code>RAM_g_u8SwitchTest_Pending1</code></td>
+<td><code>0xFFFF2828</code></td>
+<td>byte; bit <code>0x04</code> A/C request, bit <code>0x10</code> power steering</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="idle-spark-2"><span class="secno">4.3</span>Idle spark<a class="anchor" href="#idle-spark-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spark mode</td>
+<td><code>RAM_g_u8SparkMode</code></td>
+<td><code>0xFFFF7A94</code></td>
+<td>byte: <code>0x10</code>, <code>0x20</code>, <code>0x40</code>, <code>0x80</code></td>
+</tr>
+<tr>
+<td>Idle limit, total</td>
+<td><code>RAM_g_fIdle_SparkLimit</code></td>
+<td><code>0xFFFF7D38</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Idle limit, table only</td>
+<td><code>RAM_g_fIdle_SparkLimit_TableOut</code></td>
+<td><code>0xFFFF7D40</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Idle load axis</td>
+<td><code>RAM_g_fIdle_LoadAxis</code></td>
+<td><code>0xFFFF7D3C</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Speed correction</td>
+<td><code>RAM_g_fIdle_SparkCorrection</code></td>
+<td><code>0xFFFF7D44</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Floor of the correction</td>
+<td><code>RAM_g_fIdle_SparkCorrection_Floor</code></td>
+<td><code>0xFFFF7D48</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Anticipation of loads</td>
+<td><code>RAM_g_fIdle_SparkAnticip_Pos</code>, <code>RAM_g_fIdle_SparkAnticip_Neg</code></td>
+<td><code>0xFFFF7C60</code>, <code>0xFFFF7C6C</code></td>
+<td>float, degrees</td>
+</tr>
+<tr>
+<td>Blend between idle and normal limit</td>
+<td><code>RAM_g_fSparkIdleLimit_Blend</code></td>
+<td><code>0xFFFF7AB4</code></td>
+<td>float, 0 to 1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="air-and-learned-values"><span class="secno">4.4</span>Air and learned values<a class="anchor" href="#air-and-learned-values" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Additive throttle opening</td>
+<td><code>RAM_g_fDBW_AdditiveTP_Pct</code></td>
+<td><code>0xFFFF6CA8</code></td>
+<td>float, percent</td>
+</tr>
+<tr>
+<td>Learned closed throttle, channel 1</td>
+<td><code>RAM_g_fTP_Closed_Learned</code>, or DID <code>0x1169</code> (<code>TPCT</code>)</td>
+<td><code>0xFFFF2070</code></td>
+<td>float; the DID is 2 bytes x 5/65536 V</td>
+</tr>
+<tr>
+<td>Learned closed throttle, channel 2</td>
+<td><code>RAM_g_fTP_Closed_Learned_Ch2</code></td>
+<td><code>0xFFFF2078</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Learned offsets</td>
+<td><code>RAM_g_fTP_ClosedOffset_Ch1</code>, <code>RAM_g_fTP_ClosedOffset_Ch2</code></td>
+<td><code>0xFFFF20A8</code>, <code>0xFFFF20B0</code></td>
+<td>float</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="alternative-idle-tables-2"><span class="secno">4.5</span>Alternative idle tables<a class="anchor" href="#alternative-idle-tables-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Counter <code>(n, 255 - n)</code>, DID <code>0x1111</code></td>
+<td><code>RAM_g_wIdleAlt_Counter</code></td>
+<td><code>0xFFFF2A0C</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Shadow copy of the counter</td>
+<td><code>RAM_g_wIdleAlt_CounterShadow</code></td>
+<td><code>0xFFFF2A10</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Alternative tables active</td>
+<td><code>RAM_g_bIdleAlt_TablesActive</code></td>
+<td><code>0xFFFF92A0</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Latch: decrement already done</td>
+<td><code>RAM_g_bIdleAlt_DecrementLatch</code></td>
+<td><code>0xFFFF92A2</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>High and low bytes of the counter</td>
+<td><code>RAM_g_u8IdleAlt_CounterHi</code>, <code>RAM_g_u8IdleAlt_CounterLo</code></td>
+<td><code>0xFFFF92A3</code>, <code>0xFFFF92A4</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Previous value of the calibration byte</td>
+<td><code>RAM_g_u8IdleAlt_CalPrev</code></td>
+<td><code>0xFFFF92AA</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Previous open-loop condition</td>
+<td><code>RAM_g_bIdleAlt_OLCondPrev</code></td>
+<td><code>0xFFFF92AB</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Request linked to the read service, not named</td>
+<td>none</td>
+<td><code>0xFFFF92AC</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Distance driven in this cycle, km</td>
+<td><code>RAM_g_fIdleAlt_DistanceKm</code></td>
+<td><code>0xFFFF929C</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide says little about idle: it names the two target tables in its section on camshafts. The forum thread says much more, mostly in answers by speeps to owners of modified cars. He states himself that the idle code has many tables and is "definitely not fully understood" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a>. The table compares each statement with the LFH9EE notes and says on which car it was made.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target tables</td>
+<td>Two tables, <code>Idle speed, In-Gear</code> and <code>Not In-Gear</code>, by engine temperature; raise them for aggressive camshafts <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - CAMs</a></td>
+<td><code>Idle Speed | In-Gear</code> (<code>0x000D6C9C</code>) and <code>Idle Speed | Not In-Gear</code> (<code>0x000D6CDC</code>), 8 points from -40 to 100 °C</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>What selects the table</td>
+<td>The in-gear flag selects the table; in gear means clutch released and lever out of neutral. Checked on his own car with the in-gear target set to 1000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, speeps</a></td>
+<td><code>g_bSwitch_InGear</code> selects the table; in the usual case it means "neither clutch pressed nor neutral"</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Two target variables</td>
+<td>For calibration LFJ1EF: the value after the table at <code>0xFFFF7140</code>, the value with compensations at <code>0xFFFF7130</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a></td>
+<td>Same two addresses in LFH9EE: <code>g_fIdle_Speed_Calculated</code> and <code>g_fIdle_Speed_Target</code>. In LFH9EE the first already contains one offset and the ceiling</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Compensations on the target</td>
+<td>A small compensation, plus or minus, with no simple table; "timed compensations" would explain targets off the table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a></td>
+<td>An offset before <code>0xFFFF7140</code>, then floors, a ramp of 0.6 to 15 rpm per call and special phases before <code>0xFFFF7130</code></td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Target off the table, observed</td>
+<td>LFJ1EF with a 2.5 L engine, tables set to 750 (neutral) and 900 (in gear): 750 rpm in neutral, 800 to 820 with the clutch pressed and a gear selected, 900 rolling in neutral, about 1000 coasting in gear <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, AlexE</a></td>
+<td>Not reproduced. A floor of 750 rpm exists for the power steering switch; the other floors and the ramp phases are not read</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Warm idle speed</td>
+<td>A logged car idles at 900 to 1120 rpm in neutral, coolant 82 to 91 °C, pedal released <a class="src src-log" href="sources.html#src-log" title="Measurement recorded on the vehicle"><b>Log</b> warm idle in neutral</a></td>
+<td>The stock tables give 720 rpm. The calibration of that car is not confirmed to be stock; the offset or a floor could also explain it</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Change of table while slowing down</td>
+<td>Pressing the clutch at low speed makes the target go to the in-gear value, then ride down to the other, because the change takes time <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a></td>
+<td>The ramp moves the target by small steps; the in-gear state has an alternative condition with timers</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Spark is the fast actuator</td>
+<td>Idle is held by the ignition because it answers faster than the air <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, germansupercharger</a>. On a car with individual throttle bodies the idle advance settles at +2 to +5° where the table says +7 or +8° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, yonkinator</a></td>
+<td>Correction of 0.13° per rpm added to the table, no dead band</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Idle advance table</td>
+<td>Idle timing comes from the <code>Spark Idle Limit</code> table, "normally between 8-12" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.30, speeps</a>; the limit becomes the idle limit when idling <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Spark Base Limit</a></td>
+<td>Stock LFH9EE: 8° at 700 to 900 rpm and 12° at 1000 rpm in the lightest rows; 6° in the second version of the table</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>When the idle advance applies</td>
+<td>After a deceleration, below 5220 rpm on a warm engine, with the pedal released <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a>; the normal limit above 4500 rpm, the idle limit below 4000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, speeps</a></td>
+<td>Thresholds at target + 4000 and target + 4500 rpm: with 720 rpm this is 4720 and 5220 rpm. The mode also depends on the flag <code>0xFFFF7337</code></td>
+<td>Agrees on the numbers</td>
+</tr>
+<tr>
+<td>Idle load axis</td>
+<td>Not the usual load: an "idle_load" computed from the idle speed and compensations for A/C, alternator and in-gear state <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a>. An early list of categories, for calibration LFLPEB, has six <code>Spark Idle Load</code> groups: base, A/C, power steering, alternator, vehicle speed and one named after an address <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td><code>Idle_LoadAxis_Compute</code> adds six terms; their nature is not identified</td>
+<td>Agrees on the count; the names come from the sources</td>
+</tr>
+<tr>
+<td>Load transitions on the spark</td>
+<td>Groups <code>Spark Idle Correction - AC Cycle Transition</code> and <code>PS Cycle Transition</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td><code>Idle_SparkAnticipation_AC_Update</code> and <code>Idle_SparkAnticipation_PSP_Update</code>: temporary advance of 0 to 20°</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Air path</td>
+<td>The effects of idle speed, power steering, A/C and purge are estimated as a volume flow; one table turns this flow into a throttle opening, and "keeps your car from stalling at idle" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a>. Formula: the compensations are summed, multiplied by idle speed over engine speed, turned into a mass flow with the displacement, then into a volume flow with the manifold air density <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a></td>
+<td>The additive opening <code>RAM_g_fDBW_AdditiveTP_Pct</code> exists; the function that fills it is not located. The definition has an "air-demand" category with unnamed roles</td>
+<td>Not found in the ROM notes</td>
+</tr>
+<tr>
+<td>Shared compensations</td>
+<td>The <code>Spark Idle Load</code> compensation tables also feed the throttle strategy <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, speeps</a></td>
+<td>Not traced</td>
+<td>Not found in the ROM notes</td>
+</tr>
+<tr>
+<td>Larger throttle bodies</td>
+<td>With a 74 mm throttle body, changing the flow-to-throttle table led to the limp mode; reducing all its values reduced a speed that hangs when coasting <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, germansupercharger</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.124, germansupercharger</a></td>
+<td>Not covered: no such table is described</td>
+<td>Not found in the ROM notes</td>
+</tr>
+<tr>
+<td>Idle code and displacement</td>
+<td>The idle and throttle routines use the engine displacement; a displacement patch leaves them on the stock value <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.31, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.125, speeps</a></td>
+<td>Not examined in the idle notes</td>
+<td>Not covered by the ROM notes</td>
+</tr>
+<tr>
+<td>Throttle closed position is learnt</td>
+<td>The closed position is adaptive, which is why the idle stumbles after a fresh flash <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, speeps</a>; the idle hunts for about two key cycles after a flash, on his car with a stock exhaust manifold <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a></td>
+<td><code>RAM_g_fTP_Closed_Learned</code> in battery-backed memory, reset to its default with all the other learned values</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Default closed position</td>
+<td>Stock default 10.5, minimum 5; on LFJ1EF with a 2.5 L engine and a light flywheel, a default of 8.5 improved the cold behaviour <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, AlexE</a>. On 2.5 L swaps the starting value is too low and the engine tends to stall during the first relearn <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, shifty35</a></td>
+<td><code>TP_Closed_Default</code> (<code>0x000BB200</code>) = 10.5. The definition lists <code>TP Closed - Default</code>, <code>- Max</code> and <code>- Min</code> at <code>0x000BB200</code>, <code>0x000BB204</code>, <code>0x000BB208</code>: 10.5, 16 and 5 in the stock ROM</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Role of the limits</td>
+<td>Minimum and maximum bound the closed position; the default is where the learning starts <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, speeps</a></td>
+<td>The learned offset is "added to the learned closed value and bounded"; the limits themselves are not described in the idle notes</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Pedal released threshold</td>
+<td>The idle validation switch is the pedal position below 2.3 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, speeps</a></td>
+<td>The definition lists <code>Idle Validation Switch - APP Threshold</code> at <code>0x000BB674</code>: 2.3 in the stock ROM. The variable <code>g_bSwitch_IVS_Inv</code> (<code>0xFFFF722A</code>) is read by more than 100 functions; its exact role is open</td>
+<td>Agrees on the value</td>
+</tr>
+<tr>
+<td>Idle region in a log</td>
+<td>Filter out the idle region, pedal at 0 and speed below 1000 rpm, before computing fuel corrections <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Histogram filtering</a></td>
+<td>Consistent with a warm target of 720 to 750 rpm</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Counter of DID <code>0x1111</code></td>
+<td>Nothing found</td>
+<td>Described <a href="#alt-tables">above</a></td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Override by service <code>0x2F</code></td>
+<td>Nothing found</td>
+<td>Described <a href="#override">above</a></td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Idle fault codes</td>
+<td>Nothing found on P0505, P0506, P0507, P050A</td>
+<td>Monitors not described</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The two sides fit together like two halves. The sources give the structure of the air path, which the ROM notes lack: loads summed as an air demand, then one table from flow to throttle. The ROM notes give what the sources leave vague on the target: the offset, the floors, the ramp and the numbers of the spark loop. The threshold of 5220 rpm quoted on the forum is exactly the stock target of 720 rpm plus the 4500 rpm read in the ROM. The air path remains an outside description until the function behind <code>0xFFFF8108</code> is found.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method for driveability work is in <a href="tuning-driveability.html">Driveability tuning</a>. The points below follow from the mechanism.</p>
+<ul>
+<li><strong>Raising the warm idle</strong> means changing the last points of both target tables. A target below 750 rpm is overridden whenever the power steering switch closes. The ceiling is 2000 rpm.</li>
+<li><strong>Everything follows the target.</strong> The idle spark table is indexed by the target speed, the fuel resume speed after a cut-off is the target plus an offset, and the diagnostic timers compare with the target. A new target moves all of them; none needs a separate change for a moderate step.</li>
+<li><strong>Do not flatten the spark reserve.</strong> Raising the idle advance to the best torque value leaves the fast loop with nothing to add when the speed drops. The idle then depends on the slow air alone.</li>
+<li><strong>After a reflash or a battery disconnection</strong>, let the engine relearn the closed throttle position before judging the idle: warm engine, throttle at rest, a few minutes and a couple of key cycles. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Larger throttle body, individual throttle bodies, big camshafts</strong>: by the community description the air table from flow to throttle is the place to work, and it has a data integrity copy. This is not confirmed in the ROM notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<p>Ways to change the idle speed, compared:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Live</th>
+<th>Remarks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Override by service <code>0x2F</code>, DID <code>0x096E</code></td>
+<td>yes</td>
+<td>One request; works only in neutral with the pedal released; no limit on the ECU side. Good for exploring. See <a href="live-control.html">Live control</a></td>
+</tr>
+<tr>
+<td>Change the two target tables and reflash</td>
+<td>no</td>
+<td>Permanent. The way to keep a value once it is found</td>
+</tr>
+<tr>
+<td>Write the target in RAM</td>
+<td>impossible</td>
+<td>The ECU has no memory-write service</td>
+</tr>
+<tr>
+<td>Fool the coolant sensor with a resistor</td>
+<td>yes, crude</td>
+<td>Changes the whole engine: enrichment, cam timing, fans. Not recommended</td>
+</tr>
+<tr>
+<td>Add loads (A/C, fans, alternator voltage)</td>
+<td>partly</td>
+<td>Real loads; the floor moves in steps. Not a continuous control</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>The function that turns the speed error into air: producer of <code>0xFFFF8108</code> and of <code>RAM_g_fDBW_AdditiveTP_Pct</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The air adaptation <code>FUN_00057AA8</code> and its tables; whether its result is kept in battery-backed memory. The notes on the learned values say that no idle trim by air exists, while a table at <code>0xFFFF230C</code>, inside the retained block, is selected by an idle state index: the two statements have to be reconciled. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The floors other than the power steering one in <code>Idle_TargetFloor_Compute</code>: A/C, fans, electrical load. The role of <code>RAM_g_bAC_CompressorPermit</code> and of <code>DAT_ffff6c7c</code> in the idle functions. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The two values behind the offset <code>g_fIdle_SVT_BaseAdv_Max</code>, at <code>0xFFFF7138</code> and <code>0xFFFF7134</code>, their link with the ramp cap tables, and the unit of those tables. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The call period of <code>Idle_SpeedTarget_Ramp_Update</code>, hence the ramp in rpm per second. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The origin of a warm idle of 900 to 1120 rpm on the logged car. Reading the six target variables together settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The monitors of P0505, P0506, P0507, P050A and P050B, and their behaviour with a forced target. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The second copy of the ramp, <code>FUN_000B3314</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The six terms of the idle load axis; the meaning of the flags <code>0xFFFF7337</code>, <code>0xFFFF7208</code>, <code>0xFFFF6FA8</code> and <code>0xFFFF7D5A</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>For the counter of DID <code>0x1111</code>: read it on a car (<code>0x00FF</code> confirms <code>n</code> = 0); find out whether the variables around <code>0xFFFF92AA</code> survive a loss of power; find the engine or the market for which <code>IdleAlt_Counter_Reload_Cal</code> is not zero, and the reason for these cycles; confirm the role of <code>0xFFFF92AC</code> and of <code>FUN_00083018</code> and <code>FUN_000831FC</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The override of the idle target has not been tried on a vehicle; the behaviour with the clutch pressed and a gear selected at standstill is not known. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="drive-by-wire.html"><span>Previous</span>Electronic throttle</a><a class="next" href="cruise.html"><span>Next</span>Cruise control</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#a-balance-of-torques">A balance of torques</a></li><li><a href="#two-actuators-one-slow-and-one-fast">Two actuators, one slow and one fast</a></li><li><a href="#feedback-and-anticipation">Feedback and anticipation</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#target-chain">The target chain</a></li><li><a href="#consumers">Who reads the target</a></li><li><a href="#idle-spark">The fast loop: spark advance</a></li><li><a href="#air">The slow loop: air</a></li><li><a href="#loads">Loads: power steering and air conditioning</a></li><li><a href="#alt-tables">Alternative idle tables and DID 0x1111</a></li><li><a href="#learned">Learned values</a></li><li><a href="#override">Forcing the target with a diagnostic service</a></li><li><a href="#faults">Fault codes</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#target">Target</a></li><li><a href="#alternative-idle-tables">Alternative idle tables</a></li><li><a href="#idle-spark-summary">Idle spark (summary)</a></li><li><a href="#loads-2">Loads</a></li><li><a href="#learned-value-defaults">Learned value defaults</a></li><li><a href="#air-demand-tables-of-the-definition">Air demand tables of the definition</a></li></ul></li><li><a href="#variables">Variables to observe</a><ul><li><a href="#target-2">Target</a></li><li><a href="#switches-and-loads">Switches and loads</a></li><li><a href="#idle-spark-2">Idle spark</a></li><li><a href="#air-and-learned-values">Air and learned values</a></li><li><a href="#alternative-idle-tables-2">Alternative idle tables</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Firmware architecture: scheduler and tasks · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/architecture.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture" open><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html" class="cur">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 3 · Architecture</div>
+<h1>Firmware architecture: scheduler and tasks</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>After a reset the processor enters <code>CPU_ResetEntryPoint</code> (<code>0x00000AAC</code>). This code prepares the hardware and the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> controller, then hands over to a real-time kernel.</li>
+<li>The kernel is of the <abbr title="Open Systems and their Interfaces for the Electronics in Motor Vehicles — Automotive RTOS standard (OSEK/VDX); the ECU kernel behaves like an OSEK basic-task kernel.">OSEK</abbr> <span class="acr">(Open Systems and their Interfaces for the Electronics in Motor Vehicles)</span>/VDX type: 19 tasks, 5 priority levels, fixed priorities, pre-emption. It is configured by a table in <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> at <code>0x00004040</code>.</li>
+<li>The engine functions are not tasks. They are ordinary functions, called one after the other, in a fixed order, from a few large groups. The groups are reached through dispatch tables.</li>
+<li>Two kinds of trigger exist. Interrupts follow the engine (crankshaft captures, knock window). A hardware timer, CMT1, paces the periodic work.</li>
+<li>The physical periods are not established. The delays of the calibration count calls, not milliseconds.</li>
+<li>The order of the calls decides which value a function sees: the fresh one, or the one of the previous pass.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="why-an-engine-controller-is-a-real-time-system"><span class="secno">1.1</span>Why an engine controller is a real-time system<a class="anchor" href="#why-an-engine-controller-is-a-real-time-system" aria-label="Link to this section">#</a></h3>
+<p>An engine does not wait. At 6000 rpm the crankshaft turns 100 times per second. One revolution lasts 10 ms. A four-cylinder, four-stroke engine burns twice per revolution: one combustion every 5 ms. One degree of crank angle lasts 28 microseconds.</p>
+<p>The spark must come at a precise angle, the injector must open for a precise time. A result that is correct but late is a wrong result. A program that must deliver its answer before a deadline is called a real-time system.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Engine speed</th>
+<th>One revolution</th>
+<th>One combustion every</th>
+<th>One crank degree</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1000 rpm</td>
+<td>60 ms</td>
+<td>30 ms</td>
+<td>167 microseconds</td>
+</tr>
+<tr>
+<td>3000 rpm</td>
+<td>20 ms</td>
+<td>10 ms</td>
+<td>56 microseconds</td>
+</tr>
+<tr>
+<td>6000 rpm</td>
+<td>10 ms</td>
+<td>5 ms</td>
+<td>28 microseconds</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="work-driven-by-events-work-driven-by-time"><span class="secno">1.2</span>Work driven by events, work driven by time<a class="anchor" href="#work-driven-by-events-work-driven-by-time" aria-label="Link to this section">#</a></h3>
+<p>Not everything is urgent in the same way. The firmware separates two families of work.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Started by</th>
+<th>Typical work</th>
+<th>Rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Event-driven</td>
+<td>A physical event: an edge of the crankshaft signal, the end of a timer window</td>
+<td>Measure the time between two teeth, open the knock listening window, schedule the spark</td>
+<td>Follows the engine: faster when the engine turns faster</td>
+</tr>
+<tr>
+<td>Time-driven</td>
+<td>A clock: a timer that fires at a fixed interval</td>
+<td>Read the temperatures, filter the sensors, compute the targets, send the CAN frames, run the diagnostics</td>
+<td>Constant, whatever the engine speed</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two families meet. The time-driven work prepares values (the wanted spark advance, the pulse width). The event-driven work applies them at the right crank angle.</p>
+<figure class="fig fig-timing" id="fig-1"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="209.7" y1="10" x2="209.7" y2="128" stroke="#e3e6ea"/><text x="209.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="292.4" y1="10" x2="292.4" y2="128" stroke="#e3e6ea"/><text x="292.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="375.1" y1="10" x2="375.1" y2="128" stroke="#e3e6ea"/><text x="375.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="457.9" y1="10" x2="457.9" y2="128" stroke="#e3e6ea"/><text x="457.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="540.6" y1="10" x2="540.6" y2="128" stroke="#e3e6ea"/><text x="540.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="623.3" y1="10" x2="623.3" y2="128" stroke="#e3e6ea"/><text x="623.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="706" y1="10" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="209.7" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="457.9" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text x="200.7" y="31" font-size="11" text-anchor="end" fill="#1f2328">Combustions at 1000 rpm</text><line x1="209.7" y1="27" x2="706" y2="27" stroke="#e3e6ea"/><path d="M209.7 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M457.9 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><text x="200.7" y="65" font-size="11" text-anchor="end" fill="#1f2328">Combustions at 6000 rpm</text><line x1="209.7" y1="61" x2="706" y2="61" stroke="#e3e6ea"/><path d="M209.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M251.1 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M292.4 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M333.8 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M375.1 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M416.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M457.9 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M499.2 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M540.6 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M581.9 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M623.3 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M664.6 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="200.7" y="115" font-size="11" text-anchor="end" fill="#1f2328">Periodic work (example: every 10 ms)</text><line x1="209.7" y1="111" x2="706" y2="111" stroke="#e3e6ea"/><path d="M209.7 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M292.4 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M375.1 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M457.9 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M540.6 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M623.3 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 102 V120" stroke="#8f3a2b" stroke-width="2.2"/></svg></div><figcaption><b>Figure 1.</b> Event-driven and time-driven work on the same time axis. The combustions come closer together when the engine speeds up; the periodic work keeps its own pace. Illustrative: the 10 ms period is only an example, the real periods of this ROM are not established.</figcaption></figure>
+<p>An interrupt is the hardware mechanism behind the events. When the event occurs, the processor suspends what it is doing, runs a short routine (the interrupt handler), then resumes. A handler must be short, because it delays everything else.</p>
+<h3 id="scheduler-tasks-and-priorities"><span class="secno">1.3</span>Scheduler, tasks and priorities<a class="anchor" href="#scheduler-tasks-and-priorities" aria-label="Link to this section">#</a></h3>
+<p>One processor can only run one piece of code at a time. A scheduler decides which one. The pieces of code it manages are called tasks.</p>
+<ul>
+<li>A <strong>task</strong> is a function that the kernel starts on request. The request is an <strong>activation</strong>.</li>
+<li>Each task has a <strong>priority</strong>, a number fixed when the firmware is built. Here 0 is the lowest and 4 the highest.</li>
+<li>The scheduler always runs the ready task with the highest priority. If a more urgent task becomes ready, the running task is suspended at once and resumed later. This is <strong>pre-emption</strong>.</li>
+<li>A task of the simplest kind runs to its end and never waits in the middle. It is called a <strong>basic task</strong>. All the tasks of this <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> are basic tasks.</li>
+<li>When nothing is ready, a <strong>background task</strong> of priority 0 runs.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm36" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="131.5" y1="26" x2="131.5" y2="128" stroke="#e3e6ea"/><text x="131.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="188.9" y1="26" x2="188.9" y2="128" stroke="#e3e6ea"/><text x="188.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="246.4" y1="26" x2="246.4" y2="128" stroke="#e3e6ea"/><text x="246.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="303.9" y1="26" x2="303.9" y2="128" stroke="#e3e6ea"/><text x="303.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="361.3" y1="26" x2="361.3" y2="128" stroke="#e3e6ea"/><text x="361.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="418.8" y1="26" x2="418.8" y2="128" stroke="#e3e6ea"/><text x="418.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="476.2" y1="26" x2="476.2" y2="128" stroke="#e3e6ea"/><text x="476.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="533.6" y1="26" x2="533.6" y2="128" stroke="#e3e6ea"/><text x="533.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="591.1" y1="26" x2="591.1" y2="128" stroke="#e3e6ea"/><text x="591.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="648.5" y1="26" x2="648.5" y2="128" stroke="#e3e6ea"/><text x="648.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">18</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="131.5" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="418.8" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (arbitrary units)</text><text x="122.5" y="47" font-size="11" text-anchor="end" fill="#1f2328">Priority 4 (urgent)</text><rect x="303.9" y="30" width="57.4" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="332.6" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">runs</text><text x="122.5" y="81" font-size="11" text-anchor="end" fill="#1f2328">Priority 2</text><rect x="188.9" y="64" width="114.9" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="246.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">runs</text><rect x="361.3" y="64" width="86.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="404.4" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f2328">resumes</text><text x="122.5" y="115" font-size="11" text-anchor="end" fill="#1f2328">Priority 0 (background)</text><rect x="131.5" y="98" width="57.4" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="160.2" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">runs</text><rect x="447.5" y="98" width="258.5" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="576.7" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">runs</text><line x1="188.9" y1="24" x2="188.9" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="188.9" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">activation</text><line x1="303.9" y1="24" x2="303.9" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="303.9" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">activation</text></svg></div><figcaption><b>Figure 2.</b> Pre-emption between three priority levels. The middle task is interrupted when the urgent one is activated, then resumes where it stopped. The background task only gets the time that is left. Illustrative.</figcaption></figure>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>Priorities express urgency, not importance. The task that samples the crankshaft timing has a high priority because its deadline is a fraction of a millisecond. The diagnostics have a low priority because nothing is lost when they run a little later.</p>
+</div>
+<h3 id="why-the-order-of-the-calls-matters"><span class="secno">1.4</span>Why the order of the calls matters<a class="anchor" href="#why-the-order-of-the-calls-matters" aria-label="Link to this section">#</a></h3>
+<p>Inside a task the functions are called one after the other, always in the same order. This order is part of the behaviour.</p>
+<p>Take two functions, A then B, where B uses a value that A computes. B sees the value of the same pass. If the order were B then A, B would see the value of the previous pass: one pass late. Take a limit and a correction: limiting then adding gives a different result from adding then limiting.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>Invented numbers: a base spark advance of 30 degrees, a limit of 28 degrees and a correction of +3 degrees. Limit first: min(30, 28) + 3 = 31 degrees. Correction first: min(30 + 3, 28) = 28 degrees. Same numbers, different order, 3 degrees apart.</p>
+</div>
+<p>speeps makes the same point for the whole ECU: "(2+4)/4 does not equal (4+4)/2" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a>. The ROM shows such ordered chains. Two examples: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the three last stages of the spark computation are called in this order from <code>ECU_RunMainTasks_PerCycle</code>: tip-in retard (<code>0x00017EC6</code>), then summation and limits (<code>0x00017F32</code>), then rate limiter and cylinder trims (<code>0x00017F44</code>) (see <a href="spark-timing.html">Spark timing</a>);</li>
+<li>in the knock detection the background noise is updated before the threshold is computed, so a loud combustion raises its own threshold a little (see <a href="knock.html">Knock detection</a>).</li>
+</ul>
+<h2 id="layers"><span class="secno">2</span>The layers of the firmware<a class="anchor" href="#layers" aria-label="Link to this section">#</a></h2>
+<p>The firmware runs on a Renesas SH7058, a 32-bit microcontroller of the SH-2 family, big-endian (the most significant byte comes first).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Region</th>
+<th>Range</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main ROM</td>
+<td><code>0x00000000..0x000FFFFF</code></td>
+<td>code and calibration</td>
+</tr>
+<tr>
+<td>Internal <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span></td>
+<td><code>0xFFFF0000..0xFFFFFFFF</code></td>
+<td>variables; the hardware registers start at <code>0xFFFFF400</code></td>
+</tr>
+<tr>
+<td>Timer block <abbr title="Advanced Timer Unit — SH7058 timer peripheral (ATU-II) used for input capture, injection/ignition timing and PWM outputs.">ATU-II</abbr> <span class="acr">(Advanced Timer Unit)</span></td>
+<td>from <code>0xFFFFF400</code>, <code>0xFFFFF500</code>, <code>0xFFFFF600</code></td>
+<td>captures, compare outputs, pulse outputs; <code>0xFFFFF430</code> is the 32-bit free-running counter of channel 0 (<code>TCNT0H</code>/<code>TCNT0L</code>) <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> ATU-II register table</a></td>
+</tr>
+<tr>
+<td>Compare match timer</td>
+<td><code>0xFFFFF710..0xFFFFF71C</code></td>
+<td>two 16-bit channels that raise an interrupt at a fixed interval</td>
+</tr>
+<tr>
+<td>Early register block</td>
+<td><code>0xFFFFF720..0xFFFFF778</code></td>
+<td>initialised first after a reset; also used by the bit-banged exchange described <a href="#bitbang">below</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The details of the registers are in <a href="hardware.html">The microcontroller</a>. The split of the RAM and the keep-alive memory are in <a href="memory-map.html">Memory map</a>.</p>
+<p>Four layers sit on this hardware.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 852 700.5" width="852" height="700.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm37" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="6" width="840" height="169.5" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">HARDWARE AND INTERRUPT HANDLERS</text><rect x="6" y="302.5" width="840" height="87" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="316.5" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">TASKS</text><rect x="6" y="415.5" width="840" height="167" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="429.5" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">DISPATCHERS AND FUNCTIONS</text><path d="M138 72 L138 106" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M426 72 L426 106" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M138 167.5 L138 182.5 Q138 188.5 144 188.5 L256.8 188.5 Q262.8 188.5 262.8 194.5 L262.8 209.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M426 167.5 L426 209.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi37)"/><path d="M714 72 L714 134.8 Q714 140.8 708 140.8 L595.2 140.8 Q589.2 140.8 589.2 146.8 L589.2 209.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi37)"/><path d="M262.8 268.5 L262.8 289.5 Q262.8 295.5 256.8 295.5 L144 295.5 Q138 295.5 138 301.5 L138 322.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M426 268.5 L426 322.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M589.2 268.5 L589.2 289.5 Q589.2 295.5 595.2 295.5 L708 295.5 Q714 295.5 714 301.5 L714 322.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M138 381.5 L138 435.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M426 381.5 L426 435.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M714 381.5 L714 435.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M138 494.5 L138 505.5 Q138 511.5 144 511.5 L256.8 511.5 Q262.8 511.5 262.8 517.5 L262.8 528.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M426 494.5 L426 528.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M714 494.5 L714 505.5 Q714 511.5 708 511.5 L595.2 511.5 Q589.2 511.5 589.2 517.5 L589.2 528.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><path d="M426 574.5 L426 616.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi37)"/><rect x="18" y="26" width="240" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="46.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CMT1 timer</text><text x="138" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">compare match, vector 192</text><rect x="306" y="26" width="240" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="426" y="46.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ATU-II input captures</text><text x="426" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">edges of the crankshaft signal</text><rect x="594" y="26" width="240" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="714" y="46.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">HCAN, A/D converter, ports</text><text x="714" y="60.2" font-size="11" text-anchor="middle" fill="#5f6770">CAN frames, sensors, switches</text><rect x="18" y="106" width="240" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="126" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CMT1 handler and sub-tick</text><text x="138" y="142" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">scheduler</text><text x="138" y="156" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00005740, 0x0000706E</text><rect x="306" y="106" width="240" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="426" y="127.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Capture handlers</text><text x="426" y="141.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ATU_CaptureISR_Main</text><text x="426" y="154.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00009164</text><rect x="18" y="209.5" width="816" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="426" y="229.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Real-time kernel of the OSEK type</text><text x="426" y="243.5" font-size="11" text-anchor="middle" fill="#5f6770">19 tasks, 5 priorities, one ready queue per priority</text><text x="426" y="257" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RTOS_ActivateTask 0x00003854</text><rect x="18" y="322.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="342.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Queue workers</text><text x="138" y="356.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TASK_QueueWorker_Q0 to Q3</text><text x="138" y="370" font-size="11" text-anchor="middle" fill="#5f6770">priorities 4, 3, 2, 1</text><rect x="306" y="322.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="426" y="342.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine tasks</text><text x="426" y="356.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TASK_Engine_Fast_ATU, priority 4</text><text x="426" y="370" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TASK_Engine_Main_PerCycle, priority 2</text><rect x="594" y="322.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="714" y="342.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN and service tasks</text><text x="714" y="356.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TASK_CAN_Diagnostic, priority 2</text><text x="714" y="370" font-size="11" text-anchor="middle" fill="#5f6770">TASK_CAN_Group_*, priority 1</text><rect x="18" y="435.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="138" y="455.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Dispatchers</text><text x="138" y="469.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_TaskDispatcher_PeriodicMain</text><text x="138" y="483" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0001AA86</text><rect x="306" y="435.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="426" y="455.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Per-cycle group</text><text x="426" y="469.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_RunMainTasks_PerCycle</text><text x="426" y="483" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0001787A</text><rect x="594" y="435.5" width="240" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="714" y="455.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Diagnostic dispatcher</text><text x="714" y="469.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ECU_CANBus_PeriodicDispatcher</text><text x="714" y="483" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00017552</text><rect x="18" y="528.5" width="816" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="426" y="548.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine functions, called in a fixed order</text><text x="426" y="562.8" font-size="11" text-anchor="middle" fill="#5f6770">sensors, load, fuel, spark, knock, cam timing, throttle, diagnostics, CAN frames</text><rect x="18" y="616.5" width="816" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="426" y="636.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Outputs</text><text x="426" y="650.8" font-size="11" text-anchor="middle" fill="#5f6770">timer and pulse outputs, relays, CAN frames</text><text x="200.4" y="183.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">queued calls</text><text x="651.6" y="135.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">polled</text><rect x="8" y="676.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="686.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="676.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="686.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="676.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="686.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="341.4" y="676.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="371.4" y="686.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> The layers of the firmware, from the hardware (top) to the outputs (bottom). Solid arrows are links read in the code. The dashed arrows are links that are not traced end to end.</figcaption></figure>
+<p>The same structure as a call tree: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">vector table
+  -&gt; CPU_ResetEntryPoint 0x00000AAC
+     -&gt; HW_Init_BuseStateController
+     -&gt; HCAN2_StartupInit
+        -&gt; HW_Init_PeripheralRegisters
+        -&gt; HCAN_Driver_Init(0)
+           -&gt; CAN controller, mailboxes, interrupts
+           -&gt; RTOS_KernelEntry
+              -&gt; RTOS_Scheduler_MainLoop
+                 -&gt; counters, task context, task and CAN resources
+                 -&gt; kernel loop and dispatch
+                    -&gt; dispatch table 0x00010EC8..0x00010F0F
+                       -&gt; Period0..3 wrappers
+                       -&gt; ECU_TaskDispatcher_PeriodicMain
+                       -&gt; ECU_TaskDispatcher_Secondary
+                       -&gt; ECU_TaskDispatcher_Tertiary
+                       -&gt; ECU_Task_LowPriority_A / B
+</code></pre>
+<h2 id="boot"><span class="secno">3</span>Boot: from reset to the kernel<a class="anchor" href="#boot" aria-label="Link to this section">#</a></h2>
+<h3 id="vector-table"><span class="secno">3.1</span>Vector table<a class="anchor" href="#vector-table" aria-label="Link to this section">#</a></h3>
+<p>The vector table is the list of addresses that the processor reads to know where to go after a reset or an exception. Its first 16 bytes are <code>00000AAC FFFFBFA0 00000AAC FFFFBFA0</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Label</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Power-on reset, program counter</td>
+<td><code>Vector_Table_Initial_ProgramCounter</code></td>
+<td><code>0x00000AAC</code></td>
+</tr>
+<tr>
+<td>Power-on reset, stack pointer</td>
+<td><code>Vector_Table_Initial_StackPointer</code></td>
+<td><code>0xFFFFBFA0</code></td>
+</tr>
+<tr>
+<td>Manual reset, program counter</td>
+<td><code>Vector_Table_ManualReset_ProgramCounter</code></td>
+<td><code>0x00000AAC</code></td>
+</tr>
+<tr>
+<td>Manual reset, stack pointer</td>
+<td><code>Vector_Table_ManualReset_StackPointer</code></td>
+<td><code>0xFFFFBFA0</code></td>
+</tr>
+<tr>
+<td>General exception vectors that follow</td>
+<td>none</td>
+<td>all point to <code>0x00000AA8</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The values of the whole table are in <a href="boot-reflash.html">Boot and reprogramming</a>.</p>
+<h3 id="start-sequence"><span class="secno">3.2</span>Start sequence<a class="anchor" href="#start-sequence" aria-label="Link to this section">#</a></h3>
+<p>The entry point <code>CPU_ResetEntryPoint</code> (<code>0x00000AAC</code>) is two instructions long: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">00000AAC  bsr 0x00000AC0
+00000AAE  nop                (executed in the delay slot of the branch)
+</code></pre>
+<p>When the sub-routine returns, execution simply continues at <code>0x00000AB0</code>, labelled <code>HCAN2_StartupInit</code>. The effective sequence is:</p>
+<pre><code class="language-text">reset vector
+  -&gt; CPU_ResetEntryPoint            0x00000AAC
+      -&gt; HW_Init_BuseStateController 0x00000AC0   low-level registers, then waits for a status bit
+      -&gt; falls through to HCAN2_StartupInit 0x00000AB0
+          -&gt; HW_Init_PeripheralRegisters 0x00000AF0   registers 0xFFFFF72x..0xFFFFF77x
+          -&gt; HCAN_Driver_Init(0)         0x0000066C   CAN hardware, interrupts, mailboxes
+              -&gt; chooses the next entry point
+              -&gt; normal mode: RTOS_KernelEntry 0x000012C0
+</code></pre>
+<p>The CAN controller is therefore started before the kernel. <code>HCAN_Driver_Init</code> calls <code>HCAN2_Init_InterruptRegs</code>, <code>HCAN_Init_ConfigMailboxes</code> and the configuration, reset and mailbox functions of the controller.</p>
+<p>In normal mode <code>HCAN_Driver_Init</code> selects <code>RTOS_KernelEntry</code>. A second path leads to <code>0x00000868</code>. It depends on the content of <code>0xFFFFBFFC</code>, on the magic value <code>0x5AA5A55A</code> and on the result of <code>FUN_0000074C(7)</code>. It is probably a special mode (recovery or bootstrap), but its exact role is not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The services available before the application runs are described in <a href="boot-reflash.html">Boot and reprogramming</a>.</p>
+<h2 id="kernel"><span class="secno">4</span>The real-time kernel<a class="anchor" href="#kernel" aria-label="Link to this section">#</a></h2>
+<h3 id="entry-and-main-loop"><span class="secno">4.1</span>Entry and main loop<a class="anchor" href="#entry-and-main-loop" aria-label="Link to this section">#</a></h3>
+<p><code>RTOS_KernelEntry</code> (<code>0x000012C0</code>) calls <code>RTOS_Scheduler_MainLoop(0)</code>. <code>RTOS_Scheduler_MainLoop</code> (<code>0x00001038</code>) does: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">RTOS_Reset_StackPointer()
+RTOS_Init_Counters()
+RTOS_Init_TaskSystem()
+RTOS_Init_TaskContext(param)
+if param == 0:
+    jump to 0x0000EA54
+else:
+    RTOS_Task_CheckReady()
+    jump to RTOS_Task_Dispatch
+</code></pre>
+<ul>
+<li><code>RTOS_Init_Counters</code> writes a signature pair at <code>0xFFFFEC10..0xFFFFEC12</code>. These addresses are the protected-write registers of the watchdog, not ordinary RAM. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><code>RTOS_Init_TaskSystem</code> creates at least two objects tied to the CAN controller, then masks its interrupts (<code>RAM_HCAN0_IMR = 0xFFFF</code>).</li>
+<li><code>RTOS_Task_Dispatch</code> is the central loop. It reads internal messages or commands, runs handlers selected by a code (<code>0x28</code>, <code>0x85</code>, <code>0x10</code>, <code>0x27</code>, <code>0x3E</code>, <code>0x11</code>, <code>0x22</code> and others) and keeps restarting the check for ready tasks.</li>
+</ul>
+<h3 id="osek"><span class="secno">4.2</span>Which kind of kernel<a class="anchor" href="#osek" aria-label="Link to this section">#</a></h3>
+<p>The kernel behaves like an OSEK/VDX kernel of conformance class <abbr title="Basic Conformance Class 2 — OSEK conformance class: basic tasks only, with multiple queued activations per task.">BCC2</abbr> <span class="acr">(Basic Conformance Class 2)</span>: basic tasks only, with several activations allowed to wait for the same task. It belongs to Denso; no commercial product can be identified in the image. The behaviour is proven <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>, the product name is not <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>.</p>
+<p>OSEK/VDX is the operating system standard of the European car industry for small controllers. In such a system everything is fixed when the firmware is built: the list of tasks, their priorities, their stack. Nothing is created while the engine runs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evidence in the ROM</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RTOS_ActivateTask</code> (<code>0x00003854</code>) keeps a counter of remaining activations per task (dynamic block, offset +3). At 0 it returns 4.</td>
+<td>4 is the OSEK code <code>E_OS_LIMIT</code> <a class="src src-osek" href="sources.html#src-osek" title="OSEK/VDX operating system specification"><b>OSEK</b> ActivateTask, E_OS_LIMIT</a>. The equivalent ITRON service <code>act_tsk</code> would return <code>E_QOVR</code> = -43. Several waiting activations mean class BCC2.</td>
+</tr>
+<tr>
+<td>User hooks in ROM (<code>0x000041B8..0x000041C8</code>), among them an error hook, with a flag against re-entry</td>
+<td>The OSEK hook model: <code>ErrorHook</code>, <code>PreTaskHook</code>, <code>PostTaskHook</code>, <code>StartupHook</code>, <code>ShutdownHook</code> <a class="src src-osek" href="sources.html#src-osek" title="OSEK/VDX operating system specification"><b>OSEK</b> hook routines</a></td>
+</tr>
+<tr>
+<td>Static task table <code>ROM_RTOS_TaskTable</code> (<code>0x00004040</code>), 19 tasks</td>
+<td>A configuration generated at build time, as from an OSEK Implementation Language (OIL) file</td>
+</tr>
+<tr>
+<td>Bitmap of ready priorities at <code>0xFFFF12E0</code>, one circular first-in-first-out queue per priority (<code>RTOS_ReadyQueue_Insert/Remove</code>), search of the highest bit (<code>RTOS_ReadyBitmap_FindHighest</code>)</td>
+<td>A pre-emptive scheduler with fixed priorities</td>
+</tr>
+<tr>
+<td><code>RTOS_TerminateTask</code> (<code>0x00003D58</code>) runs when the task function returns; <code>RTOS_Schedule</code> (<code>0x00003DB0</code>) behaves like <code>Schedule()</code> and returns <code>E_OK</code></td>
+<td>The OSEK task life cycle</td>
+</tr>
+<tr>
+<td><code>RTOS_ActivateTaskList</code> (<code>0x00003F10</code>) activates a configured list of tasks</td>
+<td>The equivalent of an alarm or periodic counter, fed by the CMT1 tick</td>
+</tr>
+<tr>
+<td>No <code>WaitEvent</code>, no <code>SetEvent</code>; no task ever enters a waiting state</td>
+<td>Basic tasks only. They share one stack: the frame of a task is built on the current stack (<code>FUN_00003BF4</code>).</td>
+</tr>
+<tr>
+<td><code>Mutex_HW_Lock(level)</code> (<code>0x00003920</code>) raises the interrupt mask of the status register</td>
+<td>A lock by priority ceiling, like <code>GetResource</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The ROM contains none of the marks of other kernels: no TOPPERS or ITRON, no AUTOSAR OS (no schedule table, no counter interface, no memory protection), no HI7000.</p>
+<p>Version strings sit at <code>0x000B8000..0x000B80F0</code>: <code>LFH9EE0W.Z02</code>, <code>Copr.DENSO2005SSW-LFH9EE000.HEX</code>, <code>PF_J04C_58 Ver2.20rb</code> (a Denso platform module, probably this kernel or its hardware support package) and <code>OBD_J56Y Ver.1.20r2</code> (the diagnostic module). No code refers to the last two strings. That <code>PF_J04C_58</code> names the kernel is not proven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="task-table"><span class="secno">4.3</span>The task table<a class="anchor" href="#task-table" aria-label="Link to this section">#</a></h3>
+<p>There are 19 tasks: <code>ROM_RTOS_TaskCount</code> (<code>0x00003FEC</code>) holds <code>0x13</code>. The table starts at <code>0x00004040</code> with 16 bytes per task. The record of task number n is at <code>0x00004040 + n x 0x10</code>.</p>
+<p>Priorities go from 0 (lowest) to 4 (highest): one task at priority 0, nine at priority 1, four at priority 2, two at priority 3 and three at priority 4. "Maximum activations" is the number of activations that the kernel accepts to keep waiting for the task; beyond it, <code>RTOS_ActivateTask</code> returns <code>E_OS_LIMIT</code>. The entry point is the function that the kernel runs when the task starts.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Record</th>
+<th>Priority</th>
+<th>Maximum activations</th>
+<th>Entry point</th>
+<th>Descriptive name</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x00004040</code></td>
+<td>0</td>
+<td>1</td>
+<td><code>0x00005E94</code></td>
+<td><code>TASK_Background_Loop</code></td>
+<td>background task: endless loop that replays the initialisation of the peripherals and of the modules</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0x00004050</code></td>
+<td>4</td>
+<td>2</td>
+<td><code>0x00006576</code></td>
+<td><code>TASK_QueueWorker_Q0</code></td>
+<td>empties call queue 0</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0x00004060</code></td>
+<td>3</td>
+<td>2</td>
+<td><code>0x000065CA</code></td>
+<td><code>TASK_QueueWorker_Q1</code></td>
+<td>empties call queue 1 (the <code>Tertiary</code> dispatcher)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0x00004070</code></td>
+<td>2</td>
+<td>2</td>
+<td><code>0x0000664C</code></td>
+<td><code>TASK_QueueWorker_Q2</code></td>
+<td>empties call queue 2</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0x00004080</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x000066A0</code></td>
+<td><code>TASK_QueueWorker_Q3</code></td>
+<td>empties call queue 3 (the <code>PeriodicMain</code> and <code>Secondary</code> dispatchers)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0x00004090</code></td>
+<td>4</td>
+<td>2</td>
+<td><code>0x00006364</code></td>
+<td><code>TASK_Engine_Fast_ATU</code></td>
+<td>fast engine services, sampling of the timer captures (<code>ATU_CaptureSixIntervalHalfSum_Sample</code>)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>0x000040A0</code></td>
+<td>2</td>
+<td>2</td>
+<td><code>0x00006398</code></td>
+<td><code>TASK_Engine_Main_PerCycle</code></td>
+<td><code>KS_ISR_FilterIntegrator</code> (every other phase), then <code>ECU_RunMainTasks_PerCycle</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0x000040B0</code></td>
+<td>3</td>
+<td>2</td>
+<td><code>0x000060B8</code></td>
+<td><code>TASK_Timer_Service</code></td>
+<td>module updates and two software counters that drive timer bits</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0x000040C0</code></td>
+<td>2</td>
+<td>2</td>
+<td><code>0x00006238</code></td>
+<td><code>TASK_Misc_6238</code></td>
+<td>role not established</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>0x000040D0</code></td>
+<td>2</td>
+<td>2</td>
+<td><code>0x0000624C</code></td>
+<td><code>TASK_CAN_Diagnostic</code></td>
+<td><code>ECU_CANBus_PeriodicDispatcher</code> (diagnostic services) and CAN input and output</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>0x000040E0</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x00006294</code></td>
+<td><code>TASK_CAN_Group_6294</code></td>
+<td>group of services, run only when the CAN is not in initialisation</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>0x000040F0</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x000062A8</code></td>
+<td><code>TASK_CAN_Group_62A8</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>0x00004100</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x00006300</code></td>
+<td><code>TASK_CAN_Group_6300</code></td>
+<td>same (6 services)</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>0x00004110</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x0000632C</code></td>
+<td><code>TASK_CAN_Group_632C</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>0x00004120</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x0000633A</code></td>
+<td><code>TASK_CAN_Group_633A</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>0x00004130</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x00006348</code></td>
+<td><code>TASK_Stub_6348</code></td>
+<td>calls an empty function (placeholder)</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>0x00004140</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x00006356</code></td>
+<td><code>TASK_CAN_Group_6356</code></td>
+<td>same as the CAN groups</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>0x00004150</code></td>
+<td>4</td>
+<td>1</td>
+<td><code>0x00005BA4</code></td>
+<td><code>TASK_Init_Startup</code></td>
+<td>one-time initialisation at start (peripherals, test of the keep-alive memory <code>ECU_KAM_ColdInit_IfInvalid</code>)</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>0x00004160</code></td>
+<td>1</td>
+<td>2</td>
+<td><code>0x00006286</code></td>
+<td><code>TASK_Stub_6286</code></td>
+<td>calls an empty function (placeholder)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The <code>TASK_*</code> names are descriptive. They are deduced from the code that each task calls. The original names are lost with the configuration file, which is not in the image. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>For the <code>TASK_CAN_Group_*</code> tasks the proven common point is the guard <code>g_bCAN_InitMode_Active == 0</code>. Their functions (<code>0x00022118</code>, <code>0x00026576</code>, <code>0x000265F4</code>, <code>0x0002672C</code>, <code>0x000267B0</code>, <code>0x00027E0C</code>, <code>0x0008C05E</code> and others) are not named yet.</li>
+<li>The four <code>TASK_QueueWorker_Q*</code> tasks run the entries of the <a href="#dispatch">dispatch tables</a>. Those entries are not tasks: they are calls put in a queue, then executed by a worker.</li>
+</ul>
+<p>The priorities tell the design. The work tied to the crankshaft timing (<code>TASK_Engine_Fast_ATU</code>) and the first call queue are at the top. The per-cycle engine computation is in the middle. The CAN service groups are at the bottom, just above the background loop.</p>
+<h3 id="structure-of-a-task-record"><span class="secno">4.4</span>Structure of a task record<a class="anchor" href="#structure-of-a-task-record" aria-label="Link to this section">#</a></h3>
+<p>Each record is 16 bytes, big-endian. In the table, u8 means an unsigned byte, s8 a signed byte, u32 an unsigned 32-bit word.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Size</th>
+<th>Field</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>+0</td>
+<td>u8</td>
+<td>type of saved context; 4 for all 19 tasks</td>
+<td><code>RTOS_Dispatch_RunTask</code> computes the resume index as state minus this byte; <code>FUN_00003BF4</code> chooses the frame size when it is 4 and sets the state to 4</td>
+</tr>
+<tr>
+<td>+1</td>
+<td>u8</td>
+<td>unused (0)</td>
+<td>never read</td>
+</tr>
+<tr>
+<td>+2</td>
+<td>s8</td>
+<td>priority, 0 to 4</td>
+<td><code>RTOS_ActivateTask</code>, <code>RTOS_ActivateTaskList</code>, <code>RTOS_Dispatch_RunTask</code></td>
+</tr>
+<tr>
+<td>+3</td>
+<td>u8</td>
+<td>unused (0)</td>
+<td>never read</td>
+</tr>
+<tr>
+<td>+4</td>
+<td>u32</td>
+<td><code>dyn_block</code>: pointer to the dynamic block of the task in RAM (<code>0xFFFF119C + 8 x n</code>)</td>
+<td><code>RAM_g_stRTOS_TaskDynBlocks</code></td>
+</tr>
+<tr>
+<td>+8</td>
+<td>u32</td>
+<td>entry point</td>
+<td><code>RTOS_Dispatch_RunTask</code></td>
+</tr>
+<tr>
+<td>+12</td>
+<td>u8, then 3 bytes at 0</td>
+<td>maximum number of activations (1 or 2)</td>
+<td><code>RTOS_InitTaskStates</code> copies it into the dynamic counter</td>
+</tr>
+</tbody>
+</table></div>
+<p>The data types are <code>RTOS_TaskCfg</code> (16 bytes) and <code>RTOS_TaskDyn</code> (8 bytes). <code>ROM_RTOS_TaskTable</code> at <code>0x00004040</code> is an array of 19 <code>RTOS_TaskCfg</code> (304 bytes). <code>RAM_g_stRTOS_TaskDynBlocks</code> at <code>0xFFFF119C</code> is an array of 19 <code>RTOS_TaskDyn</code> (152 bytes).</p>
+<figure class="fig fig-memmap" id="fig-4"><div class="fig-body"><svg class="dg dg-memmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 248" width="720" height="248" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><text x="64.8" y="22.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+0</text><rect x="72.8" y="4" width="156.7" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="151.2" y="23" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Context type</text><text x="241.5" y="23" font-size="11" fill="#5f6770">04</text><text x="64.8" y="52.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+1</text><rect x="72.8" y="34" width="156.7" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="151.2" y="53" font-size="12" text-anchor="middle" fill="#5f6770">Unused</text><text x="241.5" y="53" font-size="11" fill="#5f6770">00</text><text x="64.8" y="82.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+2</text><rect x="72.8" y="64" width="156.7" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="151.2" y="83" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Priority</text><text x="241.5" y="83" font-size="11" fill="#5f6770">00: the lowest priority</text><text x="64.8" y="112.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+3</text><rect x="72.8" y="94" width="156.7" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="151.2" y="113" font-size="12" text-anchor="middle" fill="#5f6770">Unused</text><text x="241.5" y="113" font-size="11" fill="#5f6770">00</text><text x="64.8" y="142.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+4 to +7</text><rect x="72.8" y="124" width="156.7" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="151.2" y="143" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Dynamic block</text><text x="241.5" y="143" font-size="11" fill="#5f6770">FF FF 11 9C: pointer to 0xFFFF119C in RAM</text><text x="64.8" y="172.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+8 to +11</text><rect x="72.8" y="154" width="156.7" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="151.2" y="173" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Entry point</text><text x="241.5" y="173" font-size="11" fill="#5f6770">00 00 5E 94: the function at 0x00005E94</text><text x="64.8" y="202.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+12</text><rect x="72.8" y="184" width="156.7" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="151.2" y="203" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Maximum activations</text><text x="241.5" y="203" font-size="11" fill="#5f6770">01</text><text x="64.8" y="232.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">+13 to +15</text><rect x="72.8" y="214" width="156.7" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="151.2" y="233" font-size="12" text-anchor="middle" fill="#5f6770">Unused</text><text x="241.5" y="233" font-size="11" fill="#5f6770">00 00 00</text></svg></div><figcaption><b>Figure 4.</b> The record of task 0, TASK_Background_Loop, at 0x00004040, with the offset of each field. The sixteen bytes are 04 00 00 00, FF FF 11 9C, 00 00 5E 94, 01 00 00 00.</figcaption></figure>
+<p>This record also serves as the current task when nothing is ready: <code>FUN_00003C2A</code> loads <code>0x00004040</code> into the control block. Task 0 is therefore the idle task. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Dynamic block</strong> (RAM, 8 bytes per task, <code>0xFFFF119C..0xFFFF1233</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>+0</td>
+<td>state: 0 = suspended, 4 = interrupted or ready with a saved context</td>
+</tr>
+<tr>
+<td>+1</td>
+<td>priority, copied at start</td>
+</tr>
+<tr>
+<td>+2</td>
+<td><code>0xFF</code> at initialisation</td>
+</tr>
+<tr>
+<td>+3</td>
+<td>remaining activations: decreased by <code>RTOS_ActivateTask</code>, given back by <code>RTOS_TerminateTask</code></td>
+</tr>
+<tr>
+<td>+4 to +7</td>
+<td>saved context and stack</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ready queues and neighbouring structures:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00004170</code></td>
+<td><code>ROM_RTOS_MaxPriority</code> = 4, the highest priority</td>
+</tr>
+<tr>
+<td><code>0x00004174</code></td>
+<td><code>ROM_RTOS_ReadyQueueDescTable</code>: 5 descriptors of 8 bytes (first slot, last slot, pointer to the state in RAM), one per priority. Priority 0: slots 0 to 1. Priority 1: slots 2 to <code>0x15</code>. Priority 2: <code>0x16</code> to <code>0x1F</code>. Priority 3: <code>0x20</code> to <code>0x25</code>. Priority 4: <code>0x26</code> to <code>0x2C</code>.</td>
+</tr>
+<tr>
+<td><code>0x0000419C</code></td>
+<td><code>ROM_RTOS_ReadyQueueDescTablePtr</code>: pointer to this table</td>
+</tr>
+<tr>
+<td><code>0xFFFF1234</code></td>
+<td><code>RAM_g_wRTOS_ReadyQueueStorage</code>: 45 slots of 16 bits holding the numbers of the waiting tasks</td>
+</tr>
+<tr>
+<td><code>0xFFFF128E</code></td>
+<td><code>RAM_g_stRTOS_ReadyQueueState</code>: head and tail of each queue</td>
+</tr>
+<tr>
+<td><code>0xFFFF12E0</code></td>
+<td>bitmap of the priorities whose queue is not empty</td>
+</tr>
+</tbody>
+</table></div>
+<p>The sizes fit together, which confirms the reading: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Tasks x activations</th>
+<th>Slots available</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>9 x 2 = 18</td>
+<td>20</td>
+</tr>
+<tr>
+<td>2</td>
+<td>4 x 2 = 8</td>
+<td>10</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2 x 2 = 4</td>
+<td>6</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2 + 2 + 1 = 5</td>
+<td>7</td>
+</tr>
+</tbody>
+</table></div>
+<p>The dynamic blocks (19 x 8 = <code>0x98</code> bytes) end exactly at <code>0xFFFF1234</code>, where the queue storage begins.</p>
+<p>The two unused bytes and the exact meaning of the byte at +0 (4 everywhere) are not proven. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The 15 words equal to 1 just before the table (<code>0x00004000..0x0000403B</code>) are not part of it and are not analysed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="hooks-and-the-error-hook"><span class="secno">4.5</span>Hooks and the error hook<a class="anchor" href="#hooks-and-the-error-hook" aria-label="Link to this section">#</a></h3>
+<p>A hook is a user function that the kernel calls at a fixed moment, for instance when an error occurs. The control block of the kernel is <code>RAM_g_stRTOS_ControlBlock</code> (<code>0xFFFF12B0</code>). Its offset +8 is <code>RAM_g_dwRTOS_StateFlags</code> (<code>0xFFFF12B8</code>); its offset <code>+0x10</code> is the interrupt mask used by the kernel.</p>
+<p>The hook table is in ROM. A null pointer means that the hook is absent.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pointer</th>
+<th>Content</th>
+<th>Wrapper</th>
+<th>State flag raised during the call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x000041B8</code></td>
+<td><code>ROM_RTOS_ErrorHook_Ptr</code>: null</td>
+<td><code>RTOS_ErrorHook_Dispatch</code> (<code>0x00003610</code>)</td>
+<td><code>0x2000</code></td>
+</tr>
+<tr>
+<td><code>0x000041BC</code></td>
+<td><code>FUN_00006900</code>: present</td>
+<td><code>FUN_000035CC</code></td>
+<td><code>0x4000</code></td>
+</tr>
+<tr>
+<td><code>0x000041C0</code></td>
+<td>hook</td>
+<td><code>FUN_000035EE</code></td>
+<td><code>0x8000</code></td>
+</tr>
+<tr>
+<td><code>0x000041C4</code>, <code>0x000041C8</code></td>
+<td>hooks</td>
+<td>not stated</td>
+<td>not stated</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two more wrappers exist: <code>FUN_00003588</code> raises the flag <code>0x10000</code>, and another one raises <code>0x20000</code>. Each wrapper raises its flag before the call and clears it afterwards.</p>
+<p><code>RTOS_ErrorHook_Dispatch</code> (<code>0x00003610</code>) receives its arguments in r4, r5 and r6 (the state flags): <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>it leaves at once if <code>0x2000</code> is already raised, so it cannot call itself;</li>
+<li>it loads the status register from the control block, offset <code>+0x10</code>;</li>
+<li>it classifies the calling context: flag <code>0x4000</code> gives class 5, <code>0x8000</code> gives 6, <code>0x20000</code> gives 7, <code>0x10000</code> gives 8; a non-zero low nibble or a non-zero interrupt mask in the original status register gives 3; <code>0x0F00</code> gives 0; <code>0x80000000</code> gives 1; otherwise 2;</li>
+<li>it raises <code>0x2000</code>, calls the function stored at <code>0x000041B8</code> with (r4, r5, class), clears <code>0x2000</code> and restores the status register.</li>
+</ol>
+<p>Its only caller is <code>RTOS_ActivateTask</code>, which calls it with (4, 1, state) when the activation counter is exhausted, and only if the pointer at <code>0x000041B8</code> is not null. The pointer is null in this ROM: the function is dead code here. The mapping of classes 0 to 8 to the OSEK contexts is not proven. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h2 id="dispatch"><span class="secno">5</span>From the timer to the functions: dispatch tables<a class="anchor" href="#dispatch" aria-label="Link to this section">#</a></h2>
+<p>The kernel knows tasks. The engine code is organised differently: as entries of dispatch tables. An entry is either called at once or put in a queue that a worker task empties. This layer is what links a hardware tick to an engine function.</p>
+<h3 id="the-dispatch-entry"><span class="secno">5.1</span>The dispatch entry<a class="anchor" href="#the-dispatch-entry" aria-label="Link to this section">#</a></h3>
+<p>The ROM block <code>0x00010EC8..0x00010F0F</code> is a table of nine entries of 8 bytes: <code>ROM_RTOS_MainTaskDispatchTable</code> (72 bytes). The data type is <code>RTOS_DispatchEntry</code>: a 16-bit <code>queue_id</code>, a 16-bit <code>arg_count</code> and a function pointer.</p>
+<pre><code class="language-text">struct rtos_dispatch_entry {
+    uint16 queue_or_direct;    0xFFFF = call at once, otherwise number of the call queue
+    uint16 arg_count;          number of 32-bit words copied from the caller
+    uint32 function_ptr;       function called at once or put in the queue
+}
+</code></pre>
+<p>One helper handles every entry: <code>RTOS_DispatchTable_InvokeOrQueue</code> (<code>0x00006508</code>, formerly <code>FUN_00006508</code>, also met under the name <code>HW_Actuator_Dispatch</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">entry = PTR_PTR_00010BB0[group] + index x 8
+packet[0] = entry.function_ptr
+packet[1..arg_count] = arguments supplied by the caller
+
+if entry.queue_or_direct == 0xFFFF:
+    entry.function_ptr(&amp;packet[1])                          immediate call
+else:
+    RTOS_TaskQueue_EnqueueCall(entry.queue_or_direct, packet)   deferred call
+</code></pre>
+<p>The tables are grouped. <code>ROM_RTOS_DispatchTableBasePointers</code> (<code>0x00010BB0</code>) holds one pointer per group, selected by the first argument of the helper.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Table</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>ROM_RTOS_MainTaskDispatchTable</code> (<code>0x00010EC8</code>)</td>
+<td>nine entries, described below</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>ROM_RTOS_DispatchTable_Group1</code> (<code>0x00010DA8</code>)</td>
+<td>same entry format; entry 10 is the CMT1 path</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0x0008D444</code></td>
+<td>same entry format; not typed yet</td>
+</tr>
+</tbody>
+</table></div>
+<p>The queue numbers 0 to 3 correspond to the workers <code>TASK_QueueWorker_Q0</code> to <code>Q3</code>. An entry sent to queue 0 is run at priority 4, an entry sent to queue 3 at priority 1.</p>
+<h3 id="entries"><span class="secno">5.2</span>The nine entries of group 0<a class="anchor" href="#entries" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Address</th>
+<th><code>queue_or_direct</code></th>
+<th><code>arg_count</code></th>
+<th>Function</th>
+<th>Mode</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x00010EC8</code></td>
+<td><code>0xFFFF</code></td>
+<td>1</td>
+<td><code>RTOS_TaskThunk_Period0</code> (<code>0x000114AC</code>)</td>
+<td>direct</td>
+<td>wrapper of periodic channel 0: <code>RTOS_TaskWrapper_TickScheduled(arg0, 0)</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0x00010ED0</code></td>
+<td><code>0xFFFF</code></td>
+<td>1</td>
+<td><code>RTOS_TaskThunk_Period1</code> (<code>0x000114BA</code>)</td>
+<td>direct</td>
+<td>wrapper of periodic channel 1</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0x00010ED8</code></td>
+<td><code>0xFFFF</code></td>
+<td>1</td>
+<td><code>RTOS_TaskThunk_Period2</code> (<code>0x000114C8</code>)</td>
+<td>direct</td>
+<td>wrapper of periodic channel 2</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0x00010EE0</code></td>
+<td><code>0xFFFF</code></td>
+<td>1</td>
+<td><code>RTOS_TaskThunk_Period3</code> (<code>0x000114D6</code>)</td>
+<td>direct</td>
+<td>wrapper of periodic channel 3</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0x00010EE8</code></td>
+<td><code>0x0003</code></td>
+<td>1</td>
+<td><code>ECU_TaskDispatcher_PeriodicMain</code> (<code>0x0001AA86</code>)</td>
+<td>queue 3</td>
+<td>main dispatcher, parameter 1, 2 or 3</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0x00010EF0</code></td>
+<td><code>0x0003</code></td>
+<td>1</td>
+<td><code>ECU_TaskDispatcher_Secondary</code> (<code>0x0001AB7A</code>)</td>
+<td>queue 3</td>
+<td>secondary dispatcher: fuel feedback and short-term trim chain</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>0x00010EF8</code></td>
+<td><code>0x0001</code></td>
+<td>1</td>
+<td><code>ECU_TaskDispatcher_Tertiary</code> (<code>0x0001AB92</code>)</td>
+<td>queue 1</td>
+<td>tertiary dispatcher: small sensor, load and state group</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0x00010F00</code></td>
+<td><code>0xFFFF</code></td>
+<td>0</td>
+<td><code>ECU_Task_LowPriority_A</code> (<code>0x0001E6BC</code>)</td>
+<td>direct</td>
+<td>increments <code>DAT_ffff5706</code> under a lock, through <code>ECU_LowPriorityCounterA_TaskLocked</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0x00010F08</code></td>
+<td><code>0xFFFF</code></td>
+<td>0</td>
+<td><code>ECU_Task_LowPriority_B</code> (<code>0x0001E6C2</code>)</td>
+<td>direct</td>
+<td>increments <code>DAT_ffff5707</code> under a lock, through <code>ECU_LowPriorityCounterB_TaskLocked</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The nine entries are not equivalent. Entries 0 to 3 are thin wrappers around timing channels. Entries 4 to 6 are the real dispatchers of the engine code; they are put in a queue. Entries 4 and 5 (queue 3) are run by <code>TASK_QueueWorker_Q3</code>, entry 6 (queue 1) by <code>TASK_QueueWorker_Q1</code>. Entries 7 and 8 are two simple counters.</p>
+<p>The role of entries 7 and 8 can be read in the power management code. <code>Pwr_MainRelayOutput_Update</code> (<code>0x00040EA6</code>) activates event 7 on a rising edge of the request that holds the main relay, and event 8 on a falling edge, through the same helper at <code>0x00006508</code>. The two counters therefore count these edges: <code>RAM_g_u8Pwr_HoldReq_RiseCount</code> (<code>0xFFFF5706</code>), incremented by <code>Pwr_HoldReq_RisingEdgeCount</code> (<code>0x000222B0</code>), and <code>RAM_g_u8Pwr_HoldReq_FallCount</code> (<code>0xFFFF5707</code>), incremented by <code>Pwr_HoldReq_FallingEdgeCount</code> (<code>0x000222C8</code>). The shutdown sequence compares them (see <a href="fuel-modes.html">Fuel modes</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="systick"><span class="secno">5.3</span>The period wrappers and a "tick" that is not a clock<a class="anchor" href="#systick" aria-label="Link to this section">#</a></h3>
+<p>The four wrappers <code>RTOS_TaskThunk_Period0</code> to <code>Period3</code> all call <code>RTOS_TaskWrapper_TickScheduled(*param_1, channel)</code> (<code>0x000193FA</code>). This function reads <code>RTOS_GetSysTick()</code>, applies a mask and works only when the tested bit is 0: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">if (RTOS_GetSysTick() &amp; ROM_RTOS_SysTickMaskTable[channel]) == 0:
+    if ROM_RTOS_PeriodChannelEnableFlags[channel] == 1:
+        service(ROM_RTOS_PeriodChannelIds[channel], arg0 / 0.25)
+    RTOS_Task_SetCompletionFlag()
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROM_RTOS_SysTickMaskTable</code></td>
+<td><code>0x0002DE18</code></td>
+<td><code>0001 0002 0004 0008 0010 0020 0040 0080</code></td>
+</tr>
+<tr>
+<td>same, second half</td>
+<td><code>0x0002DE28</code></td>
+<td><code>0100 0200 0400 0800 1000 2000 4000 8000</code></td>
+</tr>
+<tr>
+<td><code>ROM_RTOS_PeriodChannelIds</code></td>
+<td><code>0x0002DE6C</code></td>
+<td><code>00 01 02 03</code></td>
+</tr>
+<tr>
+<td><code>ROM_RTOS_PeriodChannelEnableFlags</code></td>
+<td><code>0x0002DE70</code></td>
+<td><code>01 01 01 01</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For the four wrappers the channels are 0 to 3 and the masks tested are <code>0x0001</code>, <code>0x0002</code>, <code>0x0004</code> and <code>0x0008</code>. The division by 0.25 suggests that the channel service counts in steps of 0.25 unit. It is not proof of a period in milliseconds. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The name "system tick" is misleading. <code>RTOS_GetSysTick</code> is not a counter that goes 0, 1, 2, 3 at a fixed pace. It only returns the 16-bit word <code>RAM_g_wRTOS_SysTickBitmap</code> at <code>0xFFFF770E</code>:</p>
+<pre><code class="language-text">RTOS_GetSysTick:
+  mov.l @(0x18d10,pc),r3     address of RAM_g_wRTOS_SysTickBitmap
+  rts
+  mov.w @r3,r0               executed in the delay slot: returns the word
+</code></pre>
+<p>The only writer of this word is <code>UpdateRTOS_SysTickBitmapFromFuelEvents</code> (<code>0x0004894C</code>), which builds a bitmap of four bits, one per injection channel: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">bit n-1 &lt;- bit 0x40 of RAM_g_bFuelEventFlags_BaseMinus1[n]
+           OR bit 0x80 of RAM_g_bFuelEventOutputFlags_BaseMinus1[n]        for n = 1 to 4
+
+if DAT_ffff74c0 == 1, or if the immobiliser has not authorised the start:
+    bitmap = 0xFFFF
+bitmap = OBD_Svc2F_CANSignal_WriteBitmap(bitmap)      the actuator test service can force or mask the bits
+RAM_g_wRTOS_SysTickBitmap = bitmap
+RAM_g_bRTOS_SysTickBitmapNonZero = (bitmap != 0)
+</code></pre>
+<p>The bits of <code>RAM_g_bFuelEventFlags_BaseMinus1[1..4]</code> are handled by the injection logic:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FUN_00043EFC</code></td>
+<td>converts <code>RAM_g_bCAN_RxMsg_Status_B</code> into the index <code>RAM_g_wIPW_InjPulseWidth_OBD</code> and <code>DAT_ffff7418</code></td>
+</tr>
+<tr>
+<td><code>FUN_00043FBA</code></td>
+<td>sets or clears bit <code>0x20</code> according to <code>DAT_ffff7420</code></td>
+</tr>
+<tr>
+<td><code>FUN_0004420C</code></td>
+<td>sets bit <code>0x40</code> for the current injection index</td>
+</tr>
+<tr>
+<td><code>FUN_00044046</code></td>
+<td>clears bit <code>0x40</code> after processing</td>
+</tr>
+<tr>
+<td><code>FUN_00043ECA</code></td>
+<td>copies bit <code>0x40</code> to bit <code>0x80</code> according to the phase index</td>
+</tr>
+</tbody>
+</table></div>
+<p>The "tick" used by the wrappers <code>Period0</code> to <code>Period3</code> is therefore a bitmap of injection events per channel. It is closer to a state of the engine phase than to a clock. One consequence is visible in the code above: while the immobiliser has not authorised the start, every bit is 1 and the four channel services do not run (see <a href="startup.html">Engine start</a>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="bitbang"><span class="secno">5.4</span>The bit-banged timing exchange<a class="anchor" href="#bitbang" aria-label="Link to this section">#</a></h3>
+<p>"Bit-banged" means that the firmware produces a serial exchange by moving port pins one by one, without a dedicated serial peripheral. The ROM block <code>0x00010EBC..0x00010EC7</code> holds the constants of such an exchange. It is tied to the scheduling, not to an engine calibration. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00010EBC</code></td>
+<td>initialisation command <code>{ 0x08, 0x98 }</code> (<code>ROM_RTOS_TaskTiming_InitModeCommand_0898</code>), sent by <code>RTOS_TaskTiming_SendInitModeCommand</code> in the initialisation branch of <code>ECU_Task_10ms_MainGroup</code></td>
+</tr>
+<tr>
+<td><code>0x00010EBE</code></td>
+<td>status command <code>{ 0, 0, 0, 0, 0x80 }</code> (<code>ROM_RTOS_TaskTiming_StatusQueryCommand</code>)</td>
+</tr>
+<tr>
+<td><code>0x00010EC3..0x00010EC7</code></td>
+<td>masks expected in the answer. The base is one byte early because the code uses indices 1 to 4; the effective entries <code>0x00010EC4</code> to <code>0x00010EC7</code> are <code>{ 0x00, 0xC0, 0xFF, 0xFF }</code>.</td>
+</tr>
+<tr>
+<td><code>0x00010E5C</code></td>
+<td>scale table <code>ROM_RTOS_TaskTiming_ScaleTable</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>RTOS_TaskTiming_BitBangTransferBytes</code> sends N bytes and reads N bytes into <code>RAM_g_RTOS_TaskTiming_RxBuffer</code>. It works on the registers <code>0xFFFFF754</code> and <code>0xFFFFF74E</code>, which are the data registers of ports E and F. <code>RTOS_TaskTable_Dispatcher</code> sends the status command (5 bytes) and checks the two high bits of each answer byte: <code>(rx[i] &amp; 0xC0) != mask[i]</code> for i = 1 to 4 raises an error. Then it decodes:</p>
+<pre><code class="language-text">rx[1] &amp; 0x3F  -&gt; first timing counter
+rx[3] &amp; 0x3F  -&gt; second timing counter (minus one)
+rx[4] &amp; 0x07  -&gt; index in the scale table
+</code></pre>
+<p>The eight entries of the scale table, read as big-endian floats:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Index</th>
+<th>Scale per count</th>
+<th>Maximum for 63 counts</th>
+<th>Scale identifier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0.000512</td>
+<td>0.032256</td>
+<td>7</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0.040960</td>
+<td>2.580480</td>
+<td>5</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0.320000</td>
+<td>20.159998</td>
+<td>4</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0.768000</td>
+<td>48.383995</td>
+<td>6</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1.600000</td>
+<td>100.799988</td>
+<td>3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>600.000000</td>
+<td>37800.000000</td>
+<td>2</td>
+</tr>
+<tr>
+<td>6</td>
+<td>2400.000000</td>
+<td>151200.000000</td>
+<td>1</td>
+</tr>
+<tr>
+<td>7</td>
+<td>9600.000000</td>
+<td>604800.000000</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second value is always about 63 times the first, which matches the 6-bit field <code>rx[n] &amp; 0x3F</code>. The device at the other end of this exchange and the unit of the scales are not identified.</p>
+<h3 id="cmt1"><span class="secno">5.5</span>CMT1: the periodic hardware source<a class="anchor" href="#cmt1" aria-label="Link to this section">#</a></h3>
+<p>The compare match timer <abbr title="Compare Match Timer — SH7058 timer that raises an interrupt when its counter matches a set value; used as the system tick.">CMT</abbr> counts the pulses of a clock. When its counter reaches a programmed value it raises an interrupt and starts again from zero. It is the classic source of a fixed pace. The SH7058 has two channels. <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> compare match timer</a></p>
+<p>The firmware does not store its interrupt handlers as plain pointers at the offsets of the manual. It uses a table of descriptors around <code>0x00002E80..0x000030F8</code>, with records of <code>0x18</code> bytes. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Descriptor</th>
+<th>Handler</th>
+<th>What the handler does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROM_ISRDesc_CMT0_CMTI0</code> (<code>0x00002F08</code>, pointer at <code>0x00002F18</code>)</td>
+<td><code>CMT0_CompareMatch_ClearFlag_FatalTrap</code> (<code>0x00005724</code>)</td>
+<td>clears the flag in <code>IO_CMT_CMCSR0</code> (<code>0xFFFFF712</code>) with the mask <code>0xFF7E</code>, then goes to <code>FatalTrap_SaveIRQ_LogAndHalt</code>. Channel 0 is not a scheduling path: if it ever fires, the ECU logs a fatal event and halts.</td>
+</tr>
+<tr>
+<td><code>ROM_ISRDesc_CMT1_CMTI1</code> (<code>0x00002F20</code>, pointer at <code>0x00002F30</code>)</td>
+<td><code>CMT1_CompareMatch_ClearFlag_DispatchScheduler</code> (<code>0x00005740</code>)</td>
+<td>clears the flag in <code>IO_CMT_CMCSR1</code> (<code>0xFFFFF718</code>) with the same mask, then jumps to <code>CMT1_SubTickScheduler_DispatchRTOSGroup1</code> (<code>0x0000706E</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>According to the manual, CMT0 is vector 188 (table offset <code>0x000002F0</code>) and CMT1 is vector 192 (table offset <code>0x00000300</code>). <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> interrupt vectors</a></p>
+<p>Channel 1 is programmed by <code>CMT1_Init_ProgramCompareAndStart</code> (<code>0x00007040</code>):</p>
+<pre><code class="language-text">CMSTR  &lt;- 0x0000     stop before the configuration
+CMCSR1 &lt;- 0x00C0
+CMCOR1 &lt;- 0x09C3     2499
+CMCNT1 &lt;- 0x0000
+CMSTR  &lt;- 0x0002     start channel 1 only
+</code></pre>
+<p>The compare value gives exactly <code>0x09C3</code> + 1 = 2500 timer counts per interrupt. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The duration of one count depends on the peripheral clock and on the prescaler selected by the low bits of <code>CMCSR1</code>. With a 20 MHz clock divided by 8 the interrupt would come every 1 ms; with 40 MHz and the same divider, every 0.5 ms. The physical period is therefore not fixed here. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>The handler then runs a small scheduler in software:</p>
+<pre><code class="language-text">at every CMT1 interrupt:
+    call callback[0] of ROM_CMT1_SubTickCallbackTable (0x00010BBC)
+    RAM_g_wCMT1_SubTickCounter (0xFFFF4C54) += 1
+    if certain bit phases of the counter match:
+        walk ROM_CMT1_SubTickDispatchOrder (0x00010C24): 01 02 04 05 06 07 08 09 0A
+        call callback[index] for each
+    RAM_g_bCMT1_Div5Counter (0xFFFF4C56) += 1
+    if it reaches 5:
+        reset it to 0
+        call callback[13]
+</code></pre>
+<p><code>callback[13]</code> is <code>CMT1_DispatchGroup1_Index10</code> (<code>0x00006C28</code>). It calls the dispatch helper with group 1 and index 10. That entry holds <code>queue_or_direct = 0x0002</code>, <code>arg_count = 0</code> and the function <code>RTOS_Group1_Index10_PeriodicWrapperThunk</code> (<code>0x000063F0</code>). The thunk (a short piece of code that only jumps elsewhere) reaches <code>RTOS_Thunk_To_TaskWrapper_TickScheduled</code> (<code>0x000114A0</code>), then the wrapper <code>RTOS_TaskWrapper_TickScheduled</code> (<code>0x000193FA</code>) described <a href="#systick">above</a>.</p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 562.5" width="660" height="562.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm38" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M156 52 L156 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><path d="M156 147.5 L156 181.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><path d="M306 212.2 L354 212.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><path d="M504 243 L504 277" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><path d="M354 306.5 L306 306.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><path d="M156 336 L156 370" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><path d="M156 429 L156 463" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><path d="M306 493.8 L354 493.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><path d="M504 463 L504 429" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi38)"/><rect x="6" y="6" width="300" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="156" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CMT1 compare match</text><text x="156" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">one interrupt per 2500 timer counts</text><rect x="6" y="86" width="300" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="156" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CMT1_CompareMatch_ClearFlag_</text><text x="156" y="122" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">DispatchScheduler</text><text x="156" y="136" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00005740</text><rect x="6" y="181.5" width="300" height="61.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="156" y="201.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CMT1_SubTickScheduler_</text><text x="156" y="217.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">DispatchRTOSGroup1</text><text x="156" y="231.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000706E</text><rect x="354" y="181.5" width="300" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="504" y="209.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">callback[0]</text><text x="504" y="223.5" font-size="11" text-anchor="middle" fill="#5f6770">at every interrupt</text><rect x="354" y="277" width="300" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="504" y="303.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">callbacks 1, 2, 4, 5, 6, 7, 8, 9, 10</text><text x="504" y="317.8" font-size="11" text-anchor="middle" fill="#5f6770">when the phase bits of the counter match</text><rect x="6" y="277" width="300" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="156" y="297" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CMT1_DispatchGroup1_Index10</text><text x="156" y="311" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00006C28</text><text x="156" y="324.5" font-size="11" text-anchor="middle" fill="#5f6770">callback[13], every 5 interrupts</text><rect x="6" y="370" width="300" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="156" y="396.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RTOS_DispatchTable_InvokeOrQueue</text><text x="156" y="410.8" font-size="11" text-anchor="middle" fill="#5f6770">group 1, index 10: queue 2</text><rect x="6" y="463" width="300" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="156" y="483" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RTOS_Group1_Index10_</text><text x="156" y="499" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">PeriodicWrapperThunk</text><text x="156" y="513" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000063F0</text><rect x="354" y="463" width="300" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="504" y="483" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RTOS_Thunk_To_TaskWrapper_</text><text x="504" y="499" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">TickScheduled</text><text x="504" y="513" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000114A0</text><rect x="354" y="370" width="300" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="504" y="390" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RTOS_TaskWrapper_TickScheduled</text><text x="504" y="404" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000193FA</text><text x="504" y="417.5" font-size="11" text-anchor="middle" fill="#5f6770">tests the channel mask and the enable flag</text><text x="330" y="207.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">first</text><text x="510" y="263.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">then</text><text x="330" y="301.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">last</text><rect x="8" y="538.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="548.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="538.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="548.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="538.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="246.8" y="548.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 5.</b> The proven path from the hardware timer to the timing wrapper. Every CMT1 interrupt runs the sub-tick scheduler; every fifth interrupt puts one call in queue 2.</figcaption></figure>
+<figure class="fig fig-timing" id="fig-6"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 188" width="720" height="188" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm39" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="171.8" y1="10" x2="171.8" y2="146" stroke="#e3e6ea"/><text x="171.8" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="305.3" y1="10" x2="305.3" y2="146" stroke="#e3e6ea"/><text x="305.3" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="438.9" y1="10" x2="438.9" y2="146" stroke="#e3e6ea"/><text x="438.9" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="572.4" y1="10" x2="572.4" y2="146" stroke="#e3e6ea"/><text x="572.4" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="706" y1="10" x2="706" y2="146" stroke="#e3e6ea"/><text x="706" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="171.8" y1="146" x2="706" y2="146" stroke="#444c56" stroke-width="1.2"/><text x="438.9" y="180" font-size="11.5" text-anchor="middle" fill="#1f2328">CMT1 interrupts</text><text x="162.8" y="31" font-size="11" text-anchor="end" fill="#1f2328">callback[0]</text><line x1="171.8" y1="27" x2="706" y2="27" stroke="#e3e6ea"/><path d="M171.8 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M198.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M225.2 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M251.9 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M278.6 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M305.3 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M332 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M358.7 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M385.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M412.2 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M438.9 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M465.6 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M492.3 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M519 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M545.7 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M572.4 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M599.2 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M625.9 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M652.6 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M679.3 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><text x="162.8" y="65" font-size="11" text-anchor="end" fill="#1f2328">Counter 0xFFFF4C56</text><rect x="171.8" y="48" width="133.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="238.5" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0 to 4</text><rect x="305.3" y="48" width="133.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="372.1" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0 to 4</text><rect x="438.9" y="48" width="133.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="505.7" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0 to 4</text><rect x="572.4" y="48" width="133.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="639.2" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">0 to 4</text><text x="162.8" y="99" font-size="11" text-anchor="end" fill="#1f2328">callback[13]: group 1, index 10</text><line x1="171.8" y1="95" x2="706" y2="95" stroke="#e3e6ea"/><path d="M305.3 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M438.9 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M572.4 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><text x="162.8" y="133" font-size="11" text-anchor="end" fill="#1f2328">Callbacks 1 to 10</text><rect x="171.8" y="116" width="534.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="438.9" y="132.5" font-size="10.5" text-anchor="middle" fill="#5f6770">on some interrupts only, pattern not decoded</text></svg></div><figcaption><b>Figure 6.</b> The pace of the CMT1 sub-tick scheduler, counted in interrupts. The duration of one interrupt period is not established. The phase pattern of callbacks 1 to 10 is not decoded.</figcaption></figure>
+<p>CMT1 is the best proven hardware path for a fixed pace. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It does not make every "10 ms" name exact: the interrupt gives a fine base, which software counters, phase bits and the injection bitmap then divide and mask.</p>
+<h3 id="timebase"><span class="secno">5.6</span>What is known about the periods<a class="anchor" href="#timebase" aria-label="Link to this section">#</a></h3>
+<p>The name <code>ECU_Task_10ms_MainGroup</code> is descriptive. It comes from observations of the CAN traffic and from the usual structure of such controllers. Nothing in the code proves a 10 ms period.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Candidate time base</th>
+<th>What is established</th>
+<th>What is not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CMT1 interrupt</td>
+<td>fixed pace, 2500 counts per interrupt; feeds the sub-tick scheduler and, every 5 interrupts, the timing wrapper <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>the duration of one count, hence the period <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>"System tick" at <code>0xFFFF770E</code></td>
+<td>a bitmap of injection events, not a clock <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Free-running counter <code>IO_ATU_TCR0_FreeRunningCounter32</code> (<code>0xFFFFF430</code>)</td>
+<td>the most used hardware counter: short delays of the bit-banged exchange (+3, +5 counts), time-outs around 12000, scheduled delays of the form <code>param x 4000 + counter</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>no interrupt of this channel is linked to a periodic dispatch <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Watchdog (<code>0xFFFFEC10</code>, <code>0xFFFFEC12</code>)</td>
+<td><code>IO_WDT_RSTCSR_ProtectedAccess</code> receives <code>0x5A1F</code>, <code>IO_WDT_TCSR_TCNT_ProtectedAccess</code> receives <code>0xA53C</code>: exactly the protected forms of the manual <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> watchdog timer</a></td>
+<td>it times the kernel loop, not the engine tasks</td>
+</tr>
+<tr>
+<td>Counters of the fuel feedback</td>
+<td>a delay of 77 counts lasts about 490 to 520 ms, that is 6.36 to 6.75 ms per count: close to 6.25 ms, not 10 ms <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>which path decrements this counter at that pace</td>
+</tr>
+</tbody>
+</table></div>
+<p>The watchdog is polled, not used as a tick. <code>WDT_PollOverflow_IncrementRTOSWaitCounter</code> tests bit <code>0x8000</code> of the watchdog status. When it is set, the function acknowledges with <code>0xA53C</code>, toggles bit <code>0x8000</code> of <code>0xFFFFF738</code> and increments <code>RAM_g_wRTOS_WaitTimeoutCounter</code> (<code>0xFFFFBFA0</code>). <code>RTOS_Task_Dispatch</code> uses this counter as a time-out: threshold <code>0x2D</code> while a short wait is in progress, otherwise <code>0x5F5</code>, after which the kernel context is reset.</p>
+<p>The kernel loop itself does not wait on a timer bit. It polls an internal mailbox around <code>0xFFFFD042</code> and <code>0xFFFFD05A</code>, reads packets of 8 bytes at <code>0xFFFFBFA2</code> and dispatches on the first byte (<code>0x28</code>, <code>0x85</code>, <code>0x10</code>, <code>0x27</code>, <code>0x3E</code>, <code>0x11</code>, <code>0x22</code> and others). This looks like an internal protocol between the kernel and the CAN controller rather than a timer routine. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The main dispatcher is requested through <code>ECU_RequestPeriodicTaskDispatch</code>, with the parameter 1, 2 or 3. The three requesting functions are not called directly. They are reached through thunks, themselves referenced from tables:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Requesting function</th>
+<th>Parameter</th>
+<th>Thunk</th>
+<th>Thunk referenced near</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FUN_00012E6A</code> (<code>0x00012E6A</code>)</td>
+<td>1</td>
+<td><code>0x000111FE</code></td>
+<td><code>0x000062CC</code>, <code>0x000064D8</code>, <code>0x000064E8</code></td>
+</tr>
+<tr>
+<td><code>FUN_0001306E</code> (<code>0x0001306E</code>)</td>
+<td>2</td>
+<td><code>0x0001120A</code></td>
+<td>same area</td>
+</tr>
+<tr>
+<td><code>FUN_000182D4</code> (<code>0x000182D4</code>)</td>
+<td>3</td>
+<td><code>0x0001128E</code></td>
+<td>same area</td>
+</tr>
+</tbody>
+</table></div>
+<p>The scheduling is thus driven by tables and indirect calls. Which interrupt or which counter finally triggers each of these three requests, and at which pace, is the main open point of this chapter. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="dispatchers"><span class="secno">6</span>The main dispatchers<a class="anchor" href="#dispatchers" aria-label="Link to this section">#</a></h2>
+<h3 id="ecu_taskdispatcher_periodicmain"><span class="secno">6.1</span><code>ECU_TaskDispatcher_PeriodicMain</code><a class="anchor" href="#ecu_taskdispatcher_periodicmain" aria-label="Link to this section">#</a></h3>
+<p><code>ECU_TaskDispatcher_PeriodicMain</code> (<code>0x0001AA86</code>) reads its parameter and handles three cases: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">parameter 1:
+    decrement the byte at 0xFFFF53F0 if it is not zero
+    call thunk_FUN_0001307A
+
+parameter 2:
+    decrement the byte at 0xFFFF53F1 if it is not zero
+    call CAN_TaskScheduler
+    run one sub-group, selected by the byte at 0xFFFF53E0:
+        0 -&gt; ECU_PeriodicTask_Main
+        1 -&gt; thunk 0x000173B6 (empty for now)
+        2 -&gt; thunk 0x000173BE -&gt; OBD_Svc2F_IOControl_Execute
+        3 -&gt; thunk 0x000173D2 (empty for now)
+        4 -&gt; thunk 0x00017530 -&gt; sub-dispatchers 0x0001ABF8 and 0x0001A8BE
+    increment 0xFFFF53E0; after 4 it returns to 0
+
+parameter 3:
+    call thunk_FUN_000182F4
+</code></pre>
+<p>The case of parameter 2 is the important one. It spreads the work over five successive calls. <code>CAN_TaskScheduler</code> (<code>0x00013082</code>) runs at every call. Despite its name it is a scheduler of periodic work: it executes, in order, dozens of small functions on each pass, among them <code>FuelSys_Mode_Arbitrate</code>, which decides the fuel mode. The large function <code>ECU_PeriodicTask_Main</code> runs once every five calls.</p>
+<figure class="fig fig-timing" id="fig-7"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 222" width="720" height="222" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="237.2" y1="10" x2="237.2" y2="180" stroke="#e3e6ea"/><text x="237.2" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="393.5" y1="10" x2="393.5" y2="180" stroke="#e3e6ea"/><text x="393.5" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="549.7" y1="10" x2="549.7" y2="180" stroke="#e3e6ea"/><text x="549.7" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="706" y1="10" x2="706" y2="180" stroke="#e3e6ea"/><text x="706" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="237.2" y1="180" x2="706" y2="180" stroke="#444c56" stroke-width="1.2"/><text x="471.6" y="214" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of ECU_TaskDispatcher_PeriodicMain with parameter 2</text><text x="228.2" y="31" font-size="11" text-anchor="end" fill="#1f2328">Sub-step (0xFFFF53E0)</text><rect x="237.2" y="14" width="31.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="252.8" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0</text><rect x="268.5" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="284.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="299.7" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="315.3" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">2</text><rect x="331" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="346.6" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">3</text><rect x="362.2" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="377.8" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">4</text><rect x="393.5" y="14" width="31.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="409.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0</text><rect x="424.7" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="440.4" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="456" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="471.6" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">2</text><rect x="487.2" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="502.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">3</text><rect x="518.5" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="534.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">4</text><rect x="549.7" y="14" width="31.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="565.4" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">0</text><rect x="581" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="596.6" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1</text><rect x="612.2" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="627.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">2</text><rect x="643.5" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="659.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">3</text><rect x="674.7" y="14" width="31.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="690.4" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">4</text><text x="228.2" y="65" font-size="11" text-anchor="end" fill="#1f2328">CAN_TaskScheduler</text><line x1="237.2" y1="61" x2="706" y2="61" stroke="#e3e6ea"/><path d="M237.2 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M268.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M299.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M331 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M362.2 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M393.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M424.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M456 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M487.2 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M518.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M549.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M581 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M612.2 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M643.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M674.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="228.2" y="99" font-size="11" text-anchor="end" fill="#1f2328">ECU_PeriodicTask_Main</text><line x1="237.2" y1="95" x2="706" y2="95" stroke="#e3e6ea"/><path d="M237.2 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M393.5 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M549.7 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><text x="228.2" y="133" font-size="11" text-anchor="end" fill="#1f2328">OBD_Svc2F_IOControl_Execute</text><line x1="237.2" y1="129" x2="706" y2="129" stroke="#e3e6ea"/><path d="M299.7 120 V138" stroke="#8f3a2b" stroke-width="2.2"/><path d="M456 120 V138" stroke="#8f3a2b" stroke-width="2.2"/><path d="M612.2 120 V138" stroke="#8f3a2b" stroke-width="2.2"/><text x="228.2" y="167" font-size="11" text-anchor="end" fill="#1f2328">Sub-dispatchers 0x0001ABF8, 0x0001A8BE</text><line x1="237.2" y1="163" x2="706" y2="163" stroke="#e3e6ea"/><path d="M362.2 154 V172" stroke="#8f3a2b" stroke-width="2.2"/><path d="M518.5 154 V172" stroke="#8f3a2b" stroke-width="2.2"/><path d="M674.7 154 V172" stroke="#8f3a2b" stroke-width="2.2"/></svg></div><figcaption><b>Figure 7.</b> The five-step cycle of the main dispatcher, counted in calls with parameter 2. The duration of one call period is not established.</figcaption></figure>
+<p>Two export names overlap around <code>ECU_PeriodicTask_Main</code>. The useful code is the body at <code>0x00013A08</code>. Two of its callees are documented elsewhere: <code>Pwr_EngineState_Encode</code>, which encodes the power state (see <a href="startup.html">Engine start</a>), and <code>TorqueModel_SparkResponse_Compute</code> (<code>0x0003C6D4</code>) (see <a href="torque.html">Torque model</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="ecu_taskdispatcher_secondary"><span class="secno">6.2</span><code>ECU_TaskDispatcher_Secondary</code><a class="anchor" href="#ecu_taskdispatcher_secondary" aria-label="Link to this section">#</a></h3>
+<p><code>ECU_TaskDispatcher_Secondary</code> (<code>0x0001AB7A</code>) calls <code>FUN_000181E0(param)</code>. When the CAN is not in initialisation and bit 0 of the parameter is 0, this function runs the chain of the closed-loop fuel correction: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">UpdateFuelFeedbackBaseFactor
+UpdateFuelFeedbackTransportModel
+ClosedLoopFuelTrim_FeedbackControllerUpdate
+STFT_UpdateCorrectionPct
+...
+</code></pre>
+<p>The parameter is a phase number. Part of the fuel trim code therefore runs through this dispatcher, every other phase, and not through the large periodic group. The fast counters of the short-term trim must not be converted to time on the assumption of a 10 ms group. See <a href="fuel-trims.html">Fuel trims</a>.</p>
+<h3 id="ecu_taskdispatcher_tertiary"><span class="secno">6.3</span><code>ECU_TaskDispatcher_Tertiary</code><a class="anchor" href="#ecu_taskdispatcher_tertiary" aria-label="Link to this section">#</a></h3>
+<p><code>ECU_TaskDispatcher_Tertiary</code> (<code>0x0001AB92</code>) calls <code>FUN_0001781C(param)</code>. This function runs a small group under the condition <code>RAM_g_bCAN_InitMode_Flag == 0</code>, with calls in the sensor, input, load and ignition areas, and always ends with <code>FUN_0001A95E()</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Its parameter is an engine event number: <code>FUN_0001781C</code> passes it to <code>EnginePhase_StatusMod8_FromEventIndex</code> (<code>0x00039236</code>), which turns it into the phase state used by the knock and misfire logic (see <a href="misfire.html">Misfire detection</a>). This dispatcher is sent to queue 1, hence run at priority 3: it belongs to the event-driven side. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="the-two-low-priority-entries"><span class="secno">6.4</span>The two low-priority entries<a class="anchor" href="#the-two-low-priority-entries" aria-label="Link to this section">#</a></h3>
+<pre><code class="language-text">ECU_Task_LowPriority_A  0x0001E6BC  -&gt;  FUN_0002244C()
+ECU_Task_LowPriority_B  0x0001E6C2  -&gt;  FUN_00022464()
+</code></pre>
+<p>They are the two edge counters described with the <a href="#entries">dispatch entries</a>. Their very short content fits a maintenance job. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h2 id="engine-groups"><span class="secno">7</span>The large engine groups and their order<a class="anchor" href="#engine-groups" aria-label="Link to this section">#</a></h2>
+<p>Four large functions hold most of the engine code. Each is a long list of calls in a fixed order.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Address</th>
+<th>Reached from</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ECU_Task_10ms_MainGroup</code></td>
+<td><code>0x000114FC</code></td>
+<td><code>TASK_Init_Startup</code>, through the thunk <code>0x0001118C</code></td>
+<td>the whole system: CAN, sensors, air, fuel, spark, actuators, diagnostics</td>
+</tr>
+<tr>
+<td><code>ECU_PeriodicTask_Main</code></td>
+<td><code>0x00013A08</code></td>
+<td>sub-step 0 of the main dispatcher</td>
+<td>power state, torque model and many other periodic functions</td>
+</tr>
+<tr>
+<td><code>CAN_TaskScheduler</code></td>
+<td><code>0x00013082</code></td>
+<td>every call of the main dispatcher with parameter 2</td>
+<td>dozens of small periodic functions, fuel mode</td>
+</tr>
+<tr>
+<td><code>ECU_RunMainTasks_PerCycle</code></td>
+<td><code>0x0001787A</code></td>
+<td><code>TASK_Engine_Main_PerCycle</code></td>
+<td>load, fuel, cam timing on even phases; knock, spark corrections, exhaust gas recirculation on odd phases</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="ecu_task_10ms_maingroup"><span class="secno">7.1</span><code>ECU_Task_10ms_MainGroup</code><a class="anchor" href="#ecu_task_10ms_maingroup" aria-label="Link to this section">#</a></h3>
+<p>The group begins with: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">DAT_ffff5204 = 0
+DAT_ffff5205 = 0
+calls of timing and state functions
+update of RAM_g_bCAN_InitMode_Flag from 0xFFFFA100
+</code></pre>
+<p>When <code>RAM_g_bCAN_InitMode_Flag</code> is 0 it runs a very long fixed sequence. The families of functions that appear in it are listed below, in the order in which the analysis lists them. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Family</th>
+<th>Functions and names met</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>CAN reception and decoding</td>
+<td><code>CAN_RX_*</code>, <code>CAN_SignalProcess_*</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Sensor processing</td>
+<td><code>IAT_Sensor_ProcessUpdate</code>, fall-back values, conversions</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Diagnostic logic</td>
+<td>actuator test service <code>0x2F</code>, permissions</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Self-test sub-scheduler</td>
+<td><code>ECU_Task_SubScheduler_9Groups</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Electronic throttle</td>
+<td>drive-by-wire functions</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Air charge</td>
+<td>speed-density, alpha-N, cam timing compensation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Fuel</td>
+<td>fuel cut, deceleration fuel cut-off, pulse width, fuel corrections</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Ignition</td>
+<td>spark, knock, spark corrections</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Cam timing</td>
+<td>variable cam timing and its oil control valve</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Air actuators</td>
+<td>exhaust gas recirculation, intake manifold flaps</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Fault diagnostics</td>
+<td>trouble code monitors</td>
+</tr>
+<tr>
+<td>12</td>
+<td>CAN transmission</td>
+<td>building and sending of the frames <code>0x200</code>, <code>0x201</code>, <code>0x215</code>, <code>0x240</code>, <code>0x4EC</code>, <code>0x231</code> and others</td>
+</tr>
+</tbody>
+</table></div>
+<p>The order has a logic: read first (bus, sensors), decide next (air, then fuel, then spark, because each needs the previous one), publish last (bus).</p>
+<p>When <code>RAM_g_bCAN_InitMode_Flag</code> is not 0, the function skips most of the engine strategies. It keeps a minimal subset: a few CAN checks, sensors, fuel status, reset and initialisation, the timing exchange and safety or maintenance functions.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The "10 ms" of the name is not a measured period. In addition, the only static caller found for this group is <code>TASK_Init_Startup</code>, and the group contains initialisation functions such as <code>Pwr_EngineState_Init</code>, <code>Engine_CrankMode_Init</code>, <code>DBW_InitMotorController</code> and <code>HiDet_Init</code>. It is therefore more likely the initialisation group run at start than a periodic task. The name is kept until its periodicity is checked. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+</div>
+<p>A second large list of calls in fixed order must not be taken for a periodic group either: <code>ECU_KAM_ColdInit_AllModules</code> (<code>0x0001299C</code>, formerly <code>ECU_Dispatch_PeriodicSubsystemGroup</code>) runs only when the keep-alive memory is found invalid (see <a href="memory-map.html">Memory map</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="self-tests"><span class="secno">7.2</span><code>ECU_Task_SubScheduler_9Groups</code>: the self-tests<a class="anchor" href="#self-tests" aria-label="Link to this section">#</a></h3>
+<p><code>ECU_Task_SubScheduler_9Groups</code> (<code>0x000262DA</code>) calls exactly nine functions in a fixed order. They are the self-test monitors of the ECU (RAM, keep-alive memory, ROM checksum) and the functions that tidy their status flags. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Function</th>
+<th>Descriptive name</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>0x0002A468</code></td>
+<td><code>ECU_Diag_RAMCheck_Monitor</code></td>
+<td>RAM test: calls <code>ECU_RAMPatternTest_Run</code> (<code>0x00010F10</code>, patterns <code>0x55555555</code> and <code>0xAAAAAAAA</code>; <code>0x55555555</code> means passed). Failure counter in keep-alive memory <code>0xFFFF211E</code>; latched flag <code>0xFFFF211C</code>, set beyond the threshold <code>ROM_Diag_RAMCheck_FailThreshold</code> (<code>0x000DCA84</code>); copies in RAM <code>0xFFFF59B8</code> (failed) and <code>0xFFFF59AC</code> (passed). Cleared when the trouble codes are cleared.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0x000242EC</code></td>
+<td><code>ECU_Diag_LatchClear_20F4</code></td>
+<td>if <code>RAM_g_bKAM_LatchClearFlag</code> (<code>0xFFFF2044</code>) is 1, clears the latch <code>0xFFFF20F4</code>; copies it to <code>0xFFFF57BC</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0x00024374</code></td>
+<td><code>ECU_Diag_LatchClear_20F6</code></td>
+<td>same for <code>0xFFFF20F6</code>, copied to <code>0xFFFF57BD</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0x00024342</code></td>
+<td><code>ECU_Diag_KAMRamTest_Latch</code></td>
+<td>if <code>RAM_g_bKAM_RamTestFailed</code> (<code>0xFFFF5128</code>, set at start by <code>ECU_KAM_MasterKey_Check</code> when the memory test of the keep-alive segment fails) or <code>0xFFFF5129</code> is not zero: latches <code>0xFFFF20F4</code> and <code>0xFFFF57BC</code>. Otherwise <code>0xFFFF57AC</code> = test passed.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0x00025250</code></td>
+<td><code>ECU_Diag_LatchClear_20FC</code></td>
+<td>same as 2 for <code>0xFFFF20FC</code>, the latch of the ROM checksum error, copied to <code>0xFFFF57FD</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>0x0002527A</code></td>
+<td><code>ECU_Diag_LatchClear_20FE</code></td>
+<td>same for <code>0xFFFF20FE</code>, copied to <code>0xFFFF57FE</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0x000252D4</code></td>
+<td><code>ECU_Diag_ROMChecksum_Monitor</code></td>
+<td>checks the ROM checksum: runs <code>ROM_BlockChecksum_Verify</code> over 35 blocks (<code>0x23</code>) and counts the failures. No failure: <code>0xFFFF57D0</code> = 1. Failures beyond <code>ROM_Diag_ROMCheck_MaxRetries</code> (<code>0x000DCA7E</code>): latches <code>0xFFFF20FC</code> and <code>0xFFFF57FD</code>. <code>0xFFFF57D2</code> = finished.</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0x00069A3C</code></td>
+<td><code>ECU_Diag_StatusCopy_Group1</code></td>
+<td>normalises 3 status flags (<code>0xFFFF6704..6707</code>) into <code>0xFFFF8C6E..8C70</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>0x00069B2E</code></td>
+<td><code>ECU_Diag_StatusCopy_Group2</code></td>
+<td>normalises 14 status flags (<code>0xFFFF5965..5981</code>, <code>0xFFFF670E..6711</code>) into <code>0xFFFF8C60..8C72</code>, read by the warning lamp and trouble code logic, among others <code>FUN_00063502</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The flag <code>RAM_g_bKAM_LatchClearFlag</code> (<code>0xFFFF2044</code>, descriptive name <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>) is a redundant pair in keep-alive memory whose default value is 1 when the pair is invalid. About 30 throttle and diagnostic functions read it with the same pattern: "if 1, clear the latch that belongs to this function". <code>FUN_0001DDC8</code>, called from <code>ECU_Sensors_Decode_Group</code>, sets it to 1 when the ignition is off and a delay has elapsed. The initialisation (<code>FUN_0001DDC0</code>) puts it back to 0.</p>
+<p>The ROM checksum is therefore verified while the ECU runs, over 35 blocks. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The layout of the blocks is in <a href="rom-layout.html">Content of the flash image</a>; the monitors are detailed in <a href="self-test.html">ECU self-tests</a>. The trouble code tied to each latch is not proven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="callout c-tuning"><div class="c-label">Tuning</div><p>A modified ROM whose checksums are not corrected latches the error <code>0xFFFF20FC</code> in keep-alive memory, probably with a trouble code of the "module memory" kind (not verified). The latch is cleared at the next clearing of the keep-alive memory or of the trouble codes. The community flashing tool corrects the checksums: "ROMDrop has to correct the checksums due to the specifics of our ECU" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, speeps</a>.</p>
+</div>
+<h3 id="per-cycle"><span class="secno">7.3</span><code>ECU_RunMainTasks_PerCycle</code>: the order of the engine computation<a class="anchor" href="#per-cycle" aria-label="Link to this section">#</a></h3>
+<p><code>TASK_Engine_Main_PerCycle</code> (priority 2) calls <code>KS_ISR_FilterIntegrator</code> every other phase, then <code>ECU_RunMainTasks_PerCycle</code> (<code>0x0001787A</code>). This function alternates on bit 0 of its parameter. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-8"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 649.5" width="640" height="649.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M320 52 L320 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M320 132 L320 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M236.3 212 L236.3 223 Q236.3 229 230.3 229 L157 229 Q151 229 151 235 L151 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M403.7 212 L403.7 223 Q403.7 229 409.7 229 L483 229 Q489 229 489 235 L489 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M151 318.5 L151 352.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M151 425 L151 459" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M151 531.5 L151 565.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M489 318.5 L489 352.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M489 425 L489 459" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><path d="M489 531.5 L489 565.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi41)"/><rect x="6" y="6" width="628" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="320" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">TASK_Engine_Main_PerCycle</text><text x="320" y="40.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00006398, priority 2</text><rect x="6" y="86" width="628" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="320" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">KS_ISR_FilterIntegrator</text><text x="320" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">every other phase</text><rect x="6" y="166" width="628" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="320" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU_RunMainTasks_PerCycle</text><text x="320" y="200.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0001787A, tests bit 0 of its parameter</text><rect x="6" y="246" width="290" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="151" y="266" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load</text><text x="151" y="280" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadScaling_ComputeNormalValue_SD</text><text x="151" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Load_SD_AirCharge_Estimate</text><text x="151" y="307" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LoadScaling_ComputeRatioFinal</text><rect x="6" y="352.5" width="290" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="151" y="379.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel</text><text x="151" y="393.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">IPW_FuelTrimCorrection_Combine</text><text x="151" y="406.8" font-size="11" text-anchor="middle" fill="#5f6770">pulse width and enrichments</text><rect x="6" y="459" width="290" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="151" y="479" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cam timing</text><text x="151" y="493" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">VCT_AtTarget_Evaluate</text><text x="151" y="506.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">VCT_State_Update</text><text x="151" y="520" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">VCT_OCV_Duty_Compute</text><rect x="6" y="565.5" width="290" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="151" y="592.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Other air and actuator groups</text><rect x="344" y="246" width="290" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="489" y="279.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel trim check</text><text x="489" y="293.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LTFT_CheckTrimError</text><rect x="344" y="352.5" width="290" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="489" y="372.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock retard</text><text x="489" y="386.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">KS_ActiveFlag_Update</text><text x="489" y="400" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">KR_Retard_Integrator</text><text x="489" y="413.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">KR_Retard_MaxClamp</text><rect x="344" y="459" width="290" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="489" y="485.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Exhaust gas recirculation</text><text x="489" y="499.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EGR_LookupTargetByRPMLoad</text><text x="489" y="513.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EGR_ScaleTargetToFloat</text><rect x="344" y="565.5" width="290" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="489" y="592.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock magnitude and capture windows</text><text x="193.6" y="224" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">even</text><text x="446.4" y="224" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">odd</text><rect x="8" y="625.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="635.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="625.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="135.4" y="635.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 8.</b> Order of the per-cycle engine computation. The left branch runs when the parameter is even, the right branch when it is odd. Inside each branch the functions are called from top to bottom.</figcaption></figure>
+<p>When bit 0 of the parameter is 0, the function calls in this order:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Functions</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Load</td>
+<td><code>LoadScaling_ComputeNormalValue_SD</code>, <code>LoadScaling_ApplyToLookup_SD</code>, <code>MAF_ComputeTheoreticalAirflow</code>, <code>Load_SD_ResidualGas_Model</code>, <code>Load_SD_AirCharge_Estimate</code>, <code>LoadScaling_ComputeRatioFinal</code>, then the cam timing and alpha-N paths</td>
+<td><a href="load-model.html">Load model</a>, <a href="load-scaling.html">Load scaling</a></td>
+</tr>
+<tr>
+<td>Fuel</td>
+<td><code>IPW_FuelTrimCorrection_Combine</code>, pulse width computations and enrichments</td>
+<td><a href="fuel-modes.html">Fuel modes</a></td>
+</tr>
+<tr>
+<td>Cam timing</td>
+<td><code>VCT_AtTarget_Evaluate</code>, <code>VCT_HoldCounter_Update</code>, <code>VCT_State_Update</code>, <code>VCT_OCV_Duty_Compute</code></td>
+<td><a href="vct.html">Variable cam timing</a></td>
+</tr>
+<tr>
+<td>Other</td>
+<td>other air and actuator groups</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>When bit 0 is 1, it runs the ignition, knock, exhaust gas recirculation and transient corrections:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Functions</th>
+<th>Described in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fuel trim check</td>
+<td><code>LTFT_CheckTrimError</code></td>
+<td><a href="fuel-trims.html">Fuel trims</a></td>
+</tr>
+<tr>
+<td>Knock</td>
+<td><code>KS_ActiveFlag_Update</code>, <code>KR_EventCounter_Update</code>, <code>KR_Retard_Integrator</code>, <code>KR_Retard_MaxClamp</code></td>
+<td><a href="knock.html">Knock detection</a></td>
+</tr>
+<tr>
+<td>Exhaust gas recirculation</td>
+<td><code>EGR_LookupTargetByRPMLoad</code>, <code>EGR_ScaleTargetToFloat</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Knock signal</td>
+<td>knock magnitude functions and capture windows</td>
+<td><a href="knock.html">Knock detection</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Other chapters place more functions in this group: the three last spark stages quoted in <a href="#principle">the principle</a>, the counter that inhibits the knock retard after a start (<code>FUN_0004FE06</code>) and the misfire window function <code>Misfire_FourChannelWindow_UpdateAndReport</code> (<code>0x0005D112</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Air first, then fuel, then the actuators: the fuel computation needs the load of the same pass. The knock retard is computed on the other phase. The two halves alternate, so each is refreshed at every second call. The real rate of these calls is not measured. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h2 id="interrupts"><span class="secno">8</span>Interrupts and periodic tasks<a class="anchor" href="#interrupts" aria-label="Link to this section">#</a></h2>
+<p>The table sums up where each kind of work runs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Work</th>
+<th>Runs in</th>
+<th>Trigger</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Time stamps of the crankshaft signal</td>
+<td>interrupt handlers <code>ATU_CaptureISR_Main</code> (<code>0x00009164</code>) and <code>ATU_CaptureISR_Secondary</code> (<code>0x00009194</code>)</td>
+<td>input capture of the timer block</td>
+<td><a href="startup.html">Engine start</a> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Sampling of the capture sum</td>
+<td><code>TASK_Engine_Fast_ATU</code>, priority 4</td>
+<td>activation</td>
+<td>task table <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Knock: window, magnitude, decision</td>
+<td>functions <code>KS_ISR_*</code>, at every combustion</td>
+<td>timer comparators</td>
+<td><a href="knock.html">Knock detection</a> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Phase-driven groups</td>
+<td><code>ECU_TaskDispatcher_Tertiary</code> (priority 3), <code>ECU_RunMainTasks_PerCycle</code> (priority 2), <code>ECU_TaskDispatcher_Secondary</code> (priority 1)</td>
+<td>a phase or event number passed as parameter</td>
+<td>this chapter <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Sub-tick callbacks</td>
+<td>CMT1 interrupt handler</td>
+<td>fixed pace</td>
+<td><a href="#cmt1">CMT1</a> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Periodic groups</td>
+<td><code>ECU_TaskDispatcher_PeriodicMain</code>, through queue 3, priority 1</td>
+<td>requests with parameter 1, 2 or 3</td>
+<td><a href="#dispatchers">dispatchers</a> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Diagnostic dialogue</td>
+<td><code>TASK_CAN_Diagnostic</code>, priority 2</td>
+<td>activation</td>
+<td>task table <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Unexpected exception, CMT0 interrupt</td>
+<td>fatal trap: log, then halt</td>
+<td>fault</td>
+<td><code>FatalTrap_SaveIRQ_LogAndHalt</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Three consequences follow.</p>
+<p><strong>A name is not a proof of context.</strong> <code>KS_ISR_FilterIntegrator</code> carries "<abbr title="Interrupt Service Routine — Code that runs in response to an interrupt.">ISR</abbr> <span class="acr">(Interrupt Service Routine)</span>" in its name, yet the task table shows it called from <code>TASK_Engine_Main_PerCycle</code>, a task of priority 2.</p>
+<p><strong>Shared values are protected by locks.</strong> A task can be interrupted between two instructions. When a value is shared with more urgent code, the reader raises the interrupt mask for a moment with <code>Mutex_HW_Lock(level)</code>, reads, then releases. The readers of the redundant keep-alive values use this lock at level <code>0x10</code>.</p>
+<p><strong>A log sees a sample, not the sequence.</strong> Values written at every combustion change faster than any diagnostic request can follow. speeps describes it with the number of the cylinder being fired: logged through a memory read, it gives "a sequence of random numbers" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a>. The same caution applies to the "current cylinder" variables of the knock detection.</p>
+<h2 id="interfaces"><span class="secno">9</span>External interfaces<a class="anchor" href="#interfaces" aria-label="Link to this section">#</a></h2>
+<h3 id="can-bus"><span class="secno">9.1</span>CAN bus<a class="anchor" href="#can-bus" aria-label="Link to this section">#</a></h3>
+<p>The CAN controller is initialised before the kernel, and the bus is present in every layer: at boot, in the kernel loop, in the periodic groups and in the diagnostic services.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Functions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reception</td>
+<td><code>CAN_RX_CheckReceiveReady</code>, <code>CAN_RX_ProcessData</code>, <code>CAN_RX_SignalDecode_A/B/C</code>, <code>CAN_RX_PostProcess</code>, time-out and quality checks</td>
+</tr>
+<tr>
+<td>Transmission</td>
+<td><code>CAN_TX_Scheduler_TxReady</code>, <code>CAN_TX_DispatchMailboxTable</code>, <code>CAN_HW_TX_SendMailboxEntry</code>, builders of the frames <code>0x200</code>, <code>0x201</code>, <code>0x215</code>, <code>0x231</code>, <code>0x240</code>, <code>0x420</code>, <code>0x4EC</code>, <code>0x4FF</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The frames and their signals are in <a href="can-bus.html">CAN bus</a>.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p>In the mailbox descriptors of the controller, the flag at offset +4 is 0 for transmission and 1 for reception. This is proven by <code>HCAN_SetupMailboxDirectionFromDescriptor</code> (<code>0x0000CA72</code>). Several buffers once named <code>RAM_CAN_TX_*</code> are in fact reception buffers and now carry the name <code>RAM_CAN_RX_*</code>.</p>
+</div>
+<h3 id="diagnostics"><span class="secno">9.2</span>Diagnostics<a class="anchor" href="#diagnostics" aria-label="Link to this section">#</a></h3>
+<p>The diagnostic services sit on top of the CAN bus.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Functions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service layer</td>
+<td><code>OBD_ServiceDispatcher</code>, <code>OBD_Service22_Task</code>, <code>OBD_SendNRC</code>, <code>OBD_ResponseAppendU8</code>, <code>OBD_ResponseAppendU16BE</code></td>
+</tr>
+<tr>
+<td>Data</td>
+<td>many parameters of modes 01 and 22: coolant and intake temperatures, engine speed, vehicle speed, manifold and barometric pressure, fuel trims, pulse width, spark advance, exhaust gas recirculation, cam timing, fan, fuel pump relay, oxygen sensor heater</td>
+</tr>
+<tr>
+<td>Actuator tests</td>
+<td><code>OBD_Svc2F_IOControl_Execute</code>, <code>OBD_Svc2F_IOControl_PermissionCalc</code></td>
+</tr>
+<tr>
+<td>Signals that the actuator test can force</td>
+<td><code>OBD_Svc2F_CANSignal_WriteScaled</code>, <code>OBD_Svc2F_CANSignal_WriteRatio</code>, <code>OBD_Svc2F_CANSignal_WriteBitmap</code>, <code>OBD_Svc2F_CANSignal_WriteBoolean</code>, <code>OBD_Svc2F_CANSignal_WriteU16</code></td>
+</tr>
+<tr>
+<td>Trouble codes</td>
+<td>a separate family <code>DTC_*</code>, with the global gate <code>RAM_g_bDTC_StateUpdateEnable</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>See <a href="diagnostics.html">Diagnostic protocol</a>, <a href="pid-did.html">Identifiers and RAM addresses</a> and <a href="mil-dtc.html">Warning lamp and trouble codes</a>.</p>
+<h3 id="analogue-inputs"><span class="secno">9.3</span>Analogue inputs<a class="anchor" href="#analogue-inputs" aria-label="Link to this section">#</a></h3>
+<p>The labels show a bank of 32 converter channels: <code>RAM_ADC_ADDR0_AN0</code> to <code>RAM_ADC_ADDR31_AN31</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Functions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Grouped copies</td>
+<td><code>ADC_Copy_Group1_AN12to23</code>, <code>ADC_Copy_Group2_AN24to31</code>, <code>ADC_Copy_AN11_AN23</code></td>
+</tr>
+<tr>
+<td>Conversion and filtering</td>
+<td><code>ReadSensorFloat</code>, <code>Sensor_ReadScaled</code>, <code>Sensor_ReadPacked</code>, <code>Sensor_FallbackClamp</code>, <code>IAT_Sensor_ProcessUpdate</code>, <code>LTFT_ReadECT_Signal</code>, <code>CC_ADC_AN15_CopyAndScale</code>, <code>ADC_SensorTask_Locked_A</code>, <code>ADC_SensorTask_Locked_B</code>, <code>ADC_Reset_Task_B</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Signals handled this way: coolant and intake air temperatures, manifold and barometric pressures, pedal and throttle positions, the raw knock sensor (<code>RAM_g_wKS_ADC_Raw</code>), the cruise control input on channel AN15, the battery and generator voltage. The link between terminals and channels is in <a href="pinout.html">Connector and pinout</a>.</p>
+<h3 id="outputs"><span class="secno">9.4</span>Outputs<a class="anchor" href="#outputs" aria-label="Link to this section">#</a></h3>
+<p>No digital-to-analogue converter block appears in the named code. It is more exact to speak of timer, pulse and port outputs with their drivers than of analogue outputs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Output family</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pulse outputs</td>
+<td>registers of the timer block from <code>0xFFFFF400</code> and <code>0xFFFFF500</code></td>
+</tr>
+<tr>
+<td>Compare and capture</td>
+<td>timer channels from <code>0xFFFFF600</code></td>
+</tr>
+<tr>
+<td>Network commands</td>
+<td>CAN drivers</td>
+</tr>
+<tr>
+<td>Throttle motor</td>
+<td><code>DBW_RunControlTasks</code>, <code>DBW_ComputeTPMotorTargets</code>, <code>DBW_UpdateFaultStateMachine</code> (see <a href="drive-by-wire.html">Drive-by-wire</a>)</td>
+</tr>
+<tr>
+<td>Cam timing valve</td>
+<td><code>VCT_OCV_Duty_Compute</code></td>
+</tr>
+<tr>
+<td>Exhaust gas recirculation stepper</td>
+<td><code>EGR_ComputeStepperCommand</code>, <code>EGR_UpdateStepperPosition</code>, <code>EGR_OutputStepperDirection</code></td>
+</tr>
+<tr>
+<td>Fans, fuel pump, oxygen sensor heater</td>
+<td>visible through diagnostic parameters, flags and calibration tables; the last hardware step is not named everywhere</td>
+</tr>
+<tr>
+<td>Injection and ignition</td>
+<td>the strategies are clear; the final timer drivers remain to be documented</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="variables"><span class="secno">10</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>The scheduling variables are bytes and 16-bit words in RAM. They can be read with the memory-read service (see <a href="polling.html">Logging throughput</a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Count of CMT1 interrupts</td>
+<td><code>RAM_g_wCMT1_SubTickCounter</code></td>
+<td><code>0xFFFF4C54</code></td>
+<td>16 bits, wraps around</td>
+</tr>
+<tr>
+<td>Divider by 5 of the CMT1 interrupts</td>
+<td><code>RAM_g_bCMT1_Div5Counter</code></td>
+<td><code>0xFFFF4C56</code></td>
+<td>byte, 0 to 4</td>
+</tr>
+<tr>
+<td>Injection event bitmap ("system tick")</td>
+<td><code>RAM_g_wRTOS_SysTickBitmap</code></td>
+<td><code>0xFFFF770E</code></td>
+<td>16 bits; <code>0xFFFF</code> when blocked</td>
+</tr>
+<tr>
+<td>Sub-step of the main dispatcher</td>
+<td>none</td>
+<td><code>0xFFFF53E0</code></td>
+<td>byte, 0 to 4</td>
+</tr>
+<tr>
+<td>Down-counters of the main dispatcher</td>
+<td>none</td>
+<td><code>0xFFFF53F0</code>, <code>0xFFFF53F1</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>Time-out counter of the kernel loop</td>
+<td><code>RAM_g_wRTOS_WaitTimeoutCounter</code></td>
+<td><code>0xFFFFBFA0</code></td>
+<td>16 bits</td>
+</tr>
+<tr>
+<td>Edge counters of the main relay request</td>
+<td><code>RAM_g_u8Pwr_HoldReq_RiseCount</code>, <code>RAM_g_u8Pwr_HoldReq_FallCount</code></td>
+<td><code>0xFFFF5706</code>, <code>0xFFFF5707</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>Kernel state flags</td>
+<td><code>RAM_g_dwRTOS_StateFlags</code></td>
+<td><code>0xFFFF12B8</code></td>
+<td>32 bits</td>
+</tr>
+<tr>
+<td>Ready priorities</td>
+<td>none</td>
+<td><code>0xFFFF12E0</code></td>
+<td>bitmap</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>RAM_g_wCMT1_SubTickCounter</code> increases by one at every CMT1 interrupt. Two reads of this word, separated by a known time, would give the number of interrupts per second, hence the period that the code analysis leaves open. This measurement has not been made. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h2 id="cross-check"><span class="secno">11</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The community sources do not describe the kernel, the tasks or the dispatch tables. They speak about what a tuner meets: the order in which the ECU processes its tables, and the unit of its timers. On these two subjects the comparison is direct.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The two critical aspects</td>
+<td>The first problem is the lack of an accurate definition of the ECU. The second is "not understanding the sequence of calls made by the ECU" in relation to its tables <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>The engine functions are called in a fixed order from a few large groups. The order decides which value each function sees.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Example of the sequence</td>
+<td>Applying the base spark limit after the exhaust gas recirculation compensation "yields a completely different result" than applying it before <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a>. The guide lists the spark computation as ordered steps <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to calculate Spark or ignition timing</a></td>
+<td>Ordered chains are proven, for instance tip-in, then summation and limits, then rate limiter. The order of the base limit and of the compensations is treated in <a href="spark-timing.html">Spark timing</a>.</td>
+<td>Agrees on the principle</td>
+</tr>
+<tr>
+<td>Nature of the ECU</td>
+<td>"a compartmentalized, well organized (by task), collection of boolean logic and mathematic functions" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.1, speeps</a></td>
+<td>19 tasks, dispatch tables, families of functions per subsystem</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Order in the definition</td>
+<td>The order of the categories of the definition sometimes hints at the processing order: "(2+4)/4 does not equal (4+4)/2" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>The call order is read in the code, not in the definition. The principle is the same.</td>
+<td>Agrees on the principle</td>
+</tr>
+<tr>
+<td>Unit of the timers</td>
+<td>The routines were never timed, "so the values are just counts"; some routines run more often than others, and the rates probably reduce to a few frequencies <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.117, speeps</a>. "The rate is per call to the routine. Nothing is timed" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.129, speeps</a>. A delay is "just a counter that can decrement to zero" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.61, speeps</a></td>
+<td>The counters are decremented once per call. Several paths with different rates exist: every CMT1 interrupt, every fifth interrupt, a five-step cycle, phase-driven groups. No physical period is proven.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Rate of the spark limiter</td>
+<td>The advance rate limit applies "per call to the routine requesting spark"; the call rate is not known <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, speeps</a></td>
+<td>The rate limiter is the last of the three spark stages called from <code>ECU_RunMainTasks_PerCycle</code>; the rate of this group is not measured.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Guessed period, 100 ms</td>
+<td>A reader asks whether a count is 100 ms <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.117, zeta013</a>. The guide describes the launch control retard as applied at every processor cycle, "believed to be .1s or 100ms" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Spark correction - Launch control retard</a></td>
+<td>Not confirmed. The only timed observation in the notes gives 6.36 to 6.75 ms per count for one counter of the fuel feedback.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Guessed period, 25 ms</td>
+<td>The delays would be based on 25 ms: 240 counts for 6 s and 40 counts for 1 s, "still to be confirmed" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.132, NyxOne</a></td>
+<td>Not confirmed. The sources do not agree with each other, and the ROM shows that the rate depends on the path.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Clock of the processor</td>
+<td>"The SH7058 processor is a 40 Mhz processor" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.132, NyxOne</a></td>
+<td>The manual gives its timing examples for 40 MHz <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> watchdog timer</a>. The clock that feeds CMT1 in this ECU is not proven: 2500 counts are 1 ms at 20 MHz divided by 8, or 0.5 ms at 40 MHz divided by 8.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Events faster than logs</td>
+<td>Logging the number of the cylinder being fired gives a random sequence, because the events are far faster than the sampling <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a></td>
+<td>The values written in the interrupt-driven code change at every combustion.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Timer interrupts</td>
+<td>A time stamp computed from the crankshaft deltas starts and stops "one of the down counters on the chip and fires an interrupt" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a></td>
+<td>The timer block has one-shot down-counters on channel 8 <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> ATU-II</a>. The knock window is programmed on timer comparators.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Kernel, task table, dispatch tables</td>
+<td>Not covered by the sources</td>
+<td>OSEK-type kernel, 19 tasks, table-driven dispatch</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>speeps names two things as critical: the exact definition, and the sequence of calls. The ROM confirms the second in its structure: the firmware is a set of ordered lists of calls. On timing, the author of the definition states that nothing was ever timed and that the values are counts per call. The code agrees and adds the reason: several paces coexist, and none has a proven period. The 100 ms and 25 ms figures found in the sources are guesses that the ROM does not support.</p>
+</div>
+<h2 id="tuning"><span class="secno">12</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Delays are counts.</strong> A calibration value named "delay" or "timer" is a number of calls of one function. Its duration in seconds depends on the group that calls this function. Converting it with a single assumed period is unsafe.</li>
+<li><strong>Rates are per call.</strong> A "rate" (degrees per step, percent per step) is applied once per call. A faster group makes the same number act faster.</li>
+<li><strong>Order explains surprises.</strong> When two tables seem to fight each other, the answer is usually in the order of the calls: which limit is applied before which correction. The function chapters give these orders.</li>
+<li><strong>The checksum is watched.</strong> See the <a href="#self-tests">self-tests</a>.</li>
+</ul>
+<h2 id="open-points"><span class="secno">13</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Physical period of each dispatch entry: effective clock of CMT1, chain of dividers, phase masks. The interrupt or counter that requests <code>ECU_RequestPeriodicTaskDispatch</code> with 1, 2 and 3 is not traced, including a possible role of the interval interrupts of timer channel 0. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether <code>ECU_Task_10ms_MainGroup</code> is periodic or only run at start. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The alternative boot path from <code>HCAN_Driver_Init</code> to <code>0x00000868</code> (it depends on <code>0xFFFFBFFC</code>, on the magic value <code>0x5AA5A55A</code> and on <code>FUN_0000074C(7)</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Precise names for the nine functions of <code>ECU_Task_SubScheduler_9Groups</code>, and the trouble code tied to each latch (<code>0xFFFF20F4</code>, <code>0xFFFF20F6</code>, <code>0xFFFF20FC</code>, <code>0xFFFF20FE</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The final injection and ignition drivers on the timer side. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The functions still unnamed in <code>ECU_RunMainTasks_PerCycle</code>, above all the fuel, ignition, exhaust gas recirculation and cam timing blocks. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Role of <code>TASK_Misc_6238</code> and of the functions of the <code>TASK_CAN_Group_*</code> tasks; the wrappers <code>FUN_0002244C</code> and <code>FUN_00022464</code> of the two low-priority entries. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Device and unit behind the bit-banged timing exchange; pattern of the phase callbacks of the CMT1 scheduler. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Groups 1 and 2 of the dispatch tables (<code>0x00010DA8</code>, <code>0x0008D444</code>) beyond entry 10 of group 1. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="boot-reflash.html"><span>Previous</span>Boot block, reprogramming principle and learned values</a><a class="next" href="tables.html"><span>Next</span>Calibration tables and interpolation</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#why-an-engine-controller-is-a-real-time-system">Why an engine controller is a real-time system</a></li><li><a href="#work-driven-by-events-work-driven-by-time">Work driven by events, work driven by time</a></li><li><a href="#scheduler-tasks-and-priorities">Scheduler, tasks and priorities</a></li><li><a href="#why-the-order-of-the-calls-matters">Why the order of the calls matters</a></li></ul></li><li><a href="#layers">The layers of the firmware</a></li><li><a href="#boot">Boot: from reset to the kernel</a><ul><li><a href="#vector-table">Vector table</a></li><li><a href="#start-sequence">Start sequence</a></li></ul></li><li><a href="#kernel">The real-time kernel</a><ul><li><a href="#entry-and-main-loop">Entry and main loop</a></li><li><a href="#osek">Which kind of kernel</a></li><li><a href="#task-table">The task table</a></li><li><a href="#structure-of-a-task-record">Structure of a task record</a></li><li><a href="#hooks-and-the-error-hook">Hooks and the error hook</a></li></ul></li><li><a href="#dispatch">From the timer to the functions: dispatch tables</a><ul><li><a href="#the-dispatch-entry">The dispatch entry</a></li><li><a href="#entries">The nine entries of group 0</a></li><li><a href="#systick">The period wrappers and a &quot;tick&quot; that is not a clock</a></li><li><a href="#bitbang">The bit-banged timing exchange</a></li><li><a href="#cmt1">CMT1: the periodic hardware source</a></li><li><a href="#timebase">What is known about the periods</a></li></ul></li><li><a href="#dispatchers">The main dispatchers</a><ul><li><a href="#ecu_taskdispatcher_periodicmain">ECU_TaskDispatcher_PeriodicMain</a></li><li><a href="#ecu_taskdispatcher_secondary">ECU_TaskDispatcher_Secondary</a></li><li><a href="#ecu_taskdispatcher_tertiary">ECU_TaskDispatcher_Tertiary</a></li><li><a href="#the-two-low-priority-entries">The two low-priority entries</a></li></ul></li><li><a href="#engine-groups">The large engine groups and their order</a><ul><li><a href="#ecu_task_10ms_maingroup">ECU_Task_10ms_MainGroup</a></li><li><a href="#self-tests">ECU_Task_SubScheduler_9Groups : the self-tests</a></li><li><a href="#per-cycle">ECU_RunMainTasks_PerCycle : the order of the engine computation</a></li></ul></li><li><a href="#interrupts">Interrupts and periodic tasks</a></li><li><a href="#interfaces">External interfaces</a><ul><li><a href="#can-bus">CAN bus</a></li><li><a href="#diagnostics">Diagnostics</a></li><li><a href="#analogue-inputs">Analogue inputs</a></li><li><a href="#outputs">Outputs</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

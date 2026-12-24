@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actuator tests and live calibration · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/live-control.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement" open><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html" class="cur">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 5 · Measurements and metrics</div>
+<h1>Actuator tests and live calibration</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>A diagnostic tester can take over an output of the <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span>. Service <code>0x2F</code> puts a forced value in place of the value the ECU computes, for 31 items listed in one descriptor table.</li>
+<li>Each item has a permission byte. It says in which engine situations the override is accepted. When the situation changes, the ECU cancels the override by itself.</li>
+<li>The idle-speed setpoint is one of the 31 items: identifier <code>0x096E</code>, value = engine speed x 4. It is accepted with the pedal released and no gear engaged. No <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> change is needed.</li>
+<li>No service writes into <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span>. Service <code>0x2E</code> only writes a few stored values. Editing a calibration table while the engine runs therefore needs a ROM patch.</li>
+<li>The patch for a live spark table is a proposal. It is not built and not tested. Nothing in this chapter has been tried on a vehicle.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="why-a-tester-can-take-control-of-an-actuator"><span class="secno">1.1</span>Why a tester can take control of an actuator<a class="anchor" href="#why-a-tester-can-take-control-of-an-actuator" aria-label="Link to this section">#</a></h3>
+<p>A workshop needs to test parts one by one. Does the fan relay click? Does the purge valve move? Does the engine speed drop when one injector is cut? Waiting for the right driving conditions is not practical. The diagnostic protocol therefore has a service made for this: input-output control. The tester names a signal, and gives either a value to apply or the order to hand the signal back.</p>
+<p>The protocol is described in <a href="diagnostics.html">Diagnostic services</a>. A request is a service number followed by parameters. Here the service number is <code>0x2F</code>. The signal is named by a data identifier (<abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr>), the same kind of 16-bit number that service <code>0x22</code> uses for reading.</p>
+<p>The ECU does not let the tester write the output directly. It places a small piece of code, called here an override stage, at the end of the normal computation of the signal. The stage receives the computed value and returns either that value or the value sent by the tester. Everything downstream reads the result of the stage, so it behaves the same way whether the value is computed or forced.</p>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 797.6 464.5" width="797.6" height="464.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi218" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha218" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr218" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm218" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M104 52 L104 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi218)"/><path d="M300.8 115.5 L202 115.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi218)"/><path d="M104 145 L104 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi218)"/><path d="M104 238 L104 302.2 Q104 308.2 110 308.2 L300.8 308.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi218)"/><path d="M398.8 238 L398.8 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi218)"/><path d="M693.6 238 L693.6 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi218)"/><path d="M595.6 308.2 L496.8 308.2" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi218)"/><path d="M398.8 344.5 L398.8 378.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi218)"/><rect x="6" y="6" width="196" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="104" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Diagnostic tester</text><text x="104" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">request: 2F, identifier, state, value</text><rect x="6" y="86" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Service 0x2F</text><text x="104" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_Svc2F_IOControl_Execute</text><text x="104" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0007AE2C</text><rect x="300.8" y="86" width="196" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="300.8" y="86" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="400.8" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Descriptor table, 31 items</text><text x="400.8" y="120" font-size="11" text-anchor="middle" fill="#5f6770">limits, permission, size</text><text x="400.8" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00083910</text><rect x="6" y="179" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="104" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">State byte and value buffer</text><text x="104" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF90E6 + n</text><text x="104" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF9105 + 2 n</text><rect x="300.8" y="179" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="398.8" y="205.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Normal computation</text><text x="398.8" y="219.8" font-size="11" text-anchor="middle" fill="#5f6770">value computed by the ECU</text><rect x="595.6" y="179" width="196" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="693.6" y="205.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Permission mask</text><text x="693.6" y="219.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF9144</text><rect x="300.8" y="272" width="196" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="398.8" y="298.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Override stage</text><text x="398.8" y="312.8" font-size="11" text-anchor="middle" fill="#5f6770">state 0: computed value</text><text x="398.8" y="326.2" font-size="11" text-anchor="middle" fill="#5f6770">state 5 or 7: buffer</text><polygon points="609.6,272 777.6,272 791.6,308.2 777.6,344.5 609.6,344.5 595.6,308.2" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="693.6" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Release</text><text x="693.6" y="306" font-size="11" text-anchor="middle" fill="#5f6770">state 0 requested</text><text x="693.6" y="319.5" font-size="11" text-anchor="middle" fill="#5f6770">permission lost</text><text x="693.6" y="333" font-size="11" text-anchor="middle" fill="#5f6770">session ended, ignition off</text><rect x="300.8" y="378.5" width="196" height="48" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="398.8" y="398.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Signal read by the rest of</text><text x="398.8" y="414.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">the engine control</text><text x="546.2" y="303.2" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">state back to 0</text><rect x="8" y="440.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="450.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="440.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="440.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="450.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="440.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="450.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="440.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="366.1" y="450.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="460.7" y="440.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="490.7" y="450.5" font-size="10" fill="#5f6770">other module</text><polygon points="571.4,440.5 589.4,440.5 592.4,446.5 589.4,452.5 571.4,452.5 568.4,446.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="598.4" y="450.5" font-size="10" fill="#5f6770">condition</text><rect x="657.7" y="440.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="687.7" y="450.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> The override path of service 0x2F. The tester never writes the output itself. It sets a state and a value in a buffer; a stage placed after the normal computation chooses between the computed value and the buffer. The permission mask is tested by the service, which refuses the request, and again by the stage, which cancels a running override.</figcaption></figure>
+<h3 id="live-calibration-compared-with-flash-edit-reflash"><span class="secno">1.2</span>Live calibration compared with flash, edit, reflash<a class="anchor" href="#live-calibration-compared-with-flash-edit-reflash" aria-label="Link to this section">#</a></h3>
+<p>Calibration normally works in a loop: read the log, edit a table in the ROM image, reflash, drive, log again (see <a href="boot-reflash.html">Reprogramming</a>). Each turn of the loop costs a flash and a restart. The value under test cannot change while the engine runs.</p>
+<p>Live calibration means changing a value while the engine runs, and watching the effect at once. It is useful to explore: find the idle speed where a modified engine is stable, or the spark advance where the torque stops rising. Once the right value is known, it is written into the table by an ordinary reflash.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Flash, edit, reflash</th>
+<th>Live calibration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Change takes effect</td>
+<td>after a flash and a restart</td>
+<td>within a fraction of a second</td>
+</tr>
+<tr>
+<td>Value kept after ignition off</td>
+<td>yes</td>
+<td>no: the ECU returns to the ROM value</td>
+</tr>
+<tr>
+<td>Checked by the ECU</td>
+<td>the calibration is what the ECU was designed to read</td>
+<td>only what the override path checks</td>
+</tr>
+<tr>
+<td>Risk of a wrong value</td>
+<td>stays until the next flash</td>
+<td>acts at once, with the engine running</td>
+</tr>
+</tbody>
+</table></div>
+<p>The stock ROM offers the first kind of live change only for the signals of service <code>0x2F</code>. Among them is the idle-speed setpoint. A calibration table has no such path: the proposal at the end of this chapter adds one, at the price of a patch.</p>
+<h3 id="why-every-override-is-bounded-and-released"><span class="secno">1.3</span>Why every override is bounded and released<a class="anchor" href="#why-every-override-is-bounded-and-released" aria-label="Link to this section">#</a></h3>
+<p>A forced value bypasses the logic that normally protects the engine. A forced injector cut, a forced spark advance or a forced fuel pump relay can stall or damage an engine in a moment. The ECU therefore surrounds the service with three protections.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Protection</th>
+<th>In plain words</th>
+<th>In the ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Limits</td>
+<td>Each item has a minimum and a maximum in its descriptor.</td>
+<td><a href="#descriptors">Descriptor table</a></td>
+</tr>
+<tr>
+<td>Conditions</td>
+<td>Each item is accepted only in some engine situations: cranking, idle in neutral, driving.</td>
+<td><a href="#permission">Permission mask</a></td>
+</tr>
+<tr>
+<td>Release</td>
+<td>The override ends on request, when the conditions are lost, when a diagnostic session times out, or at ignition off.</td>
+<td><a href="#lifetime">Lifetime</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>An override is a loan. The tester borrows one signal, for a limited situation, and the ECU takes it back as soon as the situation is no longer the one the test was meant for. A tester that wants to keep the signal has to keep asking.</p>
+</div>
+<h2 id="implementation"><span class="secno">2</span>The write mechanisms of the stock ROM<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<h3 id="no-memory-write-service"><span class="secno">2.1</span>No memory-write service<a class="anchor" href="#no-memory-write-service" aria-label="Link to this section">#</a></h3>
+<p>The ECU implements no service that writes into RAM: there is no service <code>0x3D</code> (write memory by address), and service <code>0x2E</code> does not target RAM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The memory-read service <code>0x23</code> only reads (see <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>).</p>
+<p>A RAM variable such as the idle setpoint <code>g_fIdle_Speed_Target</code> (<code>0xFFFF7130</code>) therefore cannot be written directly. Two routes remain.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Principle</th>
+<th>Persistence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service <code>0x2F</code></td>
+<td>The ROM has an override stage in the code that computes the signal. The request replaces the computed value.</td>
+<td>Until control is returned, permission is lost, or ignition off</td>
+</tr>
+<tr>
+<td>Added write channel</td>
+<td>A ROM patch adds code that writes into a RAM copy of a table.</td>
+<td>The patch stays in flash; the values return to the ROM table at every start</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="write-by-identifier-service-0x2e"><span class="secno">2.2</span>Write by identifier: service 0x2E<a class="anchor" href="#write-by-identifier-service-0x2e" aria-label="Link to this section">#</a></h3>
+<p>Service <code>0x2E</code> (write data by identifier) exists, but it writes a limited set of stored values, not the program and not the calibration. <code>OBD_Svc2E_WriteDID_Handler</code> (<code>0x000832E8</code>) and <code>OBD_Svc2E_WriteData_Execute</code> (<code>0x000834E4</code>) are the entry points. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>The long-term fuel trims can be written through <code>OBD_Svc2E_LTFT_Write_Handler</code> (<code>0x000831FC</code>); a write controller, <code>LTFT_BucketWrite_Controller</code> (<code>0x00083046</code>), checks the integrity of the table. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The trims themselves are described in <a href="fuel-trims.html">Fuel trims</a>.</li>
+<li>Two words, read back by the identifiers <code>0xFF50</code> and <code>0xFF51</code>, are written by this service: <code>RAM_g_wWriteDID_FF50</code> (<code>0xFFFF92B0</code>) and <code>RAM_g_wWriteDID_FF51</code> (<code>0xFFFF92B2</code>). Their role is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The write goes through an actuator dispatcher, <code>HW_Actuator_Dispatch</code>, not through a flash controller. None of the implemented services can erase or write the flash. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>The list of identifiers accepted by service <code>0x2E</code> and the request format have not been traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> This service is not a path to a calibration table.</p>
+<h3 id="service-0x2f-the-override-stage"><span class="secno">2.3</span>Service 0x2F: the override stage<a class="anchor" href="#service-0x2f-the-override-stage" aria-label="Link to this section">#</a></h3>
+<p><code>OBD_Svc2F_IOControl_Execute</code> (<code>0x0007AE2C</code>) handles 31 descriptors of 16 bytes each, in the table <code>OBD_Svc2F_SignalDescriptors</code> (<code>0x00083910</code>). Each descriptor belongs to one override stage. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The request carries a control state. Three values are used.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control state</th>
+<th>Meaning</th>
+<th>Effect of the stage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Return control to the ECU</td>
+<td>The computed value passes through</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Freeze</td>
+<td>The output stays at the last computed value: the copy of the computed value into the buffer stops</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Short-term adjustment</td>
+<td>The data sent in the request replaces the computed value</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The control state of item number <em>n</em> is stored in a byte at <code>0xFFFF90E6</code> + <em>n</em>. The value buffer of item <em>n</em> is at <code>0xFFFF9105</code> + 2 x <em>n</em>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>For an item of one byte, the useful byte is the first data byte of the request.</li>
+<li>The positive response built by <code>OBD_Svc2F_IOControl_Execute</code> is <code>6F</code>, the identifier, the state, then the data. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The parser of the request has not been located in the ROM. The request format used in this chapter follows the convention of the protocol: <code>2F</code>, identifier, state, data. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>Related functions: <code>OBD_Svc2F_ClearAllOverrides</code> (<code>0x0007AFA2</code>), <code>OBD_Svc2F_IsOverrideActive</code> (<code>0x0007AFBC</code>), <code>OBD_Svc2F_IdleTarget_OverrideApply</code> (<code>0x0007B770</code>), <code>OBD_Svc2F_IOControl_PermissionCalc</code> (<code>0x0007BF54</code>).</p>
+<p>Seven stages are generic and shared: <code>CANSignal_WriteScaled</code>, <code>CANSignal_WriteRatio</code>, <code>CANSignal_WriteBitmap</code>, <code>ACRelay_WriteBoolean</code>, <code>CANSignal_WriteBoolean</code>, <code>CANSignal_WriteU16</code> and <code>OBD_Svc2F_OverrideAFSAltSource</code>. The other stages are named after their role and identifier, on the pattern <code>OBD_Svc2F_Stage_&lt;role&gt;_&lt;DID&gt;</code>. In the table below, a name that starts with an ellipsis is the end of such a name: <code>…IMTV_E925</code> stands for <code>OBD_Svc2F_Stage_</code> followed by <code>IMTV_E925</code>.</p>
+<h3 id="permission"><span class="secno">2.4</span>Permission mask<a class="anchor" href="#permission" aria-label="Link to this section">#</a></h3>
+<p><code>OBD_Svc2F_IOControl_PermissionCalc</code> (<code>0x0007BF54</code>) computes a mask in the byte <code>0xFFFF9144</code>. It is updated in the diagnostic task. An item is accepted when <code>mask AND permission byte of the item</code> is not zero. Otherwise the ECU answers with the negative response code <code>0x22</code> (conditions not correct) and resets the override state of that item to 0. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation of the ECU</th>
+<th>Mask</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Extended access: <code>g_bOBD_ExtendedAccess_Active</code> (<code>0xFFFF91A6</code>) = 1, session type <code>0xFA</code></td>
+<td><code>0xE0</code></td>
+</tr>
+<tr>
+<td>Starter engaged: <code>RAM_g_bEngine_CrankMode</code> = 1</td>
+<td><code>0x80</code></td>
+</tr>
+<tr>
+<td>Pedal released and no gear engaged: <code>g_bSwitch_IVS_Inv</code> = 1 and <code>g_bSwitch_InGear</code> = 0</td>
+<td><code>0x40</code></td>
+</tr>
+<tr>
+<td>Any other case: pedal pressed, or gear engaged</td>
+<td><code>0x20</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The permission byte of an item is a sum of these bits.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Permission byte</th>
+<th>Accepted in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xE0</code></td>
+<td>all situations</td>
+</tr>
+<tr>
+<td><code>0xC0</code></td>
+<td>extended access, cranking, idle in neutral</td>
+</tr>
+<tr>
+<td><code>0x60</code></td>
+<td>extended access, idle in neutral, any other case; never during cranking</td>
+</tr>
+<tr>
+<td><code>0x40</code></td>
+<td>extended access, idle in neutral</td>
+</tr>
+</tbody>
+</table></div>
+<p>The polarity of the two inputs is confirmed by a recorded drive. The switch bit <code>NOT_IDLE</code> = 0 goes with a mean pedal position of 0.1 to 0.2 % (pedal released), and <code>NOT_IDLE</code> = 1 with a mean of 15 %. <code>INGEAR_SW</code> = 0 means neutral or not engaged. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-log" href="sources.html#src-log" title="Measurement recorded on the vehicle"><b>Log</b> switch bits against pedal position</a></p>
+<p>Three consequences:</p>
+<ul>
+<li>Pressing the accelerator or engaging a gear cancels an override that needs idle in neutral. The state returns to 0 at each computation, and the vehicle returns to its normal behaviour. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The override does not come back by itself when the conditions return. The request must be sent again.</li>
+<li>The case "clutch pressed, gear engaged, vehicle stopped" is not covered. Depending on the value of <code>g_bSwitch_InGear</code> in that situation, the override may be refused. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The way this switch is computed is described in <a href="switches.html">Switch inputs</a>.</li>
+</ul>
+<h3 id="lifetime"><span class="secno">2.5</span>Lifetime, sessions and time-out<a class="anchor" href="#lifetime" aria-label="Link to this section">#</a></h3>
+<p>No countdown specific to a <code>0x2F</code> override has been found. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> What ends an override depends on the diagnostic session.</p>
+<ul>
+<li><strong>Default session</strong> (<code>g_bOBD_DiagSessionIndex</code> = 0, at <code>0xFFFF91A7</code>). The time-out of service <code>0x3B</code> is not armed. An override stays active until control is returned, permission is lost, or the ignition is switched off.</li>
+<li><strong>Another session</strong> (index not 0). The time-out of service <code>0x3B</code> counts <code>0x271</code> = 625 calls of the diagnostic dispatcher. When it expires, the ECU returns to the default session and clears all overrides: <code>OBD_DiagSession_Set</code> (<code>0x0007DB62</code>) calls <code>OBD_Svc2F_ClearAllOverrides</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The duration of 625 calls in seconds is not measured.</li>
+<li><strong>Recommended practice.</strong> Send the request again about once per second while the control lasts. This costs nothing, and it restores the override after a short loss of permission.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-2"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 204" width="720" height="204" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi219" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha219" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr219" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm219" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="131.6" y1="26" x2="131.6" y2="162" stroke="#e3e6ea"/><text x="131.6" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="189" y1="26" x2="189" y2="162" stroke="#e3e6ea"/><text x="189" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="246.5" y1="26" x2="246.5" y2="162" stroke="#e3e6ea"/><text x="246.5" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="303.9" y1="26" x2="303.9" y2="162" stroke="#e3e6ea"/><text x="303.9" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="361.4" y1="26" x2="361.4" y2="162" stroke="#e3e6ea"/><text x="361.4" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="418.8" y1="26" x2="418.8" y2="162" stroke="#e3e6ea"/><text x="418.8" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="476.2" y1="26" x2="476.2" y2="162" stroke="#e3e6ea"/><text x="476.2" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="533.7" y1="26" x2="533.7" y2="162" stroke="#e3e6ea"/><text x="533.7" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="591.1" y1="26" x2="591.1" y2="162" stroke="#e3e6ea"/><text x="591.1" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="648.6" y1="26" x2="648.6" y2="162" stroke="#e3e6ea"/><text x="648.6" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">18</text><line x1="706" y1="26" x2="706" y2="162" stroke="#e3e6ea"/><text x="706" y="177" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="131.6" y1="162" x2="706" y2="162" stroke="#444c56" stroke-width="1.2"/><text x="418.8" y="196" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (s, illustrative)</text><text x="122.6" y="47" font-size="11" text-anchor="end" fill="#1f2328">Tester requests</text><line x1="131.6" y1="43" x2="706" y2="43" stroke="#e3e6ea"/><path d="M189 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="194" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">state 7</text><path d="M255.1 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="260.1" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">again</text><path d="M321.2 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="326.2" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">again</text><path d="M418.8 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="423.8" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">refused</text><path d="M476.2 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="481.2" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">again</text><path d="M533.7 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="538.7" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">again</text><path d="M591.1 34 V52" stroke="#8f3a2b" stroke-width="2.2"/><text x="596.1" y="46.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">state 0</text><text x="122.6" y="81" font-size="11" text-anchor="end" fill="#1f2328">Pedal released, neutral</text><line x1="131.6" y1="87" x2="706" y2="87" stroke="#e3e6ea"/><path d="M131.6 67 L390.1 67 L390.1 87 L447.5 87 L447.5 67 L706 67" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="122.6" y="115" font-size="11" text-anchor="end" fill="#1f2328">Override state</text><rect x="131.6" y="98" width="57.4" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="160.3" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><rect x="189" y="98" width="201" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="289.6" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">7, value forced</text><rect x="390.1" y="98" width="86.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="433.2" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">0, cancelled</text><rect x="476.2" y="98" width="114.9" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="533.7" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">7</text><rect x="591.1" y="98" width="114.9" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="648.6" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><text x="122.6" y="149" font-size="11" text-anchor="end" fill="#1f2328">Idle setpoint</text><rect x="131.6" y="132" width="57.4" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="160.3" y="148.5" font-size="10.5" text-anchor="middle" fill="#5f6770">computed</text><rect x="189" y="132" width="201" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="289.6" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">900 rpm, forced</text><rect x="390.1" y="132" width="86.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="433.2" y="148.5" font-size="10.5" text-anchor="middle" fill="#5f6770">computed</text><rect x="476.2" y="132" width="114.9" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="533.7" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">900 rpm</text><rect x="591.1" y="132" width="114.9" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="648.6" y="148.5" font-size="10.5" text-anchor="middle" fill="#5f6770">computed</text><line x1="390.1" y1="24" x2="390.1" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="390.1" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pedal pressed</text><line x1="591.1" y1="24" x2="591.1" y2="162" stroke="#7a828c" stroke-dasharray="4 3"/><text x="591.1" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">control returned</text></svg></div><figcaption><b>Figure 2.</b> Life of an idle override in the default session. The time scale is illustrative. The override holds while the pedal is released and the gearbox in neutral. Pressing the pedal cancels it at once; a request sent meanwhile is refused; the next request after the conditions return restores it.</figcaption></figure>
+<figure class="fig fig-timing" id="fig-3"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 136" width="720" height="136" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi220" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha220" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr220" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm220" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="111.1" y1="26" x2="111.1" y2="94" stroke="#e3e6ea"/><text x="111.1" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="185.5" y1="26" x2="185.5" y2="94" stroke="#e3e6ea"/><text x="185.5" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="259.9" y1="26" x2="259.9" y2="94" stroke="#e3e6ea"/><text x="259.9" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="334.2" y1="26" x2="334.2" y2="94" stroke="#e3e6ea"/><text x="334.2" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="408.6" y1="26" x2="408.6" y2="94" stroke="#e3e6ea"/><text x="408.6" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">400</text><line x1="482.9" y1="26" x2="482.9" y2="94" stroke="#e3e6ea"/><text x="482.9" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="557.3" y1="26" x2="557.3" y2="94" stroke="#e3e6ea"/><text x="557.3" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">600</text><line x1="631.6" y1="26" x2="631.6" y2="94" stroke="#e3e6ea"/><text x="631.6" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">700</text><line x1="706" y1="26" x2="706" y2="94" stroke="#e3e6ea"/><text x="706" y="109" font-size="10.5" text-anchor="middle" fill="#5f6770">800</text><line x1="111.1" y1="94" x2="706" y2="94" stroke="#444c56" stroke-width="1.2"/><text x="408.6" y="128" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of the diagnostic dispatcher since the last session request</text><text x="102.1" y="47" font-size="11" text-anchor="end" fill="#1f2328">Diagnostic session</text><rect x="111.1" y="30" width="464.7" height="26" rx="2" fill="#59616b" stroke="#59616b"/><text x="343.5" y="46.5" font-size="10.5" text-anchor="middle" fill="#ffffff">session other than default</text><rect x="575.9" y="30" width="130.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="640.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">default session</text><text x="102.1" y="81" font-size="11" text-anchor="end" fill="#1f2328">All overrides</text><rect x="111.1" y="64" width="464.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="343.5" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">active</text><rect x="575.9" y="64" width="130.1" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="640.9" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">cleared</text><line x1="575.9" y1="24" x2="575.9" y2="94" stroke="#7a828c" stroke-dasharray="4 3"/><text x="575.9" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0x271 = 625 calls</text></svg></div><figcaption><b>Figure 3.</b> The only time-out found, in a session other than the default one. 625 calls of the diagnostic dispatcher after the last session request, the ECU falls back to the default session and clears every override. The period of one call is not measured.</figcaption></figure>
+<p><strong>Extended access.</strong> <code>g_bOBD_ExtendedAccess_Active</code> (<code>0xFFFF91A6</code>) equals 1 when the session index (<code>0xFFFF91A7</code>) equals 4 and <code>g_bOBD_DiagSubState</code> (<code>0xFFFF91A8</code>) equals 1: <code>OBD_ExtendedAccess_Update</code> (<code>0x0007E16C</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The session types are in a ROM table, <code>ROM_OBD_DiagSessionType_Table</code> (<code>0x00083B10</code>): <code>0x81</code>, <code>0x85</code>, <code>0x87</code>, <code>0xF0</code>, <code>0xFA</code>. The table is exposed by the identifier <code>0xD100</code>. How to enter this session is not analysed; it probably goes through service <code>0x3B</code>, perhaps with the security access of service <code>0x27</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> Extended access would allow an override with a gear engaged. It is not needed for the idle override.</p>
+<h2 id="descriptors"><span class="secno">3</span>The descriptor table<a class="anchor" href="#descriptors" aria-label="Link to this section">#</a></h2>
+<h3 id="layout-of-one-descriptor"><span class="secno">3.1</span>Layout of one descriptor<a class="anchor" href="#layout-of-one-descriptor" aria-label="Link to this section">#</a></h3>
+<p>Table <code>OBD_Svc2F_SignalDescriptors</code> (<code>0x00083910</code>), 31 entries of 16 bytes. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+0</code></td>
+<td>Data identifier</td>
+</tr>
+<tr>
+<td><code>+2</code></td>
+<td>Mask of the read service <code>0x22</code></td>
+</tr>
+<tr>
+<td><code>+4</code></td>
+<td>Minimum</td>
+</tr>
+<tr>
+<td><code>+6</code></td>
+<td>Maximum</td>
+</tr>
+<tr>
+<td><code>+8</code></td>
+<td>Permission byte, compared with the <a href="#permission">permission mask</a></td>
+</tr>
+<tr>
+<td><code>+0xB</code></td>
+<td>Size of the data: 1 or 2 bytes</td>
+</tr>
+<tr>
+<td><code>+0xC</code></td>
+<td>Pointer to the override state byte, <code>0xFFFF90E6</code> + entry number</td>
+</tr>
+</tbody>
+</table></div>
+<p>The value buffer of entry <em>n</em> is at <code>0xFFFF9105</code> + 2 x <em>n</em>. For entry 14 this gives <code>0xFFFF9121</code>.</p>
+<h3 id="the-31-items-signal-and-stage"><span class="secno">3.2</span>The 31 items: signal and stage<a class="anchor" href="#the-31-items-signal-and-stage" aria-label="Link to this section">#</a></h3>
+<p>The function names are those read in the code. A role marked <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> is deduced from the calling functions.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>DID</th>
+<th>Item</th>
+<th>Computed by, forced variable</th>
+<th>Override stage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x17E0</code></td>
+<td>Global injection multiplier: coefficient applied to the fuel quantity <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>ApplyInjectorScalingGlobalMultiplier</code> (<code>0x00042D26</code>), to <code>RAM_g_fInjectorScaling_GlobalMultiplier</code> (<code>0xFFFF745C</code>). Normal value: ROM constant <code>Injector_Scaling_Global_Multiplier</code> (<code>0x000CAAD4</code>)</td>
+<td><code>…InjectorScalingMultiplier_17E0</code> (<code>0x0007AFE2</code>)</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0xE911</code></td>
+<td>Final spark advance, after the rate limiter and the cylinder trims <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>SparkFinal_RateLimit_And_CylinderTrim_Apply</code> (<code>0x0004D84E</code>)</td>
+<td><code>CANSignal_WriteScaled</code>, at <code>0x0007B066</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0xE909</code></td>
+<td>Canister purge command: duty cycle of the purge valve <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>EVAP_Purge_Cmd_Compute</code> (<code>0x00036526</code>); denominator <code>RAM_g_fEVAP_Purge_FullScale</code> (<code>0xFFFF6BB8</code>)</td>
+<td><code>CANSignal_WriteRatio</code>, at <code>0x0007B16C</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0xE92F</code></td>
+<td>Exhaust gas recirculation command: requested position of the stepper motor <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>EGR_ComputeStepperCommand</code> (<code>0x000540DA</code>); reference <code>g_wEGRP_Steps</code> (<code>0xFFFF7EE8</code>)</td>
+<td><code>…EGRStepperCmd_E92F</code> (<code>0x0007B222</code>)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0xE91E</code></td>
+<td>Bitmap of the 4 injection channels: bits 0 to 3 are injectors 1 to 4 active; all forced on a fuel inhibit or by the immobiliser <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>UpdateRTOS_SysTickBitmapFromFuelEvents</code> (<code>0x0004894C</code>; a misleading inherited name, it is not a millisecond counter), to <code>0xFFFF770E</code> and <code>RAM_g_bRTOS_SysTickBitmapNonZero</code> (<code>0xFFFF770C</code>)</td>
+<td><code>CANSignal_WriteBitmap</code>, at <code>0x0007B2C0</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0xE906</code></td>
+<td>Fuel pump relay command <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>FuelPump_Relay_Update</code> (<code>0x00054AD6</code>), to <code>RAM_g_bFuelPump_Relay</code> (<code>0xFFFF7F2C</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>…FuelPumpRelay_E906</code> (<code>0x0007B384</code>)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>0xE925</code></td>
+<td>Variable intake flap (<abbr title="Intake Manifold Tuning Valve — Variable intake flap that changes the manifold&#x27;s tuning.">IMTV</abbr>) output <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>FUN_000987A8</code> (call at <code>0x000987B0</code>), to <code>g_bIMTV_Switch_Status</code> (<code>0xFFFF9FD8</code>), copied to a port bit</td>
+<td><code>…IMTV_E925</code> (<code>0x0007B3EC</code>)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0xE919</code></td>
+<td>Enable of the intake air temperature corrections; the flag is read by <code>IAT_CorrMultiMap_Compute</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; exact role <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>IAT_EGR_Delta_Compute</code> (<code>0x00098224</code>, inherited name), to <code>g_bIAT_Corr_Enable</code> (<code>0xFFFF9F9C</code>)</td>
+<td><code>…IATCorrEnable_E919</code> (<code>0x0007B454</code>)</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0xE91A</code></td>
+<td>Enable of the downstream oxygen sensor heater: the condition (engine speed, battery voltage, no cut-off) that allows the computation of <code>g_bO2S2_Heater_Control</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>FUN_00099982</code> (call at <code>0x000999DE</code>), to <code>0xFFFFA12B</code>, read by <code>FUN_000999EA</code></td>
+<td><code>…O2S2HeaterEnable_E91A</code> (<code>0x0007B4C0</code>)</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>0x17C6</code></td>
+<td>Air-conditioning compressor relay command <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>AC_Relay_OutputUpdate</code> (<code>0x0002E8B2</code>), to <code>RAM_g_bAC_Relay_Cmd</code> (<code>0xFFFF6784</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>ACRelay_WriteBoolean</code>, at <code>0x0007B520</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>0x17C9</code></td>
+<td>Steady malfunction indicator lamp <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>MIL_SteadyOn_Update</code> (<code>0x0005B822</code>)</td>
+<td><code>CANSignal_WriteBoolean</code>, at <code>0x0007B5A0</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>0x17CA</code></td>
+<td>Alternator charge light <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>FUN_00030938</code> (call at <code>0x0003098E</code>), to <code>g_bGEN_ChargeLight</code> (<code>0xFFFF68FE</code>)</td>
+<td><code>…ChargeLight_17CA</code> (<code>0x0007B600</code>)</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>0x16E8</code></td>
+<td>Alternator field duty cycle: excitation command <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> (read as <code>GEN_FC</code>)</td>
+<td><code>FUN_000304EC</code> (call at <code>0x0003056E</code>), to <code>g_wGenerator_FieldCoil_Duty</code> (<code>0xFFFF6810</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>…GenFieldDuty_16E8</code> (<code>0x0007B660</code>)</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>0xE915</code></td>
+<td>Swirl flaps (<abbr title="Intake Manifold Runner Control — Swirl/runner flaps in the intake manifold.">IMRC</abbr>) command <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>IMRC_ActiveCondition_Evaluate</code> (<code>0x00059494</code>)</td>
+<td><code>…IMRC_E915</code> (<code>0x0007B708</code>)</td>
+</tr>
+<tr>
+<td><strong>14</strong></td>
+<td><strong><code>0x096E</code></strong></td>
+<td><strong>Idle-speed setpoint</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>Idle_SpeedTarget_Ramp_Update</code> (<code>0x0003EDCE</code>), to <code>g_fIdle_Speed_Target</code> (<code>0xFFFF7130</code>)</td>
+<td><code>OBD_Svc2F_IdleTarget_OverrideApply</code> (<code>0x0007B770</code>)</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>0x097C</code></td>
+<td>Voltage requested from the alternator: regulation setpoint <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> (read as <code>GEN_DSD_V</code>)</td>
+<td><code>FUN_0002EAFC</code> (call at <code>0x0002EC0A</code>) and <code>FUN_0002FA06</code> (call at <code>0x0002FCB2</code>), to <code>g_wGEN_DSD_Voltage</code> (<code>0xFFFF67C0</code>)</td>
+<td><code>CANSignal_WriteU16</code>, at <code>0x0007B820</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>0x16CF</code></td>
+<td>Duty cycle of the oil control valve of the variable cam timing <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> (read as <code>VT_DUTY</code>)</td>
+<td><code>VCT_OCV_Feedback_Filter</code> (<code>0x0005B13A</code>), to <code>g_fCC_Switch_FilteredSignal</code> (<code>0xFFFF8280</code>, a doubtful name)</td>
+<td><code>…VCT_OCV_Duty_16CF</code> (<code>0x0007B8A6</code>)</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>0x17C3</code></td>
+<td>Cooling fan 1 relay <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>Fan_Relays_OutputUpdate</code> (<code>0x00098992</code>), to <code>RAM_g_bFAN1_Relay</code> (<code>0xFFFF9FE4</code>)</td>
+<td><code>OBD_Svc2F_Stage_Fan1Relay_17C3</code> (<code>0x0007B954</code>)</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>0x17C5</code></td>
+<td>Cooling fan 3 relay <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Same function (call at <code>0x000989CA</code>), to <code>g_bFAN3_Switch_Status</code> (<code>0xFFFF9FE6</code>)</td>
+<td><code>OBD_Svc2F_Stage_Fan3Relay_17C5</code> (<code>0x0007B9BC</code>)</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>0x17C4</code></td>
+<td>Cooling fan 2 relay <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Same function (call at <code>0x000989BE</code>), to <code>RAM_g_bFAN2_Relay</code> (<code>0xFFFF9FE5</code>)</td>
+<td><code>OBD_Svc2F_Stage_Fan2Relay_17C4</code> (<code>0x0007BA40</code>)</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>0x17E1</code></td>
+<td>Flag shown by bit <code>0x40</code> of identifier <code>0x1681</code>: a condition computed from the fuel cut-off, the brake and an input; read in particular by the idle spark correction <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>FUN_00018654</code> (call at <code>0x00018698</code>; named <code>DID1681Bit40_Src_Update</code> in the fan-control notes), to <code>RAM_g_bDID1681_Bit40_Src</code> (<code>0xFFFF6FA8</code>)</td>
+<td><code>OBD_Svc2F_Stage_DID1681Bit40_17E1</code> (<code>0x0007BAA8</code>)</td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>0x171E</code></td>
+<td>Byte 2 of a transmitted <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frame ("FlexFuel") <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; meaning <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>CAN_TX_PackSignals_FlexFuel</code> (<code>0x00069990</code>), to <code>g_bCAN_TxFlexFuel_Byte2</code> (<code>0xFFFF8C4E</code>)</td>
+<td><code>…CANTxFlexFuelByte2_171E</code> (<code>0x0007BB24</code>)</td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>0x171F</code></td>
+<td>Byte 3 of the same frame <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Same function (call at <code>0x0006999A</code>), to <code>g_bCAN_TxFlexFuel_Byte3</code> (<code>0xFFFF8C4F</code>)</td>
+<td><code>…CANTxFlexFuelByte3_171F</code> (<code>0x0007BB72</code>)</td>
+</tr>
+<tr>
+<td>23</td>
+<td><code>0x1721</code></td>
+<td>Word of a second transmitted frame, byte 0; role <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Same function (call at <code>0x000699A4</code>), to <code>g_bCAN_TxFrame2_Byte0</code> (<code>0xFFFF885C</code>, a float)</td>
+<td><code>…CANTxFrame2Byte0_1721</code> (<code>0x0007BBC0</code>)</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>0x1722</code></td>
+<td>Word of the second frame, byte 4; role <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Same function (call at <code>0x000699AE</code>), to <code>g_bCAN_TxFrame2_Byte4</code> (<code>0xFFFF8860</code>, a float)</td>
+<td><code>…CANTxFrame2Byte4_1722</code> (<code>0x0007BC60</code>)</td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>0x1724</code></td>
+<td>Cam position B: second cam position value, probably in degrees <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; the normal value is read from a ROM constant (<code>0x000BA9F0</code>), not from a sensor <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>VCT_Svc2F_OverrideSelect</code> (<code>0x0005B2A2</code>, call at <code>0x0005B378</code>), to <code>g_fVCT_ActualPos_B</code> (<code>0xFFFF8284</code>)</td>
+<td><code>…VCT_PosB_1724</code> (<code>0x0007BCDE</code>)</td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>0x1706</code></td>
+<td>Alternative lambda source: choice of the source of the lambda published by identifier <code>0x174E</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; shown by bit <code>0x40</code> of identifier <code>0x1706</code></td>
+<td><code>AFS_SelectLambdaSource_PID174E</code> (<code>0x0006963A</code>), to <code>RAM_g_bAFS_EqRatio_AltSourceSel</code> (<code>0xFFFF8C54</code>)</td>
+<td><code>OBD_Svc2F_OverrideAFSAltSource</code> (<code>0x0007BD34</code>)</td>
+</tr>
+<tr>
+<td>27</td>
+<td><code>0x1708</code></td>
+<td>Flag read by identifier <code>0x1708</code>: <code>g_bVCT_Mode</code>, which despite its name means "torque reduction by the stability control active" <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; normal value read from the ROM byte <code>0x000BA955</code> <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>VCT_Svc2F_OverrideSelect</code> (call at <code>0x0005B36C</code>), to <code>g_bVCT_Mode</code> (<code>0xFFFF82A5</code>)</td>
+<td><code>…VCT_Mode_1708</code> (<code>0x0007BDBE</code>)</td>
+</tr>
+<tr>
+<td>28</td>
+<td><code>0xFF01</code></td>
+<td>Vehicle-speed classifier 1: decoding state of a CAN speed identifier <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>CAN_VSS_SignalDecode_AndFuelInhibit</code> (<code>0x00038114</code>)</td>
+<td>identity stage, no effect</td>
+</tr>
+<tr>
+<td>29</td>
+<td><code>0xFF02</code></td>
+<td>Vehicle-speed classifier 2 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Same function</td>
+<td>identity stage, no effect</td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>0xFF03</code></td>
+<td>Vehicle-speed classifier 3 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td>Same function</td>
+<td>identity stage, no effect</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="the-31-items-format-limits-permission-risk"><span class="secno">3.3</span>The 31 items: format, limits, permission, risk<a class="anchor" href="#the-31-items-format-limits-permission-risk" aria-label="Link to this section">#</a></h3>
+<p>"Readable" says whether service <code>0x22</code> can read the same identifier back. The risk level is a judgement: "combustion" means the item acts on combustion, load or ignition; "actuator" an actuator or a load; "indicator" a lamp or an informative signal; "unclear" a signal whose role is not established.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>DID</th>
+<th>Size and scale</th>
+<th>Limits in the descriptor</th>
+<th>Permission</th>
+<th>Readable</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x17E0</code></td>
+<td>1 byte; the buffer holds <code>0x80</code> when not overridden; forced value: raw / 256 − 0.5 <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>no</td>
+<td>combustion</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0xE911</code></td>
+<td>signed 16 bits x 0.25°</td>
+<td>−120 to +240, hence −30° to +60° <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>0x60</code></td>
+<td>no</td>
+<td>combustion</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0xE909</code></td>
+<td>16 bits; <code>0x8000</code> = 100 % (x 0.0030518 %)</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0xE92F</code></td>
+<td>0 to 255 steps, on 2 bytes with the high byte at zero</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>0xE91E</code></td>
+<td>16 bits, bitmap</td>
+<td>not read</td>
+<td><code>0x40</code></td>
+<td>no</td>
+<td>combustion: equivalent to a cylinder cut-off test</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0xE906</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>combustion: stops the engine</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>0xE925</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0xE919</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0xE91A</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>0x17C6</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>0x17C9</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>no</td>
+<td>indicator</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>0x17CA</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>no</td>
+<td>indicator</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>0x16E8</code></td>
+<td>16 bits x 0.0030518 %</td>
+<td>not read</td>
+<td><code>0x40</code></td>
+<td>yes</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>0xE915</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td><strong>14</strong></td>
+<td><strong><code>0x096E</code></strong></td>
+<td>16 bits x 0.25 rpm; buffer <code>0xFFFF9121</code></td>
+<td>minimum 0, maximum <code>0xFFFF</code>: no effective limit <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td><code>0xC0</code></td>
+<td>yes</td>
+<td>combustion</td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>0x097C</code></td>
+<td>16 bits / 2048 V</td>
+<td>maximum <code>0x7800</code> = 15 V</td>
+<td><code>0x60</code></td>
+<td>yes</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>0x16CF</code></td>
+<td>16 bits; <code>0x8000</code> = 100 %; mask of service <code>0x22</code>: <code>0xFDF8</code></td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>yes</td>
+<td>combustion</td>
+</tr>
+<tr>
+<td>17</td>
+<td><code>0x17C3</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>0x17C5</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>0x17C4</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xC0</code></td>
+<td>no</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>0x17E1</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>no</td>
+<td>unclear</td>
+</tr>
+<tr>
+<td>21</td>
+<td><code>0x171E</code></td>
+<td>1 byte</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>yes</td>
+<td>indicator</td>
+</tr>
+<tr>
+<td>22</td>
+<td><code>0x171F</code></td>
+<td>1 byte</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>yes</td>
+<td>indicator</td>
+</tr>
+<tr>
+<td>23</td>
+<td><code>0x1721</code></td>
+<td>16 bits</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>yes</td>
+<td>indicator</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>0x1722</code></td>
+<td>16 bits</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>yes</td>
+<td>indicator</td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>0x1724</code></td>
+<td>1 byte x 0.13725</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>yes</td>
+<td>unclear</td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>0x1706</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>yes</td>
+<td>actuator</td>
+</tr>
+<tr>
+<td>27</td>
+<td><code>0x1708</code></td>
+<td>1 bit</td>
+<td>not read</td>
+<td><code>0xE0</code></td>
+<td>yes</td>
+<td>unclear</td>
+</tr>
+<tr>
+<td>28</td>
+<td><code>0xFF01</code></td>
+<td>not established</td>
+<td>maximum <code>0x200</code></td>
+<td><code>0xE0</code></td>
+<td>no</td>
+<td>indicator, no effect</td>
+</tr>
+<tr>
+<td>29</td>
+<td><code>0xFF02</code></td>
+<td>not established</td>
+<td>maximum <code>0x300</code></td>
+<td><code>0xE0</code></td>
+<td>no</td>
+<td>indicator, no effect</td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>0xFF03</code></td>
+<td>not established</td>
+<td>maximum <code>0x200</code></td>
+<td><code>0xE0</code></td>
+<td>no</td>
+<td>indicator, no effect</td>
+</tr>
+</tbody>
+</table></div>
+<p>"Not read" means that the minimum and maximum of that descriptor have not been read; it does not mean that there is none.</p>
+<h3 id="remarks-on-the-table"><span class="secno">3.4</span>Remarks on the table<a class="anchor" href="#remarks-on-the-table" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Entries 28 to 30.</strong> The descriptors exist and the ECU accepts the requests. But the three stages, <code>OBD_Svc2F_Stage_Identity_A</code> (<code>0x0007BE26</code>) and its twins with the suffixes <code>_B</code> (<code>0x0007BE1E</code>) and <code>_C</code> (<code>0x0007BE22</code>), simply return their input. No override has any effect in this ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Which of the three identifiers goes with which stage is not established.</li>
+<li><strong>Readback.</strong> Only 11 of the 31 identifiers are also readable with service <code>0x22</code>: <code>0x096E</code>, <code>0x097C</code>, <code>0x16CF</code>, <code>0x16E8</code>, <code>0x1706</code>, <code>0x1708</code>, <code>0x1724</code>, <code>0x171E</code>, <code>0x171F</code>, <code>0x1721</code>, <code>0x1722</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The other 20 are write-only outputs. The forced value cannot be read back; the effect has to be observed another way, for example the switch bits of identifier <code>0x1103</code> for the fans (see <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>).</li>
+<li><strong>Dangerous entries.</strong> Several entries drive outputs that can stall or damage an engine: injection (<code>0x17E0</code>, <code>0xE91E</code>), fuel pump (<code>0xE906</code>), spark advance (<code>0xE911</code>), cam timing (<code>0x16CF</code>), purge, exhaust gas recirculation. Only the idle entry <code>0x096E</code> is studied in detail here.</li>
+<li><strong>Other chapters.</strong> The fan relays are described in <a href="fan-control.html">Fan control</a>, the lamp in <a href="mil-dtc.html">MIL and fault codes</a>, the purge command in <a href="evap.html">Evaporative system</a>, the final spark advance in <a href="spark-timing.html">Spark timing</a>.</li>
+</ul>
+<h2 id="idle-override"><span class="secno">4</span>The idle-speed override<a class="anchor" href="#idle-override" aria-label="Link to this section">#</a></h2>
+<p>Service <code>0x2F</code> has an entry for the idle speed: identifier <code>0x096E</code>, the same identifier that service <code>0x22</code> reads under the community name <code>IDLE</code>. The ROM replaces the idle setpoint with the value sent. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> No ROM change and no reflash is needed.</p>
+<p>The idle function itself (setpoint tables, loads, spark and air regulation) is described in <a href="idle.html">Idle control</a>. This section keeps only what is needed to place the override.</p>
+<h3 id="where-the-override-sits"><span class="secno">4.1</span>Where the override sits<a class="anchor" href="#where-the-override-sits" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780.1 595" width="780.1" height="595" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi221" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha221" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr221" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm221" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 65 L106 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi221)"/><path d="M390 65 L390 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi221)"/><path d="M106 171.5 L106 182.5 Q106 188.5 112 188.5 L177.5 188.5 Q183.5 188.5 183.5 194.5 L183.5 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi221)"/><path d="M390 171.5 L390 182.5 Q390 188.5 384 188.5 L318.6 188.5 Q312.6 188.5 312.6 194.5 L312.6 205.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi221)"/><path d="M248 264.5 L248 298.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi221)"/><path d="M574.1 334.8 L490 334.8" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#aha221)"/><path d="M248 371 L248 405" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi221)"/><path d="M248 464 L248 498" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi221)"/><rect x="6" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="39.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Coolant temperature</text><rect x="290" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="390" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Loads</text><text x="390" y="40" font-size="11" text-anchor="middle" fill="#5f6770">air conditioning, steering,</text><text x="390" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">fans, electrical</text><rect x="6" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle_Speed_Target_Calculate</text><text x="106" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003E54E</text><text x="106" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fIdle_Speed_Calculated</text><text x="106" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7140</text><rect x="290" y="99" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="390" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle_TargetFloor_Compute</text><text x="390" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003E78C</text><text x="390" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIdle_TargetFloor_Max</text><text x="390" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7144</text><rect x="6" y="205.5" width="484" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="248" y="225.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Idle_SpeedTarget_Ramp_Update</text><text x="248" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003EDCE</text><text x="248" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIdle_Speed_Target_PreOverride 0xFFFF71E8</text><rect x="6" y="298.5" width="484" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="248" y="332" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">OBD_Svc2F_IdleTarget_OverrideApply</text><text x="248" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0007B770</text><rect x="574.1" y="298.5" width="200" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="674.1" y="318.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Tester, identifier 0x096E</text><text x="674.1" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">state 5 or 7, raw = rpm x 4</text><text x="674.1" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_wOBD_Svc2F_IdleTarget_Raw</text><text x="674.1" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF9121</text><rect x="6" y="405" width="484" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="248" y="425" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Final setpoint</text><text x="248" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fIdle_Speed_Target</text><text x="248" y="452.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7130</text><rect x="6" y="498" width="484" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="248" y="518" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">More than 60 readers</text><text x="248" y="532" font-size="11" text-anchor="middle" fill="#5f6770">idle spark, fuel return after cut-off,</text><text x="248" y="545.5" font-size="11" text-anchor="middle" fill="#5f6770">monitors, CAN frame 0x201</text><text x="532.1" y="329.8" font-size="10.5" text-anchor="middle" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">forced value</text><rect x="8" y="571" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="581" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="571" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="581" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="571" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="581" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="571" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="356.1" y="581" font-size="10" fill="#5f6770">actuator / output</text><rect x="450.7" y="571" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="480.7" y="581" font-size="10" fill="#5f6770">other module</text><rect x="558.4" y="571" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="588.4" y="581" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> The idle setpoint chain and the place of the override. The stage comes after the ramp, so it replaces the result of all the normal logic. Every consumer reads the final setpoint, so a forced value changes the setpoint consistently everywhere.</figcaption></figure>
+<ul>
+<li><code>Idle_Speed_Target_Calculate</code> (<code>0x0003E54E</code>) reads the "In-Gear" table (<code>0x000946C8</code>) or the "Not-In-Gear" table (<code>0x000946D4</code>) according to <code>g_bSwitch_InGear</code>, adds <code>g_fIdle_SVT_BaseAdv_Max</code> (<code>0xFFFF71A4</code>) and limits the result by <code>ROM_Idle_Speed_Max</code>. The result is <code>g_fIdle_Speed_Calculated</code> (<code>0xFFFF7140</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The stock tables give 720 rpm when warm.</li>
+<li>The added offset is <code>g_fIdle_SVT_BaseAdv_Max</code> = the larger of <code>0xFFFF7138</code> and <code>0xFFFF7134</code>, computed by <code>SVT_BaseAdv_MaxSelect</code> (<code>0x0003F84E</code>).</li>
+<li><code>Idle_TargetFloor_Compute</code> (<code>0x0003E78C</code>) gives a floor of the setpoint from the loads: <code>RAM_g_fIdle_TargetFloor_Max</code> (<code>0xFFFF7144</code>).</li>
+<li><code>Idle_SpeedTarget_Ramp_Update</code> (<code>0x0003EDCE</code>, formerly <code>FUN_0003EDCE</code>) ramps the setpoint towards the floor or the calculated value, in steps of 0.6 to 15 rpm per call (ROM constants from <code>0x000D6AA0</code> to <code>0x000D6AC8</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The call period, in the task <code>ECU_PeriodicTask_Main</code>, is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The ramp chooses the value and the rate from the fuel cut-off, the brake (<code>g_bSwitch_BOO</code>), the gear, the air-conditioning conditions and the flags <code>RAM_g_bDFCO_DiagInhibit_*</code>. When the flag <code>_C</code> or <code>_D</code> is active, the setpoint is forced to 2000 rpm (constant <code>0x44FA</code>). <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The override comes after all this and replaces the result.</li>
+<li>The ramp also exists in a second copy of the code, <code>FUN_000B3314</code>, called by <code>FUN_000AF25C</code>, which calls the same override stage. This variant, in the upper area of the ROM, is not analysed. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<div class="callout c-note"><div class="c-label">Note</div><p>A log recorded on a vehicle shows 900 to 1120 rpm in neutral when warm (coolant 82 to 91 °C, pedal released: about 12,000 rows at 900 rpm, 10,600 at 1000 rpm, 800 at 1100 rpm), against 720 rpm in the stock table. The difference comes from the added offset above, or from another calibration in that vehicle, or both. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> <a class="src src-log" href="sources.html#src-log" title="Measurement recorded on the vehicle"><b>Log</b> idle in neutral, warm engine</a> Reading the five setpoint variables of the figure by address settles it.</p>
+</div>
+<h3 id="mechanism"><span class="secno">4.2</span>Mechanism<a class="anchor" href="#mechanism" aria-label="Link to this section">#</a></h3>
+<p>Entry 14 of the descriptor table is identifier <code>0x096E</code>: 2 bytes, permission byte <code>0xC0</code>. At each computation of the setpoint, <code>OBD_Svc2F_IdleTarget_OverrideApply</code> (<code>0x0007B770</code>, formerly <code>FUN_0007B770</code>) does three things. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li>It tests the permission. If permission is denied, it resets the override state to 0.</li>
+<li>In state 0 (no override), it copies the setpoint divided by 0.25 into <code>g_wOBD_Svc2F_IdleTarget_Raw</code> (<code>0xFFFF9121</code>). The buffer therefore always follows the computed setpoint.</li>
+<li>In state 5 (freeze) or 7 (short-term adjustment), it returns the 16-bit value at <code>0xFFFF9121</code> x 0.25 as the setpoint. The caller then writes it to <code>0xFFFF7130</code>.</li>
+</ol>
+<p>The state received in the request is stored in <code>g_bOBD_Svc2F_IdleTarget_CtrlState</code> (<code>0xFFFF90F4</code>). For state 7, the 2 data bytes are copied to <code>0xFFFF9121</code>. In state 5 no data is needed: because the buffer followed the computed setpoint until then, the setpoint simply stays at its last computed value. This is a way to freeze the current idle.</p>
+<pre><code class="language-text">raw = rpm x 4            16 bits, most significant byte first
+
+ 700 rpm -&gt; 0x0AF0        900 rpm -&gt; 0x0E10       1200 rpm -&gt; 0x12C0
+ 800 rpm -&gt; 0x0C80       1000 rpm -&gt; 0x0FA0
+</code></pre>
+<h3 id="frames"><span class="secno">4.3</span>Frames<a class="anchor" href="#frames" aria-label="Link to this section">#</a></h3>
+<p>Requests go to the CAN identifier <code>0x7E0</code>, responses come from <code>0x7E8</code>. The first byte is the length byte of the transport layer.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Request</th>
+<th>Expected positive response</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Force 900 rpm</td>
+<td><code>06 2F 09 6E 07 0E 10 00</code></td>
+<td><code>06 6F 09 6E 07 0E 10</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Force 1000 rpm</td>
+<td><code>06 2F 09 6E 07 0F A0 00</code></td>
+<td><code>06 6F 09 6E 07 0F A0</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Freeze</td>
+<td><code>06 2F 09 6E 05 xx xx 00</code></td>
+<td><code>06 6F 09 6E 05 ...</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Return control to the ECU</td>
+<td><code>06 2F 09 6E 00 00 00 00</code></td>
+<td><code>06 6F 09 6E 00 ...</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Refusal: conditions not met</td>
+<td>none</td>
+<td><code>03 7F 2F 22</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The response code <code>0x22</code> is the one that <code>OBD_Svc2F_IOControl_Execute</code> sends. The other details (exact length of the request that returns control, presence of data bytes for state 0) are to be verified at the first test. The form with 6 useful bytes shown above is the one to try first.</p>
+<h3 id="limits-and-release"><span class="secno">4.4</span>Limits and release<a class="anchor" href="#limits-and-release" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Conditions.</strong> With the permission byte <code>0xC0</code>, the override is accepted during cranking, at idle in neutral with the pedal released, and in extended access. It is refused in any other case. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Value.</strong> The descriptor has a minimum of 0 and a maximum of <code>0xFFFF</code>. The ECU therefore does not limit the forced setpoint. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The host has to do it.</li>
+<li><strong>Release.</strong> Any of these ends the override: a request with state 0; pressing the pedal; engaging a gear; the session time-out described <a href="#lifetime">above</a>; switching the ignition off. After a release by loss of permission, the request must be sent again.</li>
+<li><strong>Ramp.</strong> A forced value replaces the result of the ramp. The ECU does not smooth the step; the host has to ramp.</li>
+</ul>
+<h3 id="what-follows-the-forced-setpoint"><span class="secno">4.5</span>What follows the forced setpoint<a class="anchor" href="#what-follows-the-forced-setpoint" aria-label="Link to this section">#</a></h3>
+<p>More than 60 places read <code>g_fIdle_Speed_Target</code> (<code>0xFFFF7130</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> Among them:</p>
+<ul>
+<li><code>Idle_SparkCorrection_RPMError_Compute</code> (<code>0x000516B0</code>) and <code>Idle_SparkLimit_Compute</code>: the fast idle loop, a spark correction proportional to the error "engine speed minus setpoint". A rising setpoint removes idle spark advance, a falling one adds some;</li>
+<li><code>DFCO_ExitRPM_Compute</code>: the engine speed at which fuel returns after a deceleration cut-off depends on the setpoint (see <a href="dfco.html">Deceleration fuel cut-off</a>);</li>
+<li><code>Idle_RPMRange_Check</code>, the functions <code>SparkTransient_*</code>, and the load models <code>FUN_0003AB80</code> and <code>FUN_0003ACC0</code>;</li>
+<li><code>CAN_TX_0x201_UpdateRPMSource</code>: keeps the engine speed published in the frame <code>0x201</code> close to the setpoint;</li>
+<li>two error timers, <code>Idle_RPMError_Timer_Update_A</code> (<code>0x00066778</code>) and its twin with the suffix <code>_B</code> (<code>0x0006E282</code>), probably the idle monitoring of the diagnostics. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> With a forced setpoint they judge the error against the forced value, not the original one.</li>
+</ul>
+<p>The function that turns the speed error into air has not been located by these notes: the throttle opening and the additive contribution <code>RAM_g_fDBW_AdditiveTP_Pct</code>. Its source, <code>0xFFFF8108</code>, is referenced only by literals. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> How fast the engine follows a new setpoint is therefore unknown and has to be observed, not calculated.</p>
+<h3 id="other-overrides-that-move-the-idle"><span class="secno">4.6</span>Other overrides that move the idle<a class="anchor" href="#other-overrides-that-move-the-idle" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>DID</th>
+<th>Effect on idle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x097C</code></td>
+<td>Alternator voltage request: electrical load, hence torque to overcome. Accepted in all situations except cranking</td>
+</tr>
+<tr>
+<td><code>0x16E8</code></td>
+<td>Alternator field duty cycle: same effect, accepted only at idle in neutral</td>
+</tr>
+<tr>
+<td><code>0x17C6</code></td>
+<td>Air-conditioning relay: adds a real load and raises the floor of the setpoint (<code>Idle_TargetFloor_Compute</code>)</td>
+</tr>
+<tr>
+<td><code>0x17C3</code> to <code>0x17C5</code></td>
+<td>Fan relays 1 to 3: real loads; they may raise the setpoint</td>
+</tr>
+<tr>
+<td><code>0x17E1</code></td>
+<td>Flag <code>0xFFFF6FA8</code>: when it is 1, the idle spark correction is cut <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xE925</code>, <code>0xE915</code></td>
+<td>Variable intake flap and swirl flaps: act on cylinder filling</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="comparison-with-other-ways-to-change-the-idle-speed"><span class="secno">4.7</span>Comparison with other ways to change the idle speed<a class="anchor" href="#comparison-with-other-ways-to-change-the-idle-speed" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Live</th>
+<th>Complexity</th>
+<th>Risks</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service <code>0x2F</code>, identifier <code>0x096E</code></td>
+<td>yes</td>
+<td>low: one frame</td>
+<td>setpoint not limited by the ECU <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>; needs neutral and pedal released</td>
+<td>recommended for exploring</td>
+</tr>
+<tr>
+<td>Edit the tables <code>Idle Speed In-Gear</code> and <code>Not-In-Gear</code> (<code>0x000D6C9C</code>, <code>0x000D6CDC</code>) and reflash</td>
+<td>no, permanent</td>
+<td>medium</td>
+<td>reflash, checksums</td>
+<td>to change the default once the right value is known</td>
+</tr>
+<tr>
+<td>Write to RAM</td>
+<td>impossible: no service</td>
+<td>none</td>
+<td>none</td>
+<td>excluded</td>
+</tr>
+<tr>
+<td>Decoy the coolant temperature with a series resistor</td>
+<td>yes, crude</td>
+<td>low</td>
+<td>changes the whole engine: enrichment, cam timing, fans</td>
+<td>not recommended</td>
+</tr>
+<tr>
+<td>Add loads: air conditioning, fans, alternator through <code>0x097C</code></td>
+<td>partial</td>
+<td>low</td>
+<td>real loads; the floor rises in steps</td>
+<td>not a continuous control</td>
+</tr>
+<tr>
+<td>ROM emulator</td>
+<td>yes</td>
+<td>high, hardware</td>
+<td>outside the scope</td>
+<td>excluded</td>
+</tr>
+</tbody>
+</table></div>
+<p>The strategy that follows: explore with the override, find the wanted setpoint as a function of temperature, then write it into the tables by a reflash if the need is permanent.</p>
+<h3 id="host-side"><span class="secno">4.8</span>Host side<a class="anchor" href="#host-side" aria-label="Link to this section">#</a></h3>
+<p>The host is an application on the diagnostic CAN bus, for example a single-board computer with a CAN interface, that sends the frames above. The general <a href="#safety">safety rules</a> apply, with these idle-specific values.</p>
+<ol>
+<li>Force only when the conditions are also met on the host side: <code>NOT_IDLE</code> = 0 (switch word 6, bit 12), <code>INGEAR_SW</code> = 0, engine speed above 400 rpm, coolant above 60 °C. Otherwise return control.</li>
+<li>Limit the setpoint, for example between 600 and 1500 rpm.</li>
+<li>Ramp, for example 25 rpm every 100 ms to start with, to be adjusted from observation.</li>
+<li>Verify: the readback of identifier <code>0x096E</code> must show the forced value within about 100 ms.</li>
+<li>Watch the engine speed and the knock retard.</li>
+</ol>
+<pre><code class="language-text">send_idle_setpoint(rpm):                  rpm = 0 means &quot;return control&quot;
+    frame = [06, 2F, 09, 6E, ...]         single frame, 6 useful bytes, to 0x7E0
+    if rpm &lt;= 0:
+        state = 00                        return control to the ECU
+    else:
+        rpm   = clamp(rpm, 600, 1500)     limits of the host: the ECU has none
+        raw   = rpm x 4
+        state = 07                        short-term adjustment
+        data  = [raw high byte, raw low byte]
+
+on reception from 0x7E8:
+    6F 09 6E ...    override accepted
+    7F 2F nn        refused, nn = response code (22 = conditions not met):
+                    the host marks the override as released
+</code></pre>
+<p>A receive loop written for logging only knows the responses <code>41</code>, <code>62</code>, <code>63</code> and <code>7F 23</code>; the two cases above have to be added.</p>
+<p>Service <code>0x2F</code> goes through the same diagnostic dispatcher and the same transport context as the read requests. It must be sent between two polling requests, not while a memory-read request is pending (see <a href="polling.html">Logging throughput</a>). One request per setpoint change, at most 10 per second, plus a renewal about once per second is enough: the load on the bus is negligible.</p>
+<h3 id="test-plan"><span class="secno">4.9</span>Test plan<a class="anchor" href="#test-plan" aria-label="Link to this section">#</a></h3>
+<p>Conditions: no load, vehicle immobilised, parking brake applied, neutral.</p>
+<ol>
+<li><strong>Read only.</strong> Read the five setpoint variables by address (<code>0xFFFF7140</code>, <code>0xFFFF7144</code>, <code>0xFFFF71E8</code>, <code>0xFFFF71A4</code>, <code>0xFFFF7130</code>, all floats) and explain the difference between the table value of 720 rpm and the observed idle.</li>
+<li><strong>Expected refusal.</strong> In gear or with the pedal pressed, send the request: the response <code>7F 2F 22</code> must come back.</li>
+<li><strong>Minimal override.</strong> Warm engine, neutral, pedal released: force the current value. Expect a <code>6F</code> response; check the readback of <code>0x096E</code>.</li>
+<li><strong>Steps of 50 rpm</strong> upwards, then downwards. Record <code>RPM</code>, <code>SPARKADV</code>, <code>KNOCKR</code>, <code>ETC_DSD</code>, <code>ETC_ACT</code>, <code>APP</code>, <code>FUELSYS</code> and <code>STFT</code> (the community names of the identifiers: engine speed, spark advance, knock retard, desired and actual throttle angle, pedal, fuel-system status, short-term trim). This characterises the regulation.</li>
+<li><strong>Cancellation.</strong> Press the pedal: the readback must return to the setpoint of the ECU.</li>
+<li><strong>Explicit return of control</strong> (state 0), and verification.</li>
+<li><strong>Loss of link.</strong> Close the host application without returning control and observe. The override must remain until the pedal or the gear: this confirms the lifetime described above.</li>
+</ol>
+<h2 id="spark"><span class="secno">5</span>Spark advance: what the stock ROM offers<a class="anchor" href="#spark" aria-label="Link to this section">#</a></h2>
+<p>One of the 31 items acts on ignition: entry 1, identifier <code>0xE911</code>. Its stage, <code>CANSignal_WriteScaled</code>, sits in <code>SparkFinal_RateLimit_And_CylinderTrim_Apply</code> (<code>0x0004D84E</code>): the rate-limited advance passes through the stage, and the result feeds the cylinder trims (see <a href="spark-timing.html">Spark timing</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A tester can therefore replace the final advance by one value, with the permission byte <code>0x60</code>: at idle in neutral or while driving, never during cranking. The descriptor range, −120 to +240 in units of 0.25°, gives −30° to +60°. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>This is an actuator test, not a calibration tool:</p>
+<ul>
+<li>it forces one number for all engine speeds and loads, where a spark table holds 210;</li>
+<li>the stage is at the end of the chain, after the knock retard and the other corrections have been applied, so a forced value replaces them too; <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>the identifier cannot be read back by service <code>0x22</code>.</li>
+</ul>
+<p>Its use has not been studied further. No native mechanism edits a spark table while the engine runs. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h2 id="proposal"><span class="secno">6</span>Proposal: live editing of a spark table<a class="anchor" href="#proposal" aria-label="Link to this section">#</a></h2>
+<div class="callout c-open"><div class="c-label">Open point</div><p>Everything in this section is a design study. The patch is not written, not assembled, not flashed and not tested. The addresses of the existing ROM objects are read in the stock ROM <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>; the choice of a RAM area, of a CAN identifier and of the hook is a proposal <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>. A bench ECU or a spare ECU is advisable before any test on a vehicle, and a backup of the original ROM is mandatory before any flash.</p>
+</div>
+<h3 id="the-idea"><span class="secno">6.1</span>The idea<a class="anchor" href="#the-idea" aria-label="Link to this section">#</a></h3>
+<p>The table engine of the ECU reads every table through a descriptor that holds a pointer to the data (see <a href="tables.html">Calibration tables</a>). The pointer is an ordinary 32-bit address. Flash and RAM live in the same address space, so the lookup code does not know, and does not care, where the data is.</p>
+<p>The proposal uses this. A one-off patch changes the pointer of one spark table so that it points to a copy in RAM. Added code fills the copy from the ROM table at start and listens to a CAN mailbox. A host application then sends one cell per frame. After the patch is flashed once, the values are driven over CAN without any reflash.</p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830.9 304" width="830.9" height="304" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi222" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha222" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr222" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm222" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="6" y="99" width="818.9" height="167" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="15" y="113" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">PROPOSAL: NOT BUILT, NOT TESTED</text><path d="M218 35.5 L315.5 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi222)"/><path d="M515.5 35.5 L612.9 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi222)"/><path d="M415.5 65 L415.5 119" fill="none" stroke="#8f3a2b" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ahr222)"/><path d="M712.9 65 L712.9 119" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi222)"/><path d="M612.9 148.5 L515.5 148.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi222)"/><path d="M218 235 L706.9 235 Q712.9 235 712.9 229 L712.9 178" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi222)"/><rect x="18" y="6" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="118" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Only reader</text><text x="118" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkTable_Dispatch_HiFD_LoDet</text><text x="118" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000FBF80</text><rect x="315.5" y="6" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="315.5" y="6" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="417.5" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Descriptor</text><text x="417.5" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0009408C</text><text x="417.5" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">table pointer at 0x00094098</text><rect x="612.9" y="6" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="612.9" y="6" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="714.9" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Original table</text><text x="714.9" y="40" font-size="11" text-anchor="middle" fill="#5f6770">210 floats, 840 bytes</text><text x="714.9" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CF3D4</text><rect x="315.5" y="119" width="200" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="415.5" y="139" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">RAM copy, 840 bytes</text><text x="415.5" y="153" font-size="11" text-anchor="middle" fill="#5f6770">candidate 0xFFFF17E0</text><text x="415.5" y="166.5" font-size="11" text-anchor="middle" fill="#5f6770">not proven free</text><text x="712.9" y="139" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Added code, free ROM area</text><text x="712.9" y="153" font-size="11" text-anchor="middle" fill="#5f6770">copy at start, mailbox listener</text><text x="712.9" y="166.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0009A73C onwards</text><rect x="18" y="212" width="200" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="118" y="232.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Host application</text><text x="118" y="246.2" font-size="11" text-anchor="middle" fill="#5f6770">frame: cell index, float value</text><text x="266.7" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">reads through</text><text x="564.2" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">stock pointer</text><text x="421.5" y="95.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">patched pointer</text><text x="718.9" y="95.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">initial copy</text><text x="564.2" y="143.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">writes one cell</text><text x="465.5" y="230" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">CAN frame</text><rect x="8" y="280" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="290" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="280" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="280" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="290" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="280" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="256.8" y="290" font-size="10" fill="#5f6770">other module</text><rect x="334.5" y="280" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="364.5" y="290" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 5.</b> PROPOSAL, not built and not tested. The solid blocks exist in the stock ROM. The dashed arrows and the framed blocks are the additions: a pointer changed in the descriptor, a RAM copy whose location is not validated, added code, and a host application.</figcaption></figure>
+<h3 id="the-target-table"><span class="secno">6.2</span>The target table<a class="anchor" href="#the-target-table" aria-label="Link to this section">#</a></h3>
+<p>The table is <code>Spark Target | High Fuel Demand, Low-Det</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Spark Target High Fuel Demand, Low-Det</a>, the main advance table of a warm engine on good fuel.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data</td>
+<td><code>0x000CF3D4</code></td>
+<td>210 floats, most significant byte first: 14 engine-speed rows x 15 load columns = 840 bytes</td>
+</tr>
+<tr>
+<td>Load axis, 15 values</td>
+<td><code>0x000CF398</code></td>
+<td>0.1 to 1.0, irregular steps</td>
+</tr>
+<tr>
+<td>Engine-speed axis, 14 values</td>
+<td><code>0x000CF360</code></td>
+<td>500 to 7000 rpm in steps of 500</td>
+</tr>
+<tr>
+<td>Descriptor, 20 bytes (structure <code>struct_3d</code>)</td>
+<td><code>0x0009408C</code></td>
+<td><code>+0x0</code>: rows = 14; <code>+0x2</code>: columns = 15; <code>+0x4</code>: pointer to the speed axis <code>0x000CF360</code>; <code>+0x8</code>: pointer to the load axis <code>0x000CF398</code>; <code>+0xC</code>: pointer to the data, the field <code>TABLE_PTR</code>, = <code>0x000CF3D4</code>; <code>+0x10</code>: 0</td>
+</tr>
+<tr>
+<td>Reader, the only one</td>
+<td><code>SparkTable_Dispatch_HiFD_LoDet</code> (<code>0x000FBF80</code>)</td>
+<td>Calls the generic bilinear lookup with the descriptor <code>0x0009408C</code></td>
+</tr>
+<tr>
+<td>Caller of the reader</td>
+<td><code>FUN_0004E214</code> (<code>0x0004E214</code>)</td>
+<td>Selects between the fuel-demand and detonation variants; called from <code>ECU_RunMainTasks_PerCycle</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Values read: 18° at 500 rpm and load 0.1, 57.8° at 500 rpm and load 0.4, falling towards 20° to 26° at high speed and high load. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The pointer field, at <code>0x00094098</code> (<code>0x0009408C</code> + <code>0xC</code>), is the only reference to <code>0x000CF3D4</code>, and the descriptor <code>0x0009408C</code> is used only by <code>SparkTable_Dispatch_HiFD_LoDet</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It is a single, clean point of diversion.</p>
+<div class="callout c-note"><div class="c-label">Note</div><p><code>SparkTable_Dispatch_HiFD_LoDet_Blended</code> (<code>0x000FBFB0</code>) is a neighbouring reader, but it uses another descriptor (<code>0x00094050</code>, the "Low Fuel Demand, High-Det IMRC" table). The proposal does not touch it.</p>
+</div>
+<h3 id="the-diversion-of-the-read"><span class="secno">6.3</span>The diversion of the read<a class="anchor" href="#the-diversion-of-the-read" aria-label="Link to this section">#</a></h3>
+<p>Four bytes change in the ROM, at <code>0x00094098</code>:</p>
+<pre><code class="language-text">before: 00 0C F3 D4            points to 0x000CF3D4, the table in flash
+after : FF FF xx xx            points to the chosen RAM address
+</code></pre>
+<p>No function has to be reassembled. <code>MapLookup_BilinearInterpolate</code> (<code>0x000020DC</code>), used by the whole table engine, already follows the pointer of the descriptor at run time. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>What stays safe by construction:</p>
+<ul>
+<li>The axes (<code>0x000CF360</code>, <code>0x000CF398</code>) stay in ROM. Only the values change, not the shape of the table: no risk of a wrongly indexed speed or load. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The row and column counts stay in ROM (14 and 15). The lookup always reads 210 floats at the RAM address, so exactly 840 bytes must be reserved, no fewer.</li>
+<li>The format stays the same, 32-bit floats. A plain copy of the ROM table is a valid initial content.</li>
+<li>Advance increases are already rate-limited downstream by the ramp <code>Spark Final - Max Advance Rate</code> (see <a href="spark-timing.html">Spark timing</a>), so a jump of one cell should be smoothed. This is not verified with the added mechanism. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<h3 id="where-the-added-code-goes"><span class="secno">6.4</span>Where the added code goes<a class="anchor" href="#where-the-added-code-goes" aria-label="Link to this section">#</a></h3>
+<p>The ROM contains large areas filled with <code>0xFF</code>: erased, hence free. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Free region</th>
+<th>Size</th>
+<th>Remark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x0009A73C</code> to <code>0x000ADFFF</code></td>
+<td>80,068 bytes</td>
+<td>Closest to the spark tables (<code>0x000C0000</code> to <code>0x000F0000</code>); the one proposed</td>
+</tr>
+<tr>
+<td><code>0x000DE1AA</code> to <code>0x000ED35F</code></td>
+<td>61,878 bytes</td>
+<td>Alternative</td>
+</tr>
+<tr>
+<td><code>0x000B6CB8</code> to <code>0x000B7FFF</code></td>
+<td>4,936 bytes</td>
+<td>Too small alone; usable for a parameter table</td>
+</tr>
+<tr>
+<td><code>0x000FAFB4</code> to <code>0x000FB9CF</code></td>
+<td>2,588 bytes</td>
+<td>Same</td>
+</tr>
+</tbody>
+</table></div>
+<p>A few hundred bytes are enough: a copy of 840 bytes and a small state machine for the CAN frames. The region from <code>0x0009A73C</code> falls inside the checksum entry <code>0x00002000</code> to <code>0x000ADFFF</code> (see <a href="rom-layout.html">ROM layout</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="where-the-ram-copy-goes"><span class="secno">6.5</span>Where the RAM copy goes<a class="anchor" href="#where-the-ram-copy-goes" aria-label="Link to this section">#</a></h3>
+<p>This is the most uncertain point of the design. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>The RAM used by the program extends roughly from <code>0xFFFF0000</code> to <code>0xFFFFBFA0</code>, the initial top of the stack. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A scan of the whole ROM for direct references (16-bit and 32-bit literal reads, table cells) finds none in these intervals:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Interval without a reference found</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF17E0</code> to <code>0xFFFF1FFE</code></td>
+<td>2,079 bytes</td>
+</tr>
+<tr>
+<td><code>0xFFFF06FF</code> to <code>0xFFFF0DE5</code></td>
+<td>1,767 bytes</td>
+</tr>
+<tr>
+<td><code>0xFFFF1308</code> to <code>0xFFFF176F</code></td>
+<td>1,128 bytes</td>
+</tr>
+<tr>
+<td><code>0xFFFF4780</code> to <code>0xFFFF4BC7</code></td>
+<td>1,096 bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p>This does not prove that an interval is free:</p>
+<ul>
+<li>The processor has an addressing mode relative to a base register (<abbr title="Global Base Register — SH CPU register used as a base for GBR-relative addressing.">GBR</abbr>). About 3,600 instructions of this kind exist in the code. The scan does not resolve them, so part of the "unreferenced" areas may be used through that register.</li>
+<li>A variable reached only through a computed pointer (a base plus an index, where the base is itself a variable) does not appear in the scan either.</li>
+<li>No symbol table and no linker map exist to confirm it.</li>
+</ul>
+<p>The provisional choice is <code>0xFFFF17E0</code>: 2,079 bytes for 840 needed. A validation is mandatory before any test with the engine running:</p>
+<ol>
+<li><strong>Witness write off the vehicle.</strong> Flash a test ECU with the patch and run it for a long time in varied conditions, while watching every function, not only the spark advance: unexpected fault code, fan, cam timing, cruise control, gauge, counter. A collision with a live variable almost always shows up somewhere else than in the targeted function.</li>
+<li><strong>Poison marker.</strong> Before copying the table, write a recognisable pattern (for example <code>0xDEADBEEF</code> repeated) into the candidate area, and read it back by address for several minutes. A byte that changes by itself reveals a live variable.</li>
+<li><strong>Redundancy.</strong> Make the RAM base a parameter of the patch, so that another candidate can be tried quickly.</li>
+<li><strong>Fallback.</strong> If no area validates, shrink an existing structure that is proven not to matter for driving, for example a diagnostic buffer of 840 bytes or more used only by a service never called while driving (such as the scaling-data service <code>0x24</code>). This needs a separate study.</li>
+</ol>
+<h3 id="where-the-added-code-is-called"><span class="secno">6.6</span>Where the added code is called<a class="anchor" href="#where-the-added-code-is-called" aria-label="Link to this section">#</a></h3>
+<p>Two hooks are needed: one at start for the single copy, one periodic for the CAN frames. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li><strong>Initial copy.</strong> <code>ECU_KAM_ColdInit_AllModules</code> (<code>0x0001299C</code>) reinitialises the modules after the kept-alive memory is judged invalid; it does not run at every start. A point run at every start is better: <code>TASK_Init_Startup</code> (<code>0x00005BA4</code>), or, simpler and isolated, a call added in <code>CAN_Init_SubTask</code> (<code>0x00022024</code>), which <code>CAN_TaskScheduler</code> already calls once at initialisation. An "already copied" flag kept in the same RAM area makes sure the copy is done only once.</li>
+<li><strong>Periodic listening.</strong> <code>CAN_TaskScheduler</code> (<code>0x00013082</code>) runs dozens of small CAN tasks on each pass; its rate is not proven, of the order of 1 ms. A call inserted at the end of that list runs the new code at the same rate as the rest of the CAN handling.</li>
+</ul>
+<p>One free slot is needed to add the call without shifting the code that follows: an unused jump slot, or padding at the end of the function if there is some. The exact address has to be checked in the disassembly before the patch is written. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="the-can-write-channel"><span class="secno">6.7</span>The CAN write channel<a class="anchor" href="#the-can-write-channel" aria-label="Link to this section">#</a></h3>
+<p><strong>Identifier.</strong> The receive identifiers <code>0x100</code> and <code>0x101</code> (mailboxes 44 and 45) are documented as configured without a handler (see <a href="can-bus.html">CAN bus</a>). A later reading of the mailbox descriptor table did not agree with that: the identifier found at the expected place did not match. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The identifier must be verified again before it is chosen, to be sure that no hidden handler already uses it. Two options, in order of preference:</p>
+<ol>
+<li>Reuse a receive identifier that has no handler, after verification. No mailbox is added: the new code reads the buffer already filled by the CAN controller, with <code>HCAN_RX_ReadMailboxConsistent</code>.</li>
+<li>Add a dedicated mailbox. More invasive: <code>ROM_CAN_MailboxTable_Ch0/Ch1</code> and the number of mailboxes configured by <code>HCAN_ConfigMailboxesFromTable</code> must be enlarged.</li>
+</ol>
+<p><strong>Frame format</strong>, 8 bytes, a proposal <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>:</p>
+<pre><code class="language-text">byte 0    : cell index, 0 to 209; 0xFF = &quot;reload the whole table from ROM&quot;
+bytes 1-4 : new advance in degrees, 32-bit float, most significant byte first
+byte 5    : key byte
+bytes 6-7 : sequence counter, incremented by the sender (loss and replay detection)
+
+RAM address written = RAM base + index x 4
+index               = row x 15 + column          row-major order, as in the ROM
+</code></pre>
+<p><strong>Key byte.</strong> Unlike service <code>0x2F</code>, this channel has no permission mask: it is entirely added, so any frame with that identifier changes the spark advance. A fixed key byte (for example <code>0xA5</code>), checked by the added code, reduces the risk of an accidental write by noise, by another unit or by a generic CAN test. It is not a protection against a deliberate action.</p>
+<p><strong>Constraints on the write.</strong></p>
+<ul>
+<li>A 32-bit aligned write of one cell is atomic on this single-core processor when it is done with one 32-bit store, not byte by byte. No lock is then needed, even if an interrupt reads the same cell.</li>
+<li>One cell per frame. A change of several cells needs several frames. This is enough for fine adjustments.</li>
+<li>No range check exists on an added channel. The host must enforce the limits, for example −10° to +65°, consistent with the range of the table.</li>
+</ul>
+<p><strong>Host side.</strong></p>
+<pre><code class="language-text">write_cell(row, column, degrees):          frame to the chosen identifier, 8 bytes
+    index = row x 15 + column              0 to 209
+    data  = [index, float bytes 3..0, 0xA5, sequence high, sequence low]
+
+reload_table():                            index = 0xFF: copy the ROM table again
+
+read_back():                               memory read of 840 bytes at the RAM base,
+                                           compared with what was sent
+</code></pre>
+<p>The read-back uses the memory-read service on a block of 840 bytes (see <a href="polling.html">Logging throughput</a>).</p>
+<h3 id="building-and-flashing-the-patch"><span class="secno">6.8</span>Building and flashing the patch<a class="anchor" href="#building-and-flashing-the-patch" aria-label="Link to this section">#</a></h3>
+<p>The processor core is an SH-2E, with fixed 16-bit instructions and a publicly documented instruction set. No toolchain is assumed to be available.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Feasibility</th>
+<th>Remark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hand-written assembly, encoded by a small script</td>
+<td>recommended</td>
+<td>The code is a few dozen instructions: a copy loop and a small state machine. Full control, nothing to install</td>
+</tr>
+<tr>
+<td>GNU assembler for the <code>sh-elf</code> target, without a compiler</td>
+<td>to be verified <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>The assembler often keeps a target longer than the compiler does; it has to be built from source (a version from 2.35 to 2.38 still supports the target). Its disassembler can re-read the patch before the bytes are injected</td>
+</tr>
+<tr>
+<td>C compiler for the same target</td>
+<td>to be verified, heavier <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+<td>Needs an old compiler version (10 or earlier). Compile without a standard library, optimise for size, fix the load address (<code>0x0009A73C</code>) so that the branches are right, and extract the raw bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The patched image is then assembled in three steps:</p>
+<pre><code class="language-text">1. copy the assembled bytes (patch_code) to 0x0009A73C          added code
+2. write the RAM base (TABLE_RAM, 4 bytes) at 0x00094098        diversion of the read
+3. insert the call to the added code at the chosen hook         address to confirm first
+</code></pre>
+<p><strong>Checksums.</strong> The image has a checksum table of 35 entries, and all of them must be valid before flashing (see <a href="rom-layout.html">ROM layout</a>). The added code falls in the entry <code>0x00002000</code> to <code>0x000ADFFF</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The diverted pointer at <code>0x00094098</code> lies in the same entry. The original notes also cite an entry <code>0x000B7000</code> to <code>0x000F3FFF</code>, which contains the original table but not the pointer; the checksum table should be read again to confirm which entries change. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Flashing.</strong> The patched image is flashed like any other ROM (see <a href="boot-reflash.html">Reprogramming</a>).</p>
+<h3 id="test-plan-2"><span class="secno">6.9</span>Test plan<a class="anchor" href="#test-plan-2" aria-label="Link to this section">#</a></h3>
+<p>Steps of increasing risk:</p>
+<ol>
+<li><strong>Off the vehicle.</strong> Flash the patch on a bench ECU, engine not connected if possible. Check that the ECU starts normally: no lamp, no fault code, normal CAN traffic.</li>
+<li><strong>RAM validation</strong>: poison marker, long monitoring, all functions.</li>
+<li><strong>Read before write.</strong> Read the RAM table by address and check that it equals the ROM table right after start. This proves the initial copy.</li>
+<li><strong>Write a neutral cell.</strong> Write the value a cell already has, in a cell of low risk (high speed and load, far from idle). Read back, and check that nothing changes in the engine: an identical value is a negative control.</li>
+<li><strong>Small variation, warm engine, steady load.</strong> Plus or minus 2° in a cell visited continuously, for example 3000 rpm and load 0.25. Watch <code>RAM_g_fSparkFinal_Published</code>, <code>RAM_g_bHiDet_Mode</code> and <code>RAM_g_fKR_Retard</code> (see <a href="knock.html">Knock detection</a>) to confirm that the change is applied and does not trigger knock.</li>
+<li><strong>Return to the original</strong>: reload the table, and confirm by reading back.</li>
+<li><strong>Extend with care</strong> to the other cells, one cell at a time.</li>
+</ol>
+<h3 id="risks-and-limits"><span class="secno">6.10</span>Risks and limits<a class="anchor" href="#risks-and-limits" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>No range check in the ECU.</strong> Nothing prevents writing an absurd value, 500° for example, if the host does not limit it.</li>
+<li><strong>Persistence.</strong> The patch stays active as long as it is flashed, but the values do not: the initial copy reads the ROM table again at every start. A bad value does not survive a restart. This is intended, and safer.</li>
+<li><strong>Generic risk of a ROM patch.</strong> An error in an address or in the size of the code can make the ECU inoperative. A recovery procedure is required before the first test on a vehicle.</li>
+<li><strong>RAM area not proven free.</strong> The most fragile point; the validation must not be skipped.</li>
+<li><strong>Lasting change of behaviour.</strong> The patch changes how the "High Fuel Demand, Low-Det" advance is read. Only one reader of <code>0x000CF3D4</code> was found, but a reference search may miss an indirect access. The search should be repeated on the patched image before flashing. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h2 id="safety"><span class="secno">7</span>Conditions and safety<a class="anchor" href="#safety" aria-label="Link to this section">#</a></h2>
+<p>The rules below apply to any write to a running ECU, native or added.</p>
+<ol>
+<li><strong>Limits and ramp on the host side.</strong> The ECU does not limit the idle setpoint, and an added channel has no check at all.</li>
+<li><strong>Return control</strong> (state 0) when the host application exits, when the pedal is pressed, when a gear is engaged, and on a response code <code>0x22</code>.</li>
+<li><strong>Verify by reading back.</strong> The forced value must show in the readback within about 100 ms. Otherwise the override is not active.</li>
+<li><strong>Watch the engine</strong> while a value is forced: engine speed, knock retard, spark advance.</li>
+<li><strong>Test in order</strong>: vehicle immobilised first; bench ECU for any patch; a backup of the original ROM in all cases.</li>
+<li><strong>Leave the dangerous items alone.</strong> Injection (<code>0x17E0</code>, <code>0xE91E</code>), pump (<code>0xE906</code>), spark advance (<code>0xE911</code>), cam timing (<code>0x16CF</code>), purge and exhaust gas recirculation are to be used only after analysis, with the engine stopped or on a bench.</li>
+</ol>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>Forcing a spark advance or a fuel signal while driving can damage the engine or surprise the driver. The descriptor limits and the permission mask reduce the exposure; they do not make an arbitrary value safe.</p>
+</div>
+<h2 id="cross-check"><span class="secno">8</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The community sources say little about writing to a running ECU. The guide describes one live feature, the manual blending of a patched ROM. The forum mentions the idle air path. Neither describes service <code>0x2F</code> on this ECU.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Actuator tests by service <code>0x2F</code></td>
+<td>Nothing found in the guide or in the thread.</td>
+<td>31 items, with limits, permission and override stages.</td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Forcing the idle speed live</td>
+<td>Nothing found. Owners who want another idle speed edit the idle tables and reflash. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, AlexE</a></td>
+<td>Identifier <code>0x096E</code> forces the setpoint, in neutral with the pedal released.</td>
+<td>Not covered by the sources</td>
+</tr>
+<tr>
+<td>Idle speed in gear below the table value</td>
+<td>With 750 rpm out of gear and 900 rpm in gear in the tables, the engine settles near 800 to 820 rpm in gear, clutch pressed, and the spark advance drops. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.121, AlexE</a></td>
+<td>The setpoint is a ramp between a calculated value and a floor, and the spark correction follows the speed error. The in-gear switch is a computed value. The behaviour reported is on a modified calibration and was not reproduced.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Idle air path</td>
+<td>The effect of idle speed, power steering, air conditioning and purge is estimated as a volumetric flow, which a table turns into a throttle compensation; this is what keeps the engine from stalling. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, speeps</a></td>
+<td>The live-calibration notes did not locate the function that turns the speed error into air; the source of the additive throttle contribution is referenced only by literals. See <a href="idle.html">Idle control</a>.</td>
+<td>Not found in these notes; the sources give the direction to look</td>
+</tr>
+<tr>
+<td>Changing targets while driving</td>
+<td>Manual blending: on a patched ROM, the cruise control buttons blend each table with a second table, in steps, while driving; spark, cam timing and fuel targets can be explored without a flash. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Manual blending (AFR, VCT, Spark timing)</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.74, speeps</a></td>
+<td>The stock ROM has no such mechanism. It is a feature of a modified calibration.</td>
+<td>Not found in the ROM (stock)</td>
+</tr>
+<tr>
+<td>Editing a table cell by cell while driving</td>
+<td>Direct memory access "seems possible for live tuning", with hard work needed first. <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, pink-fr3ud</a></td>
+<td>No memory-write service exists. The proposal of this chapter redirects one table pointer to RAM and adds a write channel; it is not built.</td>
+<td>Agrees on the principle; open</td>
+</tr>
+<tr>
+<td>Reading memory by address</td>
+<td>The memory-read service needs a patched ROM. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Mode 23</a></td>
+<td>Used here only to read back a forced value or the RAM table. See <a href="logging.html#cross-check">What can be measured, and how</a>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Persistence of a live change</td>
+<td>A blended setting is a temporary state; the guide advises flashing a normal ROM back after exploring cam timing. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend VCT</a></td>
+<td>An override ends at ignition off; the RAM copy of the proposal is reloaded from ROM at every start.</td>
+<td>Agrees on the principle</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community explores live through a second set of tables and a blend ratio, which needs a patched ROM and changes a whole table at once. The stock ROM offers something narrower but already present: a tester can take over 31 signals, among them the idle setpoint, within conditions that the ECU enforces. The cell-by-cell editing studied here has no community equivalent for this ECU, and remains a proposal.</p>
+</div>
+<h2 id="open-points"><span class="secno">9</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exact format of the <code>0x2F</code> request (the parser is not located) and of the request that returns control</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>No limit on the forced idle value: descriptor minimum 0, maximum <code>0xFFFF</code></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Minimum and maximum of the other descriptors</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Function that turns the idle speed error into throttle opening</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Call period of <code>Idle_SpeedTarget_Ramp_Update</code> and of the permission computation; duration of 625 dispatcher calls</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Origin of the higher idle setpoint seen in a vehicle log (added offset, or another calibration)</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Behaviour with the clutch pressed, a gear engaged and the vehicle stopped</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Entry into the session of type <code>0xFA</code> (extended access): service <code>0x3B</code>, possibly with service <code>0x27</code></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Link between a forced idle and the diagnostic monitors (fault code P0505): the monitors read the final setpoint</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Identifiers accepted by service <code>0x2E</code>, and what security access unlocks</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>CAN identifier for the spark write channel (<code>0x100</code>, <code>0x101</code>, <code>0x102</code> or another): the CAN documentation and a later reading of the mailbox table disagree</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>A RAM area of 840 aligned bytes that is really free: candidates proposed, none proven</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Exact place and form of the execution hook: the principle is identified (<code>CAN_TaskScheduler</code>), the instruction to insert is not</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>A working SH-2E toolchain: none assumed, to be built</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Another consumer of <code>0x000CF3D4</code> through a path that a reference search does not see</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Behaviour when the value of a cell changes abruptly while driving</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<nav class="pager"><a class="prev" href="polling.html"><span>Previous</span>Logging throughput</a><a class="next" href="metrics.html"><span>Next</span>Metrics and formulas: reading a log</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#why-a-tester-can-take-control-of-an-actuator">Why a tester can take control of an actuator</a></li><li><a href="#live-calibration-compared-with-flash-edit-reflash">Live calibration compared with flash, edit, reflash</a></li><li><a href="#why-every-override-is-bounded-and-released">Why every override is bounded and released</a></li></ul></li><li><a href="#implementation">The write mechanisms of the stock ROM</a><ul><li><a href="#no-memory-write-service">No memory-write service</a></li><li><a href="#write-by-identifier-service-0x2e">Write by identifier: service 0x2E</a></li><li><a href="#service-0x2f-the-override-stage">Service 0x2F: the override stage</a></li><li><a href="#permission">Permission mask</a></li><li><a href="#lifetime">Lifetime, sessions and time-out</a></li></ul></li><li><a href="#descriptors">The descriptor table</a><ul><li><a href="#layout-of-one-descriptor">Layout of one descriptor</a></li><li><a href="#the-31-items-signal-and-stage">The 31 items: signal and stage</a></li><li><a href="#the-31-items-format-limits-permission-risk">The 31 items: format, limits, permission, risk</a></li><li><a href="#remarks-on-the-table">Remarks on the table</a></li></ul></li><li><a href="#idle-override">The idle-speed override</a><ul><li><a href="#where-the-override-sits">Where the override sits</a></li><li><a href="#mechanism">Mechanism</a></li><li><a href="#frames">Frames</a></li><li><a href="#limits-and-release">Limits and release</a></li><li><a href="#what-follows-the-forced-setpoint">What follows the forced setpoint</a></li><li><a href="#other-overrides-that-move-the-idle">Other overrides that move the idle</a></li><li><a href="#comparison-with-other-ways-to-change-the-idle-speed">Comparison with other ways to change the idle speed</a></li><li><a href="#host-side">Host side</a></li><li><a href="#test-plan">Test plan</a></li></ul></li><li><a href="#spark">Spark advance: what the stock ROM offers</a></li><li><a href="#proposal">Proposal: live editing of a spark table</a><ul><li><a href="#the-idea">The idea</a></li><li><a href="#the-target-table">The target table</a></li><li><a href="#the-diversion-of-the-read">The diversion of the read</a></li><li><a href="#where-the-added-code-goes">Where the added code goes</a></li><li><a href="#where-the-ram-copy-goes">Where the RAM copy goes</a></li><li><a href="#where-the-added-code-is-called">Where the added code is called</a></li><li><a href="#the-can-write-channel">The CAN write channel</a></li><li><a href="#building-and-flashing-the-patch">Building and flashing the patch</a></li><li><a href="#test-plan-2">Test plan</a></li><li><a href="#risks-and-limits">Risks and limits</a></li></ul></li><li><a href="#safety">Conditions and safety</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

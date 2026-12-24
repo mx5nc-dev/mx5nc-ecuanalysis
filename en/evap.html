@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuel vapour purge and leak detection · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/evap.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html" class="cur">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Auxiliaries</div>
+<h1>Fuel vapour purge and leak detection</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The petrol vapours of the tank are stored in a charcoal canister. When the engine runs, the <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> opens a purge valve and the intake vacuum draws the vapours in, where they burn with the normal mixture.</li>
+<li>The purge command is a percentage from 0 to 100, <code>RAM_g_fEVAP_Purge_Cmd</code>, sent to the valve as a pulse-width modulated signal. It comes from two target tables, <code>EVAP Target | Idle</code> and <code>EVAP Target | Not Idle</code>, corrected by the battery voltage and the intake air temperature.</li>
+<li>The purge brings fuel and air that nothing has measured. It is therefore allowed only when the closed-loop mixture control can correct the error.</li>
+<li>A leak detection pump puts the tank system under slight pressure. The ECU compares the pump current with the current measured on a reference orifice.</li>
+<li>Eleven fault codes belong to this system and all are enabled in the stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span>. There is no code for the fuel filler cap.</li>
+<li>The purge control, its output, the identifiers and the fault codes are established. The leak monitor is known by its main data flows only: its phases, durations and thresholds are not decoded.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="why-the-vapours-are-captured"><span class="secno">1.1</span>Why the vapours are captured<a class="anchor" href="#why-the-vapours-are-captured" aria-label="Link to this section">#</a></h3>
+<p>Petrol evaporates, especially when it is hot or after a drive. Without precautions the vapours would leave the tank. They are polluting (hydrocarbons) and they smell. Regulations therefore require two things: to capture the vapours, and to check regularly that the system is leak-tight.</p>
+<p>The system is called <abbr title="Evaporative emission control — System that captures fuel-tank vapours and purges them into the engine.">EVAP</abbr>, for evaporative emission control. Its parts, in the order the vapours travel:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fuel tank</td>
+<td>Where the petrol evaporates. It is sealed, not open to the air.</td>
+</tr>
+<tr>
+<td>Canister</td>
+<td>A box of activated charcoal. It absorbs the vapours like a sponge while the engine is off.</td>
+</tr>
+<tr>
+<td>Purge solenoid valve</td>
+<td>Opened by the ECU in pulses. The engine then draws in the vapours of the canister and burns them with the normal mixture. This is the purge.</td>
+</tr>
+<tr>
+<td>Leak detection pump</td>
+<td>A small pump that puts the system under slight pressure to check that it is leak-tight. It is fitted with a change-over valve.</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 989.7 291.5" width="989.7" height="291.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi187" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha187" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr187" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm187" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M184 35.5 L272.6 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><path d="M450.6 35.5 L539.1 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><path d="M717.1 35.5 L805.7 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><path d="M184 128.5 L272.6 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><path d="M361.6 99 L361.6 65" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><path d="M628.1 99 L628.1 65" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><path d="M539.1 128.5 L450.6 128.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)" marker-start="url(#ahi187)"/><path d="M894.7 65 L894.7 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><path d="M894.7 158 L894.7 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><path d="M805.7 222.8 L634.1 222.8 Q628.1 222.8 628.1 216.8 L628.1 158" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi187)"/><rect x="6" y="6" width="178" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fuel tank</text><text x="95" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">sealed; the petrol evaporates</text><rect x="272.6" y="6" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="361.6" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Charcoal canister</text><text x="361.6" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">stores the vapours</text><rect x="539.1" y="6" width="178" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="628.1" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Purge valve</text><text x="628.1" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">solenoid, driven in pulses</text><rect x="805.7" y="6" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="894.7" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Intake manifold</text><text x="894.7" y="40" font-size="11" text-anchor="middle" fill="#5f6770">the vacuum draws the vapours</text><text x="894.7" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">in</text><rect x="6" y="99" width="178" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="125.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Fresh air</text><text x="95" y="139.8" font-size="11" text-anchor="middle" fill="#5f6770">through a filter</text><rect x="272.6" y="99" width="178" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="361.6" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Leak detection pump</text><text x="361.6" y="133" font-size="11" text-anchor="middle" fill="#5f6770">pump, change-over valve,</text><text x="361.6" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">reference orifice</text><rect x="539.1" y="99" width="178" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="628.1" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ECU</text><text x="628.1" y="133" font-size="11" text-anchor="middle" fill="#5f6770">purge command</text><text x="628.1" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">leak monitor</text><rect x="805.7" y="99" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="894.7" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Combustion</text><text x="894.7" y="133" font-size="11" text-anchor="middle" fill="#5f6770">the vapours burn with the</text><text x="894.7" y="146.5" font-size="11" text-anchor="middle" fill="#5f6770">normal mixture</text><rect x="805.7" y="192" width="178" height="61.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="894.7" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Upstream oxygen</text><text x="894.7" y="228" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">sensor</text><text x="894.7" y="242" font-size="11" text-anchor="middle" fill="#5f6770">measures the mixture</text><text x="228.3" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">vapours</text><text x="367.6" y="85.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">air</text><text x="634.1" y="85.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">duty cycle</text><text x="494.8" y="123.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pump current</text><text x="716.9" y="217.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">mixture</text><rect x="8" y="267.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="277.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="267.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="277.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="267.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="277.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="341.4" y="267.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="371.4" y="277.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> Schematic of the system. Top row: the path of the vapours from the tank to the engine. Bottom row: what the ECU drives and what it reads. The pneumatic layout is the usual one for this kind of system; it is not taken from a Mazda diagram.</figcaption></figure>
+<p>Activated charcoal has a very large internal surface. The fuel molecules stick to it, and the air that leaves the canister is clean. The stock is limited: the canister fills while the car is parked and must be emptied from time to time, otherwise it saturates and the vapours escape.</p>
+<h3 id="the-purge"><span class="secno">1.2</span>The purge<a class="anchor" href="#the-purge" aria-label="Link to this section">#</a></h3>
+<p>The canister is emptied with the engine running. The purge valve connects the canister to the intake manifold. The manifold is under vacuum, so fresh air is drawn through the charcoal, takes the vapours with it and enters the engine.</p>
+<p>The valve is a solenoid: it is either open or closed. To obtain an intermediate flow, the ECU opens it in short pulses, many times per second. The share of the time during which the valve is open is the duty cycle: 0 % is closed, 100 % is fully open. This technique is pulse-width modulation.</p>
+<p>The purge has one difficulty. The air-flow meter measures the air that enters through the intake pipe, and the ECU computes the injection from it. The purge flow enters after the meter. Neither its air nor its fuel is counted, and its content is unknown: a saturated canister gives almost pure fuel vapour, an empty one gives almost only air.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>Suppose the purge brings an amount of fuel equal to 5 % of what the injectors deliver. The mixture becomes 5 % richer. The oxygen sensor sees it, the short-term fuel trim moves to about -5 %, and the injectors deliver 5 % less. The mixture is correct again. The numbers are illustrative.</p>
+</div>
+<p>Three rules follow, and all three are visible in the ROM:</p>
+<ul>
+<li>purge only when the closed-loop mixture control is active, because it is the only thing that can correct the error;</li>
+<li>adapt the opening to the operating point, with one table at idle and one off idle;</li>
+<li>check that the purge really flows: if the valve opens and the mixture does not move at all, something is wrong.</li>
+</ul>
+<h3 id="the-leak-test"><span class="secno">1.3</span>The leak test<a class="anchor" href="#the-leak-test" aria-label="Link to this section">#</a></h3>
+<p>The principle is the tyre test: pressurise, then see whether the pressure holds. A leak test can put the system under pressure with a pump, or under vacuum with the engine. This ECU uses a pump.</p>
+<p>The ECU does not measure the pressure directly. It measures the effort of the pump, which is its electric current. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The test works by comparison:</p>
+<ol>
+<li>the pump first blows through a small hole of known size, the reference orifice. The current measured there is the reference current;</li>
+<li>the change-over valve then connects the pump to the complete system: canister, pipes and tank;</li>
+<li>in a leak-tight system the pressure builds up and the pump works harder: the current rises above the reference. In a leaking system the air escapes and the pump works less: the current stays below.</li>
+</ol>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 320" width="700" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi188" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha188" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr188" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm188" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp188"><rect x="43.8" y="33" width="640.2" height="244"/></clipPath><rect x="43.8" y="34" width="128" height="242" fill="#f3f4f6"/><text x="107.8" y="269" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">reference orifice</text><line x1="43.8" y1="34" x2="43.8" y2="276" stroke="#e3e6ea"/><text x="43.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="171.8" y1="34" x2="171.8" y2="276" stroke="#e3e6ea"/><text x="171.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="299.9" y1="34" x2="299.9" y2="276" stroke="#e3e6ea"/><text x="299.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="427.9" y1="34" x2="427.9" y2="276" stroke="#e3e6ea"/><text x="427.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="556" y1="34" x2="556" y2="276" stroke="#e3e6ea"/><text x="556" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="684" y1="34" x2="684" y2="276" stroke="#e3e6ea"/><text x="684" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="43.8" y1="276" x2="684" y2="276" stroke="#e3e6ea"/><text x="36.8" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="227.6" x2="684" y2="227.6" stroke="#e3e6ea"/><text x="36.8" y="231.1" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="43.8" y1="179.2" x2="684" y2="179.2" stroke="#e3e6ea"/><text x="36.8" y="182.7" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="43.8" y1="130.8" x2="684" y2="130.8" stroke="#e3e6ea"/><text x="36.8" y="134.3" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="43.8" y1="82.4" x2="684" y2="82.4" stroke="#e3e6ea"/><text x="36.8" y="85.9" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><path d="M43.8 34 V276 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Time since the start of the test (arbitrary units)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Pump current (arbitrary units)</text><path d="M43.8 155 L171.8 155" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp188)"/><path d="M171.8 227.6 L175 224.9 L178.2 222.3 L181.4 219.8 L184.6 217.3 L187.8 214.8 L191 212.4 L194.2 210 L197.4 207.6 L200.6 205.3 L203.8 203.1 L207 200.8 L210.2 198.7 L213.4 196.5 L216.6 194.4 L219.8 192.3 L223 190.3 L226.2 188.3 L229.4 186.4 L232.6 184.4 L235.8 182.5 L239 180.7 L242.2 178.9 L245.4 177.1 L248.6 175.3 L251.8 173.6 L255 171.9 L258.2 170.2 L261.4 168.6 L264.6 167 L267.8 165.4 L271 163.8 L274.2 162.3 L277.4 160.8 L280.6 159.3 L283.9 157.9 L287.1 156.4 L290.3 155.1 L293.5 153.7 L296.7 152.3 L299.9 151 L303.1 149.7 L306.3 148.4 L309.5 147.2 L312.7 145.9 L315.9 144.7 L319.1 143.5 L322.3 142.4 L325.5 141.2 L328.7 140.1 L331.9 139 L335.1 137.9 L338.3 136.8 L341.5 135.8 L344.7 134.8 L347.9 133.8 L351.1 132.8 L354.3 131.8 L357.5 130.8 L360.7 129.9 L363.9 129 L367.1 128 L370.3 127.1 L373.5 126.3 L376.7 125.4 L379.9 124.6 L383.1 123.7 L386.3 122.9 L389.5 122.1 L392.7 121.3 L395.9 120.5 L399.1 119.8 L402.3 119 L405.5 118.3 L408.7 117.6 L411.9 116.9 L415.1 116.2 L418.3 115.5 L421.5 114.8 L424.7 114.2 L427.9 113.5 L431.1 112.9 L434.3 112.3 L437.5 111.6 L440.7 111 L443.9 110.4 L447.1 109.9 L450.3 109.3 L453.5 108.7 L456.7 108.2 L459.9 107.6 L463.1 107.1 L466.3 106.6 L469.5 106.1 L472.7 105.6 L475.9 105.1 L479.1 104.6 L482.3 104.1 L485.5 103.6 L488.7 103.2 L491.9 102.7 L495.1 102.3 L498.3 101.8 L501.5 101.4 L504.7 101 L507.9 100.6 L511.1 100.2 L514.3 99.8 L517.5 99.4 L520.7 99 L523.9 98.6 L527.1 98.2 L530.3 97.9 L533.5 97.5 L536.7 97.2 L539.9 96.8 L543.1 96.5 L546.3 96.1 L549.5 95.8 L552.8 95.5 L556 95.2 L559.2 94.9 L562.4 94.5 L565.6 94.2 L568.8 93.9 L572 93.7 L575.2 93.4 L578.4 93.1 L581.6 92.8 L584.8 92.5 L588 92.3 L591.2 92 L594.4 91.8 L597.6 91.5 L600.8 91.3 L604 91 L607.2 90.8 L610.4 90.6 L613.6 90.3 L616.8 90.1 L620 89.9 L623.2 89.7 L626.4 89.4 L629.6 89.2 L632.8 89 L636 88.8 L639.2 88.6 L642.4 88.4 L645.6 88.2 L648.8 88 L652 87.9 L655.2 87.7 L658.4 87.5 L661.6 87.3 L664.8 87.2 L668 87 L671.2 86.8 L674.4 86.7 L677.6 86.5 L680.8 86.3 L684 86.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp188)"/><path d="M171.8 227.6 L175 225.1 L178.2 222.6 L181.4 220.2 L184.6 217.9 L187.8 215.7 L191 213.6 L194.2 211.5 L197.4 209.6 L200.6 207.6 L203.8 205.8 L207 204 L210.2 202.3 L213.4 200.6 L216.6 199 L219.8 197.5 L223 196 L226.2 194.6 L229.4 193.2 L232.6 191.8 L235.8 190.5 L239 189.3 L242.2 188.1 L245.4 186.9 L248.6 185.8 L251.8 184.7 L255 183.7 L258.2 182.7 L261.4 181.7 L264.6 180.8 L267.8 179.9 L271 179 L274.2 178.2 L277.4 177.3 L280.6 176.6 L283.9 175.8 L287.1 175.1 L290.3 174.4 L293.5 173.7 L296.7 173 L299.9 172.4 L303.1 171.8 L306.3 171.2 L309.5 170.6 L312.7 170.1 L315.9 169.6 L319.1 169 L322.3 168.6 L325.5 168.1 L328.7 167.6 L331.9 167.2 L335.1 166.7 L338.3 166.3 L341.5 165.9 L344.7 165.6 L347.9 165.2 L351.1 164.8 L354.3 164.5 L357.5 164.1 L360.7 163.8 L363.9 163.5 L367.1 163.2 L370.3 162.9 L373.5 162.7 L376.7 162.4 L379.9 162.1 L383.1 161.9 L386.3 161.6 L389.5 161.4 L392.7 161.2 L395.9 161 L399.1 160.8 L402.3 160.5 L405.5 160.4 L408.7 160.2 L411.9 160 L415.1 159.8 L418.3 159.6 L421.5 159.5 L424.7 159.3 L427.9 159.2 L431.1 159 L434.3 158.9 L437.5 158.7 L440.7 158.6 L443.9 158.5 L447.1 158.4 L450.3 158.2 L453.5 158.1 L456.7 158 L459.9 157.9 L463.1 157.8 L466.3 157.7 L469.5 157.6 L472.7 157.5 L475.9 157.4 L479.1 157.4 L482.3 157.3 L485.5 157.2 L488.7 157.1 L491.9 157 L495.1 157 L498.3 156.9 L501.5 156.8 L504.7 156.8 L507.9 156.7 L511.1 156.6 L514.3 156.6 L517.5 156.5 L520.7 156.5 L523.9 156.4 L527.1 156.4 L530.3 156.3 L533.5 156.3 L536.7 156.2 L539.9 156.2 L543.1 156.2 L546.3 156.1 L549.5 156.1 L552.8 156 L556 156 L559.2 156 L562.4 155.9 L565.6 155.9 L568.8 155.9 L572 155.8 L575.2 155.8 L578.4 155.8 L581.6 155.8 L584.8 155.7 L588 155.7 L591.2 155.7 L594.4 155.7 L597.6 155.6 L600.8 155.6 L604 155.6 L607.2 155.6 L610.4 155.5 L613.6 155.5 L616.8 155.5 L620 155.5 L623.2 155.5 L626.4 155.5 L629.6 155.4 L632.8 155.4 L636 155.4 L639.2 155.4 L642.4 155.4 L645.6 155.4 L648.8 155.4 L652 155.3 L655.2 155.3 L658.4 155.3 L661.6 155.3 L664.8 155.3 L668 155.3 L671.2 155.3 L674.4 155.3 L677.6 155.3 L680.8 155.2 L684 155.2" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp188)"/><path d="M171.8 227.6 L175 227 L178.2 226.4 L181.4 225.9 L184.6 225.4 L187.8 224.9 L191 224.5 L194.2 224 L197.4 223.6 L200.6 223.2 L203.8 222.8 L207 222.5 L210.2 222.1 L213.4 221.8 L216.6 221.5 L219.8 221.2 L223 220.9 L226.2 220.7 L229.4 220.4 L232.6 220.2 L235.8 220 L239 219.7 L242.2 219.5 L245.4 219.3 L248.6 219.1 L251.8 219 L255 218.8 L258.2 218.6 L261.4 218.5 L264.6 218.3 L267.8 218.2 L271 218.1 L274.2 217.9 L277.4 217.8 L280.6 217.7 L283.9 217.6 L287.1 217.5 L290.3 217.4 L293.5 217.3 L296.7 217.2 L299.9 217.1 L303.1 217.1 L306.3 217 L309.5 216.9 L312.7 216.8 L315.9 216.8 L319.1 216.7 L322.3 216.7 L325.5 216.6 L328.7 216.5 L331.9 216.5 L335.1 216.4 L338.3 216.4 L341.5 216.4 L344.7 216.3 L347.9 216.3 L351.1 216.2 L354.3 216.2 L357.5 216.2 L360.7 216.1 L363.9 216.1 L367.1 216.1 L370.3 216 L373.5 216 L376.7 216 L379.9 216 L383.1 215.9 L386.3 215.9 L389.5 215.9 L392.7 215.9 L395.9 215.9 L399.1 215.8 L402.3 215.8 L405.5 215.8 L408.7 215.8 L411.9 215.8 L415.1 215.8 L418.3 215.8 L421.5 215.7 L424.7 215.7 L427.9 215.7 L431.1 215.7 L434.3 215.7 L437.5 215.7 L440.7 215.7 L443.9 215.7 L447.1 215.7 L450.3 215.7 L453.5 215.6 L456.7 215.6 L459.9 215.6 L463.1 215.6 L466.3 215.6 L469.5 215.6 L472.7 215.6 L475.9 215.6 L479.1 215.6 L482.3 215.6 L485.5 215.6 L488.7 215.6 L491.9 215.6 L495.1 215.6 L498.3 215.6 L501.5 215.6 L504.7 215.6 L507.9 215.6 L511.1 215.6 L514.3 215.6 L517.5 215.6 L520.7 215.6 L523.9 215.5 L527.1 215.5 L530.3 215.5 L533.5 215.5 L536.7 215.5 L539.9 215.5 L543.1 215.5 L546.3 215.5 L549.5 215.5 L552.8 215.5 L556 215.5 L559.2 215.5 L562.4 215.5 L565.6 215.5 L568.8 215.5 L572 215.5 L575.2 215.5 L578.4 215.5 L581.6 215.5 L584.8 215.5 L588 215.5 L591.2 215.5 L594.4 215.5 L597.6 215.5 L600.8 215.5 L604 215.5 L607.2 215.5 L610.4 215.5 L613.6 215.5 L616.8 215.5 L620 215.5 L623.2 215.5 L626.4 215.5 L629.6 215.5 L632.8 215.5 L636 215.5 L639.2 215.5 L642.4 215.5 L645.6 215.5 L648.8 215.5 L652 215.5 L655.2 215.5 L658.4 215.5 L661.6 215.5 L664.8 215.5 L668 215.5 L671.2 215.5 L674.4 215.5 L677.6 215.5 L680.8 215.5 L684 215.5" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp188)"/><line x1="43.8" y1="155" x2="684" y2="155" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="150" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">reference current</text><text x="440.7" y="239.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no-load level</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#7a828c" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">On the reference orifice</text><line x1="207.5" y1="13" x2="231.5" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="237.5" y="16.5" font-size="10.5" fill="#1f2328">Tight system</text><line x1="321.4" y1="13" x2="345.4" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="351.4" y="16.5" font-size="10.5" fill="#1f2328">Leak the size of the orifice</text><line x1="503" y1="13" x2="527" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="533" y="16.5" font-size="10.5" fill="#1f2328">Gross leak</text></svg></div><figcaption><b>Figure 2.</b> Principle of the leak test. Illustrative curves, arbitrary units, not measured. The pump current is first measured on the reference orifice, then on the complete system. A tight system ends above the reference; a leak at least as large as the orifice ends at or below it.</figcaption></figure>
+<p>The test is not run continuously. It starts only under precise conditions, and the amount of fuel in the tank matters: the less fuel, the larger the volume of vapour that the pump has to pressurise.</p>
+<h3 id="what-the-driver-sees"><span class="secno">1.4</span>What the driver sees<a class="anchor" href="#what-the-driver-sees" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><strong>Warning lamp.</strong> A leak (loose cap, cracked hose, stuck valve) stores a fault code such as P0442, P0455 or P0456 and may light the lamp. See <a href="mil-dtc.html">Fault codes and the warning lamp</a>.</li>
+<li><strong>Idle or smell.</strong> A purge valve stuck open can disturb the idle. A saturated canister can cause a smell of petrol.</li>
+<li><strong>Logs.</strong> The <code>LDP_*</code> identifiers and <code>EVAPCP</code> appear in the diagnostic logs. They are listed under <a href="#variables">Variables to observe</a>.</li>
+</ul>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>The chapter covers four things: the purge command, its output to the valve, the leak monitor and the fuel level. The first two are established. The leak monitor is a set of about a hundred small functions; its main data flows are known, its state machine is not.</p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750.1 708" width="750.1" height="708" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi189" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha189" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr189" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm189" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M196 42.2 L280 42.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M375 78.5 L375 112.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M196 148.8 L280 148.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M554.1 148.8 L470 148.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M375 185 L375 219" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M554.1 248.5 L470 248.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M375 278 L375 312" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M196 341.5 L280 341.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M375 371 L375 405" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M470 434.5 L554.1 434.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M375 464 L375 498" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M375 557 L375 591" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi189)"/><path d="M470 620.5 L554.1 620.5" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi189)"/><rect x="6" y="6" width="190" height="72.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lookup inputs</text><text x="101" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6BE0</text><text x="101" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fIPW_SensorDelta</text><text x="101" y="67" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7490</text><rect x="280" y="6" width="190" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="280" y="6" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="377" y="39.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Purge target tables</text><text x="377" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">EVAP Target, Idle and Not Idle</text><polygon points="20,112.5 182,112.5 196,148.8 182,185 20,185 6,148.8" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="139.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Conditions</text><text x="101" y="153.2" font-size="11" text-anchor="middle" fill="#5f6770">closed loop, forced states</text><text x="101" y="166.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bDFCO_DiagInhibit_C</text><rect x="280" y="112.5" width="190" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="375" y="139.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Command computation</text><text x="375" y="153.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EVAP_Purge_Cmd_Compute</text><text x="375" y="166.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00036526</text><rect x="554.1" y="112.5" width="190" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="554.1" y="112.5" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="651.1" y="132.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Corrections</text><text x="651.1" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TABLE2D_9456C battery voltage</text><text x="651.1" y="160" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TABLE2D_94578 intake air</text><text x="651.1" y="173.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">temperature</text><rect x="6" y="312" width="190" height="59" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="101" y="338.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Diagnostic tool</text><text x="101" y="352.8" font-size="11" text-anchor="middle" fill="#5f6770">service 0x2F, DID 0xE909</text><rect x="280" y="219" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="375" y="239" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Target</text><text x="375" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fEVAP_Purge_Target</text><text x="375" y="266.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6BD0</text><rect x="554.1" y="219" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="649.1" y="239" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Full scale</text><text x="649.1" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fEVAP_Purge_FullScale</text><text x="649.1" y="266.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6BB8</text><rect x="280" y="312" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="375" y="332" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Service 0x2F filter</text><text x="375" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_Svc2F_CANSignal_</text><text x="375" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">WriteRatio</text><rect x="280" y="405" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="375" y="425" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Purge command</text><text x="375" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fEVAP_Purge_Cmd</text><text x="375" y="452.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF6B94</text><rect x="554.1" y="405" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="649.1" y="425" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">PID 0x2E</text><text x="649.1" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">OBD_PID2E_EvapPurge_Get</text><text x="649.1" y="452.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00077FBE</text><rect x="280" y="498" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="375" y="518" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Output update</text><text x="375" y="532" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EVAP_Purge_Output_Update</text><text x="375" y="545.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0003805E</text><rect x="280" y="591" width="190" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="375" y="617.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Purge valve</text><text x="375" y="631.8" font-size="11" text-anchor="middle" fill="#5f6770">pulse-width modulation</text><rect x="554.1" y="591" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="649.1" y="611" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Circuit check</text><text x="649.1" y="625" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EVAP_PurgeValve_CircuitDiag</text><text x="649.1" y="638.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0006116E</text><text x="512.1" y="243.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">upper limit</text><text x="238" y="336.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">forced value</text><text x="512.1" y="615.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">output state</text><rect x="8" y="664" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="674" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="664" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="664" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="674" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="664" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="674" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="664" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="674" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="664" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="674" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="664" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="602.1" y="674" font-size="10" fill="#5f6770">other module</text><polygon points="11,684 29,684 32,690 29,696 11,696 8,690" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="694" font-size="10" fill="#5f6770">condition</text><rect x="97.3" y="684" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="127.3" y="694" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 3.</b> The purge control chain. The target is computed from the tables, limited by the full scale, passed through the filter of the diagnostic service, then converted into a pulse width and a period.</figcaption></figure>
+<h3 id="purge-command"><span class="secno">2.1</span>Purge command<a class="anchor" href="#purge-command" aria-label="Link to this section">#</a></h3>
+<p><code>EVAP_Purge_Cmd_Compute</code> (<code>0x00036526</code>) computes the target, then the command. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">prev_cmd = RAM_g_fEVAP_Purge_Cmd
+diag     = RAM_g_bDFCO_DiagInhibit_C
+
+if 0xFFFF9170 = 1                           : target = 0
+else if 0xFFFF9171 = 1                      : target = 100 (default full scale)
+else if (RAM_g_u8Pwr_EngineState &amp; 0x80) and 0xFFFF8FDF = 1 and ROM(0x000D9D7A) = 0 :
+        if 0xFFFF6BD7 = 0 : target = ROM(0x000D56C8)                                    (= 0)
+        else              : target = min(ROM(0x000D56CC) + prev_cmd, ROM(0x000D56D0))   (ROM = 0)
+else if diag &lt;= ROM(0x000DA5BD) (= 0) :
+        if diag = 0 :
+            if g_bLTFT_AdaptEn_Prev = 1 or g_bO2_ModeCurrent != 0 :
+                table    = (0xFFFF6BC9 = 1) ? EVAP Target Not Idle : EVAP Target Idle
+                base     = MapLookup_Bilinear(0xFFFF6BE0, g_fIPW_SensorDelta, table)
+                target   = clamp( TABLE2D_9456C(RAM_g_fBattery_Voltage)
+                                  + base x TABLE2D_94578(g_fIAT_degC),
+                                  0, RAM_g_fEVAP_Purge_FullScale )
+            else target = 0
+        else (diag != 0) : target = min(ROM(0x000D5664) (= 0.5) + prev_cmd, 0xFFFF8E38)
+else target = 0
+
+RAM_g_fEVAP_Purge_Target (0xFFFF6BD0) = target
+RAM_g_fEVAP_Purge_Cmd = OBD_Svc2F_CANSignal_WriteRatio(target)    value passed through the service 0x2F filter
+0xFFFF6BD7            = (0xFFFF8FDF)
+</code></pre>
+<p>The branches, in the order they are tested:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Condition</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forced closed</td>
+<td><code>0xFFFF9170</code> = 1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Forced open</td>
+<td><code>0xFFFF9171</code> = 1</td>
+<td>100, the default full scale</td>
+</tr>
+<tr>
+<td>Engine state branch</td>
+<td>bit <code>0x80</code> of <code>RAM_g_u8Pwr_EngineState</code> set, <code>0xFFFF8FDF</code> = 1 and the byte at <code>0x000D9D7A</code> = 0</td>
+<td>First pass (<code>0xFFFF6BD7</code> = 0): the value at <code>0x000D56C8</code>, which is 0. Afterwards: previous command plus <code>0x000D56CC</code>, limited to <code>0x000D56D0</code>. Both are 0 in this ROM.</td>
+</tr>
+<tr>
+<td>Normal purge</td>
+<td><code>RAM_g_bDFCO_DiagInhibit_C</code> at or below the limit at <code>0x000DA5BD</code> and equal to 0, and <code>g_bLTFT_AdaptEn_Prev</code> = 1 or <code>g_bO2_ModeCurrent</code> not 0</td>
+<td>Table value x temperature factor + voltage offset, limited between 0 and the full scale</td>
+</tr>
+<tr>
+<td>No closed loop</td>
+<td>Same timer condition, but neither closed-loop condition is true</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Ramp</td>
+<td><code>RAM_g_bDFCO_DiagInhibit_C</code> at or below the limit and not 0</td>
+<td>Previous command plus 0.5 (<code>0x000D5664</code>), limited to <code>0xFFFF8E38</code></td>
+</tr>
+<tr>
+<td>Otherwise</td>
+<td><code>RAM_g_bDFCO_DiagInhibit_C</code> above the limit</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>What to remember:</p>
+<ul>
+<li><strong>The zero path is the default.</strong> The target is 0 as long as the closed-loop conditions are not met. The purge therefore stays closed in open loop on this path.</li>
+<li><strong>The normal path selects one of two tables.</strong> <code>0xFFFF6BC9</code> = 1 selects <code>EVAP Target | Not Idle</code>; otherwise <code>EVAP Target | Idle</code> is used. The table is read with <code>0xFFFF6BE0</code> and <code>g_fIPW_SensorDelta</code> (<code>0xFFFF7490</code>).</li>
+<li><strong>A diagnostic timer takes the purge off its tables.</strong> The notes describe the ramp, a rise of 0.5 per call, as the path that applies when a diagnostic timer is active. With the stock limit of 0, the pseudo-code read literally gives a target of 0 instead while the timer runs. Either way the tables are no longer followed. The point is listed under <a href="#open-points">Open points</a>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>The diagnostic tool can force the command.</strong> <code>OBD_Svc2F_CANSignal_WriteRatio</code> (a legacy name) is the filter of service 0x2F, the input-output control service. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The entry is <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0xE909</code>, a 16-bit value where <code>0x8000</code> means 100 %; its stage is at <code>0x0007B16C</code>. See <a href="live-control.html">Actuator tests and live calibration</a>.</li>
+</ul>
+<div class="callout c-example"><div class="c-label">Example</div><p>With the stock curves, an intake air temperature of 50 °C gives a factor of 1.02, and a battery voltage of 14.0 V gives an offset of 0. A table value of 20 then gives a target of 20 x 1.02 + 0 = 20.4. At 11.5 V the offset is 2.5 and the target becomes 22.9.</p>
+</div>
+<p><strong>Full scale.</strong> <code>RAM_g_fEVAP_Purge_FullScale</code> (<code>0xFFFF6BB8</code>) is the upper limit of the target and the period of the output signal. It is set by <code>EVAP_Purge_FullScale_Init</code> (<code>0x000364FC</code>, initial value 100) and by <code>EVAP_Purge_FullScale_Update</code> (<code>0x00037256</code>). The update gives the value at <code>0x000D5684</code>, which is 100, if a flag is true, <code>0xFFFF9171</code> is not 1 and <code>RAM_g_bDFCO_DiagInhibit_C</code> = 0. Otherwise it gives the constant 100. In this ROM both values are 100. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="enable-conditions"><span class="secno">2.2</span>Enable conditions<a class="anchor" href="#enable-conditions" aria-label="Link to this section">#</a></h3>
+<p><code>EVAP_Purge_Enable_Check</code> (<code>0x0002CE28</code>) compares several quantities with calibration limits: the filtered engine speed, the vehicle speed, the engine temperature, the corrected intake air temperature, the voltage of the downstream sensor and other values. It also requires <code>RAM_g_bFuelSys_ClosedLoopActive</code> = 1 and <code>RAM_g_bDTC_ClearInProgress</code> = 0. When all the conditions hold, it arms a counter. It resets the counter to 0 as soon as one condition drops. Not all the limits have been resolved. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="output"><span class="secno">2.3</span>Output to the purge valve<a class="anchor" href="#output" aria-label="Link to this section">#</a></h3>
+<p><code>EVAP_Purge_Output_Update</code> (<code>0x0003805E</code>), called by <code>ECU_PeriodicTask_Main</code>, converts the command and the full scale into two 16-bit values. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">duty   = Math_Scale_Float_To_u16(RAM_g_fEVAP_Purge_Cmd,       0.004, 0)   to RAM_g_wEVAP_Purge_Duty_Raw   (0xFFFF6C48)
+period = Math_Scale_Float_To_u16(RAM_g_fEVAP_Purge_FullScale, 0.004, 0)   to RAM_g_wEVAP_Purge_Period_Raw (0xFFFF6C4A)
+(interrupts masked)
+(0xFFFF4E94 + 4) = duty
+(0xFFFF4E94 + 0) = period
+</code></pre>
+<p>The command is the pulse width and the full scale is the period. A command of 30 with a full scale of 100 opens the valve 30 % of the time.</p>
+<figure class="fig fig-timing" id="fig-4"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 154" width="720" height="154" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi190" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha190" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr190" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm190" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="72.5" y1="10" x2="72.5" y2="112" stroke="#e3e6ea"/><text x="72.5" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="178.1" y1="10" x2="178.1" y2="112" stroke="#e3e6ea"/><text x="178.1" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="283.7" y1="10" x2="283.7" y2="112" stroke="#e3e6ea"/><text x="283.7" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="389.3" y1="10" x2="389.3" y2="112" stroke="#e3e6ea"/><text x="389.3" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">150</text><line x1="494.8" y1="10" x2="494.8" y2="112" stroke="#e3e6ea"/><text x="494.8" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="600.4" y1="10" x2="600.4" y2="112" stroke="#e3e6ea"/><text x="600.4" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">250</text><line x1="706" y1="10" x2="706" y2="112" stroke="#e3e6ea"/><text x="706" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="72.5" y1="112" x2="706" y2="112" stroke="#444c56" stroke-width="1.2"/><text x="389.3" y="146" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (percent of one period)</text><text x="63.5" y="31" font-size="11" text-anchor="end" fill="#1f2328">Valve drive</text><line x1="72.5" y1="37" x2="706" y2="37" stroke="#e3e6ea"/><path d="M72.5 17 L135.9 17 L135.9 37 L283.7 37 L283.7 17 L347 17 L347 37 L494.8 37 L494.8 17 L558.2 17 L558.2 37 L706 37" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="63.5" y="65" font-size="11" text-anchor="end" fill="#1f2328">Period</text><rect x="72.5" y="48" width="211.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="178.1" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">full scale, 100</text><rect x="283.7" y="48" width="211.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="389.3" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">full scale, 100</text><rect x="494.8" y="48" width="211.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="600.4" y="64.5" font-size="10.5" text-anchor="middle" fill="#1f2328">full scale, 100</text><text x="63.5" y="99" font-size="11" text-anchor="end" fill="#1f2328">Pulse</text><rect x="72.5" y="82" width="63.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="140.9" y="98.5" font-size="10.5" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">command, 30</text><rect x="283.7" y="82" width="63.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><rect x="494.8" y="82" width="63.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/></svg></div><figcaption><b>Figure 4.</b> The purge signal for a command of 30 and a full scale of 100. Illustrative: the real frequency and the polarity of the output are not established.</figcaption></figure>
+<ul>
+<li>Both values are written with the interrupts masked, so the interrupt never sees a new pulse width with an old period.</li>
+<li>They go to a <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> area at <code>0xFFFF4E94</code>, consumed by a timer interrupt. The consumer has not been traced. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The valve is on terminal 2C of the ECU, named "purge control" in the workshop manual. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 2C, purge control</a> The timer output that drives it is not identified: see <a href="pinout.html">Connector, sensors and actuators</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<p><strong>Output diagnostic.</strong> <code>IO_OutputDiag_ReadAndClear</code> (<code>0x0000FB34</code>) is called through the pointer stored at <code>0x00061340</code>. It reads the hardware state of an output channel, then clears it. The values 3, 2, 1, 0 are returned as 0, 1, 2, 3. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <code>EVAP_PurgeValve_CircuitDiag</code> (<code>0x0006116E</code>) uses it with channel 9 to count the circuit faults of the purge valve, which is consistent with P0443. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="flow-monitor"><span class="secno">2.4</span>Purge flow monitoring<a class="anchor" href="#flow-monitor" aria-label="Link to this section">#</a></h3>
+<p>Two functions watch whether the purge has an effect. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li><code>EVAP_PurgeCmd_Threshold_Flag</code> (<code>0x0006B4CA</code>) sets a flag to 1 when the command exceeds a threshold while another quantity exceeds a second threshold. It resets the flag to 0 when the conditions are reversed.</li>
+<li><code>EVAP_PurgeFlow_STFT_Check</code> (<code>0x000729D8</code>) sets the incorrect-flow flag, probably P0441, if <code>EVAPCP</code> exceeds a threshold while the deviation of the short-term trim <code>RAM_g_fSTFT_pct</code> stays below a limit. In plain words: the valve was commanded open and the mixture did not move.</li>
+</ul>
+<p>This is the third rule of <a href="#principle">the principle</a>: an open purge must disturb the mixture, at least a little.</p>
+<h3 id="leak-monitor"><span class="secno">2.5</span>Leak monitor<a class="anchor" href="#leak-monitor" aria-label="Link to this section">#</a></h3>
+<p><strong>Principle.</strong> A change-over valve makes it possible to compare the pump current on the reference orifice (<code>REF</code>) and on the complete system (<code>MON</code>). A <code>MON</code> current greater than or equal to <code>REF</code> indicates a leak-tight system. A lower current indicates a leak at least as large as the orifice. P0455, P0442 and P0456 correspond to three leak sizes. This reading comes from the structure of the code and from the names of the fault codes; the exact thresholds have not been read. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 818.1 555.5" width="818.1" height="555.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi191" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha191" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr191" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm191" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M101 52 L101 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M409 52 L409 109.5 Q409 115.5 403 115.5 L196 115.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M101 145 L101 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M196 208.5 L314 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M101 238 L101 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M409 238 L409 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M101 344.5 L101 378.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M409 344.5 L409 378.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M504 308.2 L622.1 308.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M717.1 344.5 L717.1 378.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M409 437.5 L409 471.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><path d="M101 437.5 L101 471.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi191)"/><rect x="6" y="6" width="190" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Leak detection pump</text><text x="101" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">motor current</text><rect x="314" y="6" width="190" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="314" y="6" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="411" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Conversion curve</text><text x="411" y="40.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">TABLE2D_94C30</text><rect x="6" y="86" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Average over N samples</text><text x="101" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LDP_Current_Average</text><text x="101" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000702A2</text><rect x="6" y="179" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="101" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Measured current MON</text><text x="101" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LDP_MON_Filter 0x0007036E</text><text x="101" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_wLDP_MON_current 0xFFFF8E88</text><rect x="314" y="179" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="409" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Reference REF, no-load IDL</text><text x="409" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LDP_REF_IDL_Update</text><text x="409" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00070444</text><rect x="6" y="272" width="190" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="101" y="298.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Captured value EVAPCP</text><text x="101" y="312.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LDP_EVAPCP_Capture 0x00072964</text><text x="101" y="326.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_wLDP_EVAPCP 0xFFFF8F80</text><rect x="314" y="272" width="190" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="409" y="298.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Comparison</text><text x="409" y="312.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LDP_MON_vs_REF_Compare</text><text x="409" y="326.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0006FB44</text><rect x="622.1" y="272" width="190" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="717.1" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Test in progress</text><text x="717.1" y="306" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LDP_DiagInhibit_Update</text><text x="717.1" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0006F6D0</text><text x="717.1" y="333" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bDFCO_DiagInhibit_C</text><rect x="6" y="378.5" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="101" y="398.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Purge flow check</text><text x="101" y="412.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">EVAP_PurgeFlow_STFT_Check</text><text x="101" y="426" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000729D8</text><rect x="314" y="378.5" width="190" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="409" y="398.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Result flags</text><text x="409" y="412.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LDP_ResultFlags_Aggregate</text><text x="409" y="426" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0006FC76</text><rect x="622.1" y="378.5" width="190" height="59" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="717.1" y="405.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">DFCO blocked</text><text x="717.1" y="419.2" font-size="11" text-anchor="middle" fill="#5f6770">purge taken off its tables</text><rect x="314" y="471.5" width="190" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="409" y="491.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Leak codes</text><text x="409" y="505.8" font-size="11" text-anchor="middle" fill="#5f6770">P0442, P0455, P0456</text><rect x="6" y="471.5" width="190" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="101" y="491.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Flow code</text><text x="101" y="505.8" font-size="11" text-anchor="middle" fill="#5f6770">P0441</text><text x="255" y="203.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">in a phase window</text><text x="415" y="258.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">MON against REF</text><rect x="8" y="531.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="541.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="531.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="531.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="541.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="531.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="541.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="531.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="541.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="531.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="541.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="531.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="602.1" y="541.5" font-size="10" fill="#5f6770">key step</text><rect x="659.5" y="531.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="689.5" y="541.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 5.</b> Main data flows of the leak monitor. Left: from the pump current to the measured value. Middle: the comparison and its result. Right: the flag that tells the rest of the ECU that a test is in progress.</figcaption></figure>
+<p><strong>Data flows read in the code.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The functions marked <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> have a name that reflects an inferred role.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LDP_Currents_Init</code> (<code>0x000701E8</code>), <code>FUN_00070204</code> (10 ms task)</td>
+<td>Initialisation: <code>IDL</code> = 0.045 (<code>DAT_000703c4</code>), counters reset to zero</td>
+</tr>
+<tr>
+<td><code>LDP_MON_Reset</code> (<code>0x0007020E</code>)</td>
+<td>Resets <code>MON</code> to 0 when the test flag is 0; re-initialises <code>IDL</code> at the start of the test</td>
+</tr>
+<tr>
+<td><code>LDP_Accumulators_Reset</code> (<code>0x00070258</code>)</td>
+<td>When bit <code>0x80</code> of <code>RAM_g_u8Pwr_EngineState</code> goes to 1, resets the accumulators to zero</td>
+</tr>
+<tr>
+<td><code>LDP_Current_Average</code> (<code>0x000702A2</code>)</td>
+<td>Converts the sample through <code>TABLE2D_94C30</code>, multiplies it by a constant, accumulates it over N samples (internal counter), then computes the average</td>
+</tr>
+<tr>
+<td><code>LDP_MON_Filter</code> (<code>0x0007036E</code>)</td>
+<td>When the test is active and the counter is full: <code>MON</code> = first-order filter of the average, with a coefficient selected by a flag</td>
+</tr>
+<tr>
+<td><code>LDP_REF_IDL_Update</code> (<code>0x00070444</code>)</td>
+<td>Within a phase window: <code>REF</code> = <code>MON</code> x constant; then <code>IDL</code> = minimum of <code>IDL</code> and the new value</td>
+</tr>
+<tr>
+<td><code>LDP_PhaseTimer_Update</code> (<code>0x000704BE</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Manages a phase timer: reload or countdown</td>
+</tr>
+<tr>
+<td><code>LDP_MinThreshold_Track</code> (<code>0x000728B0</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Tracks a minimum threshold = minimum of the threshold and <code>MON</code> plus the value at <code>0x000DA374</code>, which is -0.0003</td>
+</tr>
+<tr>
+<td><code>LDP_MON_BelowThreshold_Flag</code> (<code>0x0007290C</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Sets a flag when <code>MON</code> is at or below the threshold in a phase</td>
+</tr>
+<tr>
+<td><code>LDP_EVAPCP_Capture</code> (<code>0x00072964</code>), <code>LDP_EVAPCP_CaptureOnFlag</code> (<code>0x000729C0</code>)</td>
+<td><code>EVAPCP</code> = copy of <code>MON</code> at one phase, or on a flag</td>
+</tr>
+<tr>
+<td><code>LDP_IDL_SL_EVAPCP_Check</code> (<code>0x00072AF4</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Sets a flag if (<code>IDL</code> + <code>SL_DV</code>) - <code>EVAPCP</code> is below a threshold</td>
+</tr>
+<tr>
+<td><code>LDP_MON_vs_REF_Compare</code> (<code>0x0006FB44</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Compares <code>MON</code> with <code>REF</code> and with <code>REF</code> plus an offset, depending on the phase; reloads or decrements a result counter</td>
+</tr>
+<tr>
+<td><code>LDP_ResultFlags_Aggregate</code> (<code>0x0006FC76</code>) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Aggregates the fault conditions, including <code>REF</code> below <code>MON</code> and the phase, into result flags</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>FUN_00012e6a</code>, the loop of the periodic tasks, calls the measurement functions from <code>0x000702A2</code> to <code>0x00070730</code>. <code>ECU_PeriodicTask_Main</code> calls the rest of the monitor.</p>
+<figure class="fig fig-timing" id="fig-6"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="720" height="340" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi192" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha192" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr192" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm192" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="98.9" y1="26" x2="98.9" y2="298" stroke="#e3e6ea"/><text x="98.9" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="159.6" y1="26" x2="159.6" y2="298" stroke="#e3e6ea"/><text x="159.6" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="220.4" y1="26" x2="220.4" y2="298" stroke="#e3e6ea"/><text x="220.4" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="281.1" y1="26" x2="281.1" y2="298" stroke="#e3e6ea"/><text x="281.1" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="341.8" y1="26" x2="341.8" y2="298" stroke="#e3e6ea"/><text x="341.8" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="402.5" y1="26" x2="402.5" y2="298" stroke="#e3e6ea"/><text x="402.5" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="463.2" y1="26" x2="463.2" y2="298" stroke="#e3e6ea"/><text x="463.2" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="523.9" y1="26" x2="523.9" y2="298" stroke="#e3e6ea"/><text x="523.9" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="584.6" y1="26" x2="584.6" y2="298" stroke="#e3e6ea"/><text x="584.6" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="645.3" y1="26" x2="645.3" y2="298" stroke="#e3e6ea"/><text x="645.3" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="706" y1="26" x2="706" y2="298" stroke="#e3e6ea"/><text x="706" y="313" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="98.9" y1="298" x2="706" y2="298" stroke="#444c56" stroke-width="1.2"/><text x="402.5" y="332" font-size="11.5" text-anchor="middle" fill="#1f2328">Progress of the test (order only, no unit)</text><text x="89.9" y="47" font-size="11" text-anchor="end" fill="#1f2328">Test flag</text><rect x="98.9" y="30" width="60.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="129.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">off</text><rect x="159.6" y="30" width="546.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="432.8" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">test active</text><text x="89.9" y="81" font-size="11" text-anchor="end" fill="#1f2328">MON</text><rect x="98.9" y="64" width="60.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="129.3" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><rect x="159.6" y="64" width="546.4" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="432.8" y="80.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">filtered average of the pump current</text><text x="89.9" y="115" font-size="11" text-anchor="end" fill="#1f2328">IDL</text><rect x="159.6" y="98" width="72.8" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="196.1" y="114.5" font-size="10.5" text-anchor="middle" fill="#5f6770">0.045</text><rect x="232.5" y="98" width="473.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="469.2" y="114.5" font-size="10.5" text-anchor="middle" fill="#1f2328">tracked minimum</text><text x="89.9" y="149" font-size="11" text-anchor="end" fill="#1f2328">REF</text><rect x="232.5" y="132" width="109.3" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="287.1" y="148.5" font-size="10.5" text-anchor="middle" fill="#1f2328">MON x constant</text><rect x="341.8" y="132" width="364.2" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="523.9" y="148.5" font-size="10.5" text-anchor="middle" fill="#5f6770">held</text><text x="89.9" y="183" font-size="11" text-anchor="end" fill="#1f2328">EVAPCP</text><line x1="98.9" y1="179" x2="706" y2="179" stroke="#e3e6ea"/><path d="M432.8 170 V188" stroke="#8f3a2b" stroke-width="2.2"/><text x="437.8" y="182.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">copy of MON</text><text x="89.9" y="217" font-size="11" text-anchor="end" fill="#1f2328">Comparison</text><rect x="372.1" y="200" width="273.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="508.7" y="216.5" font-size="10.5" text-anchor="middle" fill="#1f2328">MON against REF and REF + offset</text><text x="89.9" y="251" font-size="11" text-anchor="end" fill="#1f2328">Result</text><rect x="645.3" y="234" width="60.7" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="675.6" y="250.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">flags</text><text x="89.9" y="285" font-size="11" text-anchor="end" fill="#1f2328">Test in progress</text><rect x="372.1" y="268" width="303.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="523.9" y="284.5" font-size="10.5" text-anchor="middle" fill="#1f2328">timer loaded, then counted down</text><line x1="159.6" y1="24" x2="159.6" y2="298" stroke="#7a828c" stroke-dasharray="4 3"/><text x="159.6" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">start</text></svg></div><figcaption><b>Figure 6.</b> Order of the steps of a leak test, as far as the data flows show it. The horizontal axis gives the order only: the phases, their durations and the decision thresholds are not decoded, and the positions are arbitrary.</figcaption></figure>
+<p><strong>Context storage.</strong> <code>LDP_Context_Store</code> (<code>0x00075680</code>) and <code>LDP_Context_StoreMin</code> (<code>0x000755E8</code>) record a context of the test in protected cells, with <code>WriteVerify_Locked_u32_VP</code>: <code>RAM_g_fEVAP_Purge_Cmd</code>, <code>RAM_g_fAmbientAirTemp_degC</code>, <code>g_fIPW_SensorDelta</code> and quantities related to <code>EVAPCP</code>. The cells are reset to zero when the fault codes are cleared. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Interaction with <abbr title="Deceleration Fuel Cut-Off — Fuel injection is stopped during deceleration.">DFCO</abbr> <span class="acr">(Deceleration Fuel Cut-Off)</span> and the purge.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>RAM_g_bDFCO_DiagInhibit_C</code> (<code>0xFFFF8E3E</code>) is written by <code>LDP_DiagInhibit_Update</code> (<code>0x0006F6D0</code>), which updates it from the comparison <code>MON</code> at or below <code>REF</code>, and by <code>LDP_DiagInhibit_Tick</code> (<code>0x0006F75C</code>), which counts it down. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>It is read among the conditions of the deceleration fuel cut, where it must be 0: see <a href="dfco.html">Deceleration fuel cut-off</a> and <a href="fuel-modes.html">Fuel modes</a>. It is also read by the purge control and by <code>EVAP_Purge_FullScale_Update</code>.</li>
+<li>Its name suggests a block of the fuel cut. It rather plays the role of a flag meaning "evaporative diagnostic in progress". <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> A new name such as <code>RAM_g_bEVAP_DiagActive</code> is proposed under <a href="#open-points">Open points</a>.</li>
+</ul>
+<p>An active leak monitor therefore appears to do two things outside its own scope: it blocks the deceleration fuel cut, and it takes the purge off its tables. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="fault-codes"><span class="secno">2.6</span>Fault codes<a class="anchor" href="#fault-codes" aria-label="Link to this section">#</a></h3>
+<p>The codes are in <code>ROM_DTC_CodeTable</code> (<code>0x000DCE72</code>, 373 entries of 2 bytes). The activation flag of each code is the byte at <code>ROM_DTC_ActivationFlags</code> (<code>0x000DD1EF</code>) plus the index. A flag of 1 enables the code.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Description</th>
+<th>Index</th>
+<th>Activation byte</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0441</td>
+<td>Incorrect purge flow</td>
+<td>256</td>
+<td><code>0x000DD2EF</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P0442</td>
+<td>Leak detected (small)</td>
+<td>257</td>
+<td><code>0x000DD2F0</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P0455</td>
+<td>Leak detected (large, or no flow)</td>
+<td>258</td>
+<td><code>0x000DD2F1</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P0456</td>
+<td>Leak detected (very small)</td>
+<td>259</td>
+<td><code>0x000DD2F2</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P0443</td>
+<td>Purge solenoid valve circuit</td>
+<td>330</td>
+<td><code>0x000DD339</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P0446</td>
+<td>Change-over valve of the leak detection pump stuck closed</td>
+<td>331</td>
+<td><code>0x000DD33A</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P2401</td>
+<td>Leak detection pump motor circuit, input low</td>
+<td>332</td>
+<td><code>0x000DD33B</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P2402</td>
+<td>Leak detection pump motor circuit, input high</td>
+<td>333</td>
+<td><code>0x000DD33C</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P2404</td>
+<td>Leak detection pump sensing circuit, fault</td>
+<td>334</td>
+<td><code>0x000DD33D</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P2405</td>
+<td>Leak detection pump sensing circuit, input low</td>
+<td>335</td>
+<td><code>0x000DD33E</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>P2407</td>
+<td>Leak detection pump sensing circuit, intermittent</td>
+<td>336</td>
+<td><code>0x000DD33F</code></td>
+<td>1 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>All the activations are 1: none of these codes is disabled in this ROM.</li>
+<li>Absent from the table: P0440, P0445, P0447, P0448, P0451, P0452, P0453, P0454 and P0457, the fuel cap code. This ROM therefore does not generate a "cap" code. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A loose cap can only appear as a leak.</li>
+<li><code>DTC_UpdateState</code> receives an index and translates it through <code>ROM_DTC_CodeMapping_Table</code> (<code>0x000DCB84</code>) before it changes the state. The calls that pass the indices of these eleven codes have not been found: the link between the position in the table and the argument is not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>All the monitors of this area reset themselves when <code>RAM_g_bDTC_ClearInProgress</code> equals 1, that is, while the fault codes are being cleared. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<p>The general mechanism of the codes and of the lamp is in <a href="mil-dtc.html">Fault codes and the warning lamp</a>.</p>
+<h3 id="fuel-level"><span class="secno">2.7</span>Fuel level<a class="anchor" href="#fuel-level" aria-label="Link to this section">#</a></h3>
+<p>The fuel level is filtered and stored. It serves as a condition of the leak monitor.</p>
+<ul>
+<li><code>FuelLevel_Pct_Update</code> (<code>0x0006F856</code>, called in the 10 ms task and in the main task) computes <code>RAM_g_fFuelLevel_Pct</code> by a linear scaling (<code>Math_LinearStep_u8</code>) of the raw byte with the constant 0.392157, which is 100/255. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> A raw byte of 128 gives 50.2 %.</li>
+<li>The raw level comes from the instrument cluster over the <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> bus, in frame <code>0x430</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The frame and the same function are described in <a href="can-bus.html">CAN bus</a>.</li>
+<li><code>FuelLevel_Filter_Store</code> (<code>0x0006F86E</code>) filters <code>RAM_g_fFuelLevel_Pct</code> (<code>Util_MaskApply_u32</code>) into a working value. It then saves it in a protected cell when the CAN state and a flag equal 1. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>FuelLevel_Restore</code> (<code>0x0006F83C</code>) copies the filtered level back at start-up. <code>FuelLevel_Store_Clear</code> (<code>0x0006F84E</code>) resets the cell to 0; it is called at initialisation.</li>
+</ul>
+<p>The protected cells sit in the area <code>0xFFFF2xxx</code>. They are read by <code>ReadVerify_Locked_u32</code> and written by <code>WriteVerify_Locked_u32</code>, which check the complement of the value. The principle of these verified cells is explained in <a href="memory-map.html">Memory map and key symbols</a>.</p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<h3 id="target-tables"><span class="secno">3.1</span>Purge target tables<a class="anchor" href="#target-tables" aria-label="Link to this section">#</a></h3>
+<p><code>EVAP Target | Idle</code> (<code>0x000D579C</code>) and <code>EVAP Target | Not Idle</code> (<code>0x000D59F4</code>) hold 150 floating-point values each: 10 columns by 15 rows, stored column by column. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> EVAP Target</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis</th>
+<th>Axis address</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X (10)</td>
+<td><code>0x000B85A4</code></td>
+<td>0, 7.87, 15.87, 23.73, 31.73, 39.6, 47.46, 55.46, 63.33, 71.19</td>
+</tr>
+<tr>
+<td>Y (15)</td>
+<td><code>0x000B8568</code></td>
+<td>0, 390, 781, 1171, 1562, 1953, 2343, 2734, 3130, 6250, 12500, 18750, 25000, 31250, 37500</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-map" id="fig-7"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Y axis (0x000B8568)</span><span class="xl">X axis (0x000B85A4)</span></th><th>0</th><th>7.87</th><th>15.87</th><th>23.73</th><th>31.73</th><th>39.6</th><th>47.46</th><th>55.46</th><th>63.33</th><th>71.19</th></tr></thead><tbody><tr><th>0</th><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td><td style="background:rgba(31,78,121,0.000)">0.0</td></tr><tr><th>390</th><td style="background:rgba(31,78,121,0.021)">34.0</td><td style="background:rgba(31,78,121,0.007)">11.5</td><td style="background:rgba(31,78,121,0.005)">7.6</td><td style="background:rgba(31,78,121,0.004)">6.1</td><td style="background:rgba(31,78,121,0.003)">5.1</td><td style="background:rgba(31,78,121,0.003)">4.8</td><td style="background:rgba(31,78,121,0.003)">4.4</td><td style="background:rgba(31,78,121,0.003)">4.3</td><td style="background:rgba(31,78,121,0.002)">3.7</td><td style="background:rgba(31,78,121,0.002)">3.4</td></tr><tr><th>781</th><td style="background:rgba(31,78,121,0.025)">40.0</td><td style="background:rgba(31,78,121,0.008)">13.3</td><td style="background:rgba(31,78,121,0.005)">8.7</td><td style="background:rgba(31,78,121,0.004)">7.0</td><td style="background:rgba(31,78,121,0.004)">5.9</td><td style="background:rgba(31,78,121,0.003)">5.5</td><td style="background:rgba(31,78,121,0.003)">5.0</td><td style="background:rgba(31,78,121,0.003)">4.8</td><td style="background:rgba(31,78,121,0.003)">4.4</td><td style="background:rgba(31,78,121,0.003)">4.2</td></tr><tr><th>1171</th><td style="background:rgba(31,78,121,0.027)">44.0</td><td style="background:rgba(31,78,121,0.009)">15.2</td><td style="background:rgba(31,78,121,0.006)">10.0</td><td style="background:rgba(31,78,121,0.005)">8.0</td><td style="background:rgba(31,78,121,0.004)">6.8</td><td style="background:rgba(31,78,121,0.004)">6.2</td><td style="background:rgba(31,78,121,0.003)">5.5</td><td style="background:rgba(31,78,121,0.003)">5.3</td><td style="background:rgba(31,78,121,0.003)">5.1</td><td style="background:rgba(31,78,121,0.003)">5.1</td></tr><tr><th>1562</th><td style="background:rgba(31,78,121,0.032)">51.0</td><td style="background:rgba(31,78,121,0.011)">17.1</td><td style="background:rgba(31,78,121,0.007)">11.2</td><td style="background:rgba(31,78,121,0.006)">9.0</td><td style="background:rgba(31,78,121,0.005)">7.6</td><td style="background:rgba(31,78,121,0.004)">6.9</td><td style="background:rgba(31,78,121,0.004)">6.1</td><td style="background:rgba(31,78,121,0.004)">5.9</td><td style="background:rgba(31,78,121,0.004)">5.9</td><td style="background:rgba(31,78,121,0.004)">5.9</td></tr><tr><th>1953</th><td style="background:rgba(31,78,121,0.034)">55.0</td><td style="background:rgba(31,78,121,0.012)">19.1</td><td style="background:rgba(31,78,121,0.008)">12.5</td><td style="background:rgba(31,78,121,0.006)">10.1</td><td style="background:rgba(31,78,121,0.005)">8.5</td><td style="background:rgba(31,78,121,0.005)">7.7</td><td style="background:rgba(31,78,121,0.004)">6.8</td><td style="background:rgba(31,78,121,0.004)">6.7</td><td style="background:rgba(31,78,121,0.004)">6.7</td><td style="background:rgba(31,78,121,0.004)">6.6</td></tr><tr><th>2343</th><td style="background:rgba(31,78,121,0.038)">61.0</td><td style="background:rgba(31,78,121,0.013)">21.2</td><td style="background:rgba(31,78,121,0.009)">13.9</td><td style="background:rgba(31,78,121,0.007)">11.2</td><td style="background:rgba(31,78,121,0.006)">9.5</td><td style="background:rgba(31,78,121,0.005)">8.5</td><td style="background:rgba(31,78,121,0.005)">7.5</td><td style="background:rgba(31,78,121,0.005)">7.4</td><td style="background:rgba(31,78,121,0.005)">7.4</td><td style="background:rgba(31,78,121,0.005)">7.4</td></tr><tr><th>2734</th><td style="background:rgba(31,78,121,0.042)">68.0</td><td style="background:rgba(31,78,121,0.015)">23.4</td><td style="background:rgba(31,78,121,0.010)">15.4</td><td style="background:rgba(31,78,121,0.008)">12.3</td><td style="background:rgba(31,78,121,0.006)">10.4</td><td style="background:rgba(31,78,121,0.006)">9.4</td><td style="background:rgba(31,78,121,0.005)">8.3</td><td style="background:rgba(31,78,121,0.005)">8.1</td><td style="background:rgba(31,78,121,0.005)">8.1</td><td style="background:rgba(31,78,121,0.005)">8.1</td></tr><tr><th>3130</th><td style="background:rgba(31,78,121,0.047)">75.0</td><td style="background:rgba(31,78,121,0.016)">26.2</td><td style="background:rgba(31,78,121,0.011)">17.2</td><td style="background:rgba(31,78,121,0.009)">13.8</td><td style="background:rgba(31,78,121,0.007)">11.7</td><td style="background:rgba(31,78,121,0.007)">10.5</td><td style="background:rgba(31,78,121,0.006)">9.3</td><td style="background:rgba(31,78,121,0.006)">9.1</td><td style="background:rgba(31,78,121,0.006)">9.0</td><td style="background:rgba(31,78,121,0.006)">9.0</td></tr><tr><th>6250</th><td style="background:rgba(31,78,121,0.085)">136.0</td><td style="background:rgba(31,78,121,0.030)">48.6</td><td style="background:rgba(31,78,121,0.020)">31.9</td><td style="background:rgba(31,78,121,0.016)">25.6</td><td style="background:rgba(31,78,121,0.013)">21.7</td><td style="background:rgba(31,78,121,0.011)">17.9</td><td style="background:rgba(31,78,121,0.011)">17.3</td><td style="background:rgba(31,78,121,0.010)">16.6</td><td style="background:rgba(31,78,121,0.010)">16.3</td><td style="background:rgba(31,78,121,0.010)">16.2</td></tr><tr><th>12500</th><td style="background:rgba(31,78,121,0.162)">260.0</td><td style="background:rgba(31,78,121,0.059)">94.4</td><td style="background:rgba(31,78,121,0.039)">62.1</td><td style="background:rgba(31,78,121,0.031)">49.8</td><td style="background:rgba(31,78,121,0.026)">42.2</td><td style="background:rgba(31,78,121,0.022)">35.1</td><td style="background:rgba(31,78,121,0.021)">33.2</td><td style="background:rgba(31,78,121,0.020)">32.3</td><td style="background:rgba(31,78,121,0.020)">32.0</td><td style="background:rgba(31,78,121,0.019)">31.2</td></tr><tr><th>18750</th><td style="background:rgba(31,78,121,0.238)">383.0</td><td style="background:rgba(31,78,121,0.087)">140.1</td><td style="background:rgba(31,78,121,0.057)">92.1</td><td style="background:rgba(31,78,121,0.046)">73.9</td><td style="background:rgba(31,78,121,0.039)">62.6</td><td style="background:rgba(31,78,121,0.033)">52.5</td><td style="background:rgba(31,78,121,0.031)">49.6</td><td style="background:rgba(31,78,121,0.030)">47.9</td><td style="background:rgba(31,78,121,0.029)">46.9</td><td style="background:rgba(31,78,121,0.029)">46.5</td></tr><tr><th>25000</th><td style="background:rgba(31,78,121,0.315)">506.0</td><td style="background:rgba(31,78,121,0.116)">186.8</td><td style="background:rgba(31,78,121,0.076)">122.8</td><td style="background:rgba(31,78,121,0.061)">98.5</td><td style="background:rgba(31,78,121,0.052)">83.5</td><td style="background:rgba(31,78,121,0.043)">69.5</td><td style="background:rgba(31,78,121,0.042)">67.2</td><td style="background:rgba(31,78,121,0.040)">64.7</td><td style="background:rgba(31,78,121,0.039)">62.5</td><td style="background:rgba(31,78,121,0.038)">60.5</td></tr><tr><th>31250</th><td style="background:rgba(31,78,121,0.391)">629.0</td><td style="background:rgba(31,78,121,0.144)">232.0</td><td style="background:rgba(31,78,121,0.095)">152.5</td><td style="background:rgba(31,78,121,0.076)">122.4</td><td style="background:rgba(31,78,121,0.065)">103.8</td><td style="background:rgba(31,78,121,0.055)">88.0</td><td style="background:rgba(31,78,121,0.052)">83.3</td><td style="background:rgba(31,78,121,0.050)">80.6</td><td style="background:rgba(31,78,121,0.049)">78.1</td><td style="background:rgba(31,78,121,0.046)">73.3</td></tr><tr><th>37500</th><td style="background:rgba(31,78,121,0.450)">724.0</td><td style="background:rgba(31,78,121,0.172)">277.5</td><td style="background:rgba(31,78,121,0.113)">182.4</td><td style="background:rgba(31,78,121,0.091)">146.3</td><td style="background:rgba(31,78,121,0.077)">124.1</td><td style="background:rgba(31,78,121,0.063)">101.3</td><td style="background:rgba(31,78,121,0.062)">100.2</td><td style="background:rgba(31,78,121,0.060)">96.4</td><td style="background:rgba(31,78,121,0.059)">94.5</td><td style="background:rgba(31,78,121,0.056)">89.7</td></tr></tbody></table><div class="map-unit">Values in the unit of the purge command, before the limit at the full scale of 100</div></div></div><figcaption><b>Figure 7.</b> Stock values of EVAP Target, Idle and Not Idle: the two tables are identical. Columns: X axis. Rows: Y axis. Values rounded to one decimal. The physical meaning of both axes is not established.</figcaption></figure>
+<ul>
+<li><strong>The two tables are identical in this ROM.</strong> The maximum value is 724. The idle flag therefore changes nothing in stock form.</li>
+<li><strong>Shape.</strong> The first 15 values (X = 0) increase from 0 to 724. The following columns are lower: the column X = 7.87 passes through 17.1 and ends at 277. Every value grows with Y and shrinks with X.</li>
+<li><strong>Unit.</strong> The unit is not established. The result is clipped to <code>RAM_g_fEVAP_Purge_FullScale</code>, which is 100: 19 of the 150 cells exceed 100 and all give a fully open valve.</li>
+<li><strong>Axes.</strong> The two variables passed to the interpolation are <code>0xFFFF6BE0</code> (first argument) and <code>g_fIPW_SensorDelta</code> (<code>0xFFFF7490</code>, second argument). Which one corresponds to X or to Y is not established. The table definition names the axes <code>FFFF_7530</code> (X) and <code>FFFF_6C44</code> (Y): these are not the variables read by the code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="correction-curves"><span class="secno">3.2</span>Correction curves<a class="anchor" href="#correction-curves" aria-label="Link to this section">#</a></h3>
+<p>The table value is adjusted by two curves. The notes call them <code>TABLE2D_9456C</code> and <code>TABLE2D_94578</code>. The table definition lists them as <code>TABLE2D_CompositeCommand_BufferedSensorOffset</code> and <code>TABLE2D_CompositeCommand_IATGain</code>, with a role of medium confidence. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Curve</th>
+<th>Axis, data</th>
+<th>Input</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_9456C</code>, added to the target</td>
+<td><code>0x000D56DC</code>, <code>0x000D5700</code>, 9 points</td>
+<td><code>RAM_g_fBattery_Voltage</code>, 6.5 to 16.5 V</td>
+<td>24, 17, 10, 4.5, 2.5, 0.5, 0, -0.5, -1.5</td>
+</tr>
+<tr>
+<td><code>TABLE2D_94578</code>, multiplies the table value</td>
+<td><code>0x000D5724</code>, <code>0x000D5760</code>, 15 points</td>
+<td><code>g_fIAT_degC</code>, -40 to 100 °C in steps of 10</td>
+<td>1.05, 1.04, 1.03, 1.02, 1.01, 1.0, 1.0, 1.0, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06, 1.07</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-8"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 300" width="660" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi193" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha193" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr193" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm193" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp193"><rect x="43.8" y="33" width="600.2" height="224"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="256" stroke="#e3e6ea"/><text x="43.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="98.3" y1="34" x2="98.3" y2="256" stroke="#e3e6ea"/><text x="98.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="152.9" y1="34" x2="152.9" y2="256" stroke="#e3e6ea"/><text x="152.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="207.5" y1="34" x2="207.5" y2="256" stroke="#e3e6ea"/><text x="207.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="262" y1="34" x2="262" y2="256" stroke="#e3e6ea"/><text x="262" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="316.6" y1="34" x2="316.6" y2="256" stroke="#e3e6ea"/><text x="316.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">11</text><line x1="371.2" y1="34" x2="371.2" y2="256" stroke="#e3e6ea"/><text x="371.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="425.7" y1="34" x2="425.7" y2="256" stroke="#e3e6ea"/><text x="425.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">13</text><line x1="480.3" y1="34" x2="480.3" y2="256" stroke="#e3e6ea"/><text x="480.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="534.9" y1="34" x2="534.9" y2="256" stroke="#e3e6ea"/><text x="534.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="589.4" y1="34" x2="589.4" y2="256" stroke="#e3e6ea"/><text x="589.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="644" y1="34" x2="644" y2="256" stroke="#e3e6ea"/><text x="644" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">17</text><line x1="43.8" y1="256" x2="644" y2="256" stroke="#e3e6ea"/><text x="36.8" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">-4</text><line x1="43.8" y1="228.2" x2="644" y2="228.2" stroke="#e3e6ea"/><text x="36.8" y="231.8" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="200.5" x2="644" y2="200.5" stroke="#e3e6ea"/><text x="36.8" y="204" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="43.8" y1="172.8" x2="644" y2="172.8" stroke="#e3e6ea"/><text x="36.8" y="176.2" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><line x1="43.8" y1="145" x2="644" y2="145" stroke="#e3e6ea"/><text x="36.8" y="148.5" font-size="10.5" text-anchor="end" fill="#5f6770">12</text><line x1="43.8" y1="117.2" x2="644" y2="117.2" stroke="#e3e6ea"/><text x="36.8" y="120.8" font-size="10.5" text-anchor="end" fill="#5f6770">16</text><line x1="43.8" y1="89.5" x2="644" y2="89.5" stroke="#e3e6ea"/><text x="36.8" y="93" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="43.8" y1="61.8" x2="644" y2="61.8" stroke="#e3e6ea"/><text x="36.8" y="65.2" font-size="10.5" text-anchor="end" fill="#5f6770">24</text><line x1="43.8" y1="34" x2="644" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">28</text><path d="M43.8 34 V256 H644" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="343.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Battery voltage (V)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Offset added to the target</text><path d="M71 61.8 L139.3 110.3 L207.5 158.9 L275.7 197 L343.9 210.9 L412.1 224.8 L480.3 228.2 L548.5 231.7 L616.7 238.7" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp193)"/><circle cx="71" cy="61.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="139.3" cy="110.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="207.5" cy="158.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="275.7" cy="197" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="343.9" cy="210.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="412.1" cy="224.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="480.3" cy="228.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="548.5" cy="231.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="616.7" cy="238.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="43.8" y1="228.2" x2="644" y2="228.2" stroke="#7a828c" stroke-dasharray="4 3"/><text x="639" y="223.2" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no correction</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="55.8" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">TABLE2D_9456C</text></svg></div><figcaption><b>Figure 8.</b> Offset added to the purge target against the battery voltage, stock values of TABLE2D_9456C. The offset is zero at 14 V and grows quickly when the voltage falls.</figcaption></figure>
+<p>A solenoid opens more slowly and less firmly when its supply voltage is low. A longer pulse compensates for it. This reading of the voltage curve is the usual one for a solenoid valve; it is not proven in the code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The temperature factor is 1.0 between 10 and 30 °C and reaches 1.07 at 100 °C.</p>
+<h3 id="constants-of-the-purge-control"><span class="secno">3.3</span>Constants of the purge control<a class="anchor" href="#constants-of-the-purge-control" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Stock value</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x000D56C8</code></td>
+<td>0</td>
+<td>Target on the first pass of the engine state branch</td>
+</tr>
+<tr>
+<td><code>0x000D56CC</code></td>
+<td>0</td>
+<td>Step added to the previous command in the same branch</td>
+</tr>
+<tr>
+<td><code>0x000D56D0</code></td>
+<td>0</td>
+<td>Limit of the same branch</td>
+</tr>
+<tr>
+<td><code>0x000D9D7A</code></td>
+<td>0</td>
+<td>Byte that enables the engine state branch when it is 0</td>
+</tr>
+<tr>
+<td><code>0x000DA5BD</code></td>
+<td>0</td>
+<td>Limit compared with <code>RAM_g_bDFCO_DiagInhibit_C</code></td>
+</tr>
+<tr>
+<td><code>0x000D5664</code></td>
+<td>0.5</td>
+<td>Step of the ramp</td>
+</tr>
+<tr>
+<td><code>0x000D5684</code></td>
+<td>100</td>
+<td>Full scale given by <code>EVAP_Purge_FullScale_Update</code></td>
+</tr>
+<tr>
+<td><code>0x000DA374</code></td>
+<td>-0.0003</td>
+<td>Offset of the minimum threshold in <code>LDP_MinThreshold_Track</code></td>
+</tr>
+<tr>
+<td><code>DAT_000703c4</code></td>
+<td>0.045</td>
+<td>Initial value of <code>IDL</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="curves-of-the-leak-monitor-in-the-table-definition"><span class="secno">3.4</span>Curves of the leak monitor in the table definition<a class="anchor" href="#curves-of-the-leak-monitor-in-the-table-definition" aria-label="Link to this section">#</a></h3>
+<p>The table definition lists a family of curves read by the functions of this monitor, in a category of "algorithmic monitor" tables. Their roles are given with a medium confidence, and the definition itself warns that the names inherited from the leak detection pump do not prove the physical monitor. They are listed here as a starting point. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name in the definition</th>
+<th>Data (axis)</th>
+<th>Axis</th>
+<th>Stock values</th>
+<th>Role given by the definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_SampleAccumulatorScale_CapturedInput</code>, the <code>TABLE2D_94C30</code> of the notes</td>
+<td><code>0x000D9DF4</code> (<code>0x000D9DD4</code>)</td>
+<td>a captured supply-like input, 10.625 to 15</td>
+<td>1.1294 down to 0.7409</td>
+<td>Scale of each sample before the average</td>
+</tr>
+<tr>
+<td><code>TABLE2D_EarlyDecisionCount_ProtectedInput</code></td>
+<td><code>0x000D9E74</code> (<code>0x000D9E50</code>)</td>
+<td>protected input, 10 to 90</td>
+<td>885 down to 485</td>
+<td>Early decision count</td>
+</tr>
+<tr>
+<td><code>TABLE2D_LateDecisionCount_ProtectedInput</code></td>
+<td><code>0x000D9EAC</code></td>
+<td>same</td>
+<td>1418 down to 647</td>
+<td>Late decision count, end of the monitor</td>
+</tr>
+<tr>
+<td><code>TABLE2D_EarlyHighResultThresholdBase_ProtectedInput</code></td>
+<td><code>0x000DA094</code></td>
+<td>same</td>
+<td>0.0013 everywhere</td>
+<td>Threshold base, early phase</td>
+</tr>
+<tr>
+<td><code>TABLE2D_LateHighResultThresholdBase_ProtectedInput</code></td>
+<td><code>0x000DA0DC</code></td>
+<td>same</td>
+<td>0.0013 everywhere</td>
+<td>Threshold base, late phase</td>
+</tr>
+<tr>
+<td><code>TABLE2D_DecisionThresholdScale_ReferenceDelta</code></td>
+<td><code>0x000DA120</code> (<code>0x000DA100</code>)</td>
+<td>reference minus idle sample, 0.002 to 0.009</td>
+<td>0.4347 up to 1.2062</td>
+<td>Common multiplier of eight decision thresholds</td>
+</tr>
+<tr>
+<td><code>TABLE2D_LowResultQualificationCount_ProtectedInput</code></td>
+<td><code>0x000DA16C</code></td>
+<td>protected input, 10 to 90</td>
+<td>1447 down to 721</td>
+<td>Minimum count before a low result qualifies</td>
+</tr>
+<tr>
+<td><code>TABLE2D_HighResultQualificationCount_ProtectedInput</code></td>
+<td><code>0x000DA1A4</code></td>
+<td>same</td>
+<td>0 everywhere</td>
+<td>Minimum count before a high result qualifies</td>
+</tr>
+<tr>
+<td><code>TABLE2D_CapturedThresholdScale_MinIAT</code></td>
+<td><code>0x000DA250</code></td>
+<td>held minimum intake air temperature, 0 to 50</td>
+<td>1.0 everywhere</td>
+<td>Multiplier of two thresholds</td>
+</tr>
+<tr>
+<td><code>TABLE2D_ResultLimitBase_ProtectedInput</code></td>
+<td><code>0x000DA31C</code></td>
+<td>protected input, 10 to 90</td>
+<td>0.046 up to 0.092</td>
+<td>Base limit of the low result</td>
+</tr>
+<tr>
+<td><code>TABLE2D_SampleClassificationThreshold_CapturedInput</code></td>
+<td><code>0x000DA418</code></td>
+<td>captured supply-like input</td>
+<td>0.015 everywhere</td>
+<td>Threshold that splits two stored outcomes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two points stand out. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li>The "protected input" of seven curves is a verified cell at <code>0xFFFF2440</code>, fed by the fuel level chain of <code>FuelLevel_Filter_Store</code>. Its axis runs from 10 to 90, like a percentage. The decision counts would therefore depend on the saved fuel level.</li>
+<li>One curve is indexed by the difference between the reference and the no-load values, in the same range as the <code>REF</code> and <code>IDL</code> currents. It scales the decision thresholds: the thresholds follow the pump itself.</li>
+</ul>
+<figure class="fig fig-plot" id="fig-9"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" width="680" height="320" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi194" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha194" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr194" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm194" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp194"><rect x="55.5" y="33" width="608.5" height="244"/></clipPath><line x1="55.5" y1="34" x2="55.5" y2="276" stroke="#e3e6ea"/><text x="55.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="116.4" y1="34" x2="116.4" y2="276" stroke="#e3e6ea"/><text x="116.4" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="177.2" y1="34" x2="177.2" y2="276" stroke="#e3e6ea"/><text x="177.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="238.1" y1="34" x2="238.1" y2="276" stroke="#e3e6ea"/><text x="238.1" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="298.9" y1="34" x2="298.9" y2="276" stroke="#e3e6ea"/><text x="298.9" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="359.8" y1="34" x2="359.8" y2="276" stroke="#e3e6ea"/><text x="359.8" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="420.6" y1="34" x2="420.6" y2="276" stroke="#e3e6ea"/><text x="420.6" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="481.5" y1="34" x2="481.5" y2="276" stroke="#e3e6ea"/><text x="481.5" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="542.3" y1="34" x2="542.3" y2="276" stroke="#e3e6ea"/><text x="542.3" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="603.2" y1="34" x2="603.2" y2="276" stroke="#e3e6ea"/><text x="603.2" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="664" y1="34" x2="664" y2="276" stroke="#e3e6ea"/><text x="664" y="292" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="55.5" y1="276" x2="664" y2="276" stroke="#e3e6ea"/><text x="48.5" y="279.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="55.5" y1="245.8" x2="664" y2="245.8" stroke="#e3e6ea"/><text x="48.5" y="249.2" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="55.5" y1="215.5" x2="664" y2="215.5" stroke="#e3e6ea"/><text x="48.5" y="219" font-size="10.5" text-anchor="end" fill="#5f6770">400</text><line x1="55.5" y1="185.2" x2="664" y2="185.2" stroke="#e3e6ea"/><text x="48.5" y="188.8" font-size="10.5" text-anchor="end" fill="#5f6770">600</text><line x1="55.5" y1="155" x2="664" y2="155" stroke="#e3e6ea"/><text x="48.5" y="158.5" font-size="10.5" text-anchor="end" fill="#5f6770">800</text><line x1="55.5" y1="124.8" x2="664" y2="124.8" stroke="#e3e6ea"/><text x="48.5" y="128.2" font-size="10.5" text-anchor="end" fill="#5f6770">1000</text><line x1="55.5" y1="94.5" x2="664" y2="94.5" stroke="#e3e6ea"/><text x="48.5" y="98" font-size="10.5" text-anchor="end" fill="#5f6770">1200</text><line x1="55.5" y1="64.2" x2="664" y2="64.2" stroke="#e3e6ea"/><text x="48.5" y="67.8" font-size="10.5" text-anchor="end" fill="#5f6770">1400</text><line x1="55.5" y1="34" x2="664" y2="34" stroke="#e3e6ea"/><text x="48.5" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1600</text><path d="M55.5 34 V276 H664" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="359.8" y="312" font-size="11.5" text-anchor="middle" fill="#1f2328">Protected input, read as the saved fuel level (%)</text><text transform="translate(13 155) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Count (raw value)</text><path d="M116.4 61.5 L177.2 76.2 L238.1 90.7 L298.9 105.2 L359.8 119.9 L420.6 134.4 L481.5 148.9 L542.3 163.6 L603.2 178.1" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp194)"/><circle cx="116.4" cy="61.5" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="177.2" cy="76.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="238.1" cy="90.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="298.9" cy="105.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="359.8" cy="119.9" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="420.6" cy="134.4" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="481.5" cy="148.9" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="542.3" cy="163.6" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="603.2" cy="178.1" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><path d="M116.4 142.1 L177.2 149.7 L238.1 157.3 L298.9 164.8 L359.8 172.4 L420.6 180 L481.5 187.5 L542.3 195.1 L603.2 202.6" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp194)"/><circle cx="116.4" cy="142.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="177.2" cy="149.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="238.1" cy="157.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="298.9" cy="164.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="359.8" cy="172.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="420.6" cy="180" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="481.5" cy="187.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="542.3" cy="195.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="603.2" cy="202.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><path d="M116.4 57.1 L177.2 70.9 L238.1 84.7 L298.9 98.3 L359.8 112 L420.6 125.8 L481.5 139.6 L542.3 153.2 L603.2 166.9" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp194)"/><circle cx="116.4" cy="57.1" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="177.2" cy="70.9" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="238.1" cy="84.7" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="298.9" cy="98.3" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="359.8" cy="112" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="420.6" cy="125.8" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="481.5" cy="139.6" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="542.3" cy="153.2" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><circle cx="603.2" cy="166.9" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><line x1="55.5" y1="13" x2="79.5" y2="13" stroke="#1f2328" stroke-width="2.0"/><circle cx="67.5" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="85.5" y="16.5" font-size="10.5" fill="#1f2328">Late decision count</text><line x1="200.9" y1="13" x2="224.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="212.9" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="230.9" y="16.5" font-size="10.5" fill="#1f2328">Early decision count</text><line x1="349" y1="13" x2="373" y2="13" stroke="#7a828c" stroke-width="2.0" stroke-dasharray="6 4"/><circle cx="361" cy="13" r="3" fill="#ffffff" stroke="#7a828c" stroke-width="1.6"/><text x="379" y="16.5" font-size="10.5" fill="#1f2328">Low-result qualification count</text></svg></div><figcaption><b>Figure 9.</b> Three count curves of the leak monitor against their protected input, read as the saved fuel level. Stock values. All three fall when the tank is fuller: with less vapour volume to pressurise, the decision can come sooner. The reading of the axis is inferred.</figcaption></figure>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<h3 id="main-variables"><span class="secno">4.1</span>Main variables<a class="anchor" href="#main-variables" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Purge command (duty cycle) <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>RAM_g_fEVAP_Purge_Cmd</code></td>
+<td><code>0xFFFF6B94</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Full scale, or period, of the command. Equals 100 by default <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>RAM_g_fEVAP_Purge_FullScale</code></td>
+<td><code>0xFFFF6BB8</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Purge target, before the service 0x2F filter</td>
+<td><code>RAM_g_fEVAP_Purge_Target</code></td>
+<td><code>0xFFFF6BD0</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Pulse width sent to the timer</td>
+<td><code>RAM_g_wEVAP_Purge_Duty_Raw</code></td>
+<td><code>0xFFFF6C48</code></td>
+<td>16 bits</td>
+</tr>
+<tr>
+<td>Period sent to the timer</td>
+<td><code>RAM_g_wEVAP_Purge_Period_Raw</code></td>
+<td><code>0xFFFF6C4A</code></td>
+<td>16 bits</td>
+</tr>
+<tr>
+<td>Measured pump current, filtered <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>g_wLDP_MON_current</code></td>
+<td><code>0xFFFF8E88</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Reference current <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>g_wLDP_REF_current</code></td>
+<td><code>0xFFFF8E8C</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>No-load ("idle") current, a tracked minimum <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>g_wLDP_IDL_current</code></td>
+<td><code>0xFFFF8E90</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Copy of <code>MON</code> taken at one phase of the test <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>g_wLDP_EVAPCP</code></td>
+<td><code>0xFFFF8F80</code></td>
+<td>float</td>
+</tr>
+<tr>
+<td>Saved value, role not established <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>RAM_g_fLDP_SL_DV</code></td>
+<td><code>0xFFFF2458</code></td>
+<td>float, protected</td>
+</tr>
+<tr>
+<td>Saved values, role not established <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>RAM_g_fLDP_VSL_FV</code>, <code>RAM_g_fLDP_VSL_SV</code>, <code>RAM_g_fLDP_VSL_DV</code></td>
+<td><code>0xFFFF2478</code>, <code>0xFFFF2480</code>, <code>0xFFFF2488</code></td>
+<td>float, protected</td>
+</tr>
+<tr>
+<td>Filtered fuel level <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>RAM_g_fFuelLevel_Pct</code></td>
+<td><code>0xFFFF8E44</code></td>
+<td>float, %</td>
+</tr>
+<tr>
+<td>Fuel level for <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x2F</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>RAM_g_u8FuelLevel_OBD</code></td>
+<td><code>0xFFFF23C8</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>"Diagnostic in progress" timer that inhibits the deceleration fuel cut and the purge <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>, role <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td><code>RAM_g_bDFCO_DiagInhibit_C</code></td>
+<td><code>0xFFFF8E3E</code></td>
+<td>byte</td>
+</tr>
+</tbody>
+</table></div>
+<p>The variables of the monitor occupy the area <code>0xFFFF8E30</code>–<code>0xFFFF8FA0</code>. The phase variables are around <code>0xFFFF8E62</code> and <code>ROM_FLOAT_ARRAY_000D9DA4</code>.</p>
+<h3 id="identifiers"><span class="secno">4.2</span>Identifiers<a class="anchor" href="#identifiers" aria-label="Link to this section">#</a></h3>
+<p>The scalings and the descriptions are in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>. The handlers are:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Service</th>
+<th>Identifier</th>
+<th>Source</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Commanded purge</td>
+<td>0x01</td>
+<td><code>0x2E</code></td>
+<td><code>RAM_g_fEVAP_Purge_Cmd</code> x 100 / <code>RAM_g_fEVAP_Purge_FullScale</code>; <code>0xFF</code> if the full scale is 0. One byte, A x 100/255 % <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID2E_EvapPurge_Get</code> (<code>0x00077FBE</code>)</td>
+</tr>
+<tr>
+<td>Fuel level</td>
+<td>0x01</td>
+<td><code>0x2F</code></td>
+<td><code>RAM_g_u8FuelLevel_OBD</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID2F_FuelLevel_Get</code> (<code>0x0007800C</code>)</td>
+</tr>
+<tr>
+<td>LDP_MON_current</td>
+<td>0x22</td>
+<td><code>0x17F4</code></td>
+<td><code>g_wLDP_MON_current</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID_22_LDP_MON_current</code> (<code>0x00080DD2</code>)</td>
+</tr>
+<tr>
+<td>LDP_REF_current</td>
+<td>0x22</td>
+<td><code>0x17F5</code></td>
+<td><code>g_wLDP_REF_current</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID_22_LDP_REF_current</code> (<code>0x00080DF0</code>)</td>
+</tr>
+<tr>
+<td>LDP_IDL_current</td>
+<td>0x22</td>
+<td><code>0x17F7</code></td>
+<td><code>g_wLDP_IDL_current</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID_22_LDP_IDL_current</code> (<code>0x00080E0E</code>)</td>
+</tr>
+<tr>
+<td>LDP_SL_DV</td>
+<td>0x22</td>
+<td><code>0x17F8</code></td>
+<td><code>RAM_g_fLDP_SL_DV</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID_22_LDP_SL_DV</code> (<code>0x00080E2C</code>)</td>
+</tr>
+<tr>
+<td>LDP_VSL_FV</td>
+<td>0x22</td>
+<td><code>0x17F9</code></td>
+<td><code>RAM_g_fLDP_VSL_FV</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID_22_LDP_VSL_FV</code> (<code>0x00080E56</code>)</td>
+</tr>
+<tr>
+<td>LDP_EVAPCP</td>
+<td>0x22</td>
+<td><code>0x17FA</code></td>
+<td><code>g_wLDP_EVAPCP</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID_22_LDP_EVAPCP</code> (<code>0x00080E80</code>)</td>
+</tr>
+<tr>
+<td>LDP_VSL_SV</td>
+<td>0x22</td>
+<td><code>0x179A</code></td>
+<td><code>RAM_g_fLDP_VSL_SV</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID_22_LDP_VSL_SV</code> (<code>0x00080EC8</code>)</td>
+</tr>
+<tr>
+<td>LDP_VSL_DV</td>
+<td>0x22</td>
+<td><code>0x176B</code></td>
+<td><code>RAM_g_fLDP_VSL_DV</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+<td><code>OBD_PID_22_LDP_VSL_DV</code> (<code>0x00080E9E</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The service 0x22 values are 16 bits x 5.6098e-7 for <code>MON</code>, <code>REF</code>, <code>IDL</code>, <code>SL_DV</code> and <code>EVAPCP</code>, and 16 bits x 5.3406e-6 for the <code>VSL_*</code> values.</li>
+<li><code>MON</code>, <code>REF</code> and <code>IDL</code> are read as currents in amperes. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The full scale of the identifier is 65535 x 5.6098e-7 = 0.0368 A.</li>
+<li><code>IDL</code> starts at 0.045 (<code>DAT_000703c4</code>), which is above this range. An <code>IDL</code> that has not been measured yet is therefore displayed saturated, at <code>0xFFFF</code>.</li>
+<li>PID <code>0x2F</code> is refused by default: see <a href="polling.html">Logging throughput</a>. The level remains readable by address at <code>0xFFFF8E44</code>.</li>
+<li>A second handler, <code>OBD_PID_01_EVAPCP</code> (<code>0x0007FEB2</code>), exists in service 0x01. It is not analysed.</li>
+</ul>
+<div class="callout c-example"><div class="c-label">Example</div><p>A raw answer of <code>0x4E20</code> (20000) to DID <code>0x17F4</code> means 20000 x 5.6098e-7 = 0.0112, about 11 mA if the unit is the ampere.</p>
+</div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The sources say little on this subject. The tuning guide by NyxOne does not mention the purge, the canister or the leak test at all. The forum thread mentions them in passing, mostly as a disturbance to remove while tuning the fuel, and in a few posts about fault codes. In the thread the word "canister" otherwise refers to the wastegate actuator of turbocharged cars, which is unrelated.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Names of the purge tables</td>
+<td>The early definition has a category "EVAP Canister Purge" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a>. Three tables are later named "EVAPCP Base - Control Mod Voltage Add", "EVAPCP Base, Idle" and "EVAPCP Base, Not Idle" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a>, then "Engine Control - EVAP - EVAP Target", Idle and Not Idle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.126, Mr.White</a></td>
+<td>Two target tables, <code>EVAP Target</code> Idle and Not Idle, and an additive curve by battery voltage, <code>TABLE2D_9456C</code>. The name "Control Mod Voltage Add" fits this curve.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Switching the purge off for fuel tuning</td>
+<td>To hold the engine in closed loop without interference, the three tables are set to 0, and "turned it all back on once dialed in" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a>. NyxOne repeats the list as optional <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.75, NyxOne</a>. On calibration LF9HED, only the two target tables are set to 0 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.126, Mr.White</a></td>
+<td>Target = voltage offset + table value x temperature factor, limited between 0 and 100. With the two tables at 0 the stock offset of LFH9EE remains: 0.5 at 12.75 V, 2.5 at 11.5 V, 0 or less from 14 V. Only the three tables together give exactly 0 at every voltage.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>The purge moves the trims</td>
+<td>"the huge <abbr title="Short-Term Fuel Trim — Fast closed-loop fuel correction driven by the oxygen sensor.">STFT</abbr> <span class="acr">(Short-Term Fuel Trim)</span> lean spike is due to an EVAP Compensation" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a>; a log can show that "the EVAP purges and the trim suddenly shifts" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.75, speeps</a></td>
+<td>The purge opens only in closed loop, and <code>EVAP_PurgeFlow_STFT_Check</code> expects the short-term trim to move when it opens.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Sign of the trim</td>
+<td>A user sees a short-term trim above +20 % after a fill-up and suspects the vapour system; the answer is that negative trims remove fuel and that a monitor of the rear catalyst is the likelier cause <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.12, speeps</a></td>
+<td>Not covered: the notes do not describe the size of the trim under purge. The direction agrees with <a href="#principle">the principle</a>: vapour is extra fuel, so the trim goes negative.</td>
+<td>Agrees on the direction</td>
+</tr>
+<tr>
+<td>Purge term in the fuel computation</td>
+<td>An "EVAP Comp" is one of the terms added to the fuel target <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a>. It is logged by address: <code>EVAP_FUEL_COMP</code> at <code>0xFFFFAD30</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a>, and "768C - EVAP comp" on another car, with "blips" at the transition to open loop <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a></td>
+<td>The notes describe the valve side only. No purge term of the fuel computation is identified for LFH9EE, and these addresses belong to other calibrations.</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Purge and idle air</td>
+<td>The effect of the purge is estimated as a volume flow and compensated by the throttle at idle <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a>; the state of the purge is a suspect when the idle hunts <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.110, speeps</a>. The early definition has a table "<abbr title="Drive-By-Wire — Electronic throttle: no cable, the ECU drives the throttle motor from the pedal signals.">DBW</abbr> <span class="acr">(Drive-By-Wire)</span> - Throttle Duty Compensation - EVAP" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.7, speeps</a></td>
+<td>Not located in the notes of this chapter. See <a href="idle.html">Idle control</a>.</td>
+<td>Not found in the ROM</td>
+</tr>
+<tr>
+<td>Leak monitor and readiness</td>
+<td>The evaporative monitor normally completes "overnight after a few drives (when fuel level is correct)"; a pending P0455, blamed on the filler cap, kept the other monitors from completing <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, shifty35</a>. "One fault can turn what seem like unrelated monitors into a no go" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a></td>
+<td>P0455 exists and is enabled. There is no cap code, so a bad cap can only show as a leak. The decision curves depend on a value read as the saved fuel level. When the test runs is not decoded.</td>
+<td>Agrees on the code and on the fuel level; the timing is open</td>
+</tr>
+<tr>
+<td>Disabling the pump codes</td>
+<td>On calibration LF4WEG, the activation flags of P2402 and P0446 are set to 0 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.126, evlo</a>; a flag at 0 does "disable this particular <abbr title="Diagnostic Trouble Code — A stored fault code such as P0300.">DTC</abbr> <span class="acr">(Diagnostic Trouble Code)</span> completely" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.122, AlexE</a>. No table is found to stop the pump test itself, and the "Engine Control - EVAP" tables seem to be the purge only <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.135, evlo</a></td>
+<td>Same scheme in LFH9EE: one activation byte per code, <code>0x000DD33A</code> for P0446 and <code>0x000DD33C</code> for P2402, all at 1. The <code>EVAP Target</code> tables act on the purge only. The outputs of the pump and of its valve are not identified.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Markets</td>
+<td>European cars have no leak detection pump, and European ROMs do not use it, "afaik" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.135, AlexE</a></td>
+<td>LFH9EE holds the eleven codes, all enabled, and the pump identifiers. Whether the car it comes from is fitted with the pump is not established by the notes.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Path of the fuel level</td>
+<td>The gauge is thought not to work over CAN; the ECU would get the sender output directly as well as the value of the cluster, and compare the two. The statement ends with "I think" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.20, speeps</a></td>
+<td>The level arrives in the cluster frame <code>0x430</code>, with two bytes, and two checks work on them (see <a href="can-bus.html">CAN bus</a>). No direct sender input is identified.</td>
+<td>Differs on the path; both are tentative</td>
+</tr>
+<tr>
+<td>Fuel level identifier</td>
+<td>The fuel level PID "always shows 18" on one car <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, agolac</a>; the code around it was never touched <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a></td>
+<td>PID <code>0x2F</code> has a handler that returns <code>RAM_g_u8FuelLevel_OBD</code>, and is refused by default.</td>
+<td>Open; another calibration</td>
+</tr>
+<tr>
+<td>Purge valve on boosted cars</td>
+<td>The purge solenoid is proposed as a boost control valve <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.101, Symtomatics</a>; the idea is "on the list" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.101, speeps</a>. The hose between the manifold and the purge solenoid is used as a boost reference <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.125, Matthijs</a></td>
+<td>Nothing of the kind in the stock ROM. The posts confirm that the valve opens into the manifold.</td>
+<td>Not covered by the ROM</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community treats the purge as a disturbance of the fuel trims, which matches the mechanism: the purge is allowed only in closed loop and is expected to move the short-term trim. The comparison adds one practical fact: the target has an additive voltage term, so the purge is fully off only when the voltage curve is zeroed with the two tables. Two subjects named by the forum, the purge term of the fuel computation and the idle air compensation, are not located in the LFH9EE notes. Nothing in the sources describes the leak test itself.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>The target tables set the metering of the purge, not the power.</strong> They define how much vapour the engine draws in under each condition.</li>
+<li><strong>During closed-loop fuel tuning</strong> the purge is a source of unexplained trim. The community practice is to zero the purge tables for the time of the work, then to restore them <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.52, speeps</a>. The method is in <a href="tuning-fuel.html">Fuel tuning</a>. With the purge off, the canister is no longer emptied: this is a temporary setting.</li>
+<li><strong>A modified calibration that keeps the purge at zero</strong> can also be expected to fail the purge flow check, since that check looks for a reaction of the trim. This has not been verified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>The activation bytes hide a code; they do not stop the test.</strong> Setting the byte of P0446 or P2402 to 0 removes the code, as the forum reports for another calibration. The notes identify no table that stops the pump. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Reading a log.</strong> A sudden move of the short-term trim at steady speed and load, with PID <code>0x2E</code> leaving 0 at the same moment, is the purge and not a fuelling error.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ol>
+<li><strong>State machine of the leak monitor.</strong> Phases, durations and decision thresholds for P0442, P0455 and P0456. The phase variables are around <code>0xFFFF8E62</code> and <code>ROM_FLOAT_ARRAY_000D9DA4</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Hardware output of the pump and of the change-over valve.</strong> The pins or registers that drive the pump motor and the valve are not identified; only the measurement and the purge are traced. The workshop manual gives terminals 1U (pump) and 1V (solenoid). <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminals 1U and 1V</a> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Calls of the fault codes.</strong> Link the indices 256 to 259 and 330 to 336 to the calls of <code>DTC_UpdateState</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Units.</strong> Confirm that <code>MON</code>, <code>REF</code> and <code>IDL</code> are currents in amperes, and validate the conversion by <code>TABLE2D_94C30</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong><code>RAM_g_bDFCO_DiagInhibit_C</code>.</strong> Consider a new name, for example <code>RAM_g_bEVAP_DiagActive</code>, once its role is confirmed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Axes of the <code>EVAP Target</code> tables.</strong> Reconcile the variables read by the code (<code>0xFFFF6BE0</code>, <code>0xFFFF7490</code>) with those of the table definition (<code>FFFF_7530</code>, <code>FFFF_6C44</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Fuel cap.</strong> No P0457 code exists; confirm that there is no other cap monitor in this ROM. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong><code>OBD_PID_01_EVAPCP</code> (<code>0x0007FEB2</code>).</strong> Not analysed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Ramp branch of the purge command.</strong> The pseudo-code enters the block when the timer is at or below the limit at <code>0x000DA5BD</code>, which is 0, and takes the ramp when the timer is not 0. Read literally, the two cannot both be true for an unsigned byte: the ramp would be unused in stock form and a running timer would give a target of 0. The notes nevertheless describe the ramp as the path taken while a diagnostic timer is active. The comparison is to be read again. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Purge term of the fuel computation.</strong> The forum names an "EVAP comp" among the fuel corrections. It is not located for LFH9EE. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Consumer of <code>0xFFFF4E94</code>.</strong> The timer interrupt that turns the pulse width and the period into the signal of terminal 2C is not traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Curves of the table definition.</strong> Confirm that the "protected input" at <code>0xFFFF2440</code> is the saved fuel level and that these curves belong to the leak test. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ol>
+<nav class="pager"><a class="prev" href="switches.html"><span>Previous</span>Switch inputs and air-conditioning request</a><a class="next" href="mil-dtc.html"><span>Next</span>Fault codes and the warning lamp</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#why-the-vapours-are-captured">Why the vapours are captured</a></li><li><a href="#the-purge">The purge</a></li><li><a href="#the-leak-test">The leak test</a></li><li><a href="#what-the-driver-sees">What the driver sees</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#purge-command">Purge command</a></li><li><a href="#enable-conditions">Enable conditions</a></li><li><a href="#output">Output to the purge valve</a></li><li><a href="#flow-monitor">Purge flow monitoring</a></li><li><a href="#leak-monitor">Leak monitor</a></li><li><a href="#fault-codes">Fault codes</a></li><li><a href="#fuel-level">Fuel level</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#target-tables">Purge target tables</a></li><li><a href="#correction-curves">Correction curves</a></li><li><a href="#constants-of-the-purge-control">Constants of the purge control</a></li><li><a href="#curves-of-the-leak-monitor-in-the-table-definition">Curves of the leak monitor in the table definition</a></li></ul></li><li><a href="#variables">Variables to observe</a><ul><li><a href="#main-variables">Main variables</a></li><li><a href="#identifiers">Identifiers</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

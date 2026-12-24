@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuel trims and injector pulse width · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/fuel-trims.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html" class="cur">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Fuel</div>
+<h1>Fuel trims and injector pulse width</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> meters fuel by time. An injector delivers a nearly constant flow while it is open, so the fuel quantity is the flow multiplied by the opening time, the injector pulse width (<abbr title="Injector Pulse Width — Duration of the injector opening command, which sets the fuel quantity.">IPW</abbr>). The stock base time is 10.4924 ms x 1.065 = 11.18 ms for a full cylinder; it is multiplied by the load and by a pressure correction.</li>
+<li>The short-term fuel trim (<abbr title="Short-Term Fuel Trim — Fast closed-loop fuel correction driven by the oxygen sensor.">STFT</abbr>) is the fast correction of a feedback loop on the oxygen sensor. <code>ClosedLoopFuelTrim_FeedbackControllerUpdate</code> (<code>0x0004BF12</code>) builds three terms; <code>STFT_UpdateCorrectionPct</code> (<code>0x000467A6</code>) turns their sum into a percentage with an inverse law: <code>STFT = 100 / factor - 100</code>.</li>
+<li>The long-term fuel trim (<abbr title="Long-Term Fuel Trim — Slowly learned fuel correction stored per operating cell.">LTFT</abbr>) is the slow, learned correction. <code>LTFT_BucketUpdate</code> (<code>0x00047220</code>) reads it from the adaptive memory.</li>
+<li><code>IPW_FuelTrimCorrection_Combine</code> (<code>0x00045A1A</code>) adds 100 %, the STFT, the LTFT and the other percentage corrections. The result, divided by 100, scales the pulse width.</li>
+<li>A dead time is then added for the opening delay of the injector: the <code>Injector Battery Offset</code> table, 0.448 ms at 14 V and 2.35 ms at 6.5 V. It grows a little with the manifold vacuum.</li>
+<li>The STFT can stay at exactly 0 % for about half a second. Two mechanisms explain it: an inhibit window of 77 counts on a hot engine, or a stored value that replaces the live computation.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="a-feedback-loop"><span class="secno">1.1</span>A feedback loop<a class="anchor" href="#a-feedback-loop" aria-label="Link to this section">#</a></h3>
+<p>The ECU computes the fuel from the measured air (see <a href="load-model.html">Load model</a>). This computation is never exact: the air meter, the injectors and the fuel all vary by a few per cent. A feedback loop removes the error that is left.</p>
+<p>A feedback loop has four parts: a target, a measurement, a comparison and a correction. Here the target is the mixture wanted, expressed as lambda (lambda 1 is the chemically exact mixture, see <a href="fuel-modes.html">Fuel modes</a>). The measurement comes from the oxygen sensor in the exhaust. The comparison gives the error. The controller turns the error into a correction of the fuel quantity, and the engine answers: the loop is closed.</p>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940.5 170" width="940.5" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi102" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha102" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr102" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm102" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M184 29 L256.2 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi102)"/><path d="M434.2 29 L506.3 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi102)"/><path d="M684.3 29 L756.5 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi102)"/><path d="M845.5 52 L845.5 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi102)"/><path d="M756.5 109 L684.3 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi102)"/><path d="M506.3 109 L434.2 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi102)"/><path d="M345.2 86 L345.2 52" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi102)"/><rect x="6" y="6" width="178" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Target lambda</text><text x="95" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">1.0 in closed loop</text><polygon points="270.2,6 420.2,6 434.2,29 420.2,52 270.2,52 256.2,29" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="345.2" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Error</text><text x="345.2" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">target minus measurement</text><rect x="506.3" y="6" width="178" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="595.3" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Controller</text><text x="595.3" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">proportional part + integral part</text><rect x="756.5" y="6" width="178" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="845.5" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injectors</text><text x="845.5" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">base fuel x (1 + correction)</text><rect x="756.5" y="86" width="178" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="845.5" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine</text><text x="845.5" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">combustion</text><rect x="506.3" y="86" width="178" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="595.3" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Exhaust pipe</text><text x="595.3" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">transport delay</text><rect x="256.2" y="86" width="178" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="345.2" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Oxygen sensor</text><text x="345.2" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">measured lambda</text><text x="720.4" y="24" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">correction</text><rect x="8" y="146" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="156" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="146" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="156" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="146" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="156" font-size="10" fill="#5f6770">actuator / output</text><polygon points="344.4,146 362.4,146 365.4,152 362.4,158 344.4,158 341.4,152" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="371.4" y="156" font-size="10" fill="#5f6770">condition</text><rect x="430.7" y="146" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="460.7" y="156" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 1.</b> The closed loop on the mixture. The measured lambda is compared with the target; the controller turns the error into a fuel correction; the effect returns through the engine and the exhaust, with a delay.</figcaption></figure>
+<p>The controller has two parts, with two different jobs.</p>
+<ul>
+<li><strong>The proportional part</strong> answers the error of the moment. Its output is the error multiplied by a gain: a large error gives a large correction, at once. Alone, it cannot remove an error completely, because its output falls to zero when the error falls to zero. A lasting need of fuel therefore leaves a residue.</li>
+<li><strong>The integral part</strong> adds up the error over time. As long as an error remains, even a small one, its output keeps growing. It stops moving only when the error is zero. It is slower, but it removes the residue.</li>
+</ul>
+<div class="callout c-example"><div class="c-label">Example</div><p>An engine needs 6 % more fuel than computed. With a proportional gain of 2, the proportional part settles where correction = 2 x remaining error and correction + remaining error = 6 %: it gives 4 % and leaves 2 % of lean error. The integral part sees these 2 % and climbs until it supplies the whole 6 %. The proportional part is then back at zero.</p>
+</div>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi103" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha103" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr103" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm103" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp103"><rect x="37.9" y="33" width="646.1" height="224"/></clipPath><line x1="37.9" y1="34" x2="37.9" y2="256" stroke="#e3e6ea"/><text x="37.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="145.6" y1="34" x2="145.6" y2="256" stroke="#e3e6ea"/><text x="145.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="253.3" y1="34" x2="253.3" y2="256" stroke="#e3e6ea"/><text x="253.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="360.9" y1="34" x2="360.9" y2="256" stroke="#e3e6ea"/><text x="360.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="468.6" y1="34" x2="468.6" y2="256" stroke="#e3e6ea"/><text x="468.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="576.3" y1="34" x2="576.3" y2="256" stroke="#e3e6ea"/><text x="576.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="37.9" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="30.9" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="37.9" y1="224.3" x2="684" y2="224.3" stroke="#e3e6ea"/><text x="30.9" y="227.8" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="37.9" y1="192.6" x2="684" y2="192.6" stroke="#e3e6ea"/><text x="30.9" y="196.1" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="37.9" y1="160.9" x2="684" y2="160.9" stroke="#e3e6ea"/><text x="30.9" y="164.4" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><line x1="37.9" y1="129.1" x2="684" y2="129.1" stroke="#e3e6ea"/><text x="30.9" y="132.6" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="37.9" y1="97.4" x2="684" y2="97.4" stroke="#e3e6ea"/><text x="30.9" y="100.9" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="37.9" y1="65.7" x2="684" y2="65.7" stroke="#e3e6ea"/><text x="30.9" y="69.2" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="37.9" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="30.9" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">7</text><path d="M37.9 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="360.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (s)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Remaining error (per cent, lean)</text><path d="M37.9 65.7 L41.9 78.6 L46 90.2 L50 100.6 L54 109.9 L58.1 118.3 L62.1 125.9 L66.1 132.6 L70.2 138.7 L74.2 144.2 L78.3 149.1 L82.3 153.5 L86.3 157.5 L90.4 161.1 L94.4 164.3 L98.5 167.1 L102.5 169.7 L106.5 172 L110.6 174.1 L114.6 176 L118.6 177.7 L122.7 179.2 L126.7 180.6 L130.8 181.8 L134.8 182.9 L138.8 183.9 L142.9 184.7 L146.9 185.5 L151 186.3 L155 186.9 L159 187.5 L163.1 188 L167.1 188.5 L171.1 188.9 L175.2 189.3 L179.2 189.6 L183.3 189.9 L187.3 190.2 L191.3 190.4 L195.4 190.6 L199.4 190.8 L203.4 191 L207.5 191.2 L211.5 191.3 L215.6 191.4 L219.6 191.5 L223.6 191.7 L227.7 191.7 L231.7 191.8 L235.8 191.9 L239.8 192 L243.8 192 L247.9 192.1 L251.9 192.1 L255.9 192.2 L260 192.2 L264 192.3 L268.1 192.3 L272.1 192.3 L276.1 192.3 L280.2 192.4 L284.2 192.4 L288.3 192.4 L292.3 192.4 L296.3 192.4 L300.4 192.5 L304.4 192.5 L308.4 192.5 L312.5 192.5 L316.5 192.5 L320.6 192.5 L324.6 192.5 L328.6 192.5 L332.7 192.5 L336.7 192.5 L340.7 192.5 L344.8 192.5 L348.8 192.5 L352.9 192.5 L356.9 192.5 L360.9 192.5 L365 192.5 L369 192.6 L373.1 192.6 L377.1 192.6 L381.1 192.6 L385.2 192.6 L389.2 192.6 L393.2 192.6 L397.3 192.6 L401.3 192.6 L405.4 192.6 L409.4 192.6 L413.4 192.6 L417.5 192.6 L421.5 192.6 L425.6 192.6 L429.6 192.6 L433.6 192.6 L437.7 192.6 L441.7 192.6 L445.7 192.6 L449.8 192.6 L453.8 192.6 L457.9 192.6 L461.9 192.6 L465.9 192.6 L470 192.6 L474 192.6 L478 192.6 L482.1 192.6 L486.1 192.6 L490.2 192.6 L494.2 192.6 L498.2 192.6 L502.3 192.6 L506.3 192.6 L510.4 192.6 L514.4 192.6 L518.4 192.6 L522.5 192.6 L526.5 192.6 L530.5 192.6 L534.6 192.6 L538.6 192.6 L542.7 192.6 L546.7 192.6 L550.7 192.6 L554.8 192.6 L558.8 192.6 L562.9 192.6 L566.9 192.6 L570.9 192.6 L575 192.6 L579 192.6 L583 192.6 L587.1 192.6 L591.1 192.6 L595.2 192.6 L599.2 192.6 L603.2 192.6 L607.3 192.6 L611.3 192.6 L615.3 192.6 L619.4 192.6 L623.4 192.6 L627.5 192.6 L631.5 192.6 L635.5 192.6 L639.6 192.6 L643.6 192.6 L647.7 192.6 L651.7 192.6 L655.7 192.6 L659.8 192.6 L663.8 192.6 L667.8 192.6 L671.9 192.6 L675.9 192.6 L680 192.6 L684 192.6" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp103)"/><path d="M37.9 65.7 L41.9 80.3 L46 93.5 L50 105.5 L54 116.4 L58.1 126.3 L62.1 135.3 L66.1 143.5 L70.2 151 L74.2 157.8 L78.3 164 L82.3 169.7 L86.3 174.9 L90.4 179.7 L94.4 184.1 L98.5 188.1 L102.5 191.8 L106.5 195.2 L110.6 198.4 L114.6 201.3 L118.6 204 L122.7 206.5 L126.7 208.8 L130.8 211 L134.8 213 L138.8 214.8 L142.9 216.6 L146.9 218.2 L151 219.7 L155 221.2 L159 222.5 L163.1 223.8 L167.1 225 L171.1 226.1 L175.2 227.2 L179.2 228.2 L183.3 229.1 L187.3 230 L191.3 230.9 L195.4 231.7 L199.4 232.5 L203.4 233.3 L207.5 234 L211.5 234.7 L215.6 235.3 L219.6 236 L223.6 236.6 L227.7 237.2 L231.7 237.7 L235.8 238.3 L239.8 238.8 L243.8 239.3 L247.9 239.8 L251.9 240.2 L255.9 240.7 L260 241.1 L264 241.5 L268.1 241.9 L272.1 242.3 L276.1 242.7 L280.2 243.1 L284.2 243.4 L288.3 243.8 L292.3 244.1 L296.3 244.4 L300.4 244.8 L304.4 245.1 L308.4 245.4 L312.5 245.7 L316.5 245.9 L320.6 246.2 L324.6 246.5 L328.6 246.7 L332.7 247 L336.7 247.2 L340.7 247.5 L344.8 247.7 L348.8 247.9 L352.9 248.1 L356.9 248.3 L360.9 248.5 L365 248.7 L369 248.9 L373.1 249.1 L377.1 249.3 L381.1 249.5 L385.2 249.7 L389.2 249.8 L393.2 250 L397.3 250.1 L401.3 250.3 L405.4 250.5 L409.4 250.6 L413.4 250.7 L417.5 250.9 L421.5 251 L425.6 251.1 L429.6 251.3 L433.6 251.4 L437.7 251.5 L441.7 251.6 L445.7 251.8 L449.8 251.9 L453.8 252 L457.9 252.1 L461.9 252.2 L465.9 252.3 L470 252.4 L474 252.5 L478 252.6 L482.1 252.7 L486.1 252.8 L490.2 252.8 L494.2 252.9 L498.2 253 L502.3 253.1 L506.3 253.2 L510.4 253.2 L514.4 253.3 L518.4 253.4 L522.5 253.5 L526.5 253.5 L530.5 253.6 L534.6 253.6 L538.6 253.7 L542.7 253.8 L546.7 253.8 L550.7 253.9 L554.8 253.9 L558.8 254 L562.9 254 L566.9 254.1 L570.9 254.2 L575 254.2 L579 254.2 L583 254.3 L587.1 254.3 L591.1 254.4 L595.2 254.4 L599.2 254.5 L603.2 254.5 L607.3 254.5 L611.3 254.6 L615.3 254.6 L619.4 254.7 L623.4 254.7 L627.5 254.7 L631.5 254.8 L635.5 254.8 L639.6 254.8 L643.6 254.9 L647.7 254.9 L651.7 254.9 L655.7 254.9 L659.8 255 L663.8 255 L667.8 255 L671.9 255.1 L675.9 255.1 L680 255.1 L684 255.1" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp103)"/><line x1="37.9" y1="192.6" x2="684" y2="192.6" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="187.6" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">residue of the proportional part</text><line x1="37.9" y1="13" x2="61.9" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="67.9" y="16.5" font-size="10.5" fill="#1f2328">Proportional part only</text><line x1="191.4" y1="13" x2="215.4" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="221.4" y="16.5" font-size="10.5" fill="#1f2328">Proportional and integral parts</text></svg></div><figcaption><b>Figure 2.</b> Remaining mixture error after a sudden need of 6 % more fuel. Illustrative curves, not measured. The proportional part alone leaves a residue; with the integral part the error returns to zero.</figcaption></figure>
+<p>The loop is slow by nature. The burnt gas needs time to leave the cylinder and reach the sensor. This transport delay is long at idle, where little gas flows, and short at high flow. A controller that pushes too hard during the delay overshoots and oscillates; this is why the gains are limited and why the loop is paused in some situations (see <a href="#stft-zero">STFT held at 0 %</a>).</p>
+<h3 id="why-a-slow-learned-correction-is-added-to-a-fast-one"><span class="secno">1.2</span>Why a slow, learned correction is added to a fast one<a class="anchor" href="#why-a-slow-learned-correction-is-added-to-a-fast-one" aria-label="Link to this section">#</a></h3>
+<p>The fast correction is the STFT. It is the output of the loop above. It has three weaknesses.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Weakness of the fast correction</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>It exists only in closed loop</td>
+<td>At full load, during warm-up or after a fuel cut the loop is off. The error of the engine is still there, and nothing corrects it.</td>
+</tr>
+<tr>
+<td>It starts from zero</td>
+<td>After each start, and after each change of operating point, it has to find the correction again, through the transport delay.</td>
+</tr>
+<tr>
+<td>Its range is limited</td>
+<td>Two of the three terms of the controller are limited to ±0.25. A large lasting error would use up the range and leave nothing for the fast variations.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The slow correction is the LTFT. When the STFT keeps asking for the same correction, the ECU stores this correction, and the STFT returns near zero. The stored value is kept from one trip to the next and it is applied at once when the engine returns to the same zone. At high load, where the loop is off, its positive part still acts. The storage is done per zone of air flow, because the error is not the same at idle and on the motorway: the grid and the learning are described in <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a>.</p>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The fast trim handles what changes from second to second. The slow trim holds what stays true for days: an ageing air meter, a small air leak, another fuel. The fuel actually injected follows the sum of the two.</p>
+</div>
+<p>A positive trim adds fuel, a negative trim removes fuel. A trim of +5 % lengthens the fuel time by 5 %.</p>
+<h3 id="how-an-injector-meters-fuel"><span class="secno">1.3</span>How an injector meters fuel<a class="anchor" href="#how-an-injector-meters-fuel" aria-label="Link to this section">#</a></h3>
+<p>An injector is a valve driven by an electromagnet. Closed, nothing flows. Open, the petrol flows at a rate that depends only on the injector and on the pressure across it. The ECU cannot change this rate. It only decides how long the valve stays open:</p>
+<pre><code class="language-text">fuel quantity = flow rate x opening time
+</code></pre>
+<p>The stock 2.0 L injectors flow about 300 cm³ per minute at 4 bar. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Stock fuel system, Injectors</a> This is 5 cm³ per second. With a petrol density of about 0.73 g/cm³, it is about 3.65 g per second, or 3.65 mg per millisecond.</p>
+<div class="callout c-example"><div class="c-label">Example</div><p>One cylinder of the 2.0 L holds 1998 / 4 = 499.5 cm³. At the reference air density of 0.0012 g/cm³ this is 0.599 g of air. The exact mixture needs 14.7 parts of air for 1 part of petrol: 0.599 / 14.7 = 40.8 mg of petrol. At 3.65 mg per millisecond, the injector must stay open 40.8 / 3.65 = 11.2 ms. The <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> holds 10.4924 ms x 1.065 = 11.18 ms for the same case.</p>
+</div>
+<p><strong>The dead time.</strong> The valve does not open at once. The current in the coil needs time to rise, then the needle needs time to lift. It also takes a moment to close, but less. The injector therefore delivers less fuel than the electrical pulse suggests. The loss is the same for every pulse, long or short: it is a fixed time, the dead time. The ECU adds it to every pulse.</p>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 310" width="700" height="310" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi104" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha104" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr104" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm104" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp104"><rect x="49.6" y="33" width="634.4" height="234"/></clipPath><rect x="102.5" y="34" width="47.6" height="232" fill="#f3f4f6"/><line x1="49.6" y1="34" x2="49.6" y2="266" stroke="#e3e6ea"/><text x="49.6" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="155.4" y1="34" x2="155.4" y2="266" stroke="#e3e6ea"/><text x="155.4" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="261.1" y1="34" x2="261.1" y2="266" stroke="#e3e6ea"/><text x="261.1" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="366.8" y1="34" x2="366.8" y2="266" stroke="#e3e6ea"/><text x="366.8" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="472.5" y1="34" x2="472.5" y2="266" stroke="#e3e6ea"/><text x="472.5" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="578.3" y1="34" x2="578.3" y2="266" stroke="#e3e6ea"/><text x="578.3" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="684" y1="34" x2="684" y2="266" stroke="#e3e6ea"/><text x="684" y="282" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="49.6" y1="266" x2="684" y2="266" stroke="#e3e6ea"/><text x="42.6" y="269.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="227.3" x2="684" y2="227.3" stroke="#e3e6ea"/><text x="42.6" y="230.8" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="49.6" y1="188.7" x2="684" y2="188.7" stroke="#e3e6ea"/><text x="42.6" y="192.2" font-size="10.5" text-anchor="end" fill="#5f6770">40</text><line x1="49.6" y1="150" x2="684" y2="150" stroke="#e3e6ea"/><text x="42.6" y="153.5" font-size="10.5" text-anchor="end" fill="#5f6770">60</text><line x1="49.6" y1="111.3" x2="684" y2="111.3" stroke="#e3e6ea"/><text x="42.6" y="114.8" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="72.7" x2="684" y2="72.7" stroke="#e3e6ea"/><text x="42.6" y="76.2" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><path d="M49.6 34 V266 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="302" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text transform="translate(13 150) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Flow (per cent of the full flow)</text><path d="M49.6 266 L102.5 266 L102.5 53.3 L525.4 53.3 L525.4 266 L684 266" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp104)"/><path d="M49.6 266 L165.9 266 L208.2 72.7 L551.8 72.7 L573 266 L684 266" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp104)"/><path d="M150.1 266 L150.1 72.7 L525.4 72.7 L525.4 266" fill="none" stroke="#1f2328" stroke-width="1.2" stroke-linejoin="round" clip-path="url(#cp104)"/><text x="104.6" y="41.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">dead time, 0.45 ms</text><text x="261.1" y="146.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3.55 ms of fuel for 4.0 ms of command</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#7a828c" stroke-width="2.0" stroke-dasharray="6 4"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Electrical command</text><line x1="195.4" y1="13" x2="219.4" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="225.4" y="16.5" font-size="10.5" fill="#1f2328">Fuel flow</text><line x1="291.5" y1="13" x2="315.5" y2="13" stroke="#1f2328" stroke-width="1.2"/><text x="321.5" y="16.5" font-size="10.5" fill="#1f2328">Ideal injector with the same quantity</text></svg></div><figcaption><b>Figure 3.</b> One injection, illustrative values. The electrical command lasts 4.0 ms. The fuel starts late and stops a little late; the area under the flow curve equals 3.55 ms of full flow. The difference, 0.45 ms, is the dead time.</figcaption></figure>
+<p>The dead time depends on the supply voltage. With a low battery the current rises more slowly and the needle lifts later:</p>
+<pre><code class="language-text">low voltage  -&gt; slower coil -&gt; slower opening -&gt; larger dead time
+high voltage -&gt; faster coil -&gt; faster opening -&gt; smaller dead time
+</code></pre>
+<p>A dead-time error matters most on short pulses, because it is a fixed time and not a percentage:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pulse width</th>
+<th>Dead-time error</th>
+<th>Relative error on the fuel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10.0 ms</td>
+<td>0.1 ms</td>
+<td>about 1 %</td>
+</tr>
+<tr>
+<td>1.0 ms</td>
+<td>0.1 ms</td>
+<td>about 10 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is why the dead time is critical at idle, at low load, in fast transients, for fine mixture corrections and for the balance between cylinders.</p>
+<p><strong>The pressure difference.</strong> The flow of an injector depends on the pressure difference between its inlet and its outlet, not on the fuel pressure alone:</p>
+<pre><code class="language-text">ΔP = P_fuel_rail - P_manifold
+</code></pre>
+<p>The outlet of the injector opens into the intake manifold. When the manifold pressure changes, the pressure against which the injector sprays changes too. The manifold vacuum is approximately <code>BARO - MAP</code>, the barometric pressure minus the absolute manifold pressure. A high vacuum means a low manifold pressure: idle, low load. A low vacuum means a manifold pressure close to the barometric pressure: high load.</p>
+<p>Simplified example, with a rail pressure of 300 kPa:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Manifold pressure (absolute)</th>
+<th>ΔP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>High manifold vacuum: idle, low load, throttle barely open</td>
+<td>30 kPa</td>
+<td>270 kPa</td>
+</tr>
+<tr>
+<td>Low manifold vacuum: high load, throttle wide open</td>
+<td>90 kPa</td>
+<td>210 kPa</td>
+</tr>
+</tbody>
+</table></div>
+<p>The flow of a nozzle follows the square root of the pressure difference. In this example the injector flows <code>sqrt(270 / 210)</code> = 1.13 times more at idle than at full load, for the same opening time. The ECU must shorten the pulse accordingly. This is the role of the <code>Injector Scaling</code> table, read against the manifold vacuum.</p>
+<p>If the fuel system kept the rail pressure perfectly referenced to the manifold, <code>P_fuel_rail - P_manifold</code> would stay almost constant and the vacuum would matter less. In practice the pressure difference and the delivered quantity vary with the fuel-system layout, the regulation, the transients and the non-linear zone of the injector. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>A complete pulse.</strong> The four ideas combine as follows, with stock values taken at one point of the tables (load 0.35, manifold vacuum 63.3 kPa, 14 V, trims adding 3 % in total):</p>
+<pre><code class="language-text">time for a full cylinder     10.4924 ms x 1.065          = 11.178 ms
+x load                       11.178 x 0.35               =  3.912 ms
+x pressure correction        3.912 x 0.928               =  3.630 ms
+x trims                      3.630 x 103 / 100           =  3.738 ms     fuel time
++ dead time                  3.738 + 0.492               =  4.230 ms     electrical pulse
+</code></pre>
+<p>At this light load the dead time is 12 % of the electrical pulse.</p>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<p>There is no single function that "applies the STFT". The logic is spread over a chain of functions. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The closest equivalent is <code>IPW_FuelTrimCorrection_Combine</code>, which adds <code>RAM_g_fSTFT_pct + RAM_g_fLTFT_pct + other corrections + 100.0</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x0004BF12</code></td>
+<td><code>ClosedLoopFuelTrim_FeedbackControllerUpdate</code></td>
+<td>Computes the short-term feedback terms</td>
+</tr>
+<tr>
+<td><code>0x000467A6</code></td>
+<td><code>STFT_UpdateCorrectionPct</code></td>
+<td>Converts the feedback into STFT in per cent</td>
+</tr>
+<tr>
+<td><code>0x00047220</code></td>
+<td><code>LTFT_BucketUpdate</code>, also met as <code>LTFT_UpdateCorrectionPct</code></td>
+<td>Reads and updates the LTFT in per cent from the adaptive memory</td>
+</tr>
+<tr>
+<td><code>0x00045A1A</code></td>
+<td><code>IPW_FuelTrimCorrection_Combine</code></td>
+<td>Adds STFT, LTFT and the other corrections, in per cent</td>
+</tr>
+<tr>
+<td><code>0x00042D38</code>, <code>0x00042D9E</code>, <code>0x00042E04</code>, <code>0x00042F0C</code></td>
+<td><code>FUN_00042D38</code>, <code>FUN_00042D9E</code>, <code>FUN_00042E04</code>, <code>FUN_00042F0C</code></td>
+<td>Apply <code>correction_pct / 100</code> to the pulse-width and load terms</td>
+</tr>
+<tr>
+<td><code>0x000446AA</code></td>
+<td><code>ComputeIPW_Final</code></td>
+<td>Writes <code>RAM_g_fIPW_Final_ms</code></td>
+</tr>
+<tr>
+<td><code>0x000446EA</code></td>
+<td><code>ComputeInjectorBatteryOffsetTicks</code></td>
+<td>Reads the dead time and converts it into timer ticks</td>
+</tr>
+<tr>
+<td><code>0x00077DA4</code></td>
+<td><code>OBD_PID06_STFT_Get</code>, also met as <code>OBD_Encode_STFT_Pct</code></td>
+<td><abbr title="On-Board Diagnostics — Emission-related diagnostic services every ECU must provide (modes 01, 03, 07, ...).">OBD</abbr> <span class="acr">(On-Board Diagnostics)</span> encoding of the STFT</td>
+</tr>
+<tr>
+<td><code>0x00077DBC</code></td>
+<td><code>OBD_PID07_LTFT_Get</code>, also met as <code>OBD_Encode_LTFT_Pct</code></td>
+<td>OBD encoding of the LTFT</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-flow" id="fig-4"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1053.7 795" width="1053.7" height="795" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi105" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha105" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr105" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm105" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M95 52 L95 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M95 172 L95 206" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M95 278.5 L95 312.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M95 371.5 L95 405.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M382.9 52 L382.9 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M293.9 129 L184 129" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M293.9 342 L184 342" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M293.9 441.8 L184 441.8" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi105)"/><path d="M670.8 278.5 L670.8 312.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M670.8 371.5 L670.8 405.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M95 478 L95 489 Q95 495 101 495 L312.5 495 Q318.5 495 318.5 501 L318.5 512" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M670.8 478 L670.8 489 Q670.8 495 664.8 495 L532.8 495 Q526.8 495 526.8 501 L526.8 512" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M958.7 478 L958.7 489 Q958.7 495 952.7 495 L741.2 495 Q735.2 495 735.2 501 L735.2 512" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M387.9 571 L387.9 582 Q387.9 588 381.9 588 L244.9 588 Q238.9 588 238.9 594 L238.9 605" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M665.7 571 L665.7 582 Q665.7 588 671.7 588 L808.7 588 Q814.7 588 814.7 594 L814.7 605" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><path d="M814.7 664 L814.7 698" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi105)"/><rect x="6" y="6" width="178" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Lambda feedback</text><text x="95" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">oxygen sensor</text><rect x="6" y="86" width="178" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="112.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Feedback controller</text><text x="95" y="126.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ClosedLoopFuelTrim_</text><text x="95" y="140.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FeedbackControllerUpdate</text><text x="95" y="153.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0004BF12</text><rect x="6" y="206" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="95" y="226" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Feedback factor</text><text x="95" y="240" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fO2_Pterm + g_fO2_Iterm +</text><text x="95" y="253.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fO2_PIterm</text><text x="95" y="267" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fLTFT_Learned 0xFFFF794C</text><rect x="6" y="312.5" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="95" y="332.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Conversion to per cent</text><text x="95" y="346.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">STFT_UpdateCorrectionPct</text><text x="95" y="360" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000467A6</text><rect x="6" y="405.5" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="95" y="432.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">STFT</text><text x="95" y="446.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSTFT_pct</text><text x="95" y="459.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF75E0</text><rect x="293.9" y="6" width="178" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="382.9" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Coolant temperature</text><polygon points="307.9,86 457.9,86 471.9,129 457.9,172 307.9,172 293.9,129" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="382.9" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Inhibit window</text><text x="382.9" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_</text><text x="382.9" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">bFuelErrorController_</text><text x="382.9" y="147" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Inhibited</text><text x="382.9" y="160.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF796E</text><rect x="293.9" y="312.5" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="382.9" y="332.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Base factor</text><text x="382.9" y="346.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fSTFT_FIFO_Current</text><text x="382.9" y="360" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7880</text><rect x="293.9" y="405.5" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="382.9" y="425.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stored override</text><text x="382.9" y="439.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fSTFT_</text><text x="382.9" y="453" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">StoredOverridePct</text><text x="382.9" y="466.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF8CF0</text><rect x="581.8" y="206" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="670.8" y="239.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Adaptive memory</text><text x="670.8" y="253.5" font-size="11" text-anchor="middle" fill="#5f6770">cells of the LTFT grid</text><rect x="581.8" y="312.5" width="178" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="670.8" y="332.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">LTFT read</text><text x="670.8" y="346.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">LTFT_BucketUpdate</text><text x="670.8" y="360" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00047220</text><rect x="581.8" y="405.5" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="670.8" y="432.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">LTFT</text><text x="670.8" y="446.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLTFT_pct</text><text x="670.8" y="459.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF75F0</text><rect x="869.7" y="405.5" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="958.7" y="432.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Other corrections</text><text x="958.7" y="446.2" font-size="11" text-anchor="middle" fill="#5f6770">open-loop target, additive</text><text x="958.7" y="459.8" font-size="11" text-anchor="middle" fill="#5f6770">correction, others</text><rect x="6" y="512" width="1041.7" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="526.8" y="532" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sum, then two multipliers</text><text x="526.8" y="546" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">IPW_FuelTrimCorrection_Combine 0x00045A1A</text><text x="526.8" y="559.5" font-size="11" text-anchor="middle" fill="#5f6770">100 + STFT + LTFT + others</text><rect x="6" y="605" width="465.9" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="238.9" y="625" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Correction before the fuel-cut factor</text><text x="238.9" y="639" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIPW_FuelTrimCorrectionPct</text><text x="238.9" y="652.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7554</text><rect x="581.8" y="605" width="465.9" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="814.7" y="631.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">x factor of the deceleration fuel cut</text><text x="814.7" y="645.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fDFCO_FuelMultiplier 0xFFFF7560</text><rect x="581.8" y="698" width="465.9" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="814.7" y="718" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Correction applied to the pulse width</text><text x="814.7" y="732" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIPW_FuelTrimCorrectionPct_DFCOGated</text><text x="814.7" y="745.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7550</text><text x="238.9" y="124" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">terms set to zero</text><text x="238.9" y="436.8" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">when active</text><rect x="8" y="771" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="781" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="771" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="781" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="771" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="781" font-size="10" fill="#5f6770">sensor / input</text><polygon points="329.1,771 347.1,771 350.1,777 347.1,783 329.1,783 326.1,777" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="356.1" y="781" font-size="10" fill="#5f6770">condition</text><rect x="415.4" y="771" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="445.4" y="781" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 4.</b> From the oxygen sensor to the combined correction. Left: the short-term trim. Centre: what can hold it at zero or replace it. Right: the long-term trim. Bottom: the sum, then the factor of the deceleration fuel cut.</figcaption></figure>
+<h3 id="feedback"><span class="secno">2.1</span>Short-term feedback<a class="anchor" href="#feedback" aria-label="Link to this section">#</a></h3>
+<p><code>ClosedLoopFuelTrim_FeedbackControllerUpdate</code> (<code>0x0004BF12</code>) updates three terms and their sum. Logical extract:</p>
+<pre><code class="language-text">RAM_g_fFuelTrim_Delta = feedback_value - previous_feedback
+g_fO2_Pterm     = clamp(delta x gain_delta, -0.25, 0.25)
+g_fO2_Iterm     = clamp(feedback_delta x gain_prop, -0.25, 0.25)
+g_fO2_PIterm    = ...
+g_fLTFT_Learned = clamp(g_fO2_Pterm + g_fO2_Iterm + g_fO2_PIterm, lower_limit, upper_limit)
+</code></pre>
+<p>Functionally this is a closed-loop fuel feedback controller. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The exact identity of the lambda or oxygen-sensor source that feeds it is not confirmed: some labels of the inputs are still generic. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The symbol names of the feedback variables are misleading. The table gives the role of each one, and the descriptive name met for the same address.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Symbol name</th>
+<th>Real role</th>
+<th>Descriptive name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF7940</code></td>
+<td><code>g_fO2_Pterm</code></td>
+<td>Term on the change of the feedback value (delta or rate term)</td>
+<td><code>RAM_g_fSTFT_DeltaTerm</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF7944</code></td>
+<td><code>g_fO2_Iterm</code></td>
+<td>Proportional term</td>
+<td><code>RAM_g_fSTFT_ProportionalTerm</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF7948</code></td>
+<td><code>g_fO2_PIterm</code></td>
+<td>Integrator-like feedback factor</td>
+<td><code>RAM_g_fSTFT_FeedbackIntegratorFactor</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF794C</code></td>
+<td><code>g_fLTFT_Learned</code></td>
+<td>Combined closed-loop feedback correction factor: the limited sum of the three terms. It is not the learned LTFT.</td>
+<td><code>RAM_g_fSTFT_FeedbackCorrectionFactor</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF7880</code></td>
+<td><code>g_fSTFT_FIFO_Current</code></td>
+<td>Base factor of the denominator of the STFT formula. It is not a queue.</td>
+<td><code>RAM_g_fSTFT_FeedbackBaseFactor</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The letters that follow <code>O2_</code> in these names must not be relied upon.</p>
+</div>
+<p>Compared with the textbook loop of <a href="#principle">the principle</a>, the ROM has one more term: next to the proportional term and the integrator-like factor, a term reacts to the change of the feedback value from one call to the next.</p>
+<h3 id="stft"><span class="secno">2.2</span>From the feedback to the STFT in per cent<a class="anchor" href="#stft" aria-label="Link to this section">#</a></h3>
+<p><code>STFT_UpdateCorrectionPct</code> (<code>0x000467A6</code>) writes <code>RAM_g_fSTFT_pct</code> (<code>0xFFFF75E0</code>). Two cases:</p>
+<pre><code class="language-text">if stored_override_active :
+    RAM_g_fSTFT_pct = stored_STFT_value
+else :
+    factor = base_feedback + g_fLTFT_Learned
+    RAM_g_fSTFT_pct = 100.0 / factor - 100.0
+</code></pre>
+<p>The STFT is therefore a percentage that follows an inverse law:</p>
+<pre><code class="language-text">STFT_pct = 100 / factor - 100
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Factor</th>
+<th>STFT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.00</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>0.95</td>
+<td>about +5.26 %</td>
+</tr>
+<tr>
+<td>1.05</td>
+<td>about -4.76 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>The inverse law has a simple reading. The factor behaves like a lambda: below 1 it asks for a richer mixture. The fuel needed for a given air mass is proportional to 1 / lambda, so a factor of 0.95 needs 1 / 0.95 = 1.0526 times the fuel, that is +5.26 %.</p>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" width="640" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi106" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha106" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr106" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm106" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp106"><rect x="47.4" y="33" width="576.6" height="224"/></clipPath><line x1="47.4" y1="34" x2="47.4" y2="256" stroke="#e3e6ea"/><text x="47.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.8</text><line x1="119.5" y1="34" x2="119.5" y2="256" stroke="#e3e6ea"/><text x="119.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.85</text><line x1="191.6" y1="34" x2="191.6" y2="256" stroke="#e3e6ea"/><text x="191.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.9</text><line x1="263.6" y1="34" x2="263.6" y2="256" stroke="#e3e6ea"/><text x="263.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0.95</text><line x1="335.7" y1="34" x2="335.7" y2="256" stroke="#e3e6ea"/><text x="335.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="407.8" y1="34" x2="407.8" y2="256" stroke="#e3e6ea"/><text x="407.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.05</text><line x1="479.9" y1="34" x2="479.9" y2="256" stroke="#e3e6ea"/><text x="479.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.1</text><line x1="551.9" y1="34" x2="551.9" y2="256" stroke="#e3e6ea"/><text x="551.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.15</text><line x1="624" y1="34" x2="624" y2="256" stroke="#e3e6ea"/><text x="624" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1.2</text><line x1="47.4" y1="256" x2="624" y2="256" stroke="#e3e6ea"/><text x="40.4" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">-20</text><line x1="47.4" y1="211.6" x2="624" y2="211.6" stroke="#e3e6ea"/><text x="40.4" y="215.1" font-size="10.5" text-anchor="end" fill="#5f6770">-10</text><line x1="47.4" y1="167.2" x2="624" y2="167.2" stroke="#e3e6ea"/><text x="40.4" y="170.7" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="47.4" y1="122.8" x2="624" y2="122.8" stroke="#e3e6ea"/><text x="40.4" y="126.3" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="47.4" y1="78.4" x2="624" y2="78.4" stroke="#e3e6ea"/><text x="40.4" y="81.9" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="47.4" y1="34" x2="624" y2="34" stroke="#e3e6ea"/><text x="40.4" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><path d="M47.4 34 V256 H624" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="335.7" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Factor (base + feedback correction)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">STFT (per cent)</text><path d="M47.4 56.2 L51 57.9 L54.6 59.6 L58.2 61.4 L61.8 63.1 L65.5 64.7 L69.1 66.4 L72.7 68.1 L76.3 69.7 L79.9 71.4 L83.5 73 L87.1 74.6 L90.7 76.3 L94.3 77.9 L97.9 79.5 L101.5 81.1 L105.1 82.6 L108.7 84.2 L112.3 85.8 L115.9 87.3 L119.5 88.8 L123.1 90.4 L126.7 91.9 L130.3 93.4 L133.9 94.9 L137.5 96.4 L141.1 97.9 L144.7 99.4 L148.3 100.9 L151.9 102.3 L155.5 103.8 L159.1 105.2 L162.7 106.7 L166.4 108.1 L170 109.5 L173.6 110.9 L177.2 112.3 L180.8 113.7 L184.4 115.1 L188 116.5 L191.6 117.9 L195.2 119.2 L198.8 120.6 L202.4 121.9 L206 123.3 L209.6 124.6 L213.2 126 L216.8 127.3 L220.4 128.6 L224 129.9 L227.6 131.2 L231.2 132.5 L234.8 133.8 L238.4 135.1 L242 136.3 L245.6 137.6 L249.2 138.9 L252.8 140.1 L256.4 141.4 L260 142.6 L263.6 143.8 L267.3 145.1 L270.9 146.3 L274.5 147.5 L278.1 148.7 L281.7 149.9 L285.3 151.1 L288.9 152.3 L292.5 153.5 L296.1 154.6 L299.7 155.8 L303.3 157 L306.9 158.1 L310.5 159.3 L314.1 160.4 L317.7 161.6 L321.3 162.7 L324.9 163.8 L328.5 165 L332.1 166.1 L335.7 167.2 L339.3 168.3 L342.9 169.4 L346.5 170.5 L350.1 171.6 L353.7 172.7 L357.3 173.8 L360.9 174.8 L364.5 175.9 L368.1 177 L371.8 178 L375.4 179.1 L379 180.1 L382.6 181.2 L386.2 182.2 L389.8 183.2 L393.4 184.3 L397 185.3 L400.6 186.3 L404.2 187.3 L407.8 188.3 L411.4 189.3 L415 190.3 L418.6 191.3 L422.2 192.3 L425.8 193.3 L429.4 194.3 L433 195.3 L436.6 196.2 L440.2 197.2 L443.8 198.2 L447.4 199.1 L451 200.1 L454.6 201 L458.2 202 L461.8 202.9 L465.4 203.9 L469 204.8 L472.7 205.7 L476.3 206.6 L479.9 207.6 L483.5 208.5 L487.1 209.4 L490.7 210.3 L494.3 211.2 L497.9 212.1 L501.5 213 L505.1 213.9 L508.7 214.8 L512.3 215.7 L515.9 216.5 L519.5 217.4 L523.1 218.3 L526.7 219.1 L530.3 220 L533.9 220.9 L537.5 221.7 L541.1 222.6 L544.7 223.4 L548.3 224.3 L551.9 225.1 L555.5 226 L559.1 226.8 L562.7 227.6 L566.3 228.4 L569.9 229.3 L573.6 230.1 L577.2 230.9 L580.8 231.7 L584.4 232.5 L588 233.3 L591.6 234.1 L595.2 234.9 L598.8 235.7 L602.4 236.5 L606 237.3 L609.6 238.1 L613.2 238.9 L616.8 239.7 L620.4 240.4 L624 241.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp106)"/><circle cx="263.6" cy="143.8" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="335.7" cy="167.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="407.8" cy="188.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><line x1="47.4" y1="167.2" x2="624" y2="167.2" stroke="#7a828c" stroke-dasharray="4 3"/><text x="270.9" y="129.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">+5.26 %</text><text x="364.5" y="213.8" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">-4.76 %</text><line x1="47.4" y1="13" x2="71.4" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="77.4" y="16.5" font-size="10.5" fill="#1f2328">STFT = 100 / factor - 100</text><circle cx="235.5" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="253.5" y="16.5" font-size="10.5" fill="#1f2328">Examples</text></svg></div><figcaption><b>Figure 5.</b> The inverse law between the feedback factor and the STFT. The three marked points are those of the table. The curve is not symmetrical: the same step of the factor gives more per cent on the rich side.</figcaption></figure>
+<p><code>base_feedback</code> is <code>g_fSTFT_FIFO_Current</code> (<code>0xFFFF7880</code>). It is the sum of a component A, a factor derived from the rear oxygen sensor, a factor present when the adaptation is enabled, and 1.0. It is neutral at 1.0 when the base component is neutral. The same variable is published by <abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x44</code> as the commanded lambda (see <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>).</p>
+<p>The base factor is maintained by <code>UpdateFuelFeedbackBaseFactor</code> (<code>0x0004B524</code>); two neighbouring functions, <code>InitializeFuelFeedbackTransportModel</code> (<code>0x0004B4F4</code>) and <code>UpdateFuelFeedbackTransportModel</code> (<code>0x0004BC6C</code>), belong to the same feedback machinery.</p>
+<h3 id="obd"><span class="secno">2.3</span>OBD reporting<a class="anchor" href="#obd" aria-label="Link to this section">#</a></h3>
+<p>The OBD chain is <code>OBD_PID_01_STFT</code>, then <code>OBD_PID06_STFT_Get</code>, then <code>RAM_g_fSTFT_pct</code>; and <code>OBD_PID_01_LTFT</code>, then <code>OBD_PID07_LTFT_Get</code>, then <code>RAM_g_fLTFT_pct</code>. Both use the standard OBD fuel-trim conversion: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">raw     ≈ (percent + 100) x 1.28
+percent ≈ raw / 1.28 - 100
+</code></pre>
+<p>This confirms that <code>0xFFFF75E0</code> is <code>RAM_g_fSTFT_pct</code> and that <code>0xFFFF75F0</code> is <code>RAM_g_fLTFT_pct</code>. The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<h3 id="ltft"><span class="secno">2.4</span>LTFT<a class="anchor" href="#ltft" aria-label="Link to this section">#</a></h3>
+<p><code>LTFT_BucketUpdate</code> (<code>0x00047220</code>) updates <code>RAM_g_fLTFT_pct</code> (<code>0xFFFF75F0</code>). It reads the adaptive cell selected by the air-flow range and the load bucket, applies the inhibits (fault, closed-loop bypass, fuel mode, deceleration fuel cut), then updates the LTFT. The selection, the fallbacks, the inhibit rules and the learning are described in <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a>.</p>
+<h3 id="combine"><span class="secno">2.5</span>Combining the corrections<a class="anchor" href="#combine" aria-label="Link to this section">#</a></h3>
+<p><code>IPW_FuelTrimCorrection_Combine</code> (<code>0x00045A1A</code>) adds several corrections, all in per cent:</p>
+<pre><code class="language-text">combined_pct = RAM_g_fOL_FuelTrim_Combined
+             + g_fDFCO_ReinstRate
+             + RAM_g_fIPW_AdditiveCorrectionPct
+             + RAM_g_fSTFT_pct
+             + RAM_g_fLTFT_pct
+             + other_corrections
+             + 100.0
+</code></pre>
+<p>It then applies two multipliers and limits the result:</p>
+<pre><code class="language-text">raw_pct = multiplier_a x multiplier_b x combined_pct
+
+RAM_g_fIPW_FuelTrimCorrectionPct           = min(raw_pct, 100.0)
+RAM_g_fIPW_FuelTrimCorrectionPct_DFCOGated = min(raw_pct x fuel_active_or_dfco_gate, 100.0)
+</code></pre>
+<ul>
+<li><code>RAM_g_fIPW_FuelTrimCorrectionPct</code> (<code>0xFFFF7554</code>): fuel correction in per cent, before the factor of the deceleration fuel cut (<abbr title="Deceleration Fuel Cut-Off — Fuel injection is stopped during deceleration.">DFCO</abbr>).</li>
+<li><code>RAM_g_fIPW_FuelTrimCorrectionPct_DFCOGated</code> (<code>0xFFFF7550</code>): fuel correction in per cent, after this factor (see <a href="dfco.html">Deceleration fuel cut-off</a>).</li>
+</ul>
+<p>The corrections are added, not multiplied with each other. An STFT of +5 % and an LTFT of +5 % give 110 %, not 110.25 %.</p>
+<p>The limit at 100.0 is transcribed as it was read. Taken literally, it would cap every enrichment; its exact meaning is an <a href="#open-points">open point</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="apply"><span class="secno">2.6</span>Application to the pulse width<a class="anchor" href="#apply" aria-label="Link to this section">#</a></h3>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 868 609" width="868" height="609" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi107" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha107" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr107" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm107" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M321 65 L321 76 Q321 82 327 82 L374.1 82 Q380.1 82 380.1 88 L380.1 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M547 65 L547 76 Q547 82 541 82 L493.9 82 Q487.9 82 487.9 88 L487.9 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M434 158 L434 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M184 228.2 L232 228.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M684 228.2 L636 228.2" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M434 264.5 L434 298.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M184 341.5 L232 341.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M434 384.5 L434 418.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M773 384.5 L773 418.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M684 454.8 L636 454.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><path d="M434 491 L434 525" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi107)"/><rect x="232" y="6" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="232" y="6" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="323" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">IPW Base</text><text x="323" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CB62C</text><text x="323" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">10.4924 ms</text><rect x="458" y="6" width="178" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="458" y="6" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="549" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injector Scaling</text><text x="549" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CB678</text><text x="549" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">by manifold vacuum</text><rect x="232" y="99" width="404" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="434" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Time for a load of 1</text><text x="434" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ComputeIPW_Final 0x000446AA</text><text x="434" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIPW_Final_ms 0xFFFF7484</text><rect x="6" y="192" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="95" y="218.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load</text><text x="95" y="232.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Normalized</text><text x="95" y="246.2" font-size="11" text-anchor="middle" fill="#5f6770">or RAM_g_fLoad_Relative</text><rect x="232" y="192" width="404" height="72.5" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="434" y="218.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Load x time x multiplier</text><text x="434" y="232.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_00042D38, FUN_00042D9E</text><text x="434" y="246.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FUN_00042E04, FUN_00042F0C</text><rect x="684" y="192" width="178" height="72.5" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="684" y="192" width="5" height="72.5" rx="1.5" fill="#9aa2ab"/><text x="775" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Global Multiplier</text><text x="775" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CAAD4, 1.065</text><text x="775" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fInjectorScaling_</text><text x="775" y="253" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">GlobalMultiplier</text><rect x="6" y="298.5" width="178" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="95" y="318.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Combined correction</text><text x="95" y="332.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fIPW_</text><text x="95" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">FuelTrimCorrectionPct_</text><text x="95" y="359.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">DFCOGated</text><text x="95" y="373" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF7550</text><rect x="232" y="298.5" width="404" height="86" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="434" y="338.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">x correction / 100</text><text x="434" y="352.8" font-size="11" text-anchor="middle" fill="#5f6770">fuel time, in ms</text><rect x="684" y="298.5" width="178" height="86" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="684" y="298.5" width="5" height="86" rx="1.5" fill="#9aa2ab"/><text x="775" y="325.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injector Battery Offset</text><text x="775" y="339.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000CB71C</text><text x="775" y="352.8" font-size="11" text-anchor="middle" fill="#5f6770">supply voltage x manifold</text><text x="775" y="366.2" font-size="11" text-anchor="middle" fill="#5f6770">vacuum</text><rect x="684" y="418.5" width="178" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="773" y="438.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Dead time</text><text x="773" y="452.5" font-size="11" text-anchor="middle" fill="#5f6770">ComputeInjectorBatteryOffset</text><text x="773" y="466" font-size="11" text-anchor="middle" fill="#5f6770">Ticks</text><text x="773" y="479.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000446EA</text><rect x="232" y="418.5" width="404" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="434" y="445.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">+ dead time</text><text x="434" y="459.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fInjectorBatteryOffset_ms 0xFFFF7498</text><text x="434" y="472.8" font-size="11" text-anchor="middle" fill="#5f6770">in timer ticks of 0.25 µs</text><rect x="232" y="525" width="404" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="434" y="552" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Electrical pulse on the injector</text><rect x="8" y="585" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="595" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="585" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="585" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="595" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="585" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="595" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="585" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="366.1" y="595" font-size="10" fill="#5f6770">actuator / output</text><rect x="460.7" y="585" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="490.7" y="595" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 6.</b> The pulse-width chain with all its terms. Centre: the fuel time, a product. Left and right: what feeds it. Bottom: the dead time, an addition made after the product.</figcaption></figure>
+<p>Several small functions apply the gated correction. <code>FUN_00042D9E</code> and <code>FUN_00042E04</code> differ by their load term:</p>
+<pre><code class="language-text">base = RAM_g_fLoad_Relative                       FUN_00042D9E   (FUN_00042E04 : RAM_g_fLoad_Normalized)
+     x RAM_g_fIPW_Final_ms
+     x RAM_g_fInjectorScaling_GlobalMultiplier
+
+corrected = RAM_g_fIPW_FuelTrimCorrectionPct_DFCOGated x base / 100.0
+</code></pre>
+<p>In effect:</p>
+<pre><code class="language-text">IPW_corrected = IPW_base_load x injector_global_multiplier x fuel_trim_correction_pct / 100
+</code></pre>
+<p>Three remarks on the terms.</p>
+<ul>
+<li><strong>The load.</strong> <code>RAM_g_fLoad_Normalized</code> and <code>RAM_g_fLoad_Relative</code> (<code>0xFFFF6F88</code>) come from the <a href="load-model.html">load model</a>. The function at <code>0x00042E04</code> is the one named <code>IPW_BaseFromLoad_Compute</code> in <a href="load-scaling.html">Load scaling</a>, where the same product is written <code>normalised load x IPW_Base x Injector_Scaling_Global_Multiplier</code>.</li>
+<li><strong>The time.</strong> <code>RAM_g_fIPW_Final_ms</code> (<code>0xFFFF7484</code>) is written by <code>ComputeIPW_Final</code> (<code>0x000446AA</code>). Despite its name, it is multiplied by a load afterwards. It therefore behaves as the time for a load of 1: the constant <code>IPW_Base</code> (<code>0x000CB62C</code>, 10.4924 ms), corrected by the <code>Injector Scaling</code> factor for the manifold vacuum. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>The multiplier.</strong> <code>ApplyInjectorScalingGlobalMultiplier</code> (<code>0x00042D26</code>) writes <code>RAM_g_fInjectorScaling_GlobalMultiplier</code> (<code>0xFFFF745C</code>). Its normal value is the ROM constant <code>Injector_Scaling_Global_Multiplier</code> (<code>0x000CAAD4</code>, 1.065). A diagnostic service can force another value (<abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x17E0</code>, see <a href="live-control.html">Live control</a>).</li>
+</ul>
+<h3 id="battery-offset"><span class="secno">2.7</span>Injector battery offset<a class="anchor" href="#battery-offset" aria-label="Link to this section">#</a></h3>
+<p><code>ComputeInjectorBatteryOffsetTicks</code> (<code>0x000446EA</code>) reads the <code>Injector Battery Offset</code> table and produces the dead time. It uses these variables:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF6C5C</code></td>
+<td><code>RAM_g_fBattery_Voltage</code></td>
+<td>Supply voltage</td>
+</tr>
+<tr>
+<td><code>0xFFFF7494</code></td>
+<td><code>RAM_g_fInjectorBatteryOffset_ManifoldVacuum_kPa</code></td>
+<td>Manifold vacuum used for the table</td>
+</tr>
+<tr>
+<td><code>0xFFFF7498</code></td>
+<td><code>RAM_g_fInjectorBatteryOffset_ms</code></td>
+<td>Dead time, in milliseconds</td>
+</tr>
+<tr>
+<td><code>0xFFFF4DAC</code></td>
+<td><code>RAM_g_u32InjectorBatteryOffset_TimerTicks</code></td>
+<td>Dead time, in timer ticks</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table has two axes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Axis</th>
+<th>Name in the definition</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X</td>
+<td><code>CTRLMOD_V_6CD4</code></td>
+<td>Module voltage, the supply voltage of the injectors</td>
+</tr>
+<tr>
+<td>Y</td>
+<td><code>MANIFOLD_VAC_752C</code></td>
+<td>Manifold vacuum</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>none</td>
+<td>Injector offset in milliseconds</td>
+</tr>
+</tbody>
+</table></div>
+<p>The result is converted into timer ticks for the low-level injector command:</p>
+<pre><code class="language-text">offset_ticks = (offset_ms x 1000.0) / 0.25
+</code></pre>
+<p>One tick lasts 0.25 microsecond, so 1 ms = 1000 µs = 4000 ticks. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The stock value at 14 V and zero vacuum, 0.448 ms, is 1791 ticks.</p>
+<p><strong>How to read the table.</strong> For this supply voltage and this manifold vacuum, how much time must be added to the injector command to make up for the real delay and the non-linear start of the injector?</p>
+<ul>
+<li><code>CTRLMOD_V</code> stands for the delay tied to the voltage: larger offsets at low voltage, smaller at high voltage. The stock table goes from 2.35 ms at 6.5 V to 0.25 ms at 16.5 V.</li>
+<li><code>MANIFOLD_VAC</code> stands for the effect of the pressure difference. A calibration that uses the manifold vacuum as an axis encodes, indirectly, the pressure at the outlet of the injector, hence the real pressure difference across it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>After the command, three things happen in turn: the electrical delay while the current rises in the coil; the mechanical delay while the needle opens; a transient zone where the flow is not yet linear. The supply voltage acts mainly on the first. The pressure difference acts on the behaviour during the opening and at short injection times. The offset is therefore not a purely electrical correction: it makes up for an overall behaviour of the injector that depends on both the voltage and the pressure difference. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>In the stock table the offset grows with the vacuum: by 0.07 to 0.08 ms from one end of the axis to the other at 11.5 V and above, and by up to 0.19 ms at 6.5 V. A higher vacuum means a higher pressure difference across the needle.</p>
+<figure class="fig fig-plot" id="fig-7"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi108" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha108" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr108" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm108" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp108"><rect x="46.6" y="33" width="637.4" height="254"/></clipPath><line x1="46.6" y1="34" x2="46.6" y2="286" stroke="#e3e6ea"/><text x="46.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="104.5" y1="34" x2="104.5" y2="286" stroke="#e3e6ea"/><text x="104.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="162.5" y1="34" x2="162.5" y2="286" stroke="#e3e6ea"/><text x="162.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="220.4" y1="34" x2="220.4" y2="286" stroke="#e3e6ea"/><text x="220.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">9</text><line x1="278.4" y1="34" x2="278.4" y2="286" stroke="#e3e6ea"/><text x="278.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="336.3" y1="34" x2="336.3" y2="286" stroke="#e3e6ea"/><text x="336.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">11</text><line x1="394.3" y1="34" x2="394.3" y2="286" stroke="#e3e6ea"/><text x="394.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="452.2" y1="34" x2="452.2" y2="286" stroke="#e3e6ea"/><text x="452.2" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">13</text><line x1="510.2" y1="34" x2="510.2" y2="286" stroke="#e3e6ea"/><text x="510.2" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="568.1" y1="34" x2="568.1" y2="286" stroke="#e3e6ea"/><text x="568.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="626.1" y1="34" x2="626.1" y2="286" stroke="#e3e6ea"/><text x="626.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">17</text><line x1="46.6" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="39.6" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="46.6" y1="266.6" x2="684" y2="266.6" stroke="#e3e6ea"/><text x="39.6" y="270.1" font-size="10.5" text-anchor="end" fill="#5f6770">0.2</text><line x1="46.6" y1="247.2" x2="684" y2="247.2" stroke="#e3e6ea"/><text x="39.6" y="250.7" font-size="10.5" text-anchor="end" fill="#5f6770">0.4</text><line x1="46.6" y1="227.8" x2="684" y2="227.8" stroke="#e3e6ea"/><text x="39.6" y="231.3" font-size="10.5" text-anchor="end" fill="#5f6770">0.6</text><line x1="46.6" y1="208.5" x2="684" y2="208.5" stroke="#e3e6ea"/><text x="39.6" y="212" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="46.6" y1="189.1" x2="684" y2="189.1" stroke="#e3e6ea"/><text x="39.6" y="192.6" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="46.6" y1="169.7" x2="684" y2="169.7" stroke="#e3e6ea"/><text x="39.6" y="173.2" font-size="10.5" text-anchor="end" fill="#5f6770">1.2</text><line x1="46.6" y1="150.3" x2="684" y2="150.3" stroke="#e3e6ea"/><text x="39.6" y="153.8" font-size="10.5" text-anchor="end" fill="#5f6770">1.4</text><line x1="46.6" y1="130.9" x2="684" y2="130.9" stroke="#e3e6ea"/><text x="39.6" y="134.4" font-size="10.5" text-anchor="end" fill="#5f6770">1.6</text><line x1="46.6" y1="111.5" x2="684" y2="111.5" stroke="#e3e6ea"/><text x="39.6" y="115" font-size="10.5" text-anchor="end" fill="#5f6770">1.8</text><line x1="46.6" y1="92.2" x2="684" y2="92.2" stroke="#e3e6ea"/><text x="39.6" y="95.7" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="46.6" y1="72.8" x2="684" y2="72.8" stroke="#e3e6ea"/><text x="39.6" y="76.3" font-size="10.5" text-anchor="end" fill="#5f6770">2.2</text><line x1="46.6" y1="53.4" x2="684" y2="53.4" stroke="#e3e6ea"/><text x="39.6" y="56.9" font-size="10.5" text-anchor="end" fill="#5f6770">2.4</text><line x1="46.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="39.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">2.6</text><path d="M46.6 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.3" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Supply voltage (V)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Dead time (ms)</text><path d="M75.6 42.2 L148 101 L220.4 143.3 L292.9 177.5 L365.3 203.2 L437.7 222.7 L510.2 235.7 L582.6 247.2 L655 255.3" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp108)"/><circle cx="75.6" cy="42.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="148" cy="101" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="220.4" cy="143.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="292.9" cy="177.5" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="365.3" cy="203.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="437.7" cy="222.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="510.2" cy="235.7" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="582.6" cy="247.2" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><circle cx="655" cy="255.3" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><path d="M75.6 58 L148 112.6 L220.4 154.3 L292.9 186 L365.3 210.1 L437.7 228.5 L510.2 242.6 L582.6 253.3 L655 261.5" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp108)"/><circle cx="75.6" cy="58" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="148" cy="112.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="220.4" cy="154.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="292.9" cy="186" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="365.3" cy="210.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="437.7" cy="228.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="510.2" cy="242.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="582.6" cy="253.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="655" cy="261.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="510.2" y1="34" x2="510.2" y2="286" stroke="#7a828c" stroke-dasharray="4 3"/><text x="515.2" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">14 V</text><text x="518.9" y="225.9" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0.448 to 0.519 ms</text><line x1="46.6" y1="13" x2="70.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><circle cx="58.6" cy="13" r="3" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/><text x="76.6" y="16.5" font-size="10.5" fill="#1f2328">Manifold vacuum 102.9 kPa</text><line x1="230.9" y1="13" x2="254.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><circle cx="242.9" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="260.9" y="16.5" font-size="10.5" fill="#1f2328">Manifold vacuum 0 kPa</text></svg></div><figcaption><b>Figure 7.</b> Injector Battery Offset against the supply voltage, real stock values, at zero vacuum and at the highest vacuum of the axis. The dead time is about five times longer at 9 V than at 16.5 V.</figcaption></figure>
+<figure class="fig fig-plot" id="fig-8"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi109" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha109" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr109" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm109" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp109"><rect x="46.6" y="33" width="637.4" height="224"/></clipPath><line x1="46.6" y1="34" x2="46.6" y2="256" stroke="#e3e6ea"/><text x="46.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">-20</text><line x1="95.6" y1="34" x2="95.6" y2="256" stroke="#e3e6ea"/><text x="95.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">-10</text><line x1="144.7" y1="34" x2="144.7" y2="256" stroke="#e3e6ea"/><text x="144.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="193.7" y1="34" x2="193.7" y2="256" stroke="#e3e6ea"/><text x="193.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="242.7" y1="34" x2="242.7" y2="256" stroke="#e3e6ea"/><text x="242.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="291.8" y1="34" x2="291.8" y2="256" stroke="#e3e6ea"/><text x="291.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="340.8" y1="34" x2="340.8" y2="256" stroke="#e3e6ea"/><text x="340.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="389.8" y1="34" x2="389.8" y2="256" stroke="#e3e6ea"/><text x="389.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="438.8" y1="34" x2="438.8" y2="256" stroke="#e3e6ea"/><text x="438.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="487.9" y1="34" x2="487.9" y2="256" stroke="#e3e6ea"/><text x="487.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="536.9" y1="34" x2="536.9" y2="256" stroke="#e3e6ea"/><text x="536.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="585.9" y1="34" x2="585.9" y2="256" stroke="#e3e6ea"/><text x="585.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="635" y1="34" x2="635" y2="256" stroke="#e3e6ea"/><text x="635" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="46.6" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="39.6" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.2</text><line x1="46.6" y1="224.3" x2="684" y2="224.3" stroke="#e3e6ea"/><text x="39.6" y="227.8" font-size="10.5" text-anchor="end" fill="#5f6770">0.3</text><line x1="46.6" y1="192.6" x2="684" y2="192.6" stroke="#e3e6ea"/><text x="39.6" y="196.1" font-size="10.5" text-anchor="end" fill="#5f6770">0.4</text><line x1="46.6" y1="160.9" x2="684" y2="160.9" stroke="#e3e6ea"/><text x="39.6" y="164.4" font-size="10.5" text-anchor="end" fill="#5f6770">0.5</text><line x1="46.6" y1="129.1" x2="684" y2="129.1" stroke="#e3e6ea"/><text x="39.6" y="132.6" font-size="10.5" text-anchor="end" fill="#5f6770">0.6</text><line x1="46.6" y1="97.4" x2="684" y2="97.4" stroke="#e3e6ea"/><text x="39.6" y="100.9" font-size="10.5" text-anchor="end" fill="#5f6770">0.7</text><line x1="46.6" y1="65.7" x2="684" y2="65.7" stroke="#e3e6ea"/><text x="39.6" y="69.2" font-size="10.5" text-anchor="end" fill="#5f6770">0.8</text><line x1="46.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="39.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.9</text><path d="M46.6 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="365.3" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Manifold vacuum (kPa)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Dead time (ms)</text><path d="M66.7 74.9 L105.9 73 L144.7 71.1 L183.4 69.5 L222.6 67.9 L260.9 66 L300.1 64.4 L338.8 62.5 L377.6 60.6 L416.8 59.1 L455 57.5 L493.8 55.6 L533 53.7 L571.7 52.1 L610.9 50.5 L649.2 48.6" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp109)"/><path d="M66.7 181.2 L105.9 179.3 L144.7 177.3 L183.4 175.8 L222.6 174.2 L260.9 172.3 L300.1 170.4 L338.8 168.8 L377.6 166.9 L416.8 165.3 L455 163.4 L493.8 161.8 L533 159.9 L571.7 158 L610.9 156.4 L649.2 154.8" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp109)"/><path d="M66.7 242.4 L105.9 240.8 L144.7 239.2 L183.4 237.6 L222.6 236 L260.9 234.4 L300.1 232.8 L338.8 231.3 L377.6 229.7 L416.8 228.4 L455 226.8 L493.8 225.2 L533 223.7 L571.7 222.1 L610.9 220.5 L649.2 218.9" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp109)"/><line x1="144.7" y1="34" x2="144.7" y2="256" stroke="#7a828c" stroke-dasharray="4 3"/><text x="149.7" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">atmospheric</text><line x1="46.6" y1="13" x2="70.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="76.6" y="16.5" font-size="10.5" fill="#1f2328">11.5 V</text><line x1="127.7" y1="13" x2="151.7" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="157.7" y="16.5" font-size="10.5" fill="#1f2328">14 V</text><line x1="200" y1="13" x2="224" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="230" y="16.5" font-size="10.5" fill="#1f2328">16.5 V</text></svg></div><figcaption><b>Figure 8.</b> The same table against the manifold vacuum, real stock values, for three voltages. The slope is nearly the same for these three voltages, about 0.07 ms per 100 kPa; it is steeper at low voltage.</figcaption></figure>
+<h3 id="stft-zero"><span class="secno">2.8</span>STFT held at 0 %<a class="anchor" href="#stft-zero" aria-label="Link to this section">#</a></h3>
+<p>A logged case showed the STFT falling to exactly 0 % for about 450 ms; a more precise measurement gave 490 to 520 ms, at a coolant temperature of 97 °C. Three paths in the code can produce an STFT of exactly zero. The first is a general reset; the two others fit a short window.</p>
+<figure class="fig fig-plot" id="fig-9"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280" width="700" height="280" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi110" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha110" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr110" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm110" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp110"><rect x="41.6" y="33" width="642.4" height="204"/></clipPath><rect x="202.2" y="34" width="267.7" height="202" fill="#f3f4f6"/><text x="336" y="229" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">inhibit window, 490 to 520 ms</text><line x1="41.6" y1="34" x2="41.6" y2="236" stroke="#e3e6ea"/><text x="41.6" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="95.1" y1="34" x2="95.1" y2="236" stroke="#e3e6ea"/><text x="95.1" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="148.6" y1="34" x2="148.6" y2="236" stroke="#e3e6ea"/><text x="148.6" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">200</text><line x1="202.2" y1="34" x2="202.2" y2="236" stroke="#e3e6ea"/><text x="202.2" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">300</text><line x1="255.7" y1="34" x2="255.7" y2="236" stroke="#e3e6ea"/><text x="255.7" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">400</text><line x1="309.2" y1="34" x2="309.2" y2="236" stroke="#e3e6ea"/><text x="309.2" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="362.8" y1="34" x2="362.8" y2="236" stroke="#e3e6ea"/><text x="362.8" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">600</text><line x1="416.3" y1="34" x2="416.3" y2="236" stroke="#e3e6ea"/><text x="416.3" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">700</text><line x1="469.9" y1="34" x2="469.9" y2="236" stroke="#e3e6ea"/><text x="469.9" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">800</text><line x1="523.4" y1="34" x2="523.4" y2="236" stroke="#e3e6ea"/><text x="523.4" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">900</text><line x1="576.9" y1="34" x2="576.9" y2="236" stroke="#e3e6ea"/><text x="576.9" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="630.5" y1="34" x2="630.5" y2="236" stroke="#e3e6ea"/><text x="630.5" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">1100</text><line x1="684" y1="34" x2="684" y2="236" stroke="#e3e6ea"/><text x="684" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">1200</text><line x1="41.6" y1="236" x2="684" y2="236" stroke="#e3e6ea"/><text x="34.6" y="239.5" font-size="10.5" text-anchor="end" fill="#5f6770">-1</text><line x1="41.6" y1="207.1" x2="684" y2="207.1" stroke="#e3e6ea"/><text x="34.6" y="210.6" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="41.6" y1="178.3" x2="684" y2="178.3" stroke="#e3e6ea"/><text x="34.6" y="181.8" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="41.6" y1="149.4" x2="684" y2="149.4" stroke="#e3e6ea"/><text x="34.6" y="152.9" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="41.6" y1="120.6" x2="684" y2="120.6" stroke="#e3e6ea"/><text x="34.6" y="124.1" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><line x1="41.6" y1="91.7" x2="684" y2="91.7" stroke="#e3e6ea"/><text x="34.6" y="95.2" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="41.6" y1="62.9" x2="684" y2="62.9" stroke="#e3e6ea"/><text x="34.6" y="66.4" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="41.6" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="34.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><path d="M41.6 34 V236 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="362.8" y="272" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text transform="translate(13 135) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">STFT (per cent)</text><path d="M41.6 103.3 L84.4 88.8 L127.2 97.5 L170 83.1 L202.2 91.7 L202.2 207.1 L469.9 207.1 L502 172.5 L544.8 132.1 L598.3 106.1 L641.2 94.6 L684 100.4" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp110)"/><line x1="41.6" y1="207.1" x2="684" y2="207.1" stroke="#7a828c" stroke-dasharray="4 3"/><line x1="41.6" y1="13" x2="65.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="71.6" y="16.5" font-size="10.5" fill="#1f2328">STFT</text></svg></div><figcaption><b>Figure 9.</b> The observed pattern, illustrative trace. The STFT works, drops to exactly 0 % for about half a second, then resumes. On a hot engine the inhibit window lasts 77 counts.</figcaption></figure>
+<p><strong>Direct reset.</strong> <code>ResetFuelTrimAndRuntimeState</code> (<code>0x0009A658</code>) writes <code>RAM_g_fSTFT_pct = 0</code> directly. It also clears several running states: filtered engine speed and vehicle speed, fuel mode, deceleration fuel cut and adaptive variables. It is a broad context reset rather than a small neutralisation while driving. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Inhibit of the fuel-error controller.</strong> This path fits a short window best. The chain is:</p>
+<pre><code class="language-text">UpdateFuelErrorControllerInhibitCountFromECT
+  -&gt; loads RAM_g_u8FuelErrorController_InhibitCountReload
+
+ClosedLoopFuelTrim_FeedbackControllerUpdate
+  -&gt; loads and decrements RAM_g_u8FuelErrorController_InhibitCountdown
+  -&gt; sets RAM_g_bFuelErrorController_Inhibited
+  -&gt; resets the STFT feedback terms to zero
+
+STFT_UpdateCorrectionPct
+  -&gt; STFT = 100 / (base_factor + feedback_correction) - 100
+</code></pre>
+<p>While the inhibit is active, <code>ClosedLoopFuelTrim_FeedbackControllerUpdate</code> does:</p>
+<pre><code class="language-text">g_fO2_Pterm = 0
+g_fO2_Iterm = 0
+if previous_inhibit_state == 0 :
+    g_fO2_PIterm = 0
+</code></pre>
+<p>The sum <code>g_fLTFT_Learned</code> is then 0. With a neutral base factor (<code>g_fSTFT_FIFO_Current</code> = 1.0), the <a href="#stft">conversion formula</a> gives <code>STFT = 100 / 1.0 - 100 = 0 %</code>. This is not a direct <code>STFT = 0</code>: the corrector is neutralised and the formula returns 0 %.</p>
+<p><strong>The count depends on the coolant temperature.</strong> <code>UpdateFuelErrorControllerInhibitCountFromECT</code> (<code>0x0004C352</code>) does:</p>
+<pre><code class="language-text">RAM_g_u8FuelErrorController_InhibitCountReload = TABLE2D_FuelErrorController_InhibitCount_ECT(g_fECT_degC)
+</code></pre>
+<p><code>TABLE2D_FuelErrorController_InhibitCount_ECT</code> (<code>0x00094454</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Coolant temperature (°C)</th>
+<th>20</th>
+<th>40</th>
+<th>60</th>
+<th>80</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Count</td>
+<td>30</td>
+<td>30</td>
+<td>30</td>
+<td>77</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table saturates on its last point: 80 °C and above give 77 counts. The duration of the window is the count multiplied by the effective period of the controller.</p>
+<p><strong>The counter.</strong> The six variables of the inhibit:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFF796C</code></td>
+<td><code>RAM_g_u8FuelErrorController_InhibitCountReload</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF796D</code></td>
+<td><code>RAM_g_u8FuelErrorController_InhibitCountdown</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF796E</code></td>
+<td><code>RAM_g_bFuelErrorController_Inhibited</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF796F</code></td>
+<td><code>RAM_g_bFuelErrorController_TransientInhibitRequest</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF7970</code></td>
+<td><code>RAM_g_bFuelErrorController_ForceResetInhibit</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF797B</code></td>
+<td><code>RAM_g_bFuelErrorController_PrevModeFlag</code></td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-text">if transient_or_reset_condition :
+    RAM_g_u8FuelErrorController_InhibitCountdown = RAM_g_u8FuelErrorController_InhibitCountReload
+else if RAM_g_u8FuelErrorController_InhibitCountdown != 0 :
+    RAM_g_u8FuelErrorController_InhibitCountdown--
+
+RAM_g_bFuelErrorController_Inhibited = LTFT_disabled || STFT_stored_override_active || inhibit_countdown != 0
+</code></pre>
+<p>The decrement is verified in the machine code: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">0004c110  mov.b @r4,r14          ; r4 -&gt; RAM_g_u8FuelErrorController_InhibitCountdown
+0004c112  extu.b r14,r1
+0004c114  cmp/pl r1              ; only if countdown &gt; 0
+0004c116  bf/s 0x0004c120
+0004c11a  mov.w @(0x4c17a,pc),r1 ; ROM constant = 0x00FF
+0004c11c  add r1,r14             ; +255
+0004c11e  mov.b r14,@r4          ; byte store =&gt; countdown - 1 modulo 256
+</code></pre>
+<p>The decrement is exactly one count per eligible execution of <code>ClosedLoopFuelTrim_FeedbackControllerUpdate</code>: not two, not a floating-point ramp, not a subtraction that depends on a calibration. The real duration depends only on the period at which this block runs.</p>
+<p>A forced path also exists. <code>ROM_u8FuelErrorController_ForceResetInhibitCount</code> (<code>0x000D4491</code>, first byte <code>0x6E</code> = 110 counts) is used when <code>FuelErrorController_RequestResetInhibitOnExit</code> (<code>0x0004C36C</code>) sets <code>RAM_g_bFuelErrorController_ForceResetInhibit</code> to 1.</p>
+<p><strong>The period is not proven.</strong> The reload value is computed in a periodic group. The counter itself is loaded and decremented in <code>ClosedLoopFuelTrim_FeedbackControllerUpdate</code>, called from <code>FUN_000181E0</code> when <code>(param_1 &amp; 1) == 0</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The effective period is therefore not proven to be 15 ms. For the observed case:</p>
+<ul>
+<li>77 counts over 450 ms need 450 / 77 = 5.84 ms per count;</li>
+<li>the more precise measurement gives 490 / 77 = 6.36 ms and 520 / 77 = 6.75 ms per count;</li>
+<li>both fit a fast sub-scheduler close to 6.25 ms, or a counting window that includes the quantisation of the trigger.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Counts</th>
+<th>Duration at 6.25 ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>77</td>
+<td>481.25 ms</td>
+</tr>
+<tr>
+<td>78</td>
+<td>487.50 ms</td>
+</tr>
+<tr>
+<td>79</td>
+<td>493.75 ms</td>
+</tr>
+<tr>
+<td>80</td>
+<td>500.00 ms</td>
+</tr>
+<tr>
+<td>81</td>
+<td>506.25 ms</td>
+</tr>
+<tr>
+<td>82</td>
+<td>512.50 ms</td>
+</tr>
+<tr>
+<td>83</td>
+<td>518.75 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>An observation of 490 to 520 ms is thus compatible with the 77 counts of the hot row if the effective decrement period is about 6.25 ms, with an offset of 1 to 6 ticks depending on where the logger sees the entry and the exit of the plateau. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> On a cooler engine the 30-count rows would give 450 ms only if the block ran every 15 ms (30 x 15 ms), which is not established.</p>
+<p>The constants near <code>0x00010EBC</code> do not encode this decrement. They belong to the bit-banged timing exchange of the scheduler: <code>ROM_RTOS_TaskTiming_InitModeCommand_0898</code> (<code>0x00010EBC</code>), <code>ROM_RTOS_TaskTiming_StatusQueryCommand</code> (<code>0x00010EBE</code>), <code>ROM_RTOS_TaskTiming_ResponseMaskBaseMinus1</code> (<code>0x00010EC3</code>) and <code>ROM_RTOS_TaskTiming_ResponseMask_Byte1</code> (<code>0x00010EC4</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> They are described in <a href="architecture.html">Firmware architecture</a>.</p>
+<p><strong>Stored override.</strong> <code>STFT_UpdateCorrectionPct</code> has an alternate mode. While <code>RAM_g_bSTFT_StoredOverrideActive</code> (<code>0xFFFF8D15</code>) is 1, <code>RAM_g_fSTFT_pct</code> is copied from <code>RAM_g_fSTFT_StoredOverridePct</code> (<code>0xFFFF8CF0</code>). If that value is 0.0, the reported and logged STFT stay at 0 % without the live computation being active.</p>
+<p>The path is driven by <code>UpdateSTFTStoredOverrideEnable</code>, <code>UpdateSTFTStoredOverridePct</code> and <code>UpdateSTFTStoredOverrideSwitchState</code>. The code captures the current STFT on entry into the override, then can accumulate it and limit it. A temporary zero window therefore also appears if the override becomes active while the stored correction is neutral. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>Functions of the feedback and override machinery:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x0009A658</code></td>
+<td><code>ResetFuelTrimAndRuntimeState</code></td>
+</tr>
+<tr>
+<td><code>0x0004C352</code></td>
+<td><code>UpdateFuelErrorControllerInhibitCountFromECT</code></td>
+</tr>
+<tr>
+<td><code>0x0004C36C</code></td>
+<td><code>FuelErrorController_RequestResetInhibitOnExit</code></td>
+</tr>
+<tr>
+<td><code>0x0004B4F4</code></td>
+<td><code>InitializeFuelFeedbackTransportModel</code></td>
+</tr>
+<tr>
+<td><code>0x0004B524</code></td>
+<td><code>UpdateFuelFeedbackBaseFactor</code></td>
+</tr>
+<tr>
+<td><code>0x0004BC6C</code></td>
+<td><code>UpdateFuelFeedbackTransportModel</code></td>
+</tr>
+<tr>
+<td><code>0x0006B5D8</code></td>
+<td><code>UpdateSTFTStoredOverrideEnable</code></td>
+</tr>
+<tr>
+<td><code>0x0006B328</code></td>
+<td><code>UpdateSTFTStoredOverridePct</code></td>
+</tr>
+<tr>
+<td><code>0x0006BA90</code></td>
+<td><code>UpdateSTFTStoredOverrideSwitchState</code></td>
+</tr>
+<tr>
+<td><code>0x0006B9EA</code></td>
+<td><code>UpdateSTFTStoredOverrideThresholds</code></td>
+</tr>
+<tr>
+<td><code>0x0006B91A</code></td>
+<td><code>UpdateFuelAdaptLoadGateFlags</code></td>
+</tr>
+<tr>
+<td><code>0x0006BC00</code></td>
+<td><code>DetectSTFTStoredOverrideSwitchChange</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Which mechanism, on a given log.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Signature</th>
+<th>What to log with the STFT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direct reset</td>
+<td>Engine speed, fuel mode and adaptive states are cleared at the same time</td>
+<td><code>RAM_g_u8FuelSys_Mode</code></td>
+</tr>
+<tr>
+<td>Inhibit window</td>
+<td>Plateau of fixed length for a given coolant temperature: 77 counts at 80 °C and above, 30 counts at 60 °C and below</td>
+<td><code>RAM_g_bFuelErrorController_Inhibited</code>, <code>RAM_g_u8FuelErrorController_InhibitCountdown</code></td>
+</tr>
+<tr>
+<td>Stored override</td>
+<td>Plateau at the stored value, which may be 0.0</td>
+<td><code>RAM_g_bSTFT_StoredOverrideActive</code>, <code>RAM_g_fSTFT_StoredOverridePct</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For the case observed at 97 °C, the count to use is 77, not 30. The duration then points either to an effective period close to 6.25 ms or to the stored override.</p>
+<h3 id="interactions"><span class="secno">2.9</span>Interactions with other functions<a class="anchor" href="#interactions" aria-label="Link to this section">#</a></h3>
+<ul>
+<li>The fuel mode (<code>RAM_g_u8FuelSys_Mode</code>) and the closed-loop enable decide whether the STFT feedback runs: see <a href="fuel-modes.html">Fuel modes</a>.</li>
+<li>The selection of the LTFT cell and its learning depend on the air-flow grid: see <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a>.</li>
+<li>The gate of the combined correction during a deceleration fuel cut, and the recovery factor <code>RAM_g_fDFCO_FuelMultiplier</code> (<code>0xFFFF7560</code>) after it, are described in <a href="dfco.html">Deceleration fuel cut-off</a>.</li>
+<li>The load terms multiplied by the correction come from the <a href="load-model.html">load model</a>.</li>
+</ul>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<p>Stock values. The first column gives the name in the table definition and, in brackets, the symbol name when one exists.</p>
+<h3 id="pulse-width"><span class="secno">3.1</span>Pulse width<a class="anchor" href="#pulse-width" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Axis</th>
+<th>Stock values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IPW Base</code> (<code>IPW_Base</code>)</td>
+<td><code>0x000CB62C</code></td>
+<td>none</td>
+<td>10.4924 ms</td>
+</tr>
+<tr>
+<td><code>Injector Scaling - Global Multiplier</code> (<code>Injector_Scaling_Global_Multiplier</code>)</td>
+<td><code>0x000CAAD4</code></td>
+<td>none</td>
+<td>1.065</td>
+</tr>
+<tr>
+<td><code>Injector Scaling</code></td>
+<td><code>0x000CB678</code></td>
+<td>manifold vacuum, 16 points at <code>0x000CB638</code></td>
+<td>1.021 at -15.9 kPa, 1.000 at 0 kPa, 0.891 at 102.9 kPa</td>
+</tr>
+<tr>
+<td><code>Injector Battery Offset</code></td>
+<td><code>0x000CB71C</code></td>
+<td><code>CTRLMOD_V_6CD4</code> at <code>0x000CB6F8</code>, 9 points; <code>MANIFOLD_VAC_752C</code> at <code>0x000CB6B8</code>, 16 points</td>
+<td>0.243 to 2.515 ms</td>
+</tr>
+<tr>
+<td><code>IPW Min</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> IPW Min</a></td>
+<td><code>0x000CABA4</code></td>
+<td>coolant temperature, 7 points</td>
+<td>0.803 ms; its use in the code is not traced <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><code>IPW Cranking Target</code> <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> IPW Cranking Target</a></td>
+<td><code>0x000CAC2C</code></td>
+<td>coolant temperature, 15 points</td>
+<td>6 to 85 ms; its use in the code is not traced <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td><code>Injector Scaling - Multiplier</code>, cylinders 1 to 4 <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Injector Scaling - Multiplier</a></td>
+<td><code>0x000CAAFC</code>, <code>0x000CAAF8</code>, <code>0x000CAB00</code>, <code>0x000CAB04</code></td>
+<td>none</td>
+<td>their use in the code is not traced <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Injector Scaling</code> against the manifold vacuum:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Vacuum (kPa)</th>
+<th>-15.9</th>
+<th>-7.9</th>
+<th>0.0</th>
+<th>7.9</th>
+<th>15.9</th>
+<th>23.7</th>
+<th>31.7</th>
+<th>39.6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Factor</td>
+<td>1.021</td>
+<td>1.010</td>
+<td>1.000</td>
+<td>0.990</td>
+<td>0.980</td>
+<td>0.971</td>
+<td>0.963</td>
+<td>0.953</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Vacuum (kPa)</th>
+<th>47.5</th>
+<th>55.5</th>
+<th>63.3</th>
+<th>71.2</th>
+<th>79.2</th>
+<th>87.1</th>
+<th>95.1</th>
+<th>102.9</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Factor</td>
+<td>0.943</td>
+<td>0.936</td>
+<td>0.928</td>
+<td>0.920</td>
+<td>0.912</td>
+<td>0.904</td>
+<td>0.896</td>
+<td>0.891</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-10"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi111" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha111" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr111" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm111" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp111"><rect x="52.5" y="33" width="631.5" height="224"/></clipPath><line x1="52.5" y1="34" x2="52.5" y2="256" stroke="#e3e6ea"/><text x="52.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">-20</text><line x1="101.1" y1="34" x2="101.1" y2="256" stroke="#e3e6ea"/><text x="101.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">-10</text><line x1="149.6" y1="34" x2="149.6" y2="256" stroke="#e3e6ea"/><text x="149.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="198.2" y1="34" x2="198.2" y2="256" stroke="#e3e6ea"/><text x="198.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="246.8" y1="34" x2="246.8" y2="256" stroke="#e3e6ea"/><text x="246.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="295.4" y1="34" x2="295.4" y2="256" stroke="#e3e6ea"/><text x="295.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="343.9" y1="34" x2="343.9" y2="256" stroke="#e3e6ea"/><text x="343.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="392.5" y1="34" x2="392.5" y2="256" stroke="#e3e6ea"/><text x="392.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="441.1" y1="34" x2="441.1" y2="256" stroke="#e3e6ea"/><text x="441.1" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="489.7" y1="34" x2="489.7" y2="256" stroke="#e3e6ea"/><text x="489.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="538.3" y1="34" x2="538.3" y2="256" stroke="#e3e6ea"/><text x="538.3" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="586.8" y1="34" x2="586.8" y2="256" stroke="#e3e6ea"/><text x="586.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="635.4" y1="34" x2="635.4" y2="256" stroke="#e3e6ea"/><text x="635.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">110</text><line x1="52.5" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="45.5" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.86</text><line x1="52.5" y1="231.3" x2="684" y2="231.3" stroke="#e3e6ea"/><text x="45.5" y="234.8" font-size="10.5" text-anchor="end" fill="#5f6770">0.88</text><line x1="52.5" y1="206.7" x2="684" y2="206.7" stroke="#e3e6ea"/><text x="45.5" y="210.2" font-size="10.5" text-anchor="end" fill="#5f6770">0.9</text><line x1="52.5" y1="182" x2="684" y2="182" stroke="#e3e6ea"/><text x="45.5" y="185.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.92</text><line x1="52.5" y1="157.3" x2="684" y2="157.3" stroke="#e3e6ea"/><text x="45.5" y="160.8" font-size="10.5" text-anchor="end" fill="#5f6770">0.94</text><line x1="52.5" y1="132.7" x2="684" y2="132.7" stroke="#e3e6ea"/><text x="45.5" y="136.2" font-size="10.5" text-anchor="end" fill="#5f6770">0.96</text><line x1="52.5" y1="108" x2="684" y2="108" stroke="#e3e6ea"/><text x="45.5" y="111.5" font-size="10.5" text-anchor="end" fill="#5f6770">0.98</text><line x1="52.5" y1="83.3" x2="684" y2="83.3" stroke="#e3e6ea"/><text x="45.5" y="86.8" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="52.5" y1="58.7" x2="684" y2="58.7" stroke="#e3e6ea"/><text x="45.5" y="62.2" font-size="10.5" text-anchor="end" fill="#5f6770">1.02</text><line x1="52.5" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="45.5" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">1.04</text><path d="M52.5 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="368.2" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Manifold vacuum (kPa)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Factor on the pulse width</text><path d="M52.5 50.5 L56.4 51.9 L60.4 53.3 L64.3 54.7 L68.3 56 L72.2 57.4 L76.2 58.8 L80.1 60.1 L84.1 61.5 L88 62.8 L91.9 64.2 L95.9 65.5 L99.8 66.8 L103.8 68.2 L107.7 69.5 L111.7 70.8 L115.6 72.1 L119.6 73.5 L123.5 74.8 L127.5 76.1 L131.4 77.4 L135.4 78.7 L139.3 80 L143.3 81.3 L147.2 82.5 L151.2 83.8 L155.1 85.1 L159 86.4 L163 87.6 L166.9 88.9 L170.9 90.2 L174.8 91.4 L178.8 92.7 L182.7 93.9 L186.7 95.2 L190.6 96.4 L194.6 97.7 L198.5 98.9 L202.5 100.1 L206.4 101.4 L210.4 102.6 L214.3 103.8 L218.3 105 L222.2 106.2 L226.1 107.4 L230.1 108.7 L234 109.9 L238 111.1 L241.9 112.2 L245.9 113.4 L249.8 114.6 L253.8 115.8 L257.7 117 L261.7 118.2 L265.6 119.3 L269.6 120.5 L273.5 121.7 L277.5 122.8 L281.4 124 L285.3 125.2 L289.3 126.3 L293.2 127.5 L297.2 128.6 L301.1 129.8 L305.1 130.9 L309 132 L313 133.2 L316.9 134.3 L320.9 135.4 L324.8 136.6 L328.8 137.7 L332.7 138.8 L336.7 139.9 L340.6 141 L344.6 142.1 L348.5 143.2 L352.4 144.3 L356.4 145.4 L360.3 146.5 L364.3 147.6 L368.2 148.7 L372.2 149.8 L376.1 150.9 L380.1 152 L384 153 L388 154.1 L391.9 155.2 L395.9 156.3 L399.8 157.3 L403.8 158.4 L407.7 159.4 L411.7 160.5 L415.6 161.6 L419.5 162.6 L423.5 163.7 L427.4 164.7 L431.4 165.7 L435.3 166.8 L439.3 167.8 L443.2 168.9 L447.2 169.9 L451.1 170.9 L455.1 171.9 L459 173 L463 174 L466.9 175 L470.9 176 L474.8 177 L478.8 178 L482.7 179 L486.6 180.1 L490.6 181.1 L494.5 182.1 L498.5 183 L502.4 184 L506.4 185 L510.3 186 L514.3 187 L518.2 188 L522.2 189 L526.1 190 L530.1 190.9 L534 191.9 L538 192.9 L541.9 193.8 L545.9 194.8 L549.8 195.8 L553.7 196.7 L557.7 197.7 L561.6 198.6 L565.6 199.6 L569.5 200.5 L573.5 201.5 L577.4 202.4 L581.4 203.4 L585.3 204.3 L589.3 205.3 L593.2 206.2 L597.2 207.1 L601.1 208.1 L605.1 209 L609 209.9 L613 210.8 L616.9 211.8 L620.8 212.7 L624.8 213.6 L628.7 214.5 L632.7 215.4 L636.6 216.4 L640.6 217.3 L644.5 218.2 L648.5 219.1 L652.4 220 L656.4 220.9 L660.3 221.8 L664.3 222.7 L668.2 223.6 L672.2 224.4 L676.1 225.3 L680.1 226.2 L684 227.1" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp111)"/><circle cx="72.4" cy="56.8" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="111.3" cy="71.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="149.6" cy="83.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="188" cy="95.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="226.9" cy="107.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="264.8" cy="119.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="303.6" cy="129.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="342" cy="141.2" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="380.4" cy="153.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="419.2" cy="162.9" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="457.1" cy="172.5" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="495.5" cy="182.1" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="534.4" cy="191.7" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="572.8" cy="201.4" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="611.6" cy="211" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="649.5" cy="218.3" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="149.6" y1="34" x2="149.6" y2="256" stroke="#7a828c" stroke-dasharray="4 3"/><text x="154.6" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">atmospheric</text><line x1="52.5" y1="13" x2="76.5" y2="13" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="82.5" y="16.5" font-size="10.5" fill="#1f2328">sqrt(391 / (391 + vacuum))</text><circle cx="244.7" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="262.7" y="16.5" font-size="10.5" fill="#1f2328">Stock table</text></svg></div><figcaption><b>Figure 10.</b> Injector Scaling, real stock values, against the manifold vacuum. The dashed curve is the square-root law for a rail pressure of 391 kPa above the barometric pressure: the table follows it closely.</figcaption></figure>
+<p>If the factor is <code>sqrt(P / (P + vacuum))</code>, the stock values correspond to a rail pressure P of about 391 kPa (the 15 points give 381 to 405 kPa), that is about 4 bar. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The product <code>IPW Base</code> x <code>Global Multiplier</code>, 11.178 ms, for 1998 cm³ at the reference density, corresponds to a stock injector of about 294 to 304 cm³/min at 4 bar, for a petrol density of 0.745 to 0.72 g/cm³. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><code>Injector Battery Offset</code>, complete stock table:</p>
+<figure class="fig fig-map" id="fig-11"><div class="fig-body"><div class="table-wrap map-wrap"><table class="map"><thead><tr><th class="corner"><span class="yl">Manifold vacuum (kPa)</span><span class="xl">Supply voltage (V)</span></th><th>6.5</th><th>7.75</th><th>9</th><th>10.25</th><th>11.5</th><th>12.75</th><th>14</th><th>15.25</th><th>16.5</th></tr></thead><tbody><tr><th>-15.9</th><td style="background:rgba(31,78,121,0.413)">2.326</td><td style="background:rgba(31,78,121,0.302)">1.770</td><td style="background:rgba(31,78,121,0.217)">1.341</td><td style="background:rgba(31,78,121,0.153)">1.018</td><td style="background:rgba(31,78,121,0.105)">0.771</td><td style="background:rgba(31,78,121,0.067)">0.583</td><td style="background:rgba(31,78,121,0.038)">0.436</td><td style="background:rgba(31,78,121,0.017)">0.327</td><td style="background:rgba(31,78,121,0.000)">0.243</td></tr><tr><th>-7.9</th><td style="background:rgba(31,78,121,0.415)">2.339</td><td style="background:rgba(31,78,121,0.304)">1.779</td><td style="background:rgba(31,78,121,0.219)">1.350</td><td style="background:rgba(31,78,121,0.155)">1.025</td><td style="background:rgba(31,78,121,0.106)">0.777</td><td style="background:rgba(31,78,121,0.068)">0.588</td><td style="background:rgba(31,78,121,0.039)">0.442</td><td style="background:rgba(31,78,121,0.018)">0.332</td><td style="background:rgba(31,78,121,0.001)">0.248</td></tr><tr><th>0.0</th><td style="background:rgba(31,78,121,0.418)">2.352</td><td style="background:rgba(31,78,121,0.306)">1.789</td><td style="background:rgba(31,78,121,0.221)">1.359</td><td style="background:rgba(31,78,121,0.156)">1.032</td><td style="background:rgba(31,78,121,0.107)">0.783</td><td style="background:rgba(31,78,121,0.069)">0.593</td><td style="background:rgba(31,78,121,0.041)">0.448</td><td style="background:rgba(31,78,121,0.019)">0.337</td><td style="background:rgba(31,78,121,0.002)">0.253</td></tr><tr><th>7.9</th><td style="background:rgba(31,78,121,0.420)">2.365</td><td style="background:rgba(31,78,121,0.308)">1.798</td><td style="background:rgba(31,78,121,0.223)">1.368</td><td style="background:rgba(31,78,121,0.158)">1.039</td><td style="background:rgba(31,78,121,0.108)">0.788</td><td style="background:rgba(31,78,121,0.070)">0.597</td><td style="background:rgba(31,78,121,0.042)">0.453</td><td style="background:rgba(31,78,121,0.020)">0.342</td><td style="background:rgba(31,78,121,0.003)">0.258</td></tr><tr><th>15.9</th><td style="background:rgba(31,78,121,0.423)">2.377</td><td style="background:rgba(31,78,121,0.310)">1.807</td><td style="background:rgba(31,78,121,0.224)">1.376</td><td style="background:rgba(31,78,121,0.159)">1.045</td><td style="background:rgba(31,78,121,0.109)">0.793</td><td style="background:rgba(31,78,121,0.071)">0.601</td><td style="background:rgba(31,78,121,0.043)">0.458</td><td style="background:rgba(31,78,121,0.020)">0.346</td><td style="background:rgba(31,78,121,0.004)">0.263</td></tr><tr><th>23.7</th><td style="background:rgba(31,78,121,0.425)">2.389</td><td style="background:rgba(31,78,121,0.312)">1.816</td><td style="background:rgba(31,78,121,0.226)">1.385</td><td style="background:rgba(31,78,121,0.160)">1.052</td><td style="background:rgba(31,78,121,0.110)">0.799</td><td style="background:rgba(31,78,121,0.072)">0.606</td><td style="background:rgba(31,78,121,0.044)">0.464</td><td style="background:rgba(31,78,121,0.021)">0.351</td><td style="background:rgba(31,78,121,0.005)">0.268</td></tr><tr><th>31.7</th><td style="background:rgba(31,78,121,0.428)">2.402</td><td style="background:rgba(31,78,121,0.314)">1.826</td><td style="background:rgba(31,78,121,0.228)">1.394</td><td style="background:rgba(31,78,121,0.162)">1.059</td><td style="background:rgba(31,78,121,0.111)">0.804</td><td style="background:rgba(31,78,121,0.073)">0.611</td><td style="background:rgba(31,78,121,0.045)">0.470</td><td style="background:rgba(31,78,121,0.022)">0.356</td><td style="background:rgba(31,78,121,0.006)">0.273</td></tr><tr><th>39.6</th><td style="background:rgba(31,78,121,0.430)">2.415</td><td style="background:rgba(31,78,121,0.315)">1.835</td><td style="background:rgba(31,78,121,0.230)">1.403</td><td style="background:rgba(31,78,121,0.163)">1.066</td><td style="background:rgba(31,78,121,0.112)">0.810</td><td style="background:rgba(31,78,121,0.074)">0.616</td><td style="background:rgba(31,78,121,0.046)">0.475</td><td style="background:rgba(31,78,121,0.023)">0.361</td><td style="background:rgba(31,78,121,0.007)">0.278</td></tr><tr><th>47.5</th><td style="background:rgba(31,78,121,0.433)">2.428</td><td style="background:rgba(31,78,121,0.317)">1.844</td><td style="background:rgba(31,78,121,0.232)">1.412</td><td style="background:rgba(31,78,121,0.164)">1.073</td><td style="background:rgba(31,78,121,0.113)">0.816</td><td style="background:rgba(31,78,121,0.075)">0.621</td><td style="background:rgba(31,78,121,0.047)">0.481</td><td style="background:rgba(31,78,121,0.024)">0.366</td><td style="background:rgba(31,78,121,0.008)">0.283</td></tr><tr><th>55.5</th><td style="background:rgba(31,78,121,0.435)">2.439</td><td style="background:rgba(31,78,121,0.319)">1.853</td><td style="background:rgba(31,78,121,0.233)">1.420</td><td style="background:rgba(31,78,121,0.166)">1.079</td><td style="background:rgba(31,78,121,0.114)">0.821</td><td style="background:rgba(31,78,121,0.075)">0.624</td><td style="background:rgba(31,78,121,0.048)">0.486</td><td style="background:rgba(31,78,121,0.025)">0.370</td><td style="background:rgba(31,78,121,0.009)">0.287</td></tr><tr><th>63.3</th><td style="background:rgba(31,78,121,0.438)">2.452</td><td style="background:rgba(31,78,121,0.321)">1.862</td><td style="background:rgba(31,78,121,0.235)">1.428</td><td style="background:rgba(31,78,121,0.167)">1.085</td><td style="background:rgba(31,78,121,0.115)">0.826</td><td style="background:rgba(31,78,121,0.076)">0.629</td><td style="background:rgba(31,78,121,0.049)">0.492</td><td style="background:rgba(31,78,121,0.026)">0.375</td><td style="background:rgba(31,78,121,0.010)">0.292</td></tr><tr><th>71.2</th><td style="background:rgba(31,78,121,0.440)">2.465</td><td style="background:rgba(31,78,121,0.323)">1.872</td><td style="background:rgba(31,78,121,0.236)">1.437</td><td style="background:rgba(31,78,121,0.168)">1.092</td><td style="background:rgba(31,78,121,0.117)">0.832</td><td style="background:rgba(31,78,121,0.077)">0.634</td><td style="background:rgba(31,78,121,0.050)">0.497</td><td style="background:rgba(31,78,121,0.027)">0.380</td><td style="background:rgba(31,78,121,0.011)">0.297</td></tr><tr><th>79.2</th><td style="background:rgba(31,78,121,0.443)">2.478</td><td style="background:rgba(31,78,121,0.324)">1.881</td><td style="background:rgba(31,78,121,0.238)">1.446</td><td style="background:rgba(31,78,121,0.170)">1.099</td><td style="background:rgba(31,78,121,0.118)">0.838</td><td style="background:rgba(31,78,121,0.078)">0.639</td><td style="background:rgba(31,78,121,0.051)">0.503</td><td style="background:rgba(31,78,121,0.028)">0.386</td><td style="background:rgba(31,78,121,0.012)">0.302</td></tr><tr><th>87.1</th><td style="background:rgba(31,78,121,0.445)">2.490</td><td style="background:rgba(31,78,121,0.326)">1.891</td><td style="background:rgba(31,78,121,0.240)">1.455</td><td style="background:rgba(31,78,121,0.171)">1.106</td><td style="background:rgba(31,78,121,0.119)">0.843</td><td style="background:rgba(31,78,121,0.079)">0.644</td><td style="background:rgba(31,78,121,0.053)">0.509</td><td style="background:rgba(31,78,121,0.029)">0.390</td><td style="background:rgba(31,78,121,0.013)">0.307</td></tr><tr><th>95.1</th><td style="background:rgba(31,78,121,0.447)">2.502</td><td style="background:rgba(31,78,121,0.328)">1.899</td><td style="background:rgba(31,78,121,0.242)">1.463</td><td style="background:rgba(31,78,121,0.172)">1.112</td><td style="background:rgba(31,78,121,0.120)">0.848</td><td style="background:rgba(31,78,121,0.080)">0.648</td><td style="background:rgba(31,78,121,0.054)">0.514</td><td style="background:rgba(31,78,121,0.030)">0.395</td><td style="background:rgba(31,78,121,0.014)">0.312</td></tr><tr><th>102.9</th><td style="background:rgba(31,78,121,0.450)">2.515</td><td style="background:rgba(31,78,121,0.330)">1.909</td><td style="background:rgba(31,78,121,0.243)">1.472</td><td style="background:rgba(31,78,121,0.174)">1.119</td><td style="background:rgba(31,78,121,0.121)">0.854</td><td style="background:rgba(31,78,121,0.081)">0.653</td><td style="background:rgba(31,78,121,0.055)">0.519</td><td style="background:rgba(31,78,121,0.031)">0.400</td><td style="background:rgba(31,78,121,0.015)">0.317</td></tr></tbody></table><div class="map-unit">Values in milliseconds</div></div></div><figcaption><b>Figure 11.</b> Injector Battery Offset, stock values. Columns: supply voltage. Rows: manifold vacuum; a negative vacuum is a manifold pressure above the barometric pressure.</figcaption></figure>
+<h3 id="feedback-2"><span class="secno">3.2</span>Feedback<a class="anchor" href="#feedback-2" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TABLE2D_FuelErrorController_InhibitCount_ECT</code></td>
+<td><code>0x00094454</code></td>
+<td>30 counts at 20, 40 and 60 °C; 77 counts at 80 °C</td>
+</tr>
+<tr>
+<td><code>ROM_u8FuelErrorController_ForceResetInhibitCount</code></td>
+<td><code>0x000D4491</code></td>
+<td>first byte <code>0x6E</code> = 110 counts</td>
+</tr>
+<tr>
+<td>Limit of the delta term and of the proportional term</td>
+<td>in the code of <code>0x0004BF12</code></td>
+<td>±0.25</td>
+</tr>
+<tr>
+<td>Timer tick of the injector command</td>
+<td>in the code of <code>0x000446EA</code></td>
+<td>0.25 µs, 4000 ticks per millisecond</td>
+</tr>
+</tbody>
+</table></div>
+<p>The gains of the three feedback terms and the two limits of their sum are not identified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). The type follows the prefix of the name: <code>f</code> is a 4-byte float, <code>u8</code> and <code>b</code> are one byte, <code>u32</code> is a 4-byte unsigned integer (see <a href="conventions.html">Conventions</a>).</p>
+<h3 id="trims-and-pulse-width"><span class="secno">4.1</span>Trims and pulse width<a class="anchor" href="#trims-and-pulse-width" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Unit, identifier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Short-term trim</td>
+<td><code>RAM_g_fSTFT_pct</code></td>
+<td><code>0xFFFF75E0</code></td>
+<td>per cent; PID <code>0x06</code></td>
+</tr>
+<tr>
+<td>Long-term trim in use</td>
+<td><code>RAM_g_fLTFT_pct</code></td>
+<td><code>0xFFFF75F0</code></td>
+<td>per cent; PID <code>0x07</code></td>
+</tr>
+<tr>
+<td>Combined correction, after the fuel-cut factor</td>
+<td><code>RAM_g_fIPW_FuelTrimCorrectionPct_DFCOGated</code></td>
+<td><code>0xFFFF7550</code></td>
+<td>per cent, 100 = no correction</td>
+</tr>
+<tr>
+<td>Combined correction, before the fuel-cut factor</td>
+<td><code>RAM_g_fIPW_FuelTrimCorrectionPct</code></td>
+<td><code>0xFFFF7554</code></td>
+<td>per cent</td>
+</tr>
+<tr>
+<td>Additive correction</td>
+<td><code>RAM_g_fIPW_AdditiveCorrectionPct</code></td>
+<td><code>0xFFFF75DC</code></td>
+<td>per cent</td>
+</tr>
+<tr>
+<td>Time for a load of 1</td>
+<td><code>RAM_g_fIPW_Final_ms</code></td>
+<td><code>0xFFFF7484</code></td>
+<td>ms</td>
+</tr>
+<tr>
+<td>Global multiplier in use</td>
+<td><code>RAM_g_fInjectorScaling_GlobalMultiplier</code></td>
+<td><code>0xFFFF745C</code></td>
+<td>none; forced by DID <code>0x17E0</code></td>
+</tr>
+<tr>
+<td>Relative load</td>
+<td><code>RAM_g_fLoad_Relative</code></td>
+<td><code>0xFFFF6F88</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Factor of the deceleration fuel cut</td>
+<td><code>RAM_g_fDFCO_FuelMultiplier</code></td>
+<td><code>0xFFFF7560</code></td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="feedback-controller"><span class="secno">4.2</span>Feedback controller<a class="anchor" href="#feedback-controller" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Delta or rate term</td>
+<td><code>g_fO2_Pterm</code></td>
+<td><code>0xFFFF7940</code></td>
+</tr>
+<tr>
+<td>Proportional term</td>
+<td><code>g_fO2_Iterm</code></td>
+<td><code>0xFFFF7944</code></td>
+</tr>
+<tr>
+<td>Integrator-like factor</td>
+<td><code>g_fO2_PIterm</code></td>
+<td><code>0xFFFF7948</code></td>
+</tr>
+<tr>
+<td>Combined feedback correction factor</td>
+<td><code>g_fLTFT_Learned</code></td>
+<td><code>0xFFFF794C</code></td>
+</tr>
+<tr>
+<td>Base factor of the denominator: component A + rear oxygen-sensor factor + adaptation-enabled factor + 1.0; PID <code>0x44</code></td>
+<td><code>g_fSTFT_FIFO_Current</code>, also met as <code>RAM_g_fSTFT_FeedbackBaseFactor</code></td>
+<td><code>0xFFFF7880</code></td>
+</tr>
+<tr>
+<td>Component A of the base factor</td>
+<td><code>g_fSTFT_FrontO2_Contrib</code>, also met as <code>RAM_g_fSTFT_FeedbackBaseComponentA</code></td>
+<td><code>0xFFFF78E4</code></td>
+</tr>
+<tr>
+<td>Factor derived from the rear oxygen sensor</td>
+<td><code>g_fSTFT_RearO2_Contrib</code>, also met as <code>RAM_g_fSTFT_RearO2CorrectionFactor</code></td>
+<td><code>0xFFFF78E8</code></td>
+</tr>
+<tr>
+<td>Factor present when the adaptation is enabled</td>
+<td><code>g_fSTFT_LTFT_Contrib</code>, also met as <code>RAM_g_fSTFT_AdaptEnabledCorrectionFactor</code></td>
+<td><code>0xFFFF78EC</code></td>
+</tr>
+<tr>
+<td>Inhibit count to reload</td>
+<td><code>RAM_g_u8FuelErrorController_InhibitCountReload</code></td>
+<td><code>0xFFFF796C</code></td>
+</tr>
+<tr>
+<td>Inhibit countdown</td>
+<td><code>RAM_g_u8FuelErrorController_InhibitCountdown</code></td>
+<td><code>0xFFFF796D</code></td>
+</tr>
+<tr>
+<td>Controller inhibited</td>
+<td><code>RAM_g_bFuelErrorController_Inhibited</code></td>
+<td><code>0xFFFF796E</code></td>
+</tr>
+<tr>
+<td>Transient inhibit request</td>
+<td><code>RAM_g_bFuelErrorController_TransientInhibitRequest</code></td>
+<td><code>0xFFFF796F</code></td>
+</tr>
+<tr>
+<td>Forced reset of the inhibit</td>
+<td><code>RAM_g_bFuelErrorController_ForceResetInhibit</code></td>
+<td><code>0xFFFF7970</code></td>
+</tr>
+<tr>
+<td>Previous mode flag</td>
+<td><code>RAM_g_bFuelErrorController_PrevModeFlag</code></td>
+<td><code>0xFFFF797B</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="stored-override-of-the-stft"><span class="secno">4.3</span>Stored override of the STFT<a class="anchor" href="#stored-override-of-the-stft" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_bSTFT_StoredOverrideActive</code></td>
+<td><code>0xFFFF8D15</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_fSTFT_StoredOverridePct</code></td>
+<td><code>0xFFFF8CF0</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_u8STFT_OverrideSwitchDelay</code></td>
+<td><code>0xFFFF8D0C</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_u8STFT_StoredOverrideDelayA</code></td>
+<td><code>0xFFFF8D0D</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_u8STFT_StoredOverrideDelayB</code></td>
+<td><code>0xFFFF8D0E</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_u8STFT_OverrideSwitchHysteresisCounter</code></td>
+<td><code>0xFFFF8D0F</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSTFT_StoredOverrideReady</code></td>
+<td><code>0xFFFF8D14</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSTFT_StoredOverrideEnableA</code></td>
+<td><code>0xFFFF8D17</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSTFT_StoredOverrideEnableB</code></td>
+<td><code>0xFFFF8D18</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSTFT_OverrideThresholdCompare</code></td>
+<td><code>0xFFFF8D1B</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSTFT_OverrideSwitchState</code></td>
+<td><code>0xFFFF8D1C</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSTFT_OverrideSwitchChanged</code></td>
+<td><code>0xFFFF8D1D</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSTFT_StoredOverrideActivePrev</code></td>
+<td><code>0xFFFF8D2D</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_bSTFT_StoredOverrideActivePrev2</code></td>
+<td><code>0xFFFF8D30</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_fSTFT_OverrideSwitchInput</code></td>
+<td><code>0xFFFF8CD8</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_fSTFT_OverrideThresholdHigh</code></td>
+<td><code>0xFFFF8CE4</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_fSTFT_OverrideThresholdLow</code></td>
+<td><code>0xFFFF8CE8</code></td>
+</tr>
+<tr>
+<td><code>RAM_g_fSTFT_OverrideSelectedThreshold</code></td>
+<td><code>0xFFFF8CEC</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="dead-time"><span class="secno">4.4</span>Dead time<a class="anchor" href="#dead-time" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Unit, identifier</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Supply voltage</td>
+<td><code>RAM_g_fBattery_Voltage</code></td>
+<td><code>0xFFFF6C5C</code></td>
+<td>V; PID <code>0x42</code></td>
+</tr>
+<tr>
+<td>Manifold vacuum used for the table</td>
+<td><code>RAM_g_fInjectorBatteryOffset_ManifoldVacuum_kPa</code></td>
+<td><code>0xFFFF7494</code></td>
+<td>kPa</td>
+</tr>
+<tr>
+<td>Dead time</td>
+<td><code>RAM_g_fInjectorBatteryOffset_ms</code></td>
+<td><code>0xFFFF7498</code></td>
+<td>ms</td>
+</tr>
+<tr>
+<td>Dead time in ticks</td>
+<td><code>RAM_g_u32InjectorBatteryOffset_TimerTicks</code></td>
+<td><code>0xFFFF4DAC</code></td>
+<td>ticks of 0.25 µs</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>A plateau of the STFT lasts about half a second. A log at 10 samples per second sees only five points of it. To tell the mechanisms apart, log the inhibit flag and the override flag in the same request as the STFT.</p>
+</div>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The pulse-width formula was published by speeps early in the forum thread and was taken up in the tuning guide by NyxOne, with the formulas of the closed loop. Several posts quoted below concern other calibrations or boosted engines; this is said in each row. The table compares each statement and each number with the stock LFH9EE values.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pulse-width formula</td>
+<td>"Manifold Injector Scaling * 10.494 (base IPW constant) * Load Absolute * 1.065 (constant) * Commanded % change in fuel target" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a>; the guide writes the same product with the names Base IPW, <abbr title="Manifold Absolute Pressure — Intake manifold pressure.">MAP</abbr> <span class="acr">(Manifold Absolute Pressure)</span> Scaling, Load_Fuel, Fuel Demand Change and Global Constant <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector pulse width</a></td>
+<td>Load x <code>RAM_g_fIPW_Final_ms</code> x <code>RAM_g_fInjectorScaling_GlobalMultiplier</code> x correction / 100, with <code>IPW_Base</code> = 10.4924 ms and a multiplier of 1.065</td>
+<td>Agrees; 10.4924 against 10.494 in the first post</td>
+</tr>
+<tr>
+<td>Constants of the 2.0 L</td>
+<td>10.4924 x 1.065344, or 11.178015 with a multiplier of 1 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.36, speeps</a>; 10.4924 x 1.065 = 11.1780, and elsewhere 10.492 x 1.065 = 11.17398 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - IPW Base</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector Scaling - Global Multiplier</a></td>
+<td><code>0x000CB62C</code> = 10.4924 ms; <code>0x000CAAD4</code> = 1.065344; product 11.178015 ms</td>
+<td>Agrees, to the last digit of the forum values</td>
+</tr>
+<tr>
+<td>Other engines</td>
+<td>Global constant 1.079 for the 1.8 L <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector pulse width</a>; 9.612 x 1.0797 for the 1.8 L and 11.6007 x 1.08130 for the 2.5 L <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.36, speeps</a></td>
+<td>Only LFH9EE (2.0 L) is described here</td>
+<td>Not comparable</td>
+</tr>
+<tr>
+<td>Role of the global multiplier</td>
+<td>Its function is "still a mystery"; it is a plain multiplier that can be folded into <code>IPW Base</code> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector Scaling - Global Multiplier</a>; it "acts as a multiplier and nothing more" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.36, speeps</a></td>
+<td>A plain factor of the product. It is copied to <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> by <code>ApplyInjectorScalingGlobalMultiplier</code>, where the diagnostic identifier <code>0x17E0</code> can force another value</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>No injector size in the code</td>
+<td>The ROM holds a base pulse width that aims at the exact mixture, not an injector size <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.35, speeps</a></td>
+<td>One time constant, <code>IPW_Base</code>, in milliseconds</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Stock injector flow</td>
+<td>300 cm³/min at 4 bar, on a set of stock injectors that albuquerquefx had flow-tested <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a>; 300 at 58 psi (4 bar), 290 at 55 psi, 260 at 43.5 psi (3 bar) <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Stock fuel system, Injectors</a></td>
+<td>11.178 ms for a full cylinder corresponds to 294 to 304 cm³/min at 4 bar, depending on the petrol density <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Flow against pressure</td>
+<td>New flow = old flow x square root of (new pressure / old pressure) <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Injector flow rate conversion</a>. The three ratings above obey it: 300 x sqrt(3 / 4) = 260</td>
+<td><code>Injector Scaling</code> follows <code>sqrt(P / (P + vacuum))</code> with P about 391 kPa <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Fuel pressure</td>
+<td>4 bar, "not 3bar" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.35, speeps</a>; 4 bar or 58 psi, and 51 to 59 psi in service <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Scaling, Injector Scaling</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Stock fuel system</a></td>
+<td>About 391 kPa (56.7 psi) deduced from the table, with the square-root model assumed <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td><code>Injector Scaling</code> values</td>
+<td>0 is atmospheric pressure and gives 1.000; positive values are vacuum; a table for boost gives 0.894 at 100 and 1.155 at -100 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Scaling, Injector Scaling</a></td>
+<td>Stock: 1.000 at 0 kPa and 0.891 at 102.9 kPa. The values of the guide are the same law with exactly 400 kPa</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Example of a new <code>IPW Base</code></td>
+<td>"(11.1780 * SQRT(300/600)) / 1.065 = 5.2478" for injectors twice as large <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Formula to change IPW base</a></td>
+<td>Arithmetic only: 11.1780 x (300 / 600) / 1.065 = 5.2479. With the square root the result would be 7.42</td>
+<td>The number follows the plain ratio of the formula given just above it; the square root in the example is a slip of the guide</td>
+</tr>
+<tr>
+<td>Where the dead time is added</td>
+<td>The offset is "separate, and occurs outside of this IPW calculation" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a>; the core calculation runs before the low-level routine that handles the battery offsets, as answered to m1keh <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.129, speeps</a></td>
+<td>A separate function, <code>ComputeInjectorBatteryOffsetTicks</code>, converts the offset to timer ticks for the low-level command; it is not a factor of the product</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Reported pulse width</td>
+<td>The pulse width reported by the ECU does not include the offset <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a></td>
+<td><code>RAM_g_fIPW_Final_ms</code> contains no offset; which variable a scan tool reports is not traced</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Meaning of the battery offset</td>
+<td>The delay before the injector flows, for a given voltage and vacuum; the largest effect when the fuel demand is low <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Battery Offset</a>; the offset and the base pulse width are both characteristics of the injector <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.97, speeps</a></td>
+<td>A table in milliseconds against voltage and vacuum; a fixed error of 0.1 ms is 10 % of a 1 ms pulse and 1 % of a 10 ms pulse</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Effect of the pressure on the offset</td>
+<td>A higher pressure difference (fuel pressure plus vacuum) makes the injector harder to open, so the offset grows; for the scaling the effect is the opposite. Statement by germansupercharger, confirmed by speeps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, speeps</a></td>
+<td>Stock table at 14 V: 0.436 ms at -15.9 kPa, 0.519 ms at 102.9 kPa. <code>Injector Scaling</code> falls from 1.021 to 0.891 over the same axis</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td><code>IPW Min</code></td>
+<td>The minimum pulse width the ECU can command; 0.4 advised as the lowest setting <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Min</a>; "It's just a limit" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.129, speeps</a></td>
+<td>The definition places it at <code>0x000CABA4</code>, 0.803 ms at every temperature. The code that applies it is not traced</td>
+<td>Not traced in the ROM</td>
+</tr>
+<tr>
+<td>Scalers per injector</td>
+<td>The last step of the calculation uses one scaler per injector, 1 by default <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a></td>
+<td>Four entries in the definition, <code>0x000CAAF8</code> to <code>0x000CAB04</code>. The code that applies them is not traced</td>
+<td>Not traced in the ROM</td>
+</tr>
+<tr>
+<td>Two formulas</td>
+<td>One formula for an increasing load and one without <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.4, speeps</a></td>
+<td>Four application functions; two of them differ by their load term (relative or normalised). Whether this is the split described is not established</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Meaning of a trim</td>
+<td>A trim of +5 % means the ECU adds 5 % of fuel; the combined trim is STFT + LTFT <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Fuels trims and load scaling, Terminology</a></td>
+<td>The sum is <code>100 + STFT + LTFT + others</code>, divided by 100</td>
+<td>Agrees; the corrections are added, not multiplied</td>
+</tr>
+<tr>
+<td>Fuel as a sum of percentages</td>
+<td>The ECU adds percentage changes of the base pulse width: after-start enrichment, closed-loop target, LTFT, STFT, stability-control, purge, monitors, intake heat. Answer to a question about an LFJ1EF ROM on a 2.5 L engine <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.103, speeps</a></td>
+<td><code>IPW_FuelTrimCorrection_Combine</code> adds <code>RAM_g_fOL_FuelTrim_Combined</code>, <code>g_fDFCO_ReinstRate</code>, <code>RAM_g_fIPW_AdditiveCorrectionPct</code>, STFT, LTFT, others and 100</td>
+<td>Agrees on the structure; the terms are not matched one by one</td>
+</tr>
+<tr>
+<td>Short-term formula</td>
+<td>"(100 / (EqRatioDsd + P0133 Monitor + STFT) - 100) + Trans to <abbr title="Closed Loop — Fuel control using oxygen-sensor feedback.">CL</abbr> <span class="acr">(Closed Loop)</span> Comp" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.11, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Short term targeting</a></td>
+<td><code>STFT = 100 / (g_fSTFT_FIFO_Current + g_fLTFT_Learned) - 100</code>. The first variable is the commanded lambda of PID <code>0x44</code>, the second the feedback correction</td>
+<td>Agrees on the inverse law and on its two main terms; the monitor term and the transition term are not identified</td>
+</tr>
+<tr>
+<td>Desired ratio</td>
+<td>Closed-loop target, plus a term from the rear-sensor trims, plus a term from the catalyst monitor <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, EQ ratio desired</a>; the rear-sensor trims gather the deceleration recovery, the monitors and the rear trim <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Math and formulas, Fuel closed loop</a></td>
+<td>Base factor = component A + rear oxygen-sensor factor + adaptation-enabled factor + 1.0</td>
+<td>Same structure <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>; not matched term by term. The parentheses of the guide formula are unbalanced as printed</td>
+</tr>
+<tr>
+<td>STFT in open loop</td>
+<td>Out of closed loop the trim "should zero out" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.32, speeps</a></td>
+<td>The inhibit sets the feedback terms to zero, and the formula then gives 0 % for a base factor of 1.0. Which inhibit condition corresponds to open loop is not identified</td>
+<td>Agrees on the effect</td>
+</tr>
+<tr>
+<td>Early NC1 fault and its patch</td>
+<td>On some early NC1 ROMs, a change of the LTFT during the transitional status recomputes the STFT "from a completely different routine" and bypasses the reset; a patch corrects it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.33, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.34, speeps</a></td>
+<td>Two routines act on the STFT: the controller, which zeroes the terms, and <code>STFT_UpdateCorrectionPct</code>, whose base factor contains an adaptation term. The definition lists <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> Patch - Open Loop STFT Fix</a> at <code>0x0004C16E</code>, stock value 141, in the area of the controller code <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+<td>Consistent; the faulty path is not traced</td>
+</tr>
+<tr>
+<td>STFT reported by OBD</td>
+<td>On a later calibration (LFLPEB) the OBD routine reports 0 when an internal closed-loop flag is set; older ROMs report the RAM value <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.32, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.33, speeps</a></td>
+<td><code>OBD_PID06_STFT_Get</code> publishes <code>RAM_g_fSTFT_pct</code> with the standard conversion</td>
+<td>Agrees for this early calibration</td>
+</tr>
+<tr>
+<td>LTFT and STFT</td>
+<td>The LTFT is an average of the STFT under specific conditions; setting an LTFT resets the STFT to 0 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.12, speeps</a>; in open loop at high load the positive LTFT is used and the negative one ignored <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a></td>
+<td>Described in <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></td>
+<td>Agrees; see that chapter</td>
+</tr>
+<tr>
+<td>RAM addresses of the trims</td>
+<td>"7634 - raw STFT w/ COMPS", "764C - raw LTFT", given for the ROM of another car <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, speeps</a></td>
+<td>LFH9EE: <code>0xFFFF75E0</code> and <code>0xFFFF75F0</code></td>
+<td>Addresses are specific to each calibration</td>
+</tr>
+<tr>
+<td>Injector fine tuning</td>
+<td>The battery offset acts on the short pulses, <code>IPW Base</code> on the long ones <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector fine tuning</a></td>
+<td>An added time against a multiplied time: the first weighs 12 % of a 4 ms pulse, the second scales every pulse alike</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>STFT plateau of half a second</td>
+<td>Nothing found on an inhibit count by coolant temperature, nor on a stored override</td>
+<td>77 counts at 80 °C and above; stored override</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community formula and the code agree on the product and on its two constants, 10.4924 ms and 1.065344, to the last published digit. The short-term formula published by speeps has the same inverse law as <code>STFT_UpdateCorrectionPct</code>, and its "desired ratio" is the variable that PID <code>0x44</code> reports. The stock tables add two numerical confirmations: <code>Injector Scaling</code> is a square-root law for a rail pressure of about 4 bar, and the dead time grows with the pressure difference, as stated on the forum. The inhibit window and the stored override, which explain an STFT at exactly 0 %, are not described in the sources.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>The method is in <a href="tuning-fuel.html">Fuel tuning</a>. The points below follow directly from the mechanism.</p>
+<ul>
+<li><strong>Two injector parameters, two zones.</strong> <code>IPW Base</code> multiplies every pulse; the battery offset is added to every pulse. An error on the first shows as a trim that is the same at all pulse widths. An error on the second shows as a trim that grows as the pulse gets shorter: idle and low load first. The guide tunes them in that way. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Injector fine tuning</a></li>
+<li><strong>Other injectors.</strong> There is no injector size to enter. The base time is scaled by the ratio of the flows, both rated at the same pressure, 4 bar for the stock system. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Formula to change IPW base</a> The dead-time table must come from the data of the new injector. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Battery Offset</a></li>
+<li><strong><code>Injector Scaling</code> describes the pressure, not the injector.</strong> On a naturally aspirated engine with the stock fuel pressure it has no reason to change. <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Fuel IPW - Scaling, Injector Scaling</a></li>
+<li><strong>The trims hide an error; they do not remove it.</strong> In closed loop a wrong base time or dead time is absorbed by the STFT and then by the LTFT. In open loop the STFT is absent and a negative LTFT is not applied at full load (see <a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a>).</li>
+<li><strong>Reading the two OBD trims.</strong> On the stock ROM PID <code>0x06</code> is the STFT alone and the sum with PID <code>0x07</code> is the total trim. A modified calibration can change what an identifier returns: see <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</li>
+<li><strong>An STFT at exactly 0 % for half a second is not a fault.</strong> It is the inhibit window or the stored override. A mixture excursion during this window is not corrected by the loop.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Identity of the lambda or oxygen-sensor source of the feedback controller: some labels are still generic. Tracing the input of <code>ClosedLoopFuelTrim_FeedbackControllerUpdate</code> settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Effective execution period of the feedback controller, hence the duration of one inhibit count. Logging the length of the plateau against known coolant temperatures settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Which of the two mechanisms, inhibit window or stored override, produces a given plateau at 0 %. Logging <code>RAM_g_bFuelErrorController_Inhibited</code> and <code>RAM_g_bSTFT_StoredOverrideActive</code> together with the STFT settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The pressure-difference explanation of the <code>MANIFOLD_VAC</code> axis is an interpretation of the table axes and of the stock values; it is not proven in the code. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The limit at 100.0 in <code>IPW_FuelTrimCorrection_Combine</code>, and the identity of its two multipliers and of its "other corrections". <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Content of <code>RAM_g_fIPW_Final_ms</code>: its reading as "time for a load of 1" follows from the product in which it appears, not from the code of <code>ComputeIPW_Final</code>. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Gains of the three feedback terms, limits of their sum, and the conditions <code>LTFT_disabled</code> and <code>transient_or_reset_condition</code> of the inhibit. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Inputs of the dead-time table. The axis names of the definition end in <code>6CD4</code> and <code>752C</code>, while the function is described with the voltage at <code>0xFFFF6C5C</code> and the vacuum at <code>0xFFFF7494</code>. An earlier label, <code>RAM_g_fManifoldVacuum_kPa</code>, was also attached to <code>0xFFFF6C5C</code>, which the other chapters identify as the battery voltage of PID <code>0x42</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Whether <code>RAM_g_fFuelTrim_Delta</code> of the controller is the control error <code>g_fFuelTrim_Delta</code> used by the closed-loop enable (see <a href="fuel-modes.html">Fuel modes</a>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Use in the code of <code>IPW Min</code>, <code>IPW Cranking Target</code> and the four multipliers per cylinder. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="fuel-modes.html"><span>Previous</span>Fuel modes: open loop and closed loop</a><a class="next" href="dfco.html"><span>Next</span>Deceleration fuel cut-off</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#a-feedback-loop">A feedback loop</a></li><li><a href="#why-a-slow-learned-correction-is-added-to-a-fast-one">Why a slow, learned correction is added to a fast one</a></li><li><a href="#how-an-injector-meters-fuel">How an injector meters fuel</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#feedback">Short-term feedback</a></li><li><a href="#stft">From the feedback to the STFT in per cent</a></li><li><a href="#obd">OBD reporting</a></li><li><a href="#ltft">LTFT</a></li><li><a href="#combine">Combining the corrections</a></li><li><a href="#apply">Application to the pulse width</a></li><li><a href="#battery-offset">Injector battery offset</a></li><li><a href="#stft-zero">STFT held at 0 %</a></li><li><a href="#interactions">Interactions with other functions</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#pulse-width">Pulse width</a></li><li><a href="#feedback-2">Feedback</a></li></ul></li><li><a href="#variables">Variables to observe</a><ul><li><a href="#trims-and-pulse-width">Trims and pulse width</a></li><li><a href="#feedback-controller">Feedback controller</a></li><li><a href="#stored-override-of-the-stft">Stored override of the STFT</a></li><li><a href="#dead-time">Dead time</a></li></ul></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spark and knock · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/tuning-spark.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning" open><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html" class="cur">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 6 · Tuning strategy</div>
+<h1>Spark and knock</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The best advance is the one that gives the most torque. At full load on pump petrol the engine knocks before reaching it, so the knock limit decides.</li>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> reads the advance in the <code>Spark Target</code> tables, caps it with the <code>Spark Limit</code> tables, then subtracts the retards. At light load the stock limit is below the target: the limit is what the engine gets.</li>
+<li>The method is slow on purpose: one zone at a time, 1° per step, the knock retard (<abbr title="Knock Retard — Spark retard applied after knock is detected.">KR</abbr>) logged at every run, and 2° kept in hand below the first knock.</li>
+<li>A retard in a log is not always knock. Real knock is cured with less advance. False knock is cured in the knock sensor tables, in the affected cells only.</li>
+<li>The sensor is tuned with <code>KS Safe Base - Scaling</code> first. The tables that react to knock (step, maximum, HiDet thresholds) protect the engine and are left alone.</li>
+<li>The stock <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> stops listening at 5250 rpm. Above that speed, no retard in the log proves nothing.</li>
+</ul>
+</div>
+<div class="callout c-validity"><div class="c-label">Validity</div><p>This chapter joins two kinds of knowledge. What the ROM notes establish about the stock LFH9EE calibration is marked <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> or <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>. What the community reports from cars (often a 2.5 L swap or a turbocharged engine, on other calibrations) carries a source tag and the marker <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>: it is experience, not proof. Proposals that nobody has tried on a car are called hypotheses and are marked <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> too. The mechanisms are explained in <a href="spark-timing.html">Spark timing</a> and <a href="knock.html">Knock detection and HiDet mode</a>.</p>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="the-best-advance"><span class="secno">1.1</span>The best advance<a class="anchor" href="#the-best-advance" aria-label="Link to this section">#</a></h3>
+<p>The mixture takes time to burn. The spark therefore fires before the piston reaches top dead centre: this angle is the spark advance. For each speed and load there is one advance that gives the most torque. It is called <abbr title="Maximum Brake Torque — Spark timing that gives the most torque.">MBT</abbr>, for maximum brake torque.</p>
+<ul>
+<li>With less advance than MBT, the combustion comes late. Torque is lost and the exhaust gets hotter.</li>
+<li>With more advance than MBT, the pressure rises while the piston is still going up. Torque is lost again, and the engine is stressed for nothing.</li>
+<li>Around MBT the curve is flat: one or two degrees change the torque very little.</li>
+</ul>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi237" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha237" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr237" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm237" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp237"><rect x="49.6" y="33" width="634.4" height="254"/></clipPath><rect x="385.5" y="34" width="298.5" height="252" fill="#faf2f0"/><text x="534.7" y="279" font-size="10" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">knock with this fuel</text><line x1="49.6" y1="34" x2="49.6" y2="286" stroke="#e3e6ea"/><text x="49.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="87" y1="34" x2="87" y2="286" stroke="#e3e6ea"/><text x="87" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="124.3" y1="34" x2="124.3" y2="286" stroke="#e3e6ea"/><text x="124.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="161.6" y1="34" x2="161.6" y2="286" stroke="#e3e6ea"/><text x="161.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="198.9" y1="34" x2="198.9" y2="286" stroke="#e3e6ea"/><text x="198.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">14</text><line x1="236.2" y1="34" x2="236.2" y2="286" stroke="#e3e6ea"/><text x="236.2" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="273.5" y1="34" x2="273.5" y2="286" stroke="#e3e6ea"/><text x="273.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">18</text><line x1="310.8" y1="34" x2="310.8" y2="286" stroke="#e3e6ea"/><text x="310.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="348.2" y1="34" x2="348.2" y2="286" stroke="#e3e6ea"/><text x="348.2" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">22</text><line x1="385.5" y1="34" x2="385.5" y2="286" stroke="#e3e6ea"/><text x="385.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">24</text><line x1="422.8" y1="34" x2="422.8" y2="286" stroke="#e3e6ea"/><text x="422.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">26</text><line x1="460.1" y1="34" x2="460.1" y2="286" stroke="#e3e6ea"/><text x="460.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">28</text><line x1="497.4" y1="34" x2="497.4" y2="286" stroke="#e3e6ea"/><text x="497.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="534.7" y1="34" x2="534.7" y2="286" stroke="#e3e6ea"/><text x="534.7" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">32</text><line x1="572.1" y1="34" x2="572.1" y2="286" stroke="#e3e6ea"/><text x="572.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">34</text><line x1="609.4" y1="34" x2="609.4" y2="286" stroke="#e3e6ea"/><text x="609.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">36</text><line x1="646.7" y1="34" x2="646.7" y2="286" stroke="#e3e6ea"/><text x="646.7" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">38</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="49.6" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="42.6" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">75</text><line x1="49.6" y1="239.3" x2="684" y2="239.3" stroke="#e3e6ea"/><text x="42.6" y="242.8" font-size="10.5" text-anchor="end" fill="#5f6770">80</text><line x1="49.6" y1="192.7" x2="684" y2="192.7" stroke="#e3e6ea"/><text x="42.6" y="196.2" font-size="10.5" text-anchor="end" fill="#5f6770">85</text><line x1="49.6" y1="146" x2="684" y2="146" stroke="#e3e6ea"/><text x="42.6" y="149.5" font-size="10.5" text-anchor="end" fill="#5f6770">90</text><line x1="49.6" y1="99.3" x2="684" y2="99.3" stroke="#e3e6ea"/><text x="42.6" y="102.8" font-size="10.5" text-anchor="end" fill="#5f6770">95</text><line x1="49.6" y1="52.7" x2="684" y2="52.7" stroke="#e3e6ea"/><text x="42.6" y="56.2" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><path d="M49.6 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Spark advance (degrees before top dead centre)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Torque (% of the maximum)</text><path d="M49.6 255.9 L53.6 252 L57.6 248.2 L61.5 244.3 L65.5 240.5 L69.5 236.8 L73.4 233.1 L77.4 229.4 L81.4 225.7 L85.3 222.1 L89.3 218.6 L93.3 215 L97.2 211.6 L101.2 208.1 L105.1 204.7 L109.1 201.3 L113.1 198 L117 194.7 L121 191.4 L125 188.2 L128.9 185 L132.9 181.8 L136.9 178.7 L140.8 175.7 L144.8 172.6 L148.8 169.6 L152.7 166.7 L156.7 163.7 L160.7 160.9 L164.6 158 L168.6 155.2 L172.5 152.4 L176.5 149.7 L180.5 147 L184.4 144.4 L188.4 141.7 L192.4 139.2 L196.3 136.6 L200.3 134.1 L204.3 131.6 L208.2 129.2 L212.2 126.8 L216.2 124.5 L220.1 122.2 L224.1 119.9 L228.1 117.6 L232 115.4 L236 113.3 L239.9 111.1 L243.9 109.1 L247.9 107 L251.8 105 L255.8 103 L259.8 101.1 L263.7 99.2 L267.7 97.3 L271.7 95.5 L275.6 93.7 L279.6 92 L283.6 90.3 L287.5 88.6 L291.5 87 L295.5 85.4 L299.4 83.8 L303.4 82.3 L307.3 80.8 L311.3 79.4 L315.3 78 L319.2 76.6 L323.2 75.3 L327.2 74 L331.1 72.7 L335.1 71.5 L339.1 70.3 L343 69.2 L347 68.1 L351 67 L354.9 66 L358.9 65 L362.9 64.1 L366.8 63.2 L370.8 62.3 L374.7 61.5 L378.7 60.7 L382.7 59.9 L386.6 59.2 L390.6 58.5 L394.6 57.8 L398.5 57.2 L402.5 56.7 L406.5 56.1 L410.4 55.6 L414.4 55.2 L418.4 54.8 L422.3 54.4 L426.3 54 L430.3 53.7 L434.2 53.5 L438.2 53.2 L442.2 53.1 L446.1 52.9 L450.1 52.8 L454 52.7 L458 52.7 L462 52.7 L465.9 52.7 L469.9 52.8 L473.9 52.9 L477.8 53 L481.8 53.2 L485.8 53.5 L489.7 53.7 L493.7 54 L497.7 54.4 L501.6 54.7 L505.6 55.2 L509.6 55.6 L513.5 56.1 L517.5 56.6 L521.4 57.2 L525.4 57.8 L529.4 58.5 L533.3 59.1 L537.3 59.9 L541.3 60.6 L545.2 61.4 L549.2 62.2 L553.2 63.1 L557.1 64 L561.1 65 L565.1 66 L569 67 L573 68 L577 69.1 L580.9 70.3 L584.9 71.5 L588.8 72.7 L592.8 73.9 L596.8 75.2 L600.7 76.5 L604.7 77.9 L608.7 79.3 L612.6 80.7 L616.6 82.2 L620.6 83.7 L624.5 85.3 L628.5 86.9 L632.5 88.5 L636.4 90.2 L640.4 91.9 L644.4 93.6 L648.3 95.4 L652.3 97.2 L656.2 99.1 L660.2 101 L664.2 102.9 L668.1 104.9 L672.1 106.9 L676.1 108.9 L680 111 L684 113.1" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp237)"/><circle cx="348.2" cy="67.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="460.1" y1="34" x2="460.1" y2="286" stroke="#7a828c" stroke-dasharray="4 3"/><text x="465.1" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">MBT</text><line x1="385.5" y1="34" x2="385.5" y2="286" stroke="#7a828c" stroke-dasharray="4 3"/><text x="390.5" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">knock limit</text><text x="96.3" y="192.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">too late: torque lost, hot exhaust</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Torque</text><circle cx="144.9" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="162.9" y="16.5" font-size="10.5" fill="#1f2328">Tuned point: knock limit minus 2°</text></svg></div><figcaption><b>Figure 1.</b> Torque against spark advance at one speed and one load. Illustrative curve, not measured. The top is flat around the best advance (MBT). On pump petrol at full load the knock limit comes first: the tuned point sits 2° below it and gives up very little torque.</figcaption></figure>
+<p>Two things can stop the search before MBT is reached.</p>
+<ul>
+<li><strong>The knock limit.</strong> More advance raises the pressure and the temperature of the mixture that has not burnt yet. Beyond a certain advance this mixture ignites by itself: this is knock, described in <a href="knock.html#principle">Knock detection and HiDet mode</a>. A higher octane fuel moves this limit to the right of the figure.</li>
+<li><strong>Nothing more to gain.</strong> With a very knock-resistant fuel, or at light load, MBT is reached first. More advance then only loses torque.</li>
+</ul>
+<p>The guide puts it this way: many engines on pump petrol knock before MBT and are "knock limited"; the usual practice is to advance until the engine starts to knock, then to remove 2° as a safety buffer <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Timing limits (Knock and MBT)</a>. With ethanol-rich fuel the advance can go past MBT without knock, so the torque measurement, not the knock sensor, must stop the search <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Timing limits (Knock and MBT)</a>.</p>
+<h3 id="what-moves-the-best-advance"><span class="secno">1.2</span>What moves the best advance<a class="anchor" href="#what-moves-the-best-advance" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>When this increases</th>
+<th>The best advance</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine speed</td>
+<td>increases</td>
+<td>the flame needs the same time, the crankshaft turns more degrees meanwhile</td>
+</tr>
+<tr>
+<td>Load (cylinder filling)</td>
+<td>decreases</td>
+<td>a dense mixture burns faster, and knock threatens</td>
+</tr>
+<tr>
+<td>Dilution: exhaust gas recirculation, valve overlap at part load</td>
+<td>increases</td>
+<td>a diluted mixture burns slowly</td>
+</tr>
+<tr>
+<td>Intake and coolant temperature</td>
+<td>the knock limit decreases</td>
+<td>the unburnt mixture is hotter</td>
+</tr>
+<tr>
+<td>Octane rating</td>
+<td>the knock limit increases</td>
+<td>the fuel resists self-ignition</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the stock ROM, at 3000 rpm, the <code>Spark Target | Low Fuel Demand, Low-Det</code> table goes from 59.9° at load 0.12 to 14.6° at full load. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<h3 id="two-different-jobs"><span class="secno">1.3</span>Two different jobs<a class="anchor" href="#two-different-jobs" aria-label="Link to this section">#</a></h3>
+<p>A calibration acts on knock in two places, and they must not be confused.</p>
+<ol>
+<li><strong>The advance that the ECU asks for</strong>: the <code>Spark Target</code> and <code>Spark Limit</code> tables. This is the first and the correct lever against real knock. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>The way the ECU listens and reacts</strong>: the knock sensor tables (group <code>Engine Sensor - KS</code>) and the retard tables (group <code>Spark Correction - Knock Retard</code>). speeps separates them the same way: the first group decides what counts as a knock event, the second how the ECU responds to a confirmed event <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.116, speeps</a>.</li>
+</ol>
+<div class="callout c-principle"><div class="c-label">Principle</div><p>The sensitivity of the sensor must not be used to hide real knock, and the advance must not be lowered to hide false knock. The first choice removes the protection; the second gives up torque for nothing. Telling the two apart is the core of the method.</p>
+</div>
+<h2 id="tables"><span class="secno">2</span>Which tables carry the advance<a class="anchor" href="#tables" aria-label="Link to this section">#</a></h2>
+<h3 id="the-order-of-the-computation"><span class="secno">2.1</span>The order of the computation<a class="anchor" href="#the-order-of-the-computation" aria-label="Link to this section">#</a></h3>
+<p>The ECU computes the advance once per ignition event. The steps below are those of the ROM notes, detailed in <a href="spark-timing.html#implementation">Spark timing</a>.</p>
+<figure class="fig fig-flow" id="fig-2"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1021.4 583" width="1021.4" height="583" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi238" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha238" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr238" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm238" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M104 65 L104 76 Q104 82 110 82 L171.3 82 Q177.3 82 177.3 88 L177.3 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M375.1 65 L375.1 76 Q375.1 82 369.1 82 L307.8 82 Q301.8 82 301.8 88 L301.8 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M239.6 145 L239.6 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M548.3 122 L473.1 122" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi238)"/><path d="M548.3 202 L473.1 202" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M819.4 202 L744.3 202" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M239.6 225 L239.6 259" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M548.3 282 L473.1 282" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M239.6 305 L239.6 339" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M548.3 362 L473.1 362" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi238)"/><path d="M239.6 385 L239.6 419" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><path d="M239.6 465 L239.6 499" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi238)"/><rect x="6" y="6" width="196" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Engine speed and load</text><text x="104" y="46.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fLoad_Normalized</text><polygon points="291.1,6 459.1,6 473.1,35.5 459.1,65 291.1,65 277.1,35.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="375.1" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Table choice</text><text x="375.1" y="40" font-size="11" text-anchor="middle" fill="#5f6770">commanded lambda, HiDet,</text><text x="375.1" y="53.5" font-size="11" text-anchor="middle" fill="#5f6770">flaps</text><rect x="6" y="99" width="467.1" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="99" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="241.6" y="119.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Target, 8 tables</text><text x="241.6" y="133.2" font-size="11" text-anchor="middle" fill="#5f6770">Low or High Fuel Demand, Low-Det or High-Det</text><text x="646.3" y="119.2" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">System Heat Retard</text><text x="646.3" y="133.2" font-size="11" text-anchor="middle" fill="#5f6770">hot intake air or coolant</text><rect x="6" y="179" width="467.1" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="239.6" y="206" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Smaller of target and limit</text><rect x="548.3" y="179" width="196" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="548.3" y="179" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="648.3" y="199.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Limit OL, CL, IMRC</text><text x="648.3" y="213.2" font-size="11" text-anchor="middle" fill="#5f6770">plus Spark Limit - VCT Add</text><rect x="819.4" y="179" width="196" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="819.4" y="179" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="919.4" y="199.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark Idle Limit</text><text x="919.4" y="213.2" font-size="11" text-anchor="middle" fill="#5f6770">replaces the limit at idle</text><rect x="6" y="259" width="467.1" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="239.6" y="279.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Minus the retards</text><text x="239.6" y="293.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">SparkRetard_Sum_And_Limit_Update</text><rect x="548.3" y="259" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="646.3" y="279.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Knock retard, tip-in retard</text><text x="646.3" y="293.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fKR_Retard</text><rect x="6" y="339" width="467.1" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="339" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="241.6" y="359.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Rate limit on the way up</text><text x="241.6" y="373.2" font-size="11" text-anchor="middle" fill="#5f6770">Spark Final - Max Advance Rate</text><text x="646.3" y="366" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Cold advance, EGR advance</text><rect x="6" y="419" width="467.1" height="46" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="419" width="5" height="46" rx="1.5" fill="#9aa2ab"/><text x="241.6" y="439.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cylinder trims</text><text x="241.6" y="453.2" font-size="11" text-anchor="middle" fill="#5f6770">Spark Final Trim</text><rect x="6" y="499" width="467.1" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="239.6" y="519.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Spark, one value per cylinder</text><text x="239.6" y="533.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_afSparkFinal_PerCylinder</text><text x="510.7" y="117" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">subtracted</text><text x="510.7" y="357" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">added</text><rect x="8" y="559" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="569" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="559" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="559" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="569" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="559" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="569" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="559" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="569" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="559" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="569" font-size="10" fill="#5f6770">actuator / output</text><polygon points="575.1,559 593.1,559 596.1,565 593.1,571 575.1,571 572.1,565" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="602.1" y="569" font-size="10" fill="#5f6770">condition</text><rect x="661.4" y="559" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="691.4" y="569" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 2.</b> Order of the spark computation. The boxes drawn as tables are what a calibration can change. The two dashed boxes are corrections described by speeps and the guide; their tables exist in the definition, but the ROM notes do not trace where they enter.</figcaption></figure>
+<p>In one line: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">advance = rate_limit( min(Spark Target, Spark Limit + VCT Add) - knock retard - transient retards ) + cylinder trim
+</code></pre>
+<ul>
+<li><strong>Choice of the target table.</strong> Eight tables exist: Low or High Fuel Demand, Low-Det or High-Det, each with a variant for the runner control flaps (<abbr title="Intake Manifold Runner Control — Swirl/runner flaps in the intake manifold.">IMRC</abbr>). The High-Det tables are used in HiDet mode. The Fuel Demand choice is made by <code>Spark Target - High Fuel Demand Lambda Threshold</code> (<code>0x000CE390</code>), whose stock value is a lambda of 0.94 <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. speeps describes the rule: a commanded lambda below the threshold selects the High Fuel Demand table <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, speeps</a>. The ECU blends gradually between two tables when the choice changes (<code>SparkTarget_BlendFactor_Update</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Limit.</strong> The result is capped by a <code>Spark Limit</code> table. While the cam control is active, <code>Spark Limit - VCT Add</code> raises this cap by 0 to 4°. At idle the cap is replaced by <code>Spark Idle Limit</code> (see <a href="idle.html">Idle speed control</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Retards.</strong> The knock retard and the tip-in retard are subtracted. A retard acts at once; the return is limited to 5.0 per update. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>Cylinder trims.</strong> Each cylinder then gets its own offset. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+</ul>
+<h3 id="the-tables-and-their-stock-content"><span class="secno">2.2</span>The tables and their stock content<a class="anchor" href="#the-tables-and-their-stock-content" aria-label="Link to this section">#</a></h3>
+<p>The names are those of the definition. The target and limit tables are read by engine speed and by <code>RAM_g_fLoad_Normalized</code> (15 loads from 0.125 to 1.0, 14 speeds from 500 to 7000 rpm; 8 speeds for the IMRC variants). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Stock content</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Spark Target | High Fuel Demand, Low-Det</code></td>
+<td><code>0x000CF3D4</code></td>
+<td>full load: 15.3° at 3000 rpm, 20.7° at 7000 rpm</td>
+<td>rich mixture, mostly full load: the table of the power runs</td>
+</tr>
+<tr>
+<td><code>Spark Target | Low Fuel Demand, Low-Det</code></td>
+<td><code>0x000CF9CC</code> (axes <code>0x000CF990</code>, <code>0x000CF958</code>)</td>
+<td>48.8° at 3000 rpm and load 0.25</td>
+<td>mixture near lambda 1: cruise</td>
+</tr>
+<tr>
+<td><code>Spark Target | High Fuel Demand, High-Det</code></td>
+<td><code>0x000CE7E4</code></td>
+<td>full load: 9.5° at 3000 rpm, 18.2° at 7000 rpm</td>
+<td>same, in HiDet mode</td>
+</tr>
+<tr>
+<td><code>Spark Target | Low Fuel Demand, High-Det</code></td>
+<td><code>0x000CEDDC</code></td>
+<td>close to Low-Det at light load, lower at high load</td>
+<td>same, in HiDet mode</td>
+</tr>
+<tr>
+<td>The four <code>..., IMRC</code> variants</td>
+<td><code>0x000CF180</code>, <code>0x000CF778</code>, <code>0x000CE590</code>, <code>0x000CEB88</code></td>
+<td>26.0° at 3000 rpm and load 0.25 (Low Fuel Demand, Low-Det)</td>
+<td>runner control flaps active</td>
+</tr>
+<tr>
+<td><code>Spark Target - High Fuel Demand Lambda Threshold</code></td>
+<td><code>0x000CE390</code></td>
+<td>lambda 0.94</td>
+<td>chooses Low or High Fuel Demand</td>
+</tr>
+<tr>
+<td><code>Spark Limit | OL</code></td>
+<td><code>0x000D0494</code></td>
+<td>54.9° at 3000 rpm and load 0.12; 22.2° at 3000 rpm full load</td>
+<td>cap of the advance, open loop</td>
+</tr>
+<tr>
+<td><code>Spark Limit | CL</code></td>
+<td><code>0x000D0850</code></td>
+<td>identical to <code>Spark Limit | OL</code>, cell for cell</td>
+<td>cap of the advance, closed loop</td>
+</tr>
+<tr>
+<td><code>Spark Limit | IMRC</code></td>
+<td><code>0x000D0BF4</code></td>
+<td>not read for this chapter</td>
+<td>cap, flaps active</td>
+</tr>
+<tr>
+<td><code>Spark Limit - VCT Add | VCT &gt; 5</code></td>
+<td><code>0x000D0E44</code></td>
+<td>0 to 4°, mostly 1500 to 3000 rpm; 1.8° at 6000 rpm full load</td>
+<td>raises the cap while the cam control is active</td>
+</tr>
+<tr>
+<td><code>Spark Idle Limit</code></td>
+<td><code>0x000D6428</code> (IMRC: <code>0x000D6604</code>)</td>
+<td>6 to 8° around 700 to 900 rpm</td>
+<td>cap at idle</td>
+</tr>
+<tr>
+<td><code>Spark Final Trim | Cylinder 1</code> to <code>4</code></td>
+<td><code>0x000CE1F4</code>, <code>0x000CE1F8</code>, <code>0x000CE1FC</code>, <code>0x000CE200</code></td>
+<td>per-cylinder offset</td>
+<td>one cylinder that knocks more than the others</td>
+</tr>
+<tr>
+<td><code>Spark Final - Max Advance Rate</code></td>
+<td><code>0x000CE26C</code></td>
+<td>5.0 per update at every speed</td>
+<td>speed of the return after a retard</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three facts about the stock content matter for the method. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><strong>At light load the limit is below the target.</strong> At 3000 rpm and load 0.25 the target is 48.8° and the limit 41.3°. The engine gets the limit (plus the cam addition where it applies). Raising the target there changes nothing.</li>
+<li><strong>At full load the target is below the limit</strong>, but not by much. At 3000 rpm the target is 15.3° and the limit 22.2°. From 5000 rpm upwards the gap is only 0.6 to 2.3°. An increase of the target by more than about 2° is therefore cut by the limit unless the limit is raised too.</li>
+<li><strong>The two limit tables hold the same values.</strong> Which one is read does not matter on a stock ROM. It matters as soon as one of them is edited.</li>
+</ul>
+<figure class="fig fig-plot" id="fig-3"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 357" width="720" height="357" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi239" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha239" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr239" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm239" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp239"><rect x="47.4" y="50" width="656.6" height="264"/></clipPath><line x1="47.4" y1="51" x2="47.4" y2="313" stroke="#e3e6ea"/><text x="47.4" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="97.9" y1="51" x2="97.9" y2="313" stroke="#e3e6ea"/><text x="97.9" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">1000</text><line x1="148.4" y1="51" x2="148.4" y2="313" stroke="#e3e6ea"/><text x="148.4" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">1500</text><line x1="199" y1="51" x2="199" y2="313" stroke="#e3e6ea"/><text x="199" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="249.5" y1="51" x2="249.5" y2="313" stroke="#e3e6ea"/><text x="249.5" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="300" y1="51" x2="300" y2="313" stroke="#e3e6ea"/><text x="300" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="350.5" y1="51" x2="350.5" y2="313" stroke="#e3e6ea"/><text x="350.5" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">3500</text><line x1="401" y1="51" x2="401" y2="313" stroke="#e3e6ea"/><text x="401" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="451.5" y1="51" x2="451.5" y2="313" stroke="#e3e6ea"/><text x="451.5" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">4500</text><line x1="502" y1="51" x2="502" y2="313" stroke="#e3e6ea"/><text x="502" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="552.5" y1="51" x2="552.5" y2="313" stroke="#e3e6ea"/><text x="552.5" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">5500</text><line x1="603" y1="51" x2="603" y2="313" stroke="#e3e6ea"/><text x="603" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">6000</text><line x1="653.5" y1="51" x2="653.5" y2="313" stroke="#e3e6ea"/><text x="653.5" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">6500</text><line x1="704" y1="51" x2="704" y2="313" stroke="#e3e6ea"/><text x="704" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">7000</text><line x1="47.4" y1="313" x2="704" y2="313" stroke="#e3e6ea"/><text x="40.4" y="316.5" font-size="10.5" text-anchor="end" fill="#5f6770">-25</text><line x1="47.4" y1="289.2" x2="704" y2="289.2" stroke="#e3e6ea"/><text x="40.4" y="292.7" font-size="10.5" text-anchor="end" fill="#5f6770">-20</text><line x1="47.4" y1="265.4" x2="704" y2="265.4" stroke="#e3e6ea"/><text x="40.4" y="268.9" font-size="10.5" text-anchor="end" fill="#5f6770">-15</text><line x1="47.4" y1="241.5" x2="704" y2="241.5" stroke="#e3e6ea"/><text x="40.4" y="245" font-size="10.5" text-anchor="end" fill="#5f6770">-10</text><line x1="47.4" y1="217.7" x2="704" y2="217.7" stroke="#e3e6ea"/><text x="40.4" y="221.2" font-size="10.5" text-anchor="end" fill="#5f6770">-5</text><line x1="47.4" y1="193.9" x2="704" y2="193.9" stroke="#e3e6ea"/><text x="40.4" y="197.4" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="47.4" y1="170.1" x2="704" y2="170.1" stroke="#e3e6ea"/><text x="40.4" y="173.6" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="47.4" y1="146.3" x2="704" y2="146.3" stroke="#e3e6ea"/><text x="40.4" y="149.8" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><line x1="47.4" y1="122.5" x2="704" y2="122.5" stroke="#e3e6ea"/><text x="40.4" y="126" font-size="10.5" text-anchor="end" fill="#5f6770">15</text><line x1="47.4" y1="98.6" x2="704" y2="98.6" stroke="#e3e6ea"/><text x="40.4" y="102.1" font-size="10.5" text-anchor="end" fill="#5f6770">20</text><line x1="47.4" y1="74.8" x2="704" y2="74.8" stroke="#e3e6ea"/><text x="40.4" y="78.3" font-size="10.5" text-anchor="end" fill="#5f6770">25</text><line x1="47.4" y1="51" x2="704" y2="51" stroke="#e3e6ea"/><text x="40.4" y="54.5" font-size="10.5" text-anchor="end" fill="#5f6770">30</text><path d="M47.4 51 V313 H704" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="375.7" y="349" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 182) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Advance (degrees before top dead centre)</text><path d="M47.4 251.1 L97.9 227.3 L148.4 168.7 L199 146.3 L249.5 128.6 L300 121 L350.5 108.6 L401 110.5 L451.5 108.2 L502 96.7 L552.5 102 L603 100.1 L653.5 97.7 L704 95.3" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp239)"/><path d="M47.4 289.2 L97.9 255.8 L148.4 208.2 L199 196.3 L249.5 181 L300 148.7 L350.5 136.3 L401 130.1 L451.5 127.2 L502 111 L552.5 113.9 L603 112 L653.5 109.6 L704 107.2" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp239)"/><path d="M47.4 210.6 L97.9 141.5 L148.4 129.6 L199 111.5 L249.5 88.6 L300 88.2 L350.5 99.6 L401 91 L451.5 85.8 L502 93.9 L552.5 91 L603 90.5 L653.5 87.2 L704 87.2" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp239)"/><line x1="527.2" y1="51" x2="527.2" y2="313" stroke="#7a828c" stroke-dasharray="4 3"/><text x="532.2" y="63" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no knock listening above</text><line x1="47.4" y1="13" x2="71.4" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="77.4" y="16.5" font-size="10.5" fill="#1f2328">Spark Target, High Fuel Demand, Low-Det</text><line x1="303" y1="13" x2="327" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="333" y="16.5" font-size="10.5" fill="#1f2328">Spark Target, High Fuel Demand, High-Det</text><line x1="47.4" y1="30" x2="71.4" y2="30" stroke="#1f2328" stroke-width="2.0" stroke-dasharray="6 4"/><text x="77.4" y="33.5" font-size="10.5" fill="#1f2328">Spark Limit, OL and CL</text></svg></div><figcaption><b>Figure 3.</b> Stock advance at full load (load 1.0) against engine speed, read from the tables. The Low-Det target is what the engine gets on a healthy run. The High-Det target, used after repeated knock, is 2.5° to 11° lower. The limit sits just above the target at high speed.</figcaption></figure>
+<p>The definition also lists corrections that the ROM notes have not traced. speeps and the guide describe them as follows <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to calculate Spark or ignition timing</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.96, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.114, speeps</a>: a retard for hot intake air and hot coolant, subtracted from the target before the cap (<code>System Heat Retard Base</code>, <code>0x000D00C4</code>, with <code>System Heat Retard Multiplier</code>, <code>0x000CFD68</code>); an advance for a cold engine (<code>Spark Cold Advance | Not Idle</code>, <code>0x000D1AAC</code>) and an advance with exhaust gas recirculation (<code>Spark EGR Advance</code>, <code>0x000D2AAC</code>, stock values 0 to 15°), both added after the cap and the retards. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The consequence, if the description holds: at cruise the real advance can be above the <code>Spark Limit</code> cell, which is what a log shows on some cars <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.126, speeps</a>.</p>
+<h2 id="method-spark"><span class="secno">3</span>Method for the spark<a class="anchor" href="#method-spark" aria-label="Link to this section">#</a></h2>
+<h3 id="when-the-spark-tables-are-the-right-tool"><span class="secno">3.1</span>When the spark tables are the right tool<a class="anchor" href="#when-the-spark-tables-are-the-right-tool" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Touch the advance tables?</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Displacement, cams, compression ratio, manifold or exhaust changed</td>
+<td>Yes: filling and burn rate change</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Fuel with a different octane, or ethanol</td>
+<td>Yes, or use the <code>[Flex]</code> tables</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Wrong load: stock displacement kept on a larger engine, <code>Load_Scaling</code> edited</td>
+<td>No. Fix the load first (<a href="load-scaling.html">Load scaling</a>): the tables are read by load</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Mixture too lean or too rich</td>
+<td>No. Fix the fuel first (<a href="tuning-fuel.html">Fuel tuning</a>)</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Stock engine, stock fuel</td>
+<td>Little to gain: speeps advises to leave the knock tables alone and to advance cautiously</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a></td>
+</tr>
+<tr>
+<td>Pops on overrun, idle advance that hunts</td>
+<td>Other levers: see <a href="tuning-driveability.html">Driveability tuning</a></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The order of work that follows from the chain is: air model first, then cam target, then advance tables and limits, then transient retards. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> A change of the cam target changes the air taken in, hence the load and the cell read, and also the cap through <code>Spark Limit - VCT Add</code>. The cam target is the subject of <a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a>. The general order is in <a href="tuning-method.html">Tuning method</a>.</p>
+<h3 id="what-to-log"><span class="secno">3.2</span>What to log<a class="anchor" href="#what-to-log" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable or identifier</th>
+<th>Address</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine speed</td>
+<td><code>g_fRPM_Filtered</code></td>
+<td><code>0xFFFF6D5C</code></td>
+<td>axis of the tables</td>
+</tr>
+<tr>
+<td>Load</td>
+<td><code>RAM_g_fLoad_Normalized</code></td>
+<td><code>0xFFFF6EC8</code></td>
+<td>axis of the tables</td>
+</tr>
+<tr>
+<td>Knock retard</td>
+<td><code>RAM_g_fKR_Retard</code>, or <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0x1746</code></td>
+<td><code>0xFFFF7C20</code></td>
+<td>the first sign that a cell is past the limit</td>
+</tr>
+<tr>
+<td>HiDet mode</td>
+<td><code>RAM_g_bHiDet_Mode</code>, or DID <code>0x1706</code> bit <code>0x01</code></td>
+<td><code>0xFFFF7C40</code></td>
+<td>tells which target table is in use</td>
+</tr>
+<tr>
+<td>Advance asked for</td>
+<td><code>RAM_g_fSparkFinal_Published</code></td>
+<td><code>0xFFFF7AA0</code></td>
+<td>shows whether the target or the limit drives</td>
+</tr>
+<tr>
+<td>Advance per cylinder</td>
+<td><code>RAM_afSparkFinal_PerCylinder</code></td>
+<td><code>0xFFFF7AC8</code></td>
+<td>after the cylinder trims</td>
+</tr>
+<tr>
+<td>Advance, standard identifier</td>
+<td><abbr title="Parameter Identifier — Number selecting a value in OBD mode 01 (for example PID 0x0C = engine speed).">PID</abbr> <span class="acr">(Parameter Identifier)</span> <code>0x0E</code></td>
+<td>none</td>
+<td>one byte, enough for a first look</td>
+</tr>
+<tr>
+<td>Tip-in retard</td>
+<td><code>RAM_g_fSparkTransient_RequestFinal</code></td>
+<td><code>0xFFFF7984</code></td>
+<td>not to confuse it with knock retard</td>
+</tr>
+<tr>
+<td>Cam angle</td>
+<td><code>RAM_g_fVCT_ActualAngle</code></td>
+<td><code>0xFFFF81FC</code></td>
+<td>the cap depends on it; knock too</td>
+</tr>
+<tr>
+<td>Mixture</td>
+<td>wideband sensor</td>
+<td>none</td>
+<td>knock depends on the mixture</td>
+</tr>
+<tr>
+<td>Intake and coolant temperature</td>
+<td>standard identifiers</td>
+<td>none</td>
+<td>to compare runs</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reading by address needs the memory-read service, see <a href="logging.html">Logging</a> and <a href="polling.html">Logging throughput</a>. The addresses are those of LFH9EE only.</p>
+<h3 id="full-load-step-by-step"><span class="secno">3.3</span>Full load, step by step<a class="anchor" href="#full-load-step-by-step" aria-label="Link to this section">#</a></h3>
+<p>The steps join the procedure of the ROM notes and the practice of the guide. The mechanisms and addresses are proven; the procedure itself is engine know-how and has not been tried on a car in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li><strong>Prerequisites.</strong> Correct load and mixture, spark plugs suited to the engine, a known fuel, a warm engine, no intake leak. The guide gives the same order: fuel tracking first, then mixture target, spark, cam timing <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Headers / exhaust</a>.</li>
+<li><strong>Find out which table drives.</strong> Log <code>RAM_g_fSparkFinal_Published</code> and compare it with the target and the limit cells. If it follows the limit, the limit is the table to edit. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Start cautious on a changed engine.</strong> Remove a few degrees in the high-load cells first, then bring them back by testing. The knock retard is a safety net, not a strategy. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Work on one zone at a time.</strong> A zone is a few neighbouring cells, for instance full load from 3000 to 4000 rpm. speeps and IND advise small areas, so that the effect of each change can be seen <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, speeps</a>; the guide makes it a general rule: one change at a time <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> The golden rules</a>.</li>
+<li><strong>Run and measure.</strong> Full throttle in a tall gear, the same gear and the same road each time, sweeping the speed range. Log the variables above and measure the torque (see below). Do each run twice.</li>
+<li><strong>Read the knock retard.</strong> Any KR that repeats at the same place means that the cell is past the limit. Correct it: <code>new advance = advance - mean KR - margin</code>, with a margin of 1 to 2°. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The guide uses 2° <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning WOT</a>.</li>
+<li><strong>Where there is no KR and the torque still rises, add 1 to 2° per test.</strong> The guide adds 1° per step <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend Spark / Ignition timing</a>. Stop when the torque no longer rises or when knock appears, whichever comes first.</li>
+<li><strong>Check for the plateau.</strong> If removing advance does not lower the measured power, the engine is on the flat top of the curve and the extra advance is useless. This test is given by shifty35 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.86, shifty35</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Raise the limits with the targets.</strong> At full load the stock limit is only a little above the target. Check after each change that <code>RAM_g_fSparkFinal_Published</code> took the new value. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Keep the tables smooth.</strong> No more than 2 to 3° between neighbouring cells, especially where two tables meet. The gradual blend between tables softens a boundary but does not repair a broken calibration. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Keep High-Det below Low-Det.</strong> The High-Det tables are the fallback after repeated knock. They must stay more cautious than the Low-Det tables, as in the stock ROM. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> With ethanol blending, repeat the changes in the <code>[Flex]</code> tables.</li>
+<li><strong>One cylinder knocks more.</strong> Adjust its <code>Spark Final Trim</code> rather than removing advance everywhere. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> This needs a log that tells the cylinders apart, see <a href="#knock-log">reading a knock log</a>.</li>
+<li><strong>Transient retards last.</strong> With other cams the stock tip-in retards may be too strong or useless (<a href="tuning-driveability.html">Driveability tuning</a>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Verify.</strong> KR over a real drive (hot, cold, load ramps), spark plugs, then a long hot run. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ol>
+<div class="callout c-example"><div class="c-label">Example</div><p>At 3000 rpm and load 0.25 the stock target is 48.8° and the stock limit 41.3°. Suppose a log shows 1.7° of KR there, with a correct mixture (assumed values). If <code>RAM_g_fSparkFinal_Published</code> follows the limit: lower the limit to 41.3 - 1.7 - 1 = 38.6°; the target can stay. If it follows the target: lower the target to 48.8 - 1.7 - 1 = 46.1°; but if the limit (41.3°) is lower than that, the limit still caps and nothing has changed. Then log again: if the KR is gone and the torque has not dropped, keep the value.</p>
+</div>
+<h3 id="measuring-the-effect"><span class="secno">3.4</span>Measuring the effect<a class="anchor" href="#measuring-the-effect" aria-label="Link to this section">#</a></h3>
+<p>A change of 1° gives a small change of torque. It must be measured, not felt.</p>
+<ul>
+<li><strong>Dynamometer.</strong> The reference. A load-bearing dynamometer holds the engine at one speed and load, which is the only way to map the cruise cells <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning cruise cells</a>.</li>
+<li><strong>Acceleration from a log.</strong> The power at the wheels is estimated from engine speed, vehicle speed, mass, gear ratio, tyre size, drag and air temperature. The guide uses a tool called Virtual Dyno for this, and insists on repeatability: same road and direction, same gear, same start speed, same fuel load, same temperatures, same tyre pressure <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Datalogging quality data</a>. Two runs within 3 wheel horsepower of each other are taken as good data <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Executing the pull</a>. The computation is described in <a href="metrics.html">Engine metrics from logs</a>.</li>
+</ul>
+<p>The guide is frank about the limits: a naturally aspirated engine gives small differences that are hard to see, and a turbocharged engine gives large differences that heat, fuel and air temperature can fake <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning WOT</a>. Symtomatics makes the same point: on the road, temperature, drag and mass change a log more than a 1 % gain does <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, Symtomatics</a>.</p>
+<h3 id="manual-blending-of-spark"><span class="secno">3.5</span>Manual blending of spark<a class="anchor" href="#manual-blending-of-spark" aria-label="Link to this section">#</a></h3>
+<p>Manual blending is a feature of the patched ROM described by the guide: the ECU mixes a table and its <code>[Flex]</code> twin in a proportion that the driver changes with the cruise control buttons. It removes the need to reflash between two runs. The tool itself, its set-up and its precautions are in <a href="tuning-vct.html#blending">Cam timing, intake flaps and manual blending</a>.</p>
+<p>For the spark, the guide proceeds like this <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend Spark / Ignition timing</a>: <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<ol>
+<li>In <code>[Flex] Spark Target | High Fuel Demand, Low-Det</code> (<code>0x000EEB38</code>), copy the base table and add 10° in the cells under test. With blend steps of 10 %, each step then adds 1°.</li>
+<li>Smooth the cells around the zone under test, so that the blended zone joins its neighbours without a step.</li>
+<li>Do the same in the <code>[Flex]</code> limit table (<code>[Flex] Spark Limit | OL</code>, <code>0x000EFAE4</code>), otherwise the limit cuts the added advance.</li>
+<li>Set <code>[Flex] Spark Target Blend</code> (<code>0x000F0D00</code>) and <code>[Flex] Spark Limit Blend</code> (<code>0x000F0D58</code>) so that the blend applies to these tables.</li>
+<li>Run at blend 0, then one step more per run, until the power stops rising or KR appears. Go back 2°, write the result in the base tables and switch blending off.</li>
+</ol>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The upper table must be safe by itself: blending gives no protection against too much advance. And the guide warns that the names of the two limit tables were exchanged in the definition at the time of writing <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to blend Spark / Ignition timing</a>. The exchange was found on the road by vteckiller2000 and NyxOne and confirmed by speeps <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a>. The ROM notes do not settle which stock table is read in open loop. The safe practice, reported by speeps, is to keep the same values in both <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, speeps</a>.</p>
+</div>
+<h3 id="cruise-cells"><span class="secno">3.6</span>Cruise cells<a class="anchor" href="#cruise-cells" aria-label="Link to this section">#</a></h3>
+<p>At light load the engine is far from knock and MBT is the target. The guide knows only one way to find it: a load-bearing dynamometer, the engine held at one speed and load, the advance raised until the torque stops rising or knock appears <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning cruise cells</a>. No road method is reported.</p>
+<p>What the ROM adds for this zone: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the stock limit is 5 to 7° below the target at light load, so the limit is the table that acts;</li>
+<li>the stock ROM listens for knock only above load 0.40: below it, the knock sensor gives no warning at all;</li>
+<li>the lowest load rows (0.125 and 0.19) are also the rows read on overrun.</li>
+</ul>
+<p>speeps considers occasional light KR at part throttle normal on a naturally aspirated engine, and links it to the advance added with exhaust gas recirculation <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.96, speeps</a>. vteckiller2000 sets that added advance to zero on the cars he tunes, because it brings knock at low speed and high load <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.100, vteckiller2000</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h2 id="method-knock"><span class="secno">4</span>Method for the knock strategy<a class="anchor" href="#method-knock" aria-label="Link to this section">#</a></h2>
+<h3 id="knock-log"><span class="secno">4.1</span>Reading a knock log<a class="anchor" href="#knock-log" aria-label="Link to this section">#</a></h3>
+<p>The mechanism is in <a href="knock.html#kr">Knock detection and HiDet mode</a>. What follows is how it shows in a log.</p>
+<figure class="fig fig-plot" id="fig-4"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 300" width="700" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi240" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha240" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr240" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm240" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp240"><rect x="43.8" y="33" width="640.2" height="224"/></clipPath><line x1="43.8" y1="34" x2="43.8" y2="256" stroke="#e3e6ea"/><text x="43.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="123.8" y1="34" x2="123.8" y2="256" stroke="#e3e6ea"/><text x="123.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="203.8" y1="34" x2="203.8" y2="256" stroke="#e3e6ea"/><text x="203.8" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="283.9" y1="34" x2="283.9" y2="256" stroke="#e3e6ea"/><text x="283.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="363.9" y1="34" x2="363.9" y2="256" stroke="#e3e6ea"/><text x="363.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="443.9" y1="34" x2="443.9" y2="256" stroke="#e3e6ea"/><text x="443.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">100</text><line x1="523.9" y1="34" x2="523.9" y2="256" stroke="#e3e6ea"/><text x="523.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">120</text><line x1="604" y1="34" x2="604" y2="256" stroke="#e3e6ea"/><text x="604" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">140</text><line x1="684" y1="34" x2="684" y2="256" stroke="#e3e6ea"/><text x="684" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">160</text><line x1="43.8" y1="256" x2="684" y2="256" stroke="#e3e6ea"/><text x="36.8" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="43.8" y1="211.6" x2="684" y2="211.6" stroke="#e3e6ea"/><text x="36.8" y="215.1" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="43.8" y1="167.2" x2="684" y2="167.2" stroke="#e3e6ea"/><text x="36.8" y="170.7" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="43.8" y1="122.8" x2="684" y2="122.8" stroke="#e3e6ea"/><text x="36.8" y="126.3" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="43.8" y1="78.4" x2="684" y2="78.4" stroke="#e3e6ea"/><text x="36.8" y="81.9" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><line x1="43.8" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="36.8" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">10</text><path d="M43.8 34 V256 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="363.9" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of the periodic task</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">KR (degrees of retard)</text><path d="M43.8 256 L63.8 256 L67.8 218.3 L71.8 180.5 L231.8 180.5 L311.9 256 L443.9 256 L447.9 218.3 L451.9 180.5 L455.9 142.8 L459.9 105 L463.9 78.4 L624 78.4 L684 135" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp240)"/><line x1="43.8" y1="78.4" x2="684" y2="78.4" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="73.4" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">KR Max = 8°</text><line x1="43.8" y1="193.8" x2="684" y2="193.8" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="188.8" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">least KR counted for HiDet above 2500 rpm</text><text x="91.8" y="162.8" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">two steps of 1.70°</text><text x="251.8" y="202.7" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0.17° per call</text><line x1="43.8" y1="13" x2="67.8" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="73.8" y="16.5" font-size="10.5" fill="#1f2328">KR</text></svg></div><figcaption><b>Figure 4.</b> What KR looks like in a log, stock values. Horizontal axis in calls of the periodic task, whose period is not measured. Left: one detection that lasts two calls gives two steps, then a hold of 40 calls, then a slow return. Right: a sustained knock climbs to the maximum of 8° in five calls.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What the log shows</th>
+<th>What it means</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>KR jumps by 1.70° (1.76° through DID <code>0x1746</code>, whose resolution is 0.35°)</td>
+<td>One step of the integrator. The values 1.76 and 3.52 seen in community logs are one and two steps.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> step; <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> reading of the logs</td>
+</tr>
+<tr>
+<td>KR jumps by 3.4° or more at once</td>
+<td>Not a stronger knock. The detection flag stayed set for several calls, and each call adds one step.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>KR stays flat, then falls slowly</td>
+<td>Hold of 40 calls after the last detection, then 0.17° per call.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>One value for the whole engine</td>
+<td>KR is shared by the four cylinders. Which cylinder knocked is known only from <code>RAM_g_u8KS_CylIndex</code> (<code>0xFFFF4E82</code>) logged with the detection flag.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>HiDet appears after little visible KR</td>
+<td>The accumulator adds the KR value reached at each rise, not the step: 3.4 + 5.1 + 6.8 passes the stock threshold of 11.25°. Four detections less than 40 calls apart are enough. A log at 8 samples per second misses most of it.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> mechanism; <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a> on the sampling</td>
+</tr>
+<tr>
+<td>HiDet appears with no KR at all</td>
+<td>Three candidates: the log missed the event; the knock sensor fault path, which forces HiDet; a calibration where <code>High Det Mode - Min KR Required</code> was lowered.</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span>; <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, speeps</a></td>
+</tr>
+<tr>
+<td>No KR above 5250 rpm on a stock ROM</td>
+<td>No information. The ROM neither listens nor retards there.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>No KR below load 0.40, or with the coolant below 70 °C</td>
+<td>No information either: same reason.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>The advance drops for a moment on a throttle step, with KR at 0</td>
+<td>Tip-in retard, not knock.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>After one bad run the following runs are all slower</td>
+<td>HiDet is set until the next restart, or until the coolant has fallen below 75 °C and risen above 80 °C again: the runs now read the High-Det tables. Check <code>RAM_g_bHiDet_Mode</code> before comparing runs.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>Three practical points come from the community.</p>
+<ul>
+<li><strong>The sampling is far too slow.</strong> speeps compares it to listening to an orchestra through two samples per second <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.112, speeps</a>. The "current cylinder" variables belong to whichever cylinder was being processed when the request arrived; the detection flag is the reliable signal <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 4, speeps</a>.</li>
+<li><strong>Where, not how much.</strong> NyxOne builds a histogram of KR by speed and load with the axes of <code>KS Safe Base - Scaling</code>, to see which cells are involved <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a>.</li>
+<li><strong>Real knock is rarely alone.</strong> At 4500 rpm there are 150 ignitions per second; if one cylinder knocks, the others are usually close to it, unless one cylinder has a fault of its own such as a failing injector <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 5, NyxOne</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<p>To judge a detection, the following variables are logged together (one memory read of 72 bytes from <code>0xFFFF4E14</code> returns them all, see <a href="knock.html#variables">Knock detection and HiDet mode</a>): <code>RAM_g_bKS_KnockDetected_ISR</code> (<code>0xFFFF4E14</code>), <code>RAM_g_fKS_Mag</code> (<code>0xFFFF4E20</code>), <code>RAM_g_fKS_Background_Cur</code> (<code>0xFFFF4E3C</code>), <code>RAM_g_afKS_SafeBase</code> (<code>0xFFFF4E40</code>), <code>RAM_g_fKS_SafeBaseEff_Cur</code> (<code>0xFFFF4E54</code>), <code>RAM_g_fKS_Threshold_Cur</code> (<code>0xFFFF4E58</code>), and with them <code>RAM_g_u8KS_CylIndex</code>, <code>RAM_g_fHiDet_KRAccum</code> (<code>0xFFFF7C30</code>) and <code>RAM_g_fVCT_ActualAngle</code> (<code>0xFFFF81FC</code>).</p>
+<h3 id="real-knock-or-false-knock"><span class="secno">4.2</span>Real knock or false knock?<a class="anchor" href="#real-knock-or-false-knock" aria-label="Link to this section">#</a></h3>
+<p>False knock is a detection without abnormal combustion: a mechanical noise lands in the listening window, or the threshold has no room left above the usual noise.</p>
+<figure class="fig fig-flow" id="fig-5"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 540" width="720" height="540" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi241" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha241" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr241" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm241" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M171 58 L171 92" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><path d="M336 118 L384 118" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><path d="M171 144 L171 178" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><path d="M336 207.5 L384 207.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><path d="M171 237 L171 271" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><path d="M336 300.5 L384 300.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><path d="M171 330 L171 364" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><path d="M336 390 L384 390" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><path d="M171 416 L171 450" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi241)"/><rect x="6" y="6" width="330" height="52" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="36" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">KR appears in a log</text><polygon points="20,92 322,92 336,118 322,144 20,144 6,118" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="114" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Does it come back at the same speed and</text><text x="171" y="130" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">load, on several runs?</text><text x="549" y="115.2" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Isolated event</text><text x="549" y="129.2" font-size="11" text-anchor="middle" fill="#5f6770">gear change, lift-off, bump: note it, do not tune on it</text><polygon points="20,178 322,178 336,207.5 322,237 20,237 6,207.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="203.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Remove 2 to 3° of advance in these cells.</text><text x="171" y="219.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Does the KR stop?</text><rect x="384" y="178" width="330" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="549" y="198" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Real knock, most likely</text><text x="549" y="212" font-size="11" text-anchor="middle" fill="#5f6770">keep the lower advance; check fuel, mixture, intake</text><text x="549" y="225.5" font-size="11" text-anchor="middle" fill="#5f6770">temperature</text><polygon points="20,271 322,271 336,300.5 322,330 20,330 6,300.5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="296.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Is knock heard on the block, or is the</text><text x="171" y="312.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">magnitude far above the threshold?</text><rect x="384" y="271" width="330" height="59" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="549" y="291" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Real knock</text><text x="549" y="305" font-size="11" text-anchor="middle" fill="#5f6770">look beyond the spark: one lean cylinder, hot spot, fuel</text><text x="549" y="318.5" font-size="11" text-anchor="middle" fill="#5f6770">quality</text><polygon points="20,364 322,364 336,390 322,416 20,416 6,390" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="386" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Margin under 20, threshold stuck at 319, or KR</text><text x="171" y="402" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">that follows the cam angle?</text><rect x="384" y="364" width="330" height="52" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="549" y="387.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">False knock</text><text x="549" y="401.2" font-size="11" text-anchor="middle" fill="#5f6770">correct the sensor tables, in these cells only</text><text x="171" y="473.2" font-size="12.5" text-anchor="middle" fill="#5f6770" font-style="italic">Undecided</text><text x="171" y="487.2" font-size="11" text-anchor="middle" fill="#5f6770">keep the retard; log the cylinder, the base and the threshold</text><text x="360" y="113" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="177" y="164.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="360" y="202.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="177" y="257.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="360" y="295.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="177" y="350.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><text x="360" y="385" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">yes</text><text x="177" y="436.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">no</text><rect x="8" y="516" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="526" font-size="10" fill="#5f6770">sensor / input</text><polygon points="122.4,516 140.4,516 143.4,522 140.4,528 122.4,528 119.4,522" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="149.4" y="526" font-size="10" fill="#5f6770">condition</text><rect x="208.7" y="516" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="238.7" y="526" font-size="10" fill="#5f6770">key step</text><rect x="296.1" y="516" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="326.1" y="526" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 5.</b> A way to decide when KR appears. Each question removes one cause. The tests come from the knock thread (remove advance, listen), from the guide and from the ROM notes (margin, cam angle).</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Signature</th>
+<th>Points to</th>
+<th>Origin and level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Comes back at the same speed and load; stops with 2 to 3° less advance</td>
+<td>Real knock</td>
+<td><a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a> <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 5, NyxOne</a> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>Gets worse with hot intake air, a hot engine or a poorer fuel</td>
+<td>Real knock</td>
+<td>principle of knock <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Persists with a safe advance and the best fuel available</td>
+<td>False knock, probably</td>
+<td><a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>The magnitude passes the threshold by less than 10 %, and nothing is heard with a knock headset or a microphone on the block</td>
+<td>False knock, probably</td>
+<td>hypothesis of the notes <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>The margin <code>Threshold - Noise</code> is under 20; or the threshold stays at 319 while the noise climbs</td>
+<td>False knock: the threshold has no room</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> for the mechanism</td>
+</tr>
+<tr>
+<td>Appears or disappears with the cam angle, at the same speed and load</td>
+<td>False knock: a valve lands inside the window</td>
+<td>hypothesis of the notes <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>One step of KR at gear changes, on lift-off followed by throttle, on deceleration</td>
+<td>False knock, reported on one turbocharged 2.5 L</td>
+<td><a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 13, NyxOne</a> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>KR only between 3000 and 5000 rpm, with a rattle from the intake flaps in their long-runner position</td>
+<td>False knock suspected, on one 2.5 L with big cams</td>
+<td><a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.78, shifty35</a> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>KR only above 5250 rpm, on a calibration that listens higher</td>
+<td>Check the margin there before anything else</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Light, occasional KR at part throttle, naturally aspirated engine</td>
+<td>Tolerable according to speeps</td>
+<td><a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.96, speeps</a> <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The most direct test is to listen. NyxOne recommends home-made listening cans for any boosted engine <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a>; shifty35 puts audible confirmation in his method <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.82, shifty35</a>; a professional tuner in the thread sets the knock tables of each new engine with a stand-alone knock sensor and an oscilloscope on a dynamometer, by provoking a small knock in one cylinder <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, dynotronics1</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>"Safe advance and good fuel, so the KR must be false" is a reasoning with a hole in it: a cylinder that runs lean, or a fuel pressure that falls, makes real knock at an advance that is safe for the others. This is why the flow asks for listening or for the magnitude before concluding.</p>
+</div>
+<h3 id="the-knock-margin"><span class="secno">4.3</span>The knock margin<a class="anchor" href="#the-knock-margin" aria-label="Link to this section">#</a></h3>
+<p>The threshold is the background noise plus a margin. The margin is <code>KS Safe Base - Scaling</code> times the effective base, and the threshold is cut at 319. The magnitude itself also stops at 319. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-plot" id="fig-6"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 357" width="700" height="357" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi242" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha242" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr242" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm242" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp242"><rect x="49.6" y="50" width="634.4" height="264"/></clipPath><line x1="49.6" y1="51" x2="49.6" y2="313" stroke="#e3e6ea"/><text x="49.6" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">2000</text><line x1="155.4" y1="51" x2="155.4" y2="313" stroke="#e3e6ea"/><text x="155.4" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="261.1" y1="51" x2="261.1" y2="313" stroke="#e3e6ea"/><text x="261.1" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">3000</text><line x1="366.8" y1="51" x2="366.8" y2="313" stroke="#e3e6ea"/><text x="366.8" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">3500</text><line x1="472.5" y1="51" x2="472.5" y2="313" stroke="#e3e6ea"/><text x="472.5" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">4000</text><line x1="578.3" y1="51" x2="578.3" y2="313" stroke="#e3e6ea"/><text x="578.3" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">4500</text><line x1="684" y1="51" x2="684" y2="313" stroke="#e3e6ea"/><text x="684" y="329" font-size="10.5" text-anchor="middle" fill="#5f6770">5000</text><line x1="49.6" y1="313" x2="684" y2="313" stroke="#e3e6ea"/><text x="42.6" y="316.5" font-size="10.5" text-anchor="end" fill="#5f6770">120</text><line x1="49.6" y1="289.2" x2="684" y2="289.2" stroke="#e3e6ea"/><text x="42.6" y="292.7" font-size="10.5" text-anchor="end" fill="#5f6770">140</text><line x1="49.6" y1="265.4" x2="684" y2="265.4" stroke="#e3e6ea"/><text x="42.6" y="268.9" font-size="10.5" text-anchor="end" fill="#5f6770">160</text><line x1="49.6" y1="241.5" x2="684" y2="241.5" stroke="#e3e6ea"/><text x="42.6" y="245" font-size="10.5" text-anchor="end" fill="#5f6770">180</text><line x1="49.6" y1="217.7" x2="684" y2="217.7" stroke="#e3e6ea"/><text x="42.6" y="221.2" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="49.6" y1="193.9" x2="684" y2="193.9" stroke="#e3e6ea"/><text x="42.6" y="197.4" font-size="10.5" text-anchor="end" fill="#5f6770">220</text><line x1="49.6" y1="170.1" x2="684" y2="170.1" stroke="#e3e6ea"/><text x="42.6" y="173.6" font-size="10.5" text-anchor="end" fill="#5f6770">240</text><line x1="49.6" y1="146.3" x2="684" y2="146.3" stroke="#e3e6ea"/><text x="42.6" y="149.8" font-size="10.5" text-anchor="end" fill="#5f6770">260</text><line x1="49.6" y1="122.5" x2="684" y2="122.5" stroke="#e3e6ea"/><text x="42.6" y="126" font-size="10.5" text-anchor="end" fill="#5f6770">280</text><line x1="49.6" y1="98.6" x2="684" y2="98.6" stroke="#e3e6ea"/><text x="42.6" y="102.1" font-size="10.5" text-anchor="end" fill="#5f6770">300</text><line x1="49.6" y1="74.8" x2="684" y2="74.8" stroke="#e3e6ea"/><text x="42.6" y="78.3" font-size="10.5" text-anchor="end" fill="#5f6770">320</text><line x1="49.6" y1="51" x2="684" y2="51" stroke="#e3e6ea"/><text x="42.6" y="54.5" font-size="10.5" text-anchor="end" fill="#5f6770">340</text><path d="M49.6 51 V313 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="366.8" y="349" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 182) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Magnitude scale</text><path d="M155.4 259.4 L366.8 229.6 L578.3 193.9" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp242)"/><path d="M155.4 158.2 L366.8 128.4 L578.3 92.7" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp242)"/><path d="M155.4 211.8 L366.8 128.4 L578.3 110.5" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp242)"/><path d="M155.4 110.5 L242.9 76 L366.8 76 L578.3 76" fill="none" stroke="#8f3a2b" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp242)"/><line x1="49.6" y1="76" x2="684" y2="76" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="71" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ceiling of the threshold and of the magnitude</text><line x1="366.8" y1="128.4" x2="366.8" y2="76" stroke="#444c56" stroke-width="1.2" marker-end="url(#ahi242)"/><text x="370.8" y="123.4" font-size="10.5" fill="#444c56" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">44</text><line x1="578.3" y1="110.5" x2="578.3" y2="76" stroke="#444c56" stroke-width="1.2" marker-end="url(#ahi242)"/><text x="582.3" y="105.5" font-size="10.5" fill="#444c56" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">29</text><line x1="155.4" y1="259.4" x2="155.4" y2="158.2" stroke="#444c56" stroke-width="1.2" marker-end="url(#ahi242)"/><text x="159.4" y="254.4" font-size="10.5" fill="#444c56" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">85</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">Background noise, stock 2.0 L</text><line x1="246.5" y1="13" x2="270.5" y2="13" stroke="#1f4e79" stroke-width="2.0" stroke-dasharray="6 4"/><text x="276.5" y="16.5" font-size="10.5" fill="#1f2328">Highest possible threshold, 2.0 L</text><line x1="455.6" y1="13" x2="479.6" y2="13" stroke="#8f3a2b" stroke-width="2.0"/><text x="485.6" y="16.5" font-size="10.5" fill="#1f2328">Background noise, turbocharged 2.5 L</text><line x1="49.6" y1="30" x2="73.6" y2="30" stroke="#8f3a2b" stroke-width="2.0" stroke-dasharray="6 4"/><text x="79.6" y="33.5" font-size="10.5" fill="#1f2328">Highest possible threshold, 2.5 L</text></svg></div><figcaption><b>Figure 6.</b> Why a noisy engine runs out of margin. The noise points are the peaks quoted in the knock thread for a stock 2.0 L and for a turbocharged 2.5 L; the lines between them are only a guide. The dashed lines add 85, the largest margin the stock tables can give. On the 2.5 L the ceiling of 319 cuts the threshold: the margin shrinks to 44, then to 29.</figcaption></figure>
+<p>The noise values are those reported by NyxOne: 165, 190 and 220 at 2500, 3500 and 4500 rpm on speeps's stock 2.0 L log, against 205, 275 and 290 on his own car <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 11, NyxOne</a>. That car is a 2.5 L without balance shafts, with a turbocharger, 800 cc injectors loud enough to be heard at idle, and about 330 wheel horsepower <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 11, NyxOne</a>: it is a worst case, not a typical swap. speeps's own 2.0 L log is "not close to clipping" <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 12, speeps</a>.</p>
+<p>Three states of the margin deserve attention. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Margin</th>
+<th>Seen as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Quiet engine, base at its minimum of 5</td>
+<td>about 12</td>
+<td>detections on small noises at low speed and medium load</td>
+</tr>
+<tr>
+<td>Base above the attenuation threshold</td>
+<td>shrinks while the signal gets more irregular: a base of 33 gives an effective base of 17</td>
+<td>detections that grow with roughness</td>
+</tr>
+<tr>
+<td>Noise close to 319</td>
+<td>whatever is left under the ceiling</td>
+<td>threshold flat at 319 in the log</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="the-knock-sensor-tables-what-each-one-does"><span class="secno">4.4</span>The knock sensor tables: what each one does<a class="anchor" href="#the-knock-sensor-tables-what-each-one-does" aria-label="Link to this section">#</a></h3>
+<p>The four cylinders have identical stock tables; a change is made in the four. Addresses are those of cylinder 1; the others are in <a href="knock.html#calibration">Knock detection and HiDet mode</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Stock</th>
+<th>Effect of a higher value</th>
+<th>What the sources advise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KS Safe Base - Scaling</code></td>
+<td><code>0x000BDAA4</code></td>
+<td>2.35 to 3.4</td>
+<td>larger margin, less sensitive, cell by cell</td>
+<td>The table to tune: "if you're looking to tune knock strategy this is it" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Safe base – Scaling</a>; "the most direct way" by speed and load <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, speeps</a></td>
+</tr>
+<tr>
+<td><code>KS Safe Base - Max</code></td>
+<td><code>0x000BE2F8</code></td>
+<td>33 up to 4000 rpm, 28 above</td>
+<td>the adaptive base can follow a more irregular signal</td>
+<td>Raise only if the base keeps hitting it <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a>; effect hard to see <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 30, NyxOne</a></td>
+</tr>
+<tr>
+<td><code>KS Safe Base - Min</code></td>
+<td><code>0x000BE888</code></td>
+<td>5</td>
+<td>larger margin on a quiet engine</td>
+<td>Raises the baseline of the threshold <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a></td>
+</tr>
+<tr>
+<td><code>KS Safe Base - Attenuation Threshold</code></td>
+<td><code>0x000BEE18</code></td>
+<td>25 up to 4000 rpm, 20 above</td>
+<td>the fold-back starts later</td>
+<td>Raise only if the base keeps hitting it <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a>; effect hard to see <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 30, NyxOne</a></td>
+</tr>
+<tr>
+<td><code>KS Safe Discrimination - Max</code></td>
+<td><code>0x000BC58C</code></td>
+<td>319</td>
+<td>ceiling of the threshold</td>
+<td>400 on a boosted 2.5 L <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Safe Discrimination – Min / Max</a> <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 14, NyxOne</a></td>
+</tr>
+<tr>
+<td><code>KS Safe Discrimination - Min</code></td>
+<td><code>0x000BC74C</code></td>
+<td>64</td>
+<td>floor of the threshold</td>
+<td>A candidate against false knock at cruise, not tested <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 28, NyxOne</a></td>
+</tr>
+<tr>
+<td><code>KS Capture Start</code></td>
+<td><code>0x000BCCB4</code></td>
+<td>3° to 12° after top dead centre (raw 51 to 192)</td>
+<td>the window opens later</td>
+<td>Leave alone on a stock 1.8 L or 2.0 L <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock Window</a></td>
+</tr>
+<tr>
+<td><code>KS Capture End</code> (a length)</td>
+<td><code>0x000BD194</code></td>
+<td>28° to 36° (raw 448 to 576)</td>
+<td>the window lasts longer and collects more noise</td>
+<td>For a 2.5 L: start a little earlier, last a little less <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock Window</a></td>
+</tr>
+<tr>
+<td><code>KS Capture to Magnitude</code></td>
+<td>descriptor <code>0x00092FD0</code></td>
+<td>0.01 to 2.5 V gives 0 to 255</td>
+<td>none wanted</td>
+<td>Not to be modified <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a>; the table of another ECU makes no sense here <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 32, NyxOne</a></td>
+</tr>
+<tr>
+<td><code>KS Magnitude with Comps EMA Weighting</code></td>
+<td><code>0x00093090</code>, <code>0x00092FAC</code>, <code>0x00092FC4</code></td>
+<td>see the function chapter</td>
+<td>changes how fast the noise estimate follows</td>
+<td>No guidance; act mostly in transitions <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Magnitude with Comps EMA weighting</a></td>
+</tr>
+<tr>
+<td><code>KS Safe Descrimination Exceeded Count for Valid Knock Event</code></td>
+<td><code>0x000BBCA7</code></td>
+<td>24</td>
+<td>longer inhibit after start</td>
+<td>Ignore <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Safe Discrimination – Exceeded Count</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-note"><div class="c-label">Note</div><p>The last table is not a sensitivity setting, whatever its name says. It is a delay of 24 calls after start, reset by cranking <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. Lowering it, as was once considered in the thread to make the ECU react sooner <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, NyxOne</a>, only shortens that delay.</p>
+</div>
+<h3 id="making-the-detection-reliable-but-less-sensitive"><span class="secno">4.5</span>Making the detection reliable but less sensitive<a class="anchor" href="#making-the-detection-reliable-but-less-sensitive" aria-label="Link to this section">#</a></h3>
+<p>This is the proposal of the ROM notes for a noisier engine: larger displacement, big cams with about 10 mm of lift. The principle is not to blind the sensor: let the threshold follow the engine, remove the known mechanical noise from the window, and keep the stock retard and HiDet behaviour. None of it has been tried on a car. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p><strong>Measure before any change.</strong></p>
+<ol>
+<li>Log the variables listed in <a href="#knock-log">reading a knock log</a> on pulls in third and fourth gear, from 2000 rpm to the rev limiter, and at steady part load.</li>
+<li>Find the detections (<code>RAM_g_bKS_KnockDetected_ISR</code> = 1) where <code>RAM_g_fKS_Mag</code> passes the threshold by less than 10 %, with nothing audible on a knock headset or a microphone on the block. These are probable false detections.</li>
+<li>Check whether they depend on <code>RAM_g_fVCT_ActualAngle</code> (see <a href="#big-cams">big cams</a>).</li>
+</ol>
+<p><strong>Then change, in this order of priority.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Table</th>
+<th>Stock</th>
+<th>Proposal</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>KS Safe Base - Attenuation Threshold</code> (4 tables, <code>0x000BEE18</code> and following)</td>
+<td>25 and 20</td>
+<td>at or above <code>KS Safe Base - Max</code>, for instance 40</td>
+<td>Removes the "more noise, lower threshold" effect of the fold-back. The notes hold it for the most probable cause of false knock on a noisy engine.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>KS Safe Base - Max</code> (<code>0x000BE2F8</code> and following)</td>
+<td>33 and 28</td>
+<td>40 to 45</td>
+<td>The adaptive margin can follow the larger scatter of a 2.5 L with big cams.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>KS Safe Base - Scaling</code> (<code>0x000BDAA4</code> and following)</td>
+<td>2.35 to 3.4</td>
+<td>+10 %, only in the cells with false detections; not beyond +20 % without listening</td>
+<td>The main sensitivity setting.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>KS Safe Discrimination - Min</code> (<code>0x000BC74C</code> and following)</td>
+<td>64</td>
+<td>70 to 80, only if the false detections occur at low noise (low speed, medium load)</td>
+<td>Raises the floor of the threshold.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>KS Capture End</code> (a length, <code>0x000BD194</code> and following)</td>
+<td>448 to 576 (28° to 36°)</td>
+<td>shorter by 2° to 4° (32 to 64 raw) in the cells where the false detections follow the cam angle</td>
+<td>Takes the valve-closing noise out of the window.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Leave unchanged:</strong> <code>Knock Detected - KR Increment Rate</code> (1.70°), <code>Knock Detected - KR Max</code> (8°), <code>High Det Mode - Min Accum KR Required</code> (11.25°), <code>KR Accumulator - Min KR for Accumulation</code> and the <abbr title="Exponential Moving Average — Low-pass filter used for the knock background noise and other smoothed values.">EMA</abbr> <span class="acr">(Exponential Moving Average)</span> weightings. They protect the engine; they do not detect. In the notes <code>KS Safe Discrimination - Max</code> (319) also stays: the magnitude never exceeds 319, and lowering this limit would create exactly the case where the threshold is cut below the noise.</p>
+<p>How this compares with the experiments of the knock thread:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Point</th>
+<th>ROM notes</th>
+<th>NyxOne, turbocharged 2.5 L</th>
+<th>What can be said</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Main lever</td>
+<td>scaling, third in the list</td>
+<td>scaling, first and almost only <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 14, NyxOne</a> <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 30, NyxOne</a></td>
+<td>Both agree that scaling is the fine control. The 10 % step per round is the same <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a>.</td>
+</tr>
+<tr>
+<td>Attenuation and base limits</td>
+<td>first and second in the list</td>
+<td>"impact is limited", no visible difference <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 30, NyxOne</a></td>
+<td>The sources differ. The fold-back is real in the code, and speeps reads it the same way: a base above the threshold "could bring down" the knock threshold <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 10, speeps</a>. Whether the base of a given engine really goes above 25 is what a log of <code>RAM_g_afKS_SafeBase</code> must show first. On speeps's stock 2.0 L it does not <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 12, speeps</a>.</td>
+</tr>
+<tr>
+<td><code>KS Safe Discrimination - Max</code></td>
+<td>keep 319</td>
+<td>raise to 400 <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 13, NyxOne</a></td>
+<td>Raising it stops the clipping, and with it the false knock. But the magnitude cannot pass 319 <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 15, speeps</a>: where noise plus margin is above 319, no combustion can reach the threshold. The detection is switched off in those cells, not repaired.</td>
+</tr>
+<tr>
+<td>Window</td>
+<td>shorten the end by 2° to 4° where needed</td>
+<td>the 2.3 L tables, which start earlier and are shorter, worked where the 2.0 L tables sent the car to HiDet on the first pull <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 11, NyxOne</a></td>
+<td>Consistent: speeps and shifty35 suspect that a longer window collects more noise <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 15, speeps</a> <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 17, shifty35</a>. Not measured.</td>
+</tr>
+<tr>
+<td>Stock retard and HiDet</td>
+<td>keep</td>
+<td>kept, except the listening limits</td>
+<td>Agree.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-tuning"><div class="c-label">Tuning</div><p>A cautious synthesis, level hypothesis <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span>: first log the noise, the base and the threshold. If the base passes the attenuation threshold, apply priorities 1 and 2. Then scaling, +10 % per round, in the cells of the histogram only. Raise <code>KS Safe Discrimination - Max</code> only where the log shows the threshold flat at 319, and treat those cells as cells without knock protection: conservative advance, and listening during the tests.</p>
+</div>
+<h3 id="the-retard-and-hidet-tables-what-to-change-what-to-leave"><span class="secno">4.6</span>The retard and HiDet tables: what to change, what to leave<a class="anchor" href="#the-retard-and-hidet-tables-what-to-change-what-to-leave" aria-label="Link to this section">#</a></h3>
+<p>These tables decide when the ECU is allowed to react and how hard. The stock behaviour is in <a href="knock.html#hidet">Knock detection and HiDet mode</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Address</th>
+<th>Stock</th>
+<th>Reported practice</th>
+<th>What the ROM implies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Knock Listen - Min Load</code></td>
+<td><code>TABLE2D_KR_ListenMinLoad</code> (<code>0x00092E90</code>)</td>
+<td>0.40 at every speed</td>
+<td>Lowered to 0.25 by skyavonee, to cover more of the map <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, speeps</a>. Raised to 0.6 up to 3500 rpm and 0.5 at 4000 rpm on a turbocharged 2.5 L, against false knock at cruise <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, NyxOne</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>Below this load the retard is off and the HiDet accumulator is cleared. Raising it removes the protection there; NyxOne says so himself: it is "basically turning off" the mechanism <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 28, NyxOne</a>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Knock Listen - Min RPM</code></td>
+<td><code>0x000BBCBC</code></td>
+<td>1000 rpm</td>
+<td>1750 rpm, after HiDet on pulling away from a stop <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>Same remark. The stock ROM already asks for a larger KR before counting at low speed (5.6° at 500 rpm, 4.6° at 1000 rpm). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Knock Listen - Max RPM</code></td>
+<td><code>0x000BBCC4</code></td>
+<td>5250 rpm</td>
+<td>7000 to 7500 rpm, widely used <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, IND</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>See <a href="#listen-range">extended listening range</a>.</td>
+</tr>
+<tr>
+<td><code>KR Accumulator - Min KR for Accumulation</code></td>
+<td>axis <code>0x000BBDBC</code>, values <code>0x000BBDF0</code></td>
+<td>5.625° at 500 rpm down to 2.8° from 2500 rpm</td>
+<td>Raised to 3.16° between 2500 and 4000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, NyxOne</a>; raised to 4.57° up to 2000 rpm without effect <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, Symtomatics</a></td>
+<td>KR climbs by steps of 1.70°: 1.7, 3.4, 5.1, 6.8. A value of 3.16° still counts the second step, and 4.57° still leaves 5.1 + 6.8 = 11.9°, above the threshold. Small changes of this table change little. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>KR Accumulator - Exit Delay</code></td>
+<td><code>0x000BBCA9</code></td>
+<td>50 calls</td>
+<td>Kept stock, not understood <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>Length of the window in which rises are added up. Leave. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>High Det Mode - Min Accum KR Required</code></td>
+<td><code>0x000BBCE0</code></td>
+<td>11.25°</td>
+<td>About 6° for a turbocharged engine <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a>; 6 to 8° <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Knock detection strategy – Force induction</a></td>
+<td>At 6°, above 2500 rpm, three steps in a row are enough (3.4 + 5.1 = 8.5°) instead of four. More protection, more false HiDet. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>High Det Mode - Min KR Required</code></td>
+<td><code>0x000BBCDC</code></td>
+<td>7777, never reached</td>
+<td>A value such as 3.2° sends to HiDet on a single event <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a></td>
+<td>The direct path exists and is disabled in stock form. At 3.2° the second step triggers it. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Knock Detected - KR Increment Rate</code></td>
+<td><code>0x000BBCAC</code></td>
+<td>1.70°</td>
+<td>Leave stock: better to kill the knock fast <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a>; a lower value keeps power and loses safety <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>Leave. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>Knock Detected - KR Max</code></td>
+<td><code>TABLE2D_KR_Max_RPM</code> (<code>0x00092E84</code>)</td>
+<td>8°</td>
+<td>Left alone <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>Ceiling of the total retard, not of one event. Leave. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>Timing Restoration - KR Decrement Rate</code></td>
+<td><code>0x00092ED0</code> (listening active), <code>0x00092EE4</code> (inactive)</td>
+<td>0.17° and 0.352° per call</td>
+<td>A higher value gives the advance back sooner <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>Leave: a fast return brings the engine back to the knocking advance sooner. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The rule of the notes holds for the whole group: these tables protect, they do not detect. A false detection is treated where it is made, in the sensor tables. The two listening limits are the exception that the community uses most, and the one with the clearest cost: outside the listening range there is no protection at all.</p>
+<h3 id="listen-range"><span class="secno">4.7</span>Extended listening range<a class="anchor" href="#listen-range" aria-label="Link to this section">#</a></h3>
+<p>A modified calibration can raise <code>Knock Listen - Max RPM</code> (<code>0x000BBCC4</code>) from 5250 rpm, for instance to 7200 rpm. The variables and functions keep their names (<code>RAM_g_bRPM_GE_5250</code>): "maximum listening speed" then means the new value. The listening conditions and the HiDet accumulator simply apply to the wider range. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>Between 5250 and 7200 rpm the valve train is louder. The background noise rises, and the ceiling of 319 can cut the threshold. These speeds are not listened to in the stock ROM, so the factory tables were never validated there. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li>If KR appears only above 5250 rpm, check the noise and the margin there first.</li>
+<li>If the margin is not usable, false detections at high speed raise KR and end in HiDet.</li>
+<li>Going back to a lower limit is the simplest test of this cause.</li>
+</ul>
+<p>The community reports both outcomes. Robert C and IND listen up to the rev limit without false detections on their cars <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, Robert C</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.3, IND</a>; NyxOne does the same "as countless others have done without issue" <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a>. shifty35 recalls why the factory stops: above that speed the engine is too noisy for the sensor to be reliable <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.129, shifty35</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="big-cams"><span class="secno">4.8</span>Big cams and cam timing<a class="anchor" href="#big-cams" aria-label="Link to this section">#</a></h3>
+<p>In a four-cylinder engine, when one cylinder is at its combustion top dead centre, the next one in the firing order is at bottom dead centre. Its intake valve closes a certain number of degrees later, which is the same number of degrees after the top dead centre of the cylinder being listened to. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-timing" id="fig-7"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 238" width="720" height="238" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi243" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha243" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr243" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm243" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="146.6" y1="26" x2="146.6" y2="196" stroke="#e3e6ea"/><text x="146.6" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="208.7" y1="26" x2="208.7" y2="196" stroke="#e3e6ea"/><text x="208.7" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="270.9" y1="26" x2="270.9" y2="196" stroke="#e3e6ea"/><text x="270.9" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="333" y1="26" x2="333" y2="196" stroke="#e3e6ea"/><text x="333" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="395.2" y1="26" x2="395.2" y2="196" stroke="#e3e6ea"/><text x="395.2" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="457.4" y1="26" x2="457.4" y2="196" stroke="#e3e6ea"/><text x="457.4" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="519.5" y1="26" x2="519.5" y2="196" stroke="#e3e6ea"/><text x="519.5" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="581.7" y1="26" x2="581.7" y2="196" stroke="#e3e6ea"/><text x="581.7" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">70</text><line x1="643.8" y1="26" x2="643.8" y2="196" stroke="#e3e6ea"/><text x="643.8" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">80</text><line x1="706" y1="26" x2="706" y2="196" stroke="#e3e6ea"/><text x="706" y="211" font-size="10.5" text-anchor="middle" fill="#5f6770">90</text><line x1="146.6" y1="196" x2="706" y2="196" stroke="#444c56" stroke-width="1.2"/><text x="426.3" y="230" font-size="11.5" text-anchor="middle" fill="#1f2328">Crank angle after the combustion top dead centre (degrees)</text><text x="137.6" y="47" font-size="11" text-anchor="end" fill="#1f2328">Window, usual case</text><rect x="183.9" y="30" width="174" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="270.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">6° to 34°</text><text x="137.6" y="81" font-size="11" text-anchor="end" fill="#1f2328">End of the window, range</text><rect x="339.3" y="64" width="105.7" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="392.1" y="80.5" font-size="10.5" text-anchor="middle" fill="#5f6770">31° to 48°</text><text x="137.6" y="115" font-size="11" text-anchor="end" fill="#1f2328">Valve lands, cam at 0°</text><line x1="146.6" y1="111" x2="706" y2="111" stroke="#e3e6ea"/><path d="M643.8 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="648.8" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">80°</text><text x="137.6" y="149" font-size="11" text-anchor="end" fill="#1f2328">Valve lands, cam at 25°</text><line x1="146.6" y1="145" x2="706" y2="145" stroke="#e3e6ea"/><path d="M488.4 136 V154" stroke="#8f3a2b" stroke-width="2.2"/><text x="493.4" y="148.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">55°</text><text x="137.6" y="183" font-size="11" text-anchor="end" fill="#1f2328">Valve lands, cam at 30°</text><line x1="146.6" y1="179" x2="706" y2="179" stroke="#e3e6ea"/><path d="M457.4 170 V188" stroke="#8f3a2b" stroke-width="2.2"/><text x="462.4" y="182.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">50°</text><line x1="146.6" y1="24" x2="146.6" y2="196" stroke="#7a828c" stroke-dasharray="4 3"/><text x="146.6" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">top dead centre</text></svg></div><figcaption><b>Figure 7.</b> Listening window of one cylinder and the landing of the intake valve of the next cylinder, with long-duration cams. The valve positions assume a closing near 80° after bottom dead centre with the cam at rest; they are an estimate, not a measurement. Advancing the cam brings the landing towards the end of the window.</figcaption></figure>
+<ul>
+<li>With the long cams studied in the notes, the intake closes about 14.5° later than stock, near 80° after bottom dead centre with the cam at rest. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>With 25° to 30° of cam advance this closing comes close to the end of the window, which lies 34° to 46° after top dead centre at high load. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>The shock of the valve on its seat can then be read as knock.</li>
+<li><strong>Signature:</strong> the false detections appear or disappear with the cam angle, at the same speed and load.</li>
+<li><strong>Remedy:</strong> shorten <code>KS Capture End</code> in those cells, rather than raise the scaling.</li>
+</ul>
+<p>The intake flaps are a second mechanical suspect, reported once: on a 2.5 L with big cams, all the KR fell in the speed range where the flaps are in their long-runner position, with an audible rattle from them <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.78, shifty35</a>. <code>g_bIMTV_Switch_Status</code> (<code>0xFFFF9FD8</code>) logged next to KR tests this. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="swap"><span class="secno">4.9</span>Points for a 2.5 L<a class="anchor" href="#swap" aria-label="Link to this section">#</a></h3>
+<p>The assumption here is a swap where <code>FLOAT_1998_cm3_ENGINE_DISPLACEMENT</code> (<code>0x000C93D8</code>) is set to 2488 and <code>IPW_Base</code> is multiplied by 1.245. The consequences for load and fuel, including <code>Load_Limit</code>, are in <a href="load-scaling.html">Load scaling</a> and <a href="tuning-displacement.html">Displacement change</a>.</p>
+<ul>
+<li><strong>Load axis.</strong> <code>RAM_g_fLoad_Normalized</code> then equals the real load of the 2.5 L. All the knock tables read the same row as a 2.0 L at the same filling. The load thresholds keep their meaning: <code>Knock Listen - Min Load</code> (0.40); <code>RAM_g_bLoad_GE_0375</code> (the fixed retard applied on a sensor fault is halved below 0.375); the rows 0.5 to 1.0 of the base and attenuation tables. No row offset has to be compensated. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><strong>What still changes.</strong> At the same normalised load each cylinder burns about 25 % more mixture, and the bore is larger. The vibration, hence <code>RAM_g_fKS_Mag</code>, is higher on average in the same cells. The adaptive noise estimate absorbs this, provided the base is not held down by <code>KS Safe Base - Max</code> and the attenuation. Priorities 1 and 2 above matter all the more. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Spark advance.</strong> The advance tables are read with the same load. At the same filling a 2.5 L often tolerates a little less advance than a 2.0 L. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The Low-Det and High-Det spark tables are the first lever against real knock; the sensitivity of the sensor must not compensate. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>Listening window.</strong> The longer stroke (100 mm against 83.1 mm) moves the combustion angle only slightly. The window of 6° to 34° after top dead centre remains suitable; only its end needs watching, because of the valve closing. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Knock frequency.</strong> For a bore of 89 mm against 87.5 mm the first resonance goes from about 6.4 to 6.25 kHz. This is negligible, and no frequency setting is accessible on this path. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Sensor.</strong> Respect the tightening torque and the intended place on the block. A loose sensor, or one mounted on another boss, changes the magnitude completely, and the starting noise estimate too (<code>RAM_g_afKS_Background</code> starts at 10 in <code>KS_ISR_Init</code>). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<p>The community has the same concern and no factory data to settle it: speeps and others looked for the knock tables of a real 2.5 L calibration without finding them, because that engine uses another ECU <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.47, speeps</a> <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 1, NyxOne</a>. The sensor itself carries the same part number on the 2.0 L and the 2.5 L <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.43, dynotronics1</a>. Reported spark values for a 2.5 L are in the <a href="#cross-check">cross-check</a>.</p>
+<h2 id="limits"><span class="secno">5</span>Limits and risks<a class="anchor" href="#limits" aria-label="Link to this section">#</a></h2>
+<ul>
+<li><strong>Knock breaks engines.</strong> One owner reports a cracked ring land on a stock 2.5 L at 10 psi of boost with about 12° of advance, after a tank of doubtful fuel, with the 2.0 L knock tables in place <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.15, BPalmblad</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> The knock retard is a net with holes: it is one value for four cylinders, it is blind outside the listening range, and it is only as good as its threshold.</li>
+<li><strong>Blind zones.</strong> Stock: below 1000 rpm, above 5250 rpm, below load 0.40, with the coolant below 70 °C, the ECU neither listens nor retards <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. Full-load runs on a cold engine have no protection.</li>
+<li><strong>Blind cells.</strong> Wherever the noise plus the margin exceeds 319, a threshold raised above 319 cannot be reached <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>.</li>
+<li><strong>Past MBT.</strong> With a very knock-resistant fuel the engine does not warn. The guide reports hearsay that knock on ethanol-rich fuel is followed by damage <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Timing limits (Knock and MBT)</a>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Load changes move the cell.</strong> Lowering a <code>Load_Scaling</code> factor, or changing the displacement constant, makes the ECU read a lower load, where the advance is larger <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>. Fix the load before the spark, and recheck the spark after any change of the load model.</li>
+<li><strong>A run in HiDet is not comparable.</strong> HiDet lasts until the next restart on a hot engine <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span>.</li>
+<li><strong>The measurement is noisy.</strong> A gain of 1 % is smaller than the effect of temperature or wind on a road run.</li>
+<li><strong>The road.</strong> Full-load runs to the rev limit mean high speeds; the guide asks for a private road or a dynamometer <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Before you start</a>.</li>
+<li><strong>Untested procedures.</strong> The proposals of the notes for the sensor tables and for the cams are deduced from the code. They have not been validated on a car.</li>
+</ul>
+<h2 id="cross-check"><span class="secno">6</span>Cross-check<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The sources are the guide by NyxOne, the main forum thread, and the knock thread. Most reports come from modified cars; the car is named where it matters. The stock values are those of LFH9EE.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Order of the spark computation</td>
+<td>Target minus heat retard; cap = limit + cam addition + power compensation; the smaller of the two; minus the retards; plus cold and <abbr title="Exhaust Gas Recirculation — Recirculating part of the exhaust into the intake to reduce emissions and knock.">EGR</abbr> <span class="acr">(Exhaust Gas Recirculation)</span> advance; cylinder trims at the end <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> How to calculate Spark or ignition timing</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.114, speeps</a></td>
+<td>Target, cap with <code>Spark Limit</code> plus <code>Spark Limit - VCT Add</code>, minus the retards, rate limit, cylinder trims. Heat retard, cold and EGR advance are not traced in the notes.</td>
+<td>Agrees on the structure; three corrections not traced; the rate limit is not in the sources</td>
+</tr>
+<tr>
+<td>Choice of the target table</td>
+<td>By commanded lambda against a threshold; 0.94 is a good value to keep <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Sparks maps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, speeps</a></td>
+<td><code>Spark Target - High Fuel Demand Lambda Threshold</code> (<code>0x000CE390</code>) = 0.94. The rule itself is inferred from the names.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Choice of the limit table</td>
+<td>By the open-loop conditions (pedal and load), not by the lambda threshold; the two names were once exchanged <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.70, speeps</a></td>
+<td>A function selects the limit; the notes do not give the condition. Stock <abbr title="Open Loop — Fuel control without oxygen-sensor feedback.">OL</abbr> <span class="acr">(Open Loop)</span> and <abbr title="Closed Loop — Fuel control using oxygen-sensor feedback.">CL</abbr> <span class="acr">(Closed Loop)</span> tables are identical.</td>
+<td>Open; without effect on a stock ROM</td>
+</tr>
+<tr>
+<td>Limit below the target</td>
+<td>The target can be above the limit; the cam addition lets the ECU raise the cap <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, speeps</a>; seen at light load, the reverse at high load <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.69, vteckiller2000</a></td>
+<td>48.8° against 41.3° at 3000 rpm and load 0.25; 15.3° against 22.2° at full load.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Cam addition to the limit</td>
+<td>Applies when the cam angle is above about 5° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.69, speeps</a>; 1.8° at 6000 rpm and load 1 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.126, speeps</a></td>
+<td>0 to 4°; 1.8° at 6000 rpm full load. The code tests no angle: the gate is the cam control state, with its warm-up ramp.</td>
+<td>Agrees on the value; differs on the 5° condition</td>
+</tr>
+<tr>
+<td>Hard maximum of the advance</td>
+<td>A limiter at 50° is seen on one car; a "max advance" setting exists in another definition <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.115, Scott02</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.114, speeps</a></td>
+<td>Not in the notes. The stock target and limit tables contain values up to 59.9° and 54.9°.</td>
+<td>Not found in the ROM notes; open</td>
+</tr>
+<tr>
+<td>How to find the best advance</td>
+<td>Advance until the power stops rising or knock appears, then remove 2° <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning WOT</a></td>
+<td>Same logic in the notes, with a margin of 1 to 2°; not tried on a car.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Small steps, small zones</td>
+<td>"go small, go slow" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a>; work through small areas <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.16, speeps</a></td>
+<td>Nothing to compare: a method, not a mechanism.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Stock spark and octane</td>
+<td>The stock engine was developed for 87 to 91 octane; Low-Det is the high-octane set and High-Det the low-octane set <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>At full load the High-Det target is 2.5° to 11° below the Low-Det target. The link with an octane number is not in the ROM.</td>
+<td>Agrees on the structure</td>
+</tr>
+<tr>
+<td>No learnt spark correction</td>
+<td>Nothing is stored between drives; the HiDet flag does not persist <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.93, vteckiller2000</a></td>
+<td>KR is an integrator in <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span>; HiDet is cleared at every start.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Best advance of a stock 2.5 L at full load</td>
+<td>About 24° to 25°, reachable on 91 to 93 octane <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Spark base – High fuel request – Low det</a>; "at or close to 16-17" in a comment on a turbocharged log <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.129, NyxOne</a></td>
+<td>Not applicable: the stock ROM is a 2.0 L, whose full-load target is 15.3° at 3000 rpm and 20.7° at 7000 rpm.</td>
+<td>The two source values differ; one concerns a boosted engine</td>
+</tr>
+<tr>
+<td>Advance on a boosted engine, 91 octane</td>
+<td>Start near 10°, add 1° at a time with KR logged; about 12° at mid speed, mid-teens at the rev limit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.77, vteckiller2000</a></td>
+<td>Not applicable to the stock engine.</td>
+<td>Reported, another engine</td>
+</tr>
+<tr>
+<td>2.5 L with big cams</td>
+<td>At MBT with almost 10° less than a stock 2.5 L that knocked on track between 4000 and 6000 rpm <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.86, shifty35</a></td>
+<td>Not applicable.</td>
+<td>Reported, another engine</td>
+</tr>
+<tr>
+<td>KR step and ladder</td>
+<td>1.70, 3.4, 5.1, 6.8 <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a>; the step is a multiple applied according to the magnitude of the event <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a></td>
+<td>A fixed 1.70° per call while the flag is set; the magnitude plays no part.</td>
+<td>Agrees on the ladder; differs on the role of the magnitude</td>
+</tr>
+<tr>
+<td>HiDet after small KR</td>
+<td>Seen after 1.76 then 3.52 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.24, speeps</a>, after three events of 3° <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, speeps</a>, on a bone-stock car too <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, Symtomatics</a>; explained by the slow sampling</td>
+<td>The accumulator adds the KR reached: three or four close steps are enough.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>What sets HiDet</td>
+<td>Accumulated KR, or a knock sensor fault; the 7777 threshold is never reached <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.23, speeps</a></td>
+<td>Same three conditions.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Accumulator reset</td>
+<td>Returns to 0 when KR is not above the threshold and rising <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a></td>
+<td>Returns to 0 when a window of 50 calls expires without a counted rise.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>HiDet threshold for a turbo</td>
+<td>About 6°: 1.7 + 3.5 does not trigger, 3.5 + 5.2 does <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a></td>
+<td>The first step is never counted above 2500 rpm (1.70 is below 2.8). At 6°, 3.4 + 5.1 triggers.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Fold-back of the base</td>
+<td>Above a "fold" value the base folds back, the more so the higher it is <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a>; "impact is limited" <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 30, NyxOne</a></td>
+<td>Effective base = 2 x threshold - base: 33 gives 17.</td>
+<td>Agrees with speeps; the practical weight is disputed</td>
+</tr>
+<tr>
+<td>Raising <code>Discrimination - Max</code> to 400</td>
+<td>Cures the false knock of a boosted 2.5 L <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 14, NyxOne</a>; the magnitude stops at 319 = 255 + 64 <a class="src src-knock" href="sources.html#src-knock" title="forum.miata.net thread 787239, NC Knock Detection deciphered"><b>Knock thread</b> post 15, speeps</a></td>
+<td>Both facts are in the code. Together they mean that the cells above 319 are no longer protected.</td>
+<td>Agrees on the cause; the side effect is not stated in the sources</td>
+</tr>
+<tr>
+<td>Listening limits</td>
+<td>1000 and 5250 rpm, load 0.40; raising the maximum to 7500 rpm is common <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a></td>
+<td>Same stock values, with hysteresis. Above 5250 rpm the tables were never used by the factory.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td><code>Min KR for Accumulation</code></td>
+<td>Raising it makes accumulation less likely <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock retard (KR)</a>; raising it did not help on one car <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.113, Symtomatics</a></td>
+<td>The ladder of 1.70° steps makes small changes of this table nearly neutral.</td>
+<td>Agrees with the second report</td>
+</tr>
+<tr>
+<td>"Exceeded Count"</td>
+<td>Considered as a way to trigger sooner, 24 to 12 <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.87, NyxOne</a>; later held for a start-up timer <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> KS Safe Discrimination – Exceeded Count</a></td>
+<td>A start-up inhibit of 24 calls.</td>
+<td>Agrees with the later reading</td>
+</tr>
+<tr>
+<td>Window for a 2.5 L</td>
+<td>Start a little earlier, last a little less; a guess of 5° for 25° everywhere <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning – Knock Window</a></td>
+<td>Stock: start 3° to 12°, length 28° to 36°. The notes propose 2° to 4° less, only where the cam angle matters.</td>
+<td>Same direction; amounts differ; neither is measured</td>
+</tr>
+<tr>
+<td>Is the 2.0 L detection enough for a 2.5 L?</td>
+<td>"rather over-sensitive than deaf" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.126, AlexE</a>; not enough to save an engine from bad fuel <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.15, BPalmblad</a></td>
+<td>The threshold follows the noise of each cylinder, up to the limits of the base and of 319.</td>
+<td>The sources differ; the ROM explains both cases</td>
+</tr>
+<tr>
+<td>Light KR at cruise</td>
+<td>Normal now and then on a naturally aspirated engine; linked to the EGR advance <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.41, speeps</a></td>
+<td>The stock ROM listens only above load 0.40. <code>Spark EGR Advance</code> holds 0 to 15°. Its place in the chain is not traced.</td>
+<td>Plausible; not proven</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community and the ROM agree on the shape of the spark chain and on the knock ladder. The ROM adds numbers that change the method: at light load the limit drives, at full load the limit leaves only about 2° of room, and a KR jump of several steps is one event seen several times. On the sensor, two disagreements remain open between sources: whether the attenuation matters in practice, and what raising the ceiling to 400 really does. The ROM answers the second (it removes the detection where the noise is high) and gives the measurement that would answer the first (a log of the adaptive base).</p>
+</div>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Place of <code>System Heat Retard</code>, <code>Spark Cold Advance</code> and <code>Spark EGR Advance</code> in the chain, and which condition selects <code>Spark Limit | OL</code> or <code>CL</code>. The sources describe them; the notes have not traced them. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Existence and value of an absolute maximum of the advance (50° is reported on one car). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Real period of the periodic task, hence the duration in seconds of the hold (40 calls), of the accumulation window (50 calls), and the number of steps per real knock. A timed log of <code>RAM_g_fKR_Retard</code> settles it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Whether the adaptive base of a noisy engine really passes the attenuation threshold. A log of <code>RAM_g_afKS_SafeBase</code> and <code>RAM_g_fKS_SafeBaseEff_Cur</code> settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Why one step of KR appears at gear changes and on lift-off on the turbocharged 2.5 L, when the code makes the detection less sensitive in transients. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Effect of a shorter window on the magnitude: expected, since the signal is integrated over the window, but not measured. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Valve landing angle with long cams, and link between the event index and the physical cylinder: both are needed to confirm the valve-noise hypothesis. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>None of the procedures of this chapter has been validated on a dynamometer in the notes. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="tuning-fuel.html"><span>Previous</span>Fuel: injectors, air-flow meter, load scaling and mixture targets</a><a class="next" href="tuning-vct.html"><span>Next</span>Cam timing, intake flaps and manual blending</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#the-best-advance">The best advance</a></li><li><a href="#what-moves-the-best-advance">What moves the best advance</a></li><li><a href="#two-different-jobs">Two different jobs</a></li></ul></li><li><a href="#tables">Which tables carry the advance</a><ul><li><a href="#the-order-of-the-computation">The order of the computation</a></li><li><a href="#the-tables-and-their-stock-content">The tables and their stock content</a></li></ul></li><li><a href="#method-spark">Method for the spark</a><ul><li><a href="#when-the-spark-tables-are-the-right-tool">When the spark tables are the right tool</a></li><li><a href="#what-to-log">What to log</a></li><li><a href="#full-load-step-by-step">Full load, step by step</a></li><li><a href="#measuring-the-effect">Measuring the effect</a></li><li><a href="#manual-blending-of-spark">Manual blending of spark</a></li><li><a href="#cruise-cells">Cruise cells</a></li></ul></li><li><a href="#method-knock">Method for the knock strategy</a><ul><li><a href="#knock-log">Reading a knock log</a></li><li><a href="#real-knock-or-false-knock">Real knock or false knock?</a></li><li><a href="#the-knock-margin">The knock margin</a></li><li><a href="#the-knock-sensor-tables-what-each-one-does">The knock sensor tables: what each one does</a></li><li><a href="#making-the-detection-reliable-but-less-sensitive">Making the detection reliable but less sensitive</a></li><li><a href="#the-retard-and-hidet-tables-what-to-change-what-to-leave">The retard and HiDet tables: what to change, what to leave</a></li><li><a href="#listen-range">Extended listening range</a></li><li><a href="#big-cams">Big cams and cam timing</a></li><li><a href="#swap">Points for a 2.5 L</a></li></ul></li><li><a href="#limits">Limits and risks</a></li><li><a href="#cross-check">Cross-check</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

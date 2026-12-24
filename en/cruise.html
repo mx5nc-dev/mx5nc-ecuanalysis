@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cruise control · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/cruise.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu"><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions" open><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html" class="cur">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 4 · Functions › Torque and throttle</div>
+<h1>Cruise control</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>Cruise control holds a vehicle speed chosen by the driver. It compares the speed with a target and asks the engine for more or less torque. In this <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> its output is a virtual accelerator pedal position; the usual torque and throttle code does the rest.</li>
+<li>The four buttons of the steering wheel switch share one wire, through a resistor ladder. Each button gives its own voltage. The ECU cuts the voltage range into five bands, with thresholds at 0.55, 2.05, 3.6 and 4.55 V.</li>
+<li>A button counts only when it is seen on two consecutive calls. ON/OFF toggles a latch kept in battery-backed memory. SET and RES act only on a new press, with the latch on and the system armed.</li>
+<li>The system arms above 27 km/h and ignores the buttons below 22.5 km/h. The target speed stays between 27 and 200 km/h, or 100 km/h when one flag is set.</li>
+<li>A voltage that stays below 4.55 V for 15000 calls sets the fault P0564, without lighting the warning lamp.</li>
+<li>The virtual pedal is published in <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> frames <code>0x201</code> and <code>0x4EC</code>. Several names that contain "CC" in the annotated code belong to another analogue input and have nothing to do with the cruise control.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="a-speed-loop-that-asks-for-torque"><span class="secno">1.1</span>A speed loop that asks for torque<a class="anchor" href="#a-speed-loop-that-asks-for-torque" aria-label="Link to this section">#</a></h3>
+<p>On a flat road at steady speed, the engine torque just balances the air drag and the rolling resistance. On a climb more torque is needed; on a descent, less. A driver keeps the speed by moving the pedal. Cruise control does the same thing with a feedback loop:</p>
+<ol>
+<li>measure the vehicle speed;</li>
+<li>compare it with the target speed: the difference is the error;</li>
+<li>ask for more torque when the car is too slow, less when it is too fast.</li>
+</ol>
+<figure class="fig fig-flow" id="fig-1"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 787.7 410" width="787.7" height="410" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi171" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha171" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr171" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm171" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M202 29 L295.8 29" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><path d="M393.8 52 L393.8 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><path d="M202 109 L295.8 109" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><path d="M393.8 132 L393.8 166" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><path d="M585.7 189 L491.8 189" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><path d="M393.8 212 L393.8 246" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><path d="M393.8 292 L393.8 326" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><path d="M585.7 349 L491.8 349" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><path d="M295.8 349 L110 349 Q104 349 104 343 L104 132" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi171)"/><rect x="6" y="6" width="196" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Driver</text><text x="104" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">SET, RES, CANCEL buttons</text><rect x="295.8" y="6" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="393.8" y="33" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Target speed</text><rect x="6" y="86" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="104" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Vehicle speed</text><text x="104" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">measured and filtered</text><polygon points="309.8,86 477.8,86 491.8,109 477.8,132 309.8,132 295.8,109" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="393.8" y="106.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Error</text><text x="393.8" y="120.2" font-size="11" text-anchor="middle" fill="#5f6770">target minus vehicle speed</text><rect x="585.7" y="166" width="196" height="46" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="683.7" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Brake, clutch, neutral,</text><text x="683.7" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">CANCEL, fault</text><rect x="295.8" y="166" width="196" height="46" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="393.8" y="186.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Controller</text><text x="393.8" y="200.2" font-size="11" text-anchor="middle" fill="#5f6770">gain chosen by gear</text><rect x="295.8" y="246" width="196" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="393.8" y="266.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Throttle and engine</text><text x="393.8" y="280.2" font-size="11" text-anchor="middle" fill="#5f6770">torque</text><rect x="295.8" y="326" width="196" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="393.8" y="346.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Vehicle</text><text x="393.8" y="360.2" font-size="11" text-anchor="middle" fill="#5f6770">mass, drag</text><rect x="585.7" y="326" width="196" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="683.7" y="346.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Road</text><text x="683.7" y="360.2" font-size="11" text-anchor="middle" fill="#5f6770">slope, wind</text><text x="538.7" y="184" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">stops the loop</text><text x="399.8" y="232.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">pedal equivalent</text><rect x="8" y="386" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="396" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="386" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="135.4" y="396" font-size="10" fill="#5f6770">RAM variable</text><rect x="214.7" y="386" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="244.7" y="396" font-size="10" fill="#5f6770">sensor / input</text><rect x="326.1" y="386" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="356.1" y="396" font-size="10" fill="#5f6770">actuator / output</text><polygon points="453.7,386 471.7,386 474.7,392 471.7,398 453.7,398 450.7,392" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="480.7" y="396" font-size="10" fill="#5f6770">condition</text><rect x="540" y="386" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="570" y="396" font-size="10" fill="#5f6770">key step</text><rect x="627.4" y="386" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="657.4" y="396" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 1.</b> A cruise control is a feedback loop on the vehicle speed. The controller output takes the place of the driver's foot; anything that must stop the loop at once acts on the controller.</figcaption></figure>
+<p>Two details matter in practice.</p>
+<ul>
+<li><strong>The correction depends on the gear.</strong> The same pedal movement accelerates the car much more in third gear than in sixth. A controller with one fixed gain would be nervous in low gears or lazy in high gears. The ECU therefore reads its gains in tables indexed by the gear.</li>
+<li><strong>The output is a demand, not an actuator command.</strong> The controller does not move the throttle itself. It produces a number that means "as if the pedal were pressed this much". The rest of the engine control treats it like a pedal: torque request, throttle angle, fuel, spark. All the protections of the normal path stay in place.</li>
+</ul>
+<div class="callout c-example"><div class="c-label">Example</div><p>The target is 100 km/h. The road starts to climb and the speed falls to 98 km/h. The error is 2 km/h: the controller raises the pedal equivalent, the throttle opens, the torque rises and the speed comes back. On the following descent the error changes sign and the pedal equivalent goes down, to zero if needed. The engine can hold back with a closed throttle; this system does not apply the brakes.</p>
+</div>
+<h3 id="several-buttons-on-one-wire"><span class="secno">1.2</span>Several buttons on one wire<a class="anchor" href="#several-buttons-on-one-wire" aria-label="Link to this section">#</a></h3>
+<p>The switch has four buttons: ON/OFF, CANCEL, SET/- and RES/+. One wire per button would need four ECU inputs. A resistor ladder needs one.</p>
+<p>Inside the ECU a resistor pulls the wire up to 5 V. Each button connects the wire to ground through a different resistance. The pull-up resistor and the button resistor form a voltage divider: the smaller the button resistor, the lower the voltage. The ECU measures the voltage with its analogue-to-digital converter and knows which button is pressed.</p>
+<figure class="fig fig-svg" id="fig-2"><div class="fig-body"><svg width="760" height="290" class="dg dg-free" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" viewBox="0 0 760 290">
+  <rect x="20" y="16" width="232" height="256" rx="6" fill="#f3f4f6" stroke="#444c56"/>
+  <text x="32" y="36" font-size="12" font-weight="600" fill="#1f2328">Inside the ECU</text>
+  <text x="150" y="62" font-size="12" text-anchor="middle" fill="#1f2328">5 V</text>
+  <line x1="150" y1="68" x2="150" y2="84" stroke="#444c56" stroke-width="1.4"/>
+  <rect x="142" y="84" width="16" height="44" fill="#ffffff" stroke="#444c56" stroke-width="1.4"/>
+  <text x="134" y="110" font-size="11" text-anchor="end" fill="#5f6770">pull-up resistor</text>
+  <line x1="150" y1="128" x2="150" y2="196" stroke="#444c56" stroke-width="1.4"/>
+  <circle cx="150" cy="156" r="3" fill="#444c56"/>
+  <rect x="80" y="196" width="140" height="44" rx="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.4"/>
+  <text x="150" y="215" font-size="11.5" text-anchor="middle" fill="#1f4e79">A/D converter</text>
+  <text x="150" y="230" font-size="11" text-anchor="middle" fill="#1f4e79">channel AN25</text>
+  <line x1="150" y1="156" x2="672" y2="156" stroke="#444c56" stroke-width="1.4"/>
+  <circle cx="252" cy="156" r="3.5" fill="#ffffff" stroke="#444c56" stroke-width="1.4"/>
+  <text x="260" y="174" font-size="11" fill="#5f6770">terminal 1AQ</text>
+  <text x="506" y="92" font-size="11.5" text-anchor="middle" fill="#1f2328">no button pressed: about 5.0 V</text>
+  <g font-size="11.5" text-anchor="middle" fill="#1f2328">
+    <text x="342" y="126">ON/OFF</text>
+    <text x="452" y="126">CANCEL</text>
+    <text x="562" y="126">SET/-</text>
+    <text x="672" y="126">RES/+</text>
+  </g>
+  <g font-size="11" text-anchor="middle" fill="#1f4e79">
+    <text x="342" y="142">about 0 V</text>
+    <text x="452" y="142">about 1.1 V</text>
+    <text x="562" y="142">about 3.1 V</text>
+    <text x="672" y="142">about 4.2 V</text>
+  </g>
+  <g stroke="#444c56" stroke-width="1.4" fill="none">
+    <line x1="342" y1="156" x2="342" y2="170"/>
+    <line x1="342" y1="194" x2="354" y2="172"/>
+    <line x1="342" y1="194" x2="342" y2="252"/>
+    <line x1="452" y1="156" x2="452" y2="170"/>
+    <line x1="452" y1="194" x2="464" y2="172"/>
+    <line x1="452" y1="194" x2="452" y2="206"/>
+    <rect x="444" y="206" width="16" height="32" fill="#ffffff"/>
+    <line x1="452" y1="238" x2="452" y2="252"/>
+    <line x1="562" y1="156" x2="562" y2="170"/>
+    <line x1="562" y1="194" x2="574" y2="172"/>
+    <line x1="562" y1="194" x2="562" y2="206"/>
+    <rect x="554" y="206" width="16" height="32" fill="#ffffff"/>
+    <line x1="562" y1="238" x2="562" y2="252"/>
+    <line x1="672" y1="156" x2="672" y2="170"/>
+    <line x1="672" y1="194" x2="684" y2="172"/>
+    <line x1="672" y1="194" x2="672" y2="206"/>
+    <rect x="664" y="206" width="16" height="32" fill="#ffffff"/>
+    <line x1="672" y1="238" x2="672" y2="252"/>
+    <line x1="342" y1="252" x2="672" y2="252"/>
+    <line x1="506" y1="252" x2="506" y2="262"/>
+    <line x1="494" y1="262" x2="518" y2="262"/>
+    <line x1="499" y1="267" x2="513" y2="267"/>
+    <line x1="503" y1="272" x2="509" y2="272"/>
+  </g>
+  <g fill="#444c56">
+    <circle cx="342" cy="170" r="2.6"/><circle cx="342" cy="194" r="2.6"/>
+    <circle cx="452" cy="170" r="2.6"/><circle cx="452" cy="194" r="2.6"/>
+    <circle cx="562" cy="170" r="2.6"/><circle cx="562" cy="194" r="2.6"/>
+    <circle cx="672" cy="170" r="2.6"/><circle cx="672" cy="194" r="2.6"/>
+  </g>
+  <g font-size="11" fill="#5f6770">
+    <text x="352" y="226">no resistor</text>
+    <text x="468" y="226">small</text>
+    <text x="578" y="226">medium</text>
+    <text x="688" y="226">large</text>
+    <text x="524" y="271">ground</text>
+  </g>
+</svg></div><figcaption><b>Figure 2.</b> Principle of a resistor ladder (illustrative sketch: the real arrangement and the resistor values of the switch are not in the sources). With no button pressed the wire sits at 5 V. Each button pulls it down to its own voltage; the values shown are the nominal ones of the workshop manual.</figcaption></figure>
+<pre><code class="language-text">V = 5 V x R_button / (R_pull-up + R_button)
+
+R_button = 0          gives 0 V          (ON/OFF)
+R_button = R_pull-up  gives 2.5 V
+no button             gives 5 V          (nothing connected)
+</code></pre>
+<p>Real resistors have tolerances and real contacts have some resistance, so the ECU does not look for exact voltages. It cuts the range into bands and places the limits about half-way between two neighbouring nominal voltages.</p>
+<p>Two properties make this arrangement safe:</p>
+<ul>
+<li><strong>A broken wire does nothing.</strong> With the wire cut, the input sits at 5 V, which is the "no button" state.</li>
+<li><strong>A short to ground is detected.</strong> The input then sits at 0 V, the ON/OFF state. One toggle occurs, then nothing more, because the ECU reacts to new presses and not to a level. If the voltage stays low for a long time the ECU stores a fault.</li>
+</ul>
+<p>A mechanical contact also bounces, and the converter can sample the wire in the middle of a change. The ECU therefore asks to see the same band twice in a row before it believes a press. This is called debouncing.</p>
+<h3 id="why-brake-and-clutch-must-cancel-at-once"><span class="secno">1.3</span>Why brake and clutch must cancel at once<a class="anchor" href="#why-brake-and-clutch-must-cancel-at-once" aria-label="Link to this section">#</a></h3>
+<p>A speed loop is stubborn: it pushes until the speed matches the target. Two situations make this dangerous.</p>
+<ul>
+<li><strong>The driver brakes.</strong> The car slows down, the error grows and the controller asks for more torque, against the brakes. The loop must be stopped the instant the pedal moves, before any speed change is seen.</li>
+<li><strong>The clutch is pressed, or the gearbox is in neutral.</strong> The engine is disconnected from the wheels. The car slows down, the controller opens the throttle, and an engine without load races to its speed limiter within a second.</li>
+</ul>
+<p>In both cases stopping the loop is not enough. It must stay stopped: the target is kept in memory, but the control starts again only when the driver presses RES. For the same reason the system has a main switch, a minimum speed, and reacts to button presses, never to a held level.</p>
+<h2 id="implementation"><span class="secno">2</span>What the ECU does<a class="anchor" href="#implementation" aria-label="Link to this section">#</a></h2>
+<h3 id="chain"><span class="secno">2.1</span>The chain<a class="anchor" href="#chain" aria-label="Link to this section">#</a></h3>
+<p>The cruise function starts at the stalk switch and ends in a virtual pedal value. There is no direct throttle command. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-3"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 717.2 814.5" width="717.2" height="814.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi172" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha172" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr172" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm172" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M106 65 L106 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M106 158 L106 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M106 251 L106 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M206 221.5 L258.6 221.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M358.6 65 L358.6 99" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M358.6 158 L358.6 192" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M358.6 251 L358.6 285" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M358.6 357.5 L358.6 391.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M358.6 450.5 L358.6 484.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M206 514 L258.6 514" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M511.2 514 L458.6 514" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M358.6 543.5 L358.6 577.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M258.6 613.8 L112 613.8 Q106 613.8 106 619.8 L106 684" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><path d="M458.6 613.8 L605.2 613.8 Q611.2 613.8 611.2 619.8 L611.2 684" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi172)"/><rect x="6" y="6" width="200" height="59" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="32.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stalk switch</text><text x="106" y="46.8" font-size="11" text-anchor="middle" fill="#5f6770">resistor ladder, terminal 1AQ</text><rect x="6" y="99" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="106" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Converter channel AN25</text><text x="106" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_wSCCS_Sensor_ADC</text><text x="106" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4CA6</text><rect x="6" y="192" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="106" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Voltage</text><text x="106" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_SCCS_Voltage_Scale</text><text x="106" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002C8FC</text><rect x="6" y="285" width="200" height="72.5" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="106" y="305" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Stuck input: P0564</text><text x="106" y="319" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_SCCS_StuckInput_DTC_P0564_</text><text x="106" y="332.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">Check</text><text x="106" y="346" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002814C</text><rect x="258.6" y="6" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="358.6" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Vehicle speed</text><text x="358.6" y="40" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">g_fCC_ActualSpeed</text><text x="358.6" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF660C</text><rect x="258.6" y="99" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="358.6" y="119" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cut-off and arming</text><text x="358.6" y="133" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_ForceOff_Update</text><text x="358.6" y="146.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_Armed_Update</text><rect x="258.6" y="192" width="200" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="358.6" y="212" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Button decoding</text><text x="358.6" y="226" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_SwitchDecode_ButtonState</text><text x="358.6" y="239.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002C920</text><rect x="258.6" y="285" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="358.6" y="318.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Requests</text><text x="358.6" y="332.5" font-size="11" text-anchor="middle" fill="#5f6770">SET, RES, hold timers, resume</text><rect x="258.6" y="391.5" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="358.6" y="411.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Target speed</text><text x="358.6" y="425.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_TargetSpeed_Update</text><text x="358.6" y="439" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00028750</text><rect x="6" y="484.5" width="200" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="6" y="484.5" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="108" y="504.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Tables by gear</text><text x="108" y="518.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_GearIndex_Select</text><text x="108" y="532" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002BD60</text><rect x="258.6" y="484.5" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="358.6" y="504.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Virtual pedal</text><text x="358.6" y="518.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_APP_Output_Compute</text><text x="358.6" y="532" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_APP_Control_Compute</text><rect x="511.2" y="484.5" width="200" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="611.2" y="504.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Enable and state</text><text x="611.2" y="518.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_Enabled_Update</text><text x="611.2" y="532" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CC_State_Update</text><rect x="258.6" y="577.5" width="200" height="72.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="358.6" y="597.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pedal equivalent</text><text x="358.6" y="611.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_fCruise_</text><text x="358.6" y="625" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">PedalEquivalentSrc</text><text x="358.6" y="638.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF586C</text><rect x="6" y="684" width="200" height="72.5" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="106" y="704" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN frames 0x201, 0x4EC</text><text x="106" y="718" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CAN_</text><text x="106" y="731.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">UpdateCruisePedalEquivalent</text><text x="106" y="745" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0002A6B2</text><rect x="511.2" y="684" width="200" height="72.5" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="611.2" y="724.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Torque and throttle code</text><text x="364.6" y="178.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">armed</text><text x="484.9" y="509" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">active</text><rect x="8" y="770.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="780.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="770.5" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="770.5" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="780.5" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="770.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="780.5" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="770.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="780.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="770.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="477.5" y="780.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="572.1" y="770.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="602.1" y="780.5" font-size="10" fill="#5f6770">other module</text><rect x="8" y="790.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="38" y="800.5" font-size="10" fill="#5f6770">key step</text><rect x="95.4" y="790.5" width="24" height="12" rx="3" fill="#faf2f0" stroke="#8f3a2b" stroke-width="1.5"/><text x="125.4" y="800.5" font-size="10" fill="#5f6770">fault / protection</text></svg></div><figcaption><b>Figure 3.</b> The cruise control chain. Left: reading the stalk switch. Middle: logic, from the buttons to the target speed and the virtual pedal. The result is used by the torque and throttle code and sent on the CAN bus.</figcaption></figure>
+<h3 id="stalk"><span class="secno">2.2</span>Reading the stalk switch<a class="anchor" href="#stalk" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Where</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stalk switch, resistor ladder</td>
+<td>ECU terminal 1AQ</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Analogue input</td>
+<td>channel AN25, pin 114 of the microcontroller, register <code>ADDR25</code> (<code>0xFFFFF842</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Copy of the conversion result</td>
+<td><code>RAM_g_wSCCS_Sensor_ADC</code> (<code>0xFFFF4CA6</code>), read as <abbr title="Data Identifier — Number selecting a data item in service 0x22 (read) or 0x2E (write).">DID</abbr> <span class="acr">(Data Identifier)</span> <code>0xA216</code> (<code>SCCS_V</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Conversion to volts</td>
+<td><code>CC_SCCS_Voltage_Scale</code> (<code>0x0002C8FC</code>): V = raw x 5 / 65536, written to <code>RAM_g_fSCCS_Voltage_V</code> (<code>0xFFFF66F4</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Decoding</td>
+<td><code>CC_SwitchDecode_ButtonState</code> (<code>0x0002C920</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>CC_SwitchDecode_ButtonState</code> is called by <code>FUN_00027E0C</code>, right after <code>CC_SCCS_Voltage_Scale</code>. This task belongs to the CAN group, which runs when <code>g_bCAN_InitMode_Active</code> is 0. Its period is not established. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>The terminal and the converter channel are listed in <a href="pinout.html">Connector and pinout</a>.</p>
+<h3 id="bands"><span class="secno">2.3</span>Voltage bands<a class="anchor" href="#bands" aria-label="Link to this section">#</a></h3>
+<p>The workshop manual gives five voltages on terminal 1AQ: about 0 V with ON/OFF pressed, 1.1 V with CANCEL, 3.1 V with SET/-, 4.2 V with RES/+ and 5.0 V with no button. <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminal 1AQ, cruise control switch</a> The <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> cuts the voltage into five bands, with four thresholds stored as floats. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>State <code>g_bCC_ButtonState</code> (<code>0xFFFF66FB</code>)</th>
+<th>Voltage band</th>
+<th>Button</th>
+<th>Nominal voltage in the manual</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>below 0.55 V</td>
+<td>ON/OFF</td>
+<td>about 0 V</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0.55 V to below 2.05 V</td>
+<td>CANCEL</td>
+<td>about 1.1 V</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2.05 V to below 3.6 V</td>
+<td>SET/-</td>
+<td>about 3.1 V</td>
+</tr>
+<tr>
+<td>4</td>
+<td>3.6 V to below 4.55 V</td>
+<td>RES/+</td>
+<td>about 4.2 V</td>
+</tr>
+<tr>
+<td>5</td>
+<td>4.55 V and above</td>
+<td>none (rest)</td>
+<td>about 5.0 V</td>
+</tr>
+</tbody>
+</table></div>
+<p>The thresholds are at <code>0x000B9024</code>, <code>0x000B9028</code>, <code>0x000B902C</code> and <code>0x000B9030</code>. Each band contains one nominal voltage, and each threshold lies at the middle of two neighbouring nominal voltages or 0.05 V below it: 0.55 for a middle of 0.55, 2.05 for 2.10, 3.6 for 3.65, 4.55 for 4.60.</p>
+<p>The link between a state number and a button comes from the voltages of the workshop manual, not from a name in the ROM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-timing" id="fig-4"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 170" width="720" height="170" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi173" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha173" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr173" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm173" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="162.4" y1="26" x2="162.4" y2="128" stroke="#e3e6ea"/><text x="162.4" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="211.8" y1="26" x2="211.8" y2="128" stroke="#e3e6ea"/><text x="211.8" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">0.5</text><line x1="261.2" y1="26" x2="261.2" y2="128" stroke="#e3e6ea"/><text x="261.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="310.7" y1="26" x2="310.7" y2="128" stroke="#e3e6ea"/><text x="310.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">1.5</text><line x1="360.1" y1="26" x2="360.1" y2="128" stroke="#e3e6ea"/><text x="360.1" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="409.5" y1="26" x2="409.5" y2="128" stroke="#e3e6ea"/><text x="409.5" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">2.5</text><line x1="458.9" y1="26" x2="458.9" y2="128" stroke="#e3e6ea"/><text x="458.9" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="508.3" y1="26" x2="508.3" y2="128" stroke="#e3e6ea"/><text x="508.3" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">3.5</text><line x1="557.7" y1="26" x2="557.7" y2="128" stroke="#e3e6ea"/><text x="557.7" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="607.2" y1="26" x2="607.2" y2="128" stroke="#e3e6ea"/><text x="607.2" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">4.5</text><line x1="656.6" y1="26" x2="656.6" y2="128" stroke="#e3e6ea"/><text x="656.6" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="706" y1="26" x2="706" y2="128" stroke="#e3e6ea"/><text x="706" y="143" font-size="10.5" text-anchor="middle" fill="#5f6770">5.5</text><line x1="162.4" y1="128" x2="706" y2="128" stroke="#444c56" stroke-width="1.2"/><text x="434.2" y="162" font-size="11.5" text-anchor="middle" fill="#1f2328">Voltage on the stalk switch input (V)</text><text x="153.4" y="47" font-size="11" text-anchor="end" fill="#1f2328">State decoded by the ECU</text><rect x="162.4" y="30" width="54.4" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="189.6" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">1 ON/OFF</text><rect x="216.8" y="30" width="148.3" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="290.9" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">2 CANCEL</text><rect x="365" y="30" width="153.2" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="441.6" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f2328">3 SET/-</text><rect x="518.2" y="30" width="93.9" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="565.2" y="46.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">4 RES/+</text><rect x="612.1" y="30" width="44.5" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="634.3" y="46.5" font-size="10.5" text-anchor="middle" fill="#5f6770">5 rest</text><text x="153.4" y="81" font-size="11" text-anchor="end" fill="#1f2328">Workshop manual, nominal</text><line x1="162.4" y1="77" x2="706" y2="77" stroke="#e3e6ea"/><path d="M162.4 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="167.4" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0</text><path d="M271.1 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="276.1" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1.1</text><path d="M468.8 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="473.8" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3.1</text><path d="M577.5 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="582.5" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4.2</text><path d="M656.6 68 V86" stroke="#8f3a2b" stroke-width="2.2"/><text x="661.6" y="80.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">5.0</text><text x="153.4" y="115" font-size="11" text-anchor="end" fill="#1f2328">Measured on an LFG2EL car</text><line x1="162.4" y1="111" x2="706" y2="111" stroke="#e3e6ea"/><path d="M162.9 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="167.9" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0.005</text><path d="M269.2 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="274.2" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">1.08</text><path d="M463.9 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="468.9" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3.05</text><path d="M574.6 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="579.6" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4.17</text><path d="M655.6 102 V120" stroke="#8f3a2b" stroke-width="2.2"/><text x="660.6" y="114.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4.99</text><line x1="216.8" y1="24" x2="216.8" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="216.8" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">0.55 V</text><line x1="365" y1="24" x2="365" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="365" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">2.05 V</text><line x1="518.2" y1="24" x2="518.2" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="518.2" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3.6 V</text><line x1="612.1" y1="24" x2="612.1" y2="128" stroke="#7a828c" stroke-dasharray="4 3"/><text x="612.1" y="20" font-size="10" text-anchor="middle" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">4.55 V</text></svg></div><figcaption><b>Figure 4.</b> The five bands of the stalk switch voltage, with the thresholds read in the ROM. Second lane: nominal voltages of the workshop manual. Third lane: voltages measured by a forum member on a car with another calibration (LFG2EL). Every value falls in the middle part of its band.</figcaption></figure>
+<p><strong>Measurements.</strong> In the logs recorded on the studied car (about 96,000 samples in total), <code>SCCS_V</code> is 5.0 V at every sample, because no button was pressed. <a class="src src-log" href="sources.html#src-log" title="Measurement recorded on the vehicle"><b>Log</b> SCCS_V at rest</a> Only the rest band is confirmed there. The four other bands are confirmed by the manual and by the forum measurement shown above, made on another calibration.</p>
+<h3 id="decoding"><span class="secno">2.4</span>Button decoding<a class="anchor" href="#decoding" aria-label="Link to this section">#</a></h3>
+<p><code>CC_SwitchDecode_ButtonState</code> (<code>0x0002C920</code>) has three inputs: the voltage <code>RAM_g_fSCCS_Voltage_V</code> (<code>0xFFFF66F4</code>), the filtered vehicle speed <code>g_fCC_ActualSpeed</code> (<code>0xFFFF660C</code>) and the flag <code>RAM_g_bCC_Armed</code> (<code>0xFFFF585C</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>State and history.</strong> The state of this call is <code>g_bCC_ButtonState</code>. The function keeps the two previous ones: <code>RAM_g_bCC_ButtonState_Prev1</code> (<code>0xFFFF66FC</code>) is the state of the previous call and <code>RAM_g_bCC_ButtonState_Prev2</code> (<code>0xFFFF66FD</code>) the one before. They are shifted at the end of the routine.</p>
+<p><strong>The ON/OFF latch.</strong> The main switch is not a real switch but a push button. The ECU turns it into an on/off memory: the byte <code>RAM_g_bCC_MainSwitchLatch_KAM</code> (<code>0xFFFF2154</code>) is inverted when the state is 1 on two consecutive calls and the state before them was not 1. This byte lives in battery-backed memory, with its complement as a check, so the main switch state survives the ignition being switched off.</p>
+<p><strong>The three button flags.</strong> Each one is a byte.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>State</th>
+<th>Set to 1 when</th>
+<th>Reset to 0 when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RAM_g_bCC_Btn_CancelActive</code> (<code>0xFFFF66F8</code>)</td>
+<td>2</td>
+<td>latch = 1, current state = previous state = 2</td>
+<td>latch = 0, or speed below 22.5 km/h, or neither the current nor the previous state is 2</td>
+</tr>
+<tr>
+<td><code>RAM_g_bCC_Btn_SetActive</code> (<code>0xFFFF66F9</code>)</td>
+<td>3</td>
+<td>the same with 3, and the state before the previous one is not 3 (a new press), and <code>RAM_g_bCC_Armed</code> = 1</td>
+<td>the same with 3</td>
+</tr>
+<tr>
+<td><code>RAM_g_bCC_Btn_ResActive</code> (<code>0xFFFF66FA</code>)</td>
+<td>4</td>
+<td>the same with 4, new press, <code>RAM_g_bCC_Armed</code> = 1</td>
+<td>the same with 4</td>
+</tr>
+</tbody>
+</table></div>
+<p>The speed threshold is <code>ROM_fCC_ButtonMinSpeed_kmh</code> (<code>0x000B9034</code>) = 22.5 km/h.</p>
+<p>What these rules mean:</p>
+<ul>
+<li>a press must be seen on two consecutive calls: this is the debounce;</li>
+<li>SET and RES need a new press, the latch on and the system armed; CANCEL needs only the latch on;</li>
+<li>with the latch off, the three flags stay at 0: the stock chain ignores the buttons. The state byte <code>g_bCC_ButtonState</code> still follows the buttons;</li>
+<li>a flag falls back on the second call after the button is released.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-5"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 222" width="720" height="222" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi174" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha174" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr174" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm174" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="107" y1="10" x2="107" y2="180" stroke="#e3e6ea"/><text x="107" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="161.4" y1="10" x2="161.4" y2="180" stroke="#e3e6ea"/><text x="161.4" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="215.9" y1="10" x2="215.9" y2="180" stroke="#e3e6ea"/><text x="215.9" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="270.3" y1="10" x2="270.3" y2="180" stroke="#e3e6ea"/><text x="270.3" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">12</text><line x1="324.8" y1="10" x2="324.8" y2="180" stroke="#e3e6ea"/><text x="324.8" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">16</text><line x1="379.3" y1="10" x2="379.3" y2="180" stroke="#e3e6ea"/><text x="379.3" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="433.7" y1="10" x2="433.7" y2="180" stroke="#e3e6ea"/><text x="433.7" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">24</text><line x1="488.2" y1="10" x2="488.2" y2="180" stroke="#e3e6ea"/><text x="488.2" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">28</text><line x1="542.6" y1="10" x2="542.6" y2="180" stroke="#e3e6ea"/><text x="542.6" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">32</text><line x1="597.1" y1="10" x2="597.1" y2="180" stroke="#e3e6ea"/><text x="597.1" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">36</text><line x1="651.5" y1="10" x2="651.5" y2="180" stroke="#e3e6ea"/><text x="651.5" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="706" y1="10" x2="706" y2="180" stroke="#e3e6ea"/><text x="706" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">44</text><line x1="107" y1="180" x2="706" y2="180" stroke="#444c56" stroke-width="1.2"/><text x="406.5" y="214" font-size="11.5" text-anchor="middle" fill="#1f2328">Calls of the decoding function</text><text x="98" y="31" font-size="11" text-anchor="end" fill="#1f2328">Button held</text><rect x="134.2" y="14" width="54.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="161.4" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">ON/OFF</text><rect x="229.5" y="14" width="68.1" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="263.5" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">SET/-</text><rect x="338.4" y="14" width="54.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="365.6" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">RES/+</text><rect x="433.7" y="14" width="54.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="460.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">CANCEL</text><rect x="529" y="14" width="54.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="556.2" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">ON/OFF</text><rect x="610.7" y="14" width="54.5" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="637.9" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">SET/-</text><text x="98" y="65" font-size="11" text-anchor="end" fill="#1f2328">Main switch latch</text><line x1="107" y1="71" x2="706" y2="71" stroke="#e3e6ea"/><path d="M107 71 L147.8 71 L147.8 51 L542.6 51 L542.6 71 L706 71" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="98" y="99" font-size="11" text-anchor="end" fill="#1f2328">SET flag</text><line x1="107" y1="105" x2="706" y2="105" stroke="#e3e6ea"/><path d="M107 105 L243.1 105 L243.1 85 L311.2 85 L311.2 105 L706 105" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="98" y="133" font-size="11" text-anchor="end" fill="#1f2328">RES flag</text><line x1="107" y1="139" x2="706" y2="139" stroke="#e3e6ea"/><path d="M107 139 L352 139 L352 119 L406.5 119 L406.5 139 L706 139" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="98" y="167" font-size="11" text-anchor="end" fill="#1f2328">CANCEL flag</text><line x1="107" y1="173" x2="706" y2="173" stroke="#e3e6ea"/><path d="M107 173 L447.3 173 L447.3 153 L501.8 153 L501.8 173 L706 173" fill="none" stroke="#1f2328" stroke-width="1.6"/></svg></div><figcaption><b>Figure 5.</b> The decoding rules replayed on an invented sequence of presses (computed from the rules above, not a recording). Speed above 27 km/h, system armed, latch off at the start. Each flag rises on the second call that sees the button. The last SET press is ignored because the latch has been switched off.</figcaption></figure>
+<h3 id="p0564"><span class="secno">2.5</span>Fault P0564<a class="anchor" href="#p0564" aria-label="Link to this section">#</a></h3>
+<p><code>CC_SCCS_StuckInput_DTC_P0564_Check</code> (<code>0x0002814C</code>) watches for a voltage that stays out of the rest band. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">if V &gt;= 4.55 V (0x000B9030)        : counter 0xFFFF58CA = 0
+else                               : when the counter reaches 15000 (0x000BA93C), flag 0xFFFF58C8 = 1 ; counter + 1
+
+if flag = 1 and RAM_g_bDID1710_B5_FullMask = 1 : DTC_EvalConditionAndSetState(0x74, 1)      fault
+else                                            : DTC_EvalConditionAndSetState(0x74, 2)      no fault
+</code></pre>
+<ul>
+<li>Index <code>0x74</code> is P0564: entry 116 of the code list <code>ROM_DTC_CodeTable_MainList</code> (<code>0x000DD06C</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>Entry 116 of <code>ROM_DTC_MIL_Enable_Table</code> is 0: this fault does not light the warning lamp (see <a href="mil-dtc.html">Fault codes and MIL</a>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>In plain words: the stalk switch voltage has been below 4.55 V for 15000 calls in a row, so a button is held or stuck, or the wire is shorted to ground. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="execution"><span class="secno">2.6</span>Execution chain<a class="anchor" href="#execution" aria-label="Link to this section">#</a></h3>
+<p>The cruise functions are called in this order by <code>ECU_ActuatorOutputs_Update</code> (<code>0x00027D3A</code>), itself called by <code>ECU_CANBus_PeriodicDispatcher</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Name</th>
+<th>Address</th>
+<th>Role</th>
+<th>Level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>FUN_00026D28</code></td>
+<td><code>0x00026D28</code></td>
+<td>Counters on <code>g_wTP2_Scaled</code>, gap between speed and target; writes <code>0xFFFF5858</code></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>CC_ForceOff_Update</code></td>
+<td><code>0x00026DE2</code></td>
+<td><code>RAM_g_bCC_ForceOff</code> (<code>0xFFFF5859</code>) = 1, meaning "cut", when the latch is 0, the ignition is off or an aggregated CAN fault is present. A fourth clause, speed below <code>ROM_fCC_ForceOffSpeed_kmh</code> (22.5 km/h), needs the byte at <code>0x000B906C</code> to be 1; it is 0 in this ROM, so the clause is inactive</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>FUN_00026E9C</code></td>
+<td><code>0x00026E9C</code></td>
+<td>Cut-off conditions: clutch or neutral, gap between speed and target, slope; writes <code>0xFFFF585A</code></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>FUN_00026FBA</code></td>
+<td><code>0x00026FBA</code></td>
+<td>Writes <code>0xFFFF585B</code></td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>CC_Armed_Update</code></td>
+<td><code>0x000270D0</code></td>
+<td><code>RAM_g_bCC_Armed</code> (<code>0xFFFF585C</code>): armed when the speed is above 27 km/h (<code>0x000B909C</code>) and no cut-off is requested</td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>CC_Enabled_Update</code></td>
+<td><code>0x00027136</code></td>
+<td>Writes <code>g_bCC_Enabled</code>, also labelled <code>g_bCruiseControl_Flag1</code> (<code>0xFFFF585E</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>FUN_000281D0</code></td>
+<td><code>0x000281D0</code></td>
+<td>Detects "RES pressed while the control is off and a speed is stored"; writes <code>0xFFFF58DD</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>FUN_000282A0</code></td>
+<td><code>0x000282A0</code></td>
+<td>Request linked to the SET flag; writes <code>0xFFFF58DE</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>FUN_00028366</code></td>
+<td><code>0x00028366</code></td>
+<td>Request linked to the RES flag; writes <code>0xFFFF58E0</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>CC_SetButton_HoldTimer_Update</code></td>
+<td><code>0x00028438</code></td>
+<td>SET held for 62 calls or more; writes <code>0xFFFF58E2</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>CC_ResButton_HoldTimer_Update</code></td>
+<td><code>0x00028496</code></td>
+<td>RES held for exactly 62 calls; writes <code>0xFFFF58E1</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>FUN_00028530</code></td>
+<td><code>0x00028530</code></td>
+<td>Combines the requests; writes <code>0xFFFF58DC</code></td>
+<td><span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>CC_TargetSpeed_Update</code></td>
+<td><code>0x00028750</code></td>
+<td>Target speed <code>g_fCC_TargetSpeed</code> and stored speed <code>RAM_g_fCC_ResumeSpeed_KAM</code></td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>14, 15</td>
+<td><code>FUN_00028B7C</code>, <code>FUN_00028CBC</code></td>
+<td><code>0x00028B7C</code>, <code>0x00028CBC</code></td>
+<td>Write <code>0xFFFF58E3</code> and <code>0xFFFF58E4</code>: gap with the stored speed</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>CC_State_Update</code></td>
+<td><code>0x000271AC</code></td>
+<td>Writes <code>g_bCC_State</code> (<code>0xFFFF58B2</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>17, 18</td>
+<td><code>CC_APP_Output_Compute</code>, <code>CC_APP_Control_Compute</code></td>
+<td><code>0x00027206</code>, <code>0x00027448</code></td>
+<td>Virtual pedal output <code>g_fCC_APP_Output</code> (<code>0xFFFF5874</code>)</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>FUN_00027BB8</code></td>
+<td><code>0x00027BB8</code></td>
+<td>Pedal equivalent <code>0xFFFF586C</code> = limited sum of the output and <code>0xFFFF587C</code>, when active</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>CC_SCCS_StuckInput_DTC_P0564_Check</code></td>
+<td><code>0x0002814C</code></td>
+<td>Fault P0564</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>later</td>
+<td><code>FUN_00029118</code>, <code>FUN_000293A4</code>, <code>FUN_00027FB2</code></td>
+<td><code>0x00029118</code>, <code>0x000293A4</code>, <code>0x00027FB2</code></td>
+<td>Thresholds on the pedal equivalent, indicator lamp</td>
+<td><span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The flags <code>0xFFFF58DC</code> to <code>0xFFFF58E4</code> have no name: their role is inferred, not proven.</p>
+<p>Functions next to this chain:</p>
+<ul>
+<li><code>CC_ActualSpeed_Init</code> (<code>0x0002A618</code>) and <code>CC_ActualSpeed_Filter</code> (<code>0x0002A648</code>): <code>g_fCC_ActualSpeed</code> (<code>0xFFFF660C</code>) is a low-pass filter of the vehicle speed <code>g_fVSS_kmh</code> (<code>0xFFFF6D00</code>); <code>0xFFFF6614</code> is the filtered acceleration. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>CC_GearIndex_Select</code> (<code>0x0002BD60</code>): gear index at <code>0xFFFF6618</code>, 1 to 6, taken from the flags <code>g_bCC_GearFlag_*</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>CruiseControl_CheckEnableConditions</code> (<code>0x00041814</code>): sets <code>0xFFFF7330</code> to 1 if (<code>0xFFFF5250</code> is set or the fuel cut-off is engaged) and no gear is engaged (<code>g_bSwitch_InGear</code> = 0), with <code>0xFFFF5291</code> and <code>0xFFFF851A</code> at 0, no loss of the CAN messages of the gearbox or brake units, and <code>0xFFFF9F8C</code> below 3. Probably an enable condition. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<h3 id="states"><span class="secno">2.7</span>States and transitions<a class="anchor" href="#states" aria-label="Link to this section">#</a></h3>
+<p>The ROM does not keep one state variable that says everything. The state of the system is spread over the latch, the cut-off flags, the armed flag, the enabled flag and <code>g_bCC_State</code>. Read together, they give the four classic states of a cruise control. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<figure class="fig fig-flow" id="fig-6"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 930.4 297" width="930.4" height="297" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi175" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha175" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr175" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm175" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M216 35.5 L714.4 35.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi175)"/><path d="M819.4 65 L819.4 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi175)"/><path d="M714.4 208.5 L216 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi175)"/><path d="M111 238 L111 249 Q111 255 117 255 L813.4 255 Q819.4 255 819.4 249 L819.4 238" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi175)"/><path d="M111 179 L111 65" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi175)"/><rect x="6" y="6" width="210" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="111" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Off</text><text x="111" y="40" font-size="11" text-anchor="middle" fill="#5f6770">main switch latch = 0</text><text x="111" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bCC_ForceOff = 1</text><rect x="714.4" y="6" width="210" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="819.4" y="26" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Armed</text><text x="819.4" y="40" font-size="11" text-anchor="middle" fill="#5f6770">latch = 1, above 27 km/h</text><text x="819.4" y="53.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bCC_Armed = 1</text><rect x="714.4" y="179" width="210" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="819.4" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Active</text><text x="819.4" y="213" font-size="11" text-anchor="middle" fill="#5f6770">target speed held</text><text x="819.4" y="226.5" font-size="11" text-anchor="middle" fill="#5f6770">pedal equivalent sent</text><rect x="6" y="179" width="210" height="59" rx="12" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="111" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Cancelled</text><text x="111" y="213" font-size="11" text-anchor="middle" fill="#5f6770">control stopped</text><text x="111" y="226.5" font-size="11" text-anchor="middle" fill="#5f6770">target kept in memory</text><text x="465.2" y="30.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ON/OFF pressed</text><text x="825.4" y="125.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">SET/-: target = current speed</text><text x="465.2" y="203.5" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">CANCEL, clutch, neutral</text><text x="465.2" y="250" font-size="10.5" text-anchor="middle" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">RES/+: resume</text><text x="117" y="125.5" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">ON/OFF, ignition off</text><rect x="8" y="273" width="24" height="12" rx="5" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="283" font-size="10" fill="#5f6770">state</text><rect x="79.2" y="273" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="109.2" y="283" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 6.</b> Functional states of the cruise control, read from the flags of the ROM. From any state, a press on ON/OFF, switching the ignition off or a CAN fault leads back to Off. The cut-off by the brake pedal is expected but not located in the chain.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>In the ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Off</td>
+<td><code>RAM_g_bCC_MainSwitchLatch_KAM</code> = 0, hence <code>RAM_g_bCC_ForceOff</code> = 1 and the three button flags held at 0</td>
+</tr>
+<tr>
+<td>Armed</td>
+<td>latch = 1, speed above 27 km/h, no cut-off request: <code>RAM_g_bCC_Armed</code> = 1; SET and RES are accepted</td>
+</tr>
+<tr>
+<td>Active</td>
+<td><code>g_bCC_Enabled</code> set and <code>g_bCC_State</code> = 1: the pedal equivalent is produced</td>
+</tr>
+<tr>
+<td>Cancelled</td>
+<td>a cut-off request (<code>0xFFFF585A</code>) or the CANCEL flag stopped the control; the last target stays in <code>RAM_g_fCC_ResumeSpeed_KAM</code>, and <code>FUN_000281D0</code> watches for RES</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="target"><span class="secno">2.8</span>Target speed<a class="anchor" href="#target" aria-label="Link to this section">#</a></h3>
+<p><code>CC_TargetSpeed_Update</code> (<code>0x00028750</code>) computes <code>g_fCC_TargetSpeed</code> (<code>0xFFFF58CC</code>) from: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>the measured speed <code>g_fCC_ActualSpeed</code>;</li>
+<li>the speed stored in battery-backed memory, <code>RAM_g_fCC_ResumeSpeed_KAM</code> (<code>0xFFFF2110</code>), written at every call with <code>WriteVerify_Locked_u32_VP</code>;</li>
+<li>the requests <code>0xFFFF58DC</code>, <code>0xFFFF58DD</code>, <code>0xFFFF58DE</code>, <code>0xFFFF58E0</code>, <code>0xFFFF58E1</code>, <code>0xFFFF58E2</code> and <code>0xFFFF58E3</code>;</li>
+<li>steps and ramps stored in ROM between <code>0x000B90A0</code> and <code>0x000B90F8</code>.</li>
+</ul>
+<p>Limits:</p>
+<pre><code class="language-text">target       = clamp(value, 27 km/h (0x000B90C0), max)
+max          = 100 km/h (0x000B90C4) if 0xFFFF5930 = 1, otherwise 200 km/h (0x000B90C8)
+stored speed = clamp(value, 0, max)
+</code></pre>
+<p>Holding SET or RES acts after 62 calls (<code>0x000B90A6</code>, <code>0x000B90A8</code>). The duration in seconds is not established, and neither is the detail of the branches: the step per press and the ramps. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="output"><span class="secno">2.9</span>Output to the engine control and to the CAN bus<a class="anchor" href="#output" aria-label="Link to this section">#</a></h3>
+<ul>
+<li><code>CC_APP_Output_Compute</code> (<code>0x00027206</code>) computes the error between the target and the actual speed, takes a gain in a table by speed and gear, a correction in a table by gear, and limits the result between -100 and +100. <code>CC_APP_Control_Compute</code> (<code>0x00027448</code>) adds increase and decrease ramps, sensitivities by gear and inhibit conditions. The result is <code>g_fCC_APP_Output</code> (<code>0xFFFF5874</code>), written <code>RAM_g_fCC_APP_Output</code> in the throttle notes: a virtual pedal request. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The detail is in <a href="drive-by-wire.html">Electronic throttle</a>.</li>
+<li><code>FUN_00027BB8</code> sets <code>RAM_g_fCruise_PedalEquivalentSrc</code> (<code>0xFFFF586C</code>) to the limited sum of <code>g_fCC_APP_Output</code> and <code>0xFFFF587C</code>, when the control is active, <code>g_bCC_State</code> is 1, the engine is not disconnected from the wheels and the ignition is on. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>CAN_UpdateCruisePedalEquivalent</code> (<code>0x0002A6B2</code>) copies <code>0xFFFF586C</code> into <code>RAM_g_fCAN_CruisePedalEquivalentPct</code> (<code>0xFFFF6608</code>). This value is sent in frame <code>0x201</code>, byte 6, as the larger of the throttle position and the cruise equivalent, in steps of 0.5 %, and in frame <code>0x4EC</code>, byte 2 (see <a href="can-bus.html">CAN bus</a>). The function also sets <code>RAM_g_bCruise_ActiveAboveThreshold</code> (<code>0xFFFF662C</code>), bit <code>0x0400</code> of the status field of frame <code>0x4EC</code>, when the control is active and the value is above <code>RAM_g_fCruise_ActiveThreshold</code> (<code>0xFFFF56C0</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li><code>FUN_00027FB2</code> acts on <code>RAM_g_bCAN_0x4EC_StatusSrc4000</code> (<code>0xFFFF58BD</code>), bit <code>0x4000</code> of the same field, with a delay. This is probably the cruise indicator lamp. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<p>How the torque chain chooses between the driver's pedal and the virtual pedal is not fully visible from the cruise functions. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="names"><span class="secno">2.10</span>Misleading names<a class="anchor" href="#names" aria-label="Link to this section">#</a></h3>
+<p>Three groups of names in the annotated code suggest the cruise control and belong elsewhere.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>What it really is</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CAN_TX_Signal_CC_SetSpeed</code> (<code>0x00069626</code>)</td>
+<td>Selection of the source of the equivalence ratio of the air-fuel sensor (<code>0xFFFF8848</code>)</td>
+<td>Now named <code>AFS_SelectLambdaSource_PID174E</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Former "cruise set speed" label at <code>0xFFFF8848</code></td>
+<td>The same air-fuel variable. Frame <code>0x215</code> is a torque frame</td>
+<td>Now named <code>RAM_g_fAFS_EqRatio_Selected_DID174E</code> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><code>CC_ADC_AN15_CopyAndScale</code>, <code>CC_ADC_AN15_ComputeProcessed</code>, <code>g_wCC_Switch_AN15_*</code>, <code>g_fCC_Switch_*</code>, <code>CC_Switch_Debounce_*</code></td>
+<td>Converter channel AN15, read by cam timing functions; not the stalk switch (see <a href="vct.html">Variable cam timing</a>)</td>
+<td>Not renamed: the real function of AN15 is not established <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></td>
+</tr>
+</tbody>
+</table></div>
+<p>The real stalk switch is channel AN25 (<code>RAM_g_wSCCS_Sensor_ADC</code>), not AN15.</p>
+<h2 id="calibration"><span class="secno">3</span>Calibration data<a class="anchor" href="#calibration" aria-label="Link to this section">#</a></h2>
+<h3 id="constants-of-the-switch-and-of-the-target"><span class="secno">3.1</span>Constants of the switch and of the target<a class="anchor" href="#constants-of-the-switch-and-of-the-target" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Address</th>
+<th>Stock value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ROM_fCC_SCCS_Th_OnOff_Cancel_V</code></td>
+<td><code>0x000B9024</code></td>
+<td>0.55 V</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_SCCS_Th_Cancel_Set_V</code></td>
+<td><code>0x000B9028</code></td>
+<td>2.05 V</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_SCCS_Th_Set_Res_V</code></td>
+<td><code>0x000B902C</code></td>
+<td>3.6 V</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_SCCS_Th_Res_Idle_V</code></td>
+<td><code>0x000B9030</code></td>
+<td>4.55 V</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_ButtonMinSpeed_kmh</code></td>
+<td><code>0x000B9034</code></td>
+<td>22.5 km/h</td>
+</tr>
+<tr>
+<td>Enable of the low-speed cut-off clause</td>
+<td><code>0x000B906C</code></td>
+<td>0: inactive</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_ForceOffSpeed_kmh</code></td>
+<td><code>0x000B9084</code></td>
+<td>22.5 km/h</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_ArmSpeed_kmh</code></td>
+<td><code>0x000B909C</code></td>
+<td>27.0 km/h</td>
+</tr>
+<tr>
+<td><code>ROM_wCC_SetHold_Calls</code></td>
+<td><code>0x000B90A6</code></td>
+<td>62 calls</td>
+</tr>
+<tr>
+<td><code>ROM_wCC_ResHold_Calls</code></td>
+<td><code>0x000B90A8</code></td>
+<td>62 calls</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_TargetMin_kmh</code></td>
+<td><code>0x000B90C0</code></td>
+<td>27.0 km/h</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_TargetMax_Limited_kmh</code></td>
+<td><code>0x000B90C4</code></td>
+<td>100 km/h</td>
+</tr>
+<tr>
+<td><code>ROM_fCC_TargetMax_kmh</code></td>
+<td><code>0x000B90C8</code></td>
+<td>200 km/h</td>
+</tr>
+<tr>
+<td>Steps and ramps of the target</td>
+<td><code>0x000B90A0</code> to <code>0x000B90F8</code></td>
+<td>not detailed</td>
+</tr>
+<tr>
+<td><code>ROM_wDTC_P0564_StuckCalls</code></td>
+<td><code>0x000BA93C</code></td>
+<td>15000 calls</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tables-of-the-virtual-pedal"><span class="secno">3.2</span>Tables of the virtual pedal<a class="anchor" href="#tables-of-the-virtual-pedal" aria-label="Link to this section">#</a></h3>
+<p>These tables belong to the output stage described in <a href="drive-by-wire.html">Electronic throttle</a>. They are listed here with the names of the table definition. <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DBW - Cruise Control</a> Their values are not examined in the cruise notes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Data address</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CC Sensitivity - Non Gear</code>, <code>- 1st Gear</code> to <code>- 6th Gear</code></td>
+<td><code>0x000B91F0</code>, <code>0x000B9328</code>, <code>0x000B9460</code>, <code>0x000B9598</code>, <code>0x000B96D0</code>, <code>0x000B9808</code>, <code>0x000B9940</code></td>
+</tr>
+<tr>
+<td><code>CC Target APP - Base</code></td>
+<td><code>0x000BA2A0</code></td>
+</tr>
+<tr>
+<td><code>CC Correction Sensitivity - Non Gear</code>, <code>- 1st Gear</code> to <code>- 6th Gear</code></td>
+<td><code>0x000B9A78</code>, <code>0x000B9BB0</code>, <code>0x000B9CE8</code>, <code>0x000B9E20</code>, <code>0x000B9F58</code>, <code>0x000BA090</code>, <code>0x000BA1C8</code></td>
+</tr>
+<tr>
+<td><code>CC Correction Sensitivity - Multiplier to Percentage</code></td>
+<td><code>0x000BA858</code></td>
+</tr>
+<tr>
+<td><code>CC Correction - Base</code></td>
+<td><code>0x000BA744</code></td>
+</tr>
+<tr>
+<td><code>TABLE3D_CC_APP_Reference_ActualSpeed_Gear</code></td>
+<td><code>0x000BA3B8</code></td>
+</tr>
+<tr>
+<td><code>TABLE3D_CC_APP_DecreaseStep_TargetSpeed_Gear</code></td>
+<td><code>0x000BA4E8</code></td>
+</tr>
+<tr>
+<td><code>TABLE3D_CC_APP_IncreaseStep_TargetSpeed_Gear</code></td>
+<td><code>0x000BA618</code></td>
+</tr>
+<tr>
+<td><code>TP Delta - Fault Threshold | Cruise Control</code></td>
+<td><code>0x000F44AC</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The definition also has an activation byte for the fault: <code>P0564 - Cruise control switch circuit malfunction</code>, at <code>0x000DD360</code>.</p>
+<h2 id="variables"><span class="secno">4</span>Variables to observe<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<p>All of them can be read by address with the memory-read service (see <a href="polling.html">Logging throughput</a>). The identifiers are listed in <a href="pid-did.html">PIDs, DIDs and RAM addresses</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Variable</th>
+<th>Address</th>
+<th>Format</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stalk switch, raw conversion</td>
+<td><code>RAM_g_wSCCS_Sensor_ADC</code>, or DID <code>0xA216</code> (<code>SCCS_V</code>)</td>
+<td><code>0xFFFF4CA6</code></td>
+<td>2 bytes x 5/65536 V</td>
+</tr>
+<tr>
+<td>Stalk switch voltage</td>
+<td><code>RAM_g_fSCCS_Voltage_V</code></td>
+<td><code>0xFFFF66F4</code></td>
+<td>float, volts</td>
+</tr>
+<tr>
+<td>Button state</td>
+<td><code>g_bCC_ButtonState</code></td>
+<td><code>0xFFFF66FB</code></td>
+<td>byte, 1 to 5</td>
+</tr>
+<tr>
+<td>Previous states</td>
+<td><code>RAM_g_bCC_ButtonState_Prev1</code>, <code>RAM_g_bCC_ButtonState_Prev2</code></td>
+<td><code>0xFFFF66FC</code>, <code>0xFFFF66FD</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>CANCEL flag</td>
+<td><code>RAM_g_bCC_Btn_CancelActive</code></td>
+<td><code>0xFFFF66F8</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>SET flag</td>
+<td><code>RAM_g_bCC_Btn_SetActive</code></td>
+<td><code>0xFFFF66F9</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>RES flag</td>
+<td><code>RAM_g_bCC_Btn_ResActive</code></td>
+<td><code>0xFFFF66FA</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Main switch latch</td>
+<td><code>RAM_g_bCC_MainSwitchLatch_KAM</code></td>
+<td><code>0xFFFF2154</code></td>
+<td>byte with complement</td>
+</tr>
+<tr>
+<td>Cut-off</td>
+<td><code>RAM_g_bCC_ForceOff</code></td>
+<td><code>0xFFFF5859</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Armed</td>
+<td><code>RAM_g_bCC_Armed</code></td>
+<td><code>0xFFFF585C</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Enabled</td>
+<td><code>g_bCC_Enabled</code></td>
+<td><code>0xFFFF585E</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>State</td>
+<td><code>g_bCC_State</code></td>
+<td><code>0xFFFF58B2</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Filtered vehicle speed</td>
+<td><code>g_fCC_ActualSpeed</code></td>
+<td><code>0xFFFF660C</code></td>
+<td>float, km/h</td>
+</tr>
+<tr>
+<td>Target speed</td>
+<td><code>g_fCC_TargetSpeed</code></td>
+<td><code>0xFFFF58CC</code></td>
+<td>float, km/h</td>
+</tr>
+<tr>
+<td>Stored speed</td>
+<td><code>RAM_g_fCC_ResumeSpeed_KAM</code></td>
+<td><code>0xFFFF2110</code></td>
+<td>float with check word, km/h</td>
+</tr>
+<tr>
+<td>Virtual pedal output</td>
+<td><code>g_fCC_APP_Output</code></td>
+<td><code>0xFFFF5874</code></td>
+<td>float, -100 to +100</td>
+</tr>
+<tr>
+<td>Pedal equivalent</td>
+<td><code>RAM_g_fCruise_PedalEquivalentSrc</code></td>
+<td><code>0xFFFF586C</code></td>
+<td>float, percent</td>
+</tr>
+<tr>
+<td>Pedal equivalent sent on CAN</td>
+<td><code>RAM_g_fCAN_CruisePedalEquivalentPct</code></td>
+<td><code>0xFFFF6608</code></td>
+<td>float, percent</td>
+</tr>
+<tr>
+<td>Active above threshold</td>
+<td><code>RAM_g_bCruise_ActiveAboveThreshold</code></td>
+<td><code>0xFFFF662C</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>Probable lamp request</td>
+<td><code>RAM_g_bCAN_0x4EC_StatusSrc4000</code></td>
+<td><code>0xFFFF58BD</code></td>
+<td>byte</td>
+</tr>
+<tr>
+<td>P0564 counter and flag</td>
+<td>none</td>
+<td><code>0xFFFF58CA</code>, <code>0xFFFF58C8</code></td>
+<td>counter, byte</td>
+</tr>
+<tr>
+<td>Unnamed requests</td>
+<td>none</td>
+<td><code>0xFFFF58DC</code> to <code>0xFFFF58E4</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>Flag of the 100 km/h limit</td>
+<td>none</td>
+<td><code>0xFFFF5930</code></td>
+<td>byte</td>
+</tr>
+</tbody>
+</table></div>
+<p>To check the switch on a car, log <code>SCCS_V</code> and <code>g_bCC_ButtonState</code> while pressing each button in turn: the four voltages and the four state numbers settle the band table in one drive.</p>
+<h2 id="cross-check"><span class="secno">5</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide does not describe the cruise control. Its section on the subject only points to two retrofit threads, one by AlexE for European NC1 cars including the 1.8 L, one by Mike with photographs <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Adding cruise control</a>. The guide and the forum do use the stalk switch a lot, as a set of buttons for added functions, and this gives several numbers to compare.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wiring principle</td>
+<td>"2 wires, 4 switches and some resistors" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.76, pink-fr3ud</a>; a resistor keypad wired straight to the ECU <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.76, dbuzz</a>; the switches put resistors in and out of the circuit <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.76, wooo</a></td>
+<td>One analogue input, terminal 1AQ and channel AN25, cut into five voltage bands</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Voltages of the buttons</td>
+<td>Measured on an NC1 with calibration LFG2EL: 4.99 V at rest, then 4.17, 3.05, 1.08 and 0.005 V; taken to be +, -, CANCEL and ON/OFF <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.76, shifty35</a></td>
+<td>LFH9EE bands: 4.55 and above, 3.6 to 4.55, 2.05 to 3.6, 0.55 to 2.05, below 0.55. Each measured value falls in the expected band, close to the manual value</td>
+<td>Agrees; first measured values of the four pressed bands</td>
+</tr>
+<tr>
+<td>Logger triggers</td>
+<td>Start logging between 4.0 and 4.25 V (switch up), stop between 3.0 and 3.25 V (switch down) <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.26, skyavonee</a></td>
+<td>RES/+ nominal 4.2 V, SET/- nominal 3.1 V</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Identifier and scaling</td>
+<td>DID <code>0xA216</code>, 16 bits, multiplied by 0.000076293945, in volts <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.26, skyavonee</a>; named <code>SCCS_V</code> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.76, speeps</a></td>
+<td><code>CC_SCCS_Voltage_Scale</code>: raw x 5 / 65536, which is the same factor</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>State codes</td>
+<td>5 rest, 4 up, 3 down, 2 cancel, 1 on/off; the status byte is at <code>0xFFFF66FF</code> in LFG2EL <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.77, speeps</a> and at <code>0xFFFF66FB</code> in LFH9EE <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.78, speeps</a></td>
+<td><code>g_bCC_ButtonState</code> at <code>0xFFFF66FB</code>, states 1 to 5 with the same meaning</td>
+<td>Agrees; confirms the state numbers by a second way</td>
+</tr>
+<tr>
+<td>Cruise on an LFH9EE car</td>
+<td>A European NC1 with LFH9EE and a retrofitted cruise control works on the motorway <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.78, pink-fr3ud</a>; an ECU of a 1.8 L with added parts reads the buttons once LFH9EE is flashed <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.80, AlexE</a></td>
+<td>The whole chain is present in LFH9EE</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>ECU of the 1.8 L</td>
+<td>It lacks the hardware for the cruise control <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.76, kagiantas</a>; no sign of a software lock in calibration L8831ED <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, speeps</a>; the identifier <code>0xA216</code> does not answer on L831 calibrations and on LFJ1EF <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.109, AlexE</a></td>
+<td>Not examined: the notes cover LFH9EE only, where DID <code>0xA216</code> answers</td>
+<td>Not covered by the ROM notes</td>
+</tr>
+<tr>
+<td>Nature of the control</td>
+<td>An alternative path from pedal position to throttle, "calculated with feedback from <abbr title="Vehicle Speed Sensor/Signal — Vehicle speed; also the per-wheel speeds received over CAN (VSS_RL, VSS_RR).">VSS</abbr> <span class="acr">(Vehicle Speed Sensor/Signal)</span>"; the cruise control exists because the throttle is electronic <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.62, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.25, speeps</a></td>
+<td>A virtual pedal <code>g_fCC_APP_Output</code> computed from the speed error, with tables by gear</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Tables in the definition</td>
+<td>Cruise tables were put back in the definition, untested: "Don't ask my how it works" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.91, speeps</a></td>
+<td>Names <code>CC Sensitivity</code>, <code>CC Target APP - Base</code>, <code>CC Correction</code> in the definition; the code uses them by gear</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Indicator lamp</td>
+<td>The lamp is orange when the system is on and green when it is active <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.92, speeps</a>; frame <code>0x4EC</code> drives it, and even the 1.8 L ECU sends this frame <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.119, speeps</a>; early European clusters without cruise control have no lamp fitted <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.119, AlexE</a></td>
+<td>Two status bits of frame <code>0x4EC</code>: <code>0x0400</code> (active above a threshold) and <code>0x4000</code> (probable lamp). Which bit gives which colour is not established</td>
+<td>Agrees on the frame</td>
+</tr>
+<tr>
+<td>Maximum speed</td>
+<td>With the Japanese calibration LFG7ED in a European car the maximum that can be set is about 100 km/h; no threshold was known for it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, AlexE</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.134, speeps</a></td>
+<td>LFH9EE holds both limits: 100 km/h at <code>0x000B90C4</code>, used when the flag <code>0xFFFF5930</code> is 1, and 200 km/h at <code>0x000B90C8</code> otherwise</td>
+<td>Agrees, more precise; the source of the flag is open</td>
+</tr>
+<tr>
+<td>Buttons with the system off</td>
+<td>Added functions use the buttons: launch control with RES+ and SET-, manual blending with a long press on CANCEL then up and down <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Tuning - Launch control</a> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling Manual blending</a>. CANCEL keeps its factory role when the cruise is on or active, and serves the added function when it is off <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.92, speeps</a></td>
+<td>With the latch at 0 the three button flags stay at 0 while <code>g_bCC_ButtonState</code> still follows the buttons: the stock chain is deaf, the state byte is free to use</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Duration of a count</td>
+<td>In the manual blending patch, an activation delay of 255 is 6.7 s, so 26 ms per count <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Enabling Manual blending</a></td>
+<td>Hold timers of 62 calls, fault after 15000 calls; the call period is not established. If the stock chain ran at the same rate, 62 calls would last about 1.6 s and 15000 calls about 6.5 minutes. Nothing proves that it does</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Brake switch</td>
+<td>A retrofit needs the buttons and a brake switch of the cruise type <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.76, vteckiller2000</a></td>
+<td>Two brake inputs exist, <code>g_bSwitch_BOO</code> and <code>RAM_g_bSwitch_BPA_Inv</code>; the manual lists brake switches No.1 and No.2 on terminals 1AB and 1AF. The place where the brake stops the cruise control is not located</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Fault P0564</td>
+<td>Nothing found in the guide or the forum. The definition names it "Cruise control switch circuit malfunction" <a class="src src-def" href="sources.html#src-def" title="Table name in the RomDrop / EcuFlash definition for LFH9EE"><b>Definition</b> DTC - Activation Flags</a></td>
+<td>Voltage below 4.55 V for 15000 calls; no warning lamp</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The forum fills the main gap of the ROM notes: the four pressed bands had never been measured on the studied car, and a member measured them on another NC1, within a few hundredths of a volt of the workshop manual and well inside the LFH9EE bands. The state codes published by speeps match the ROM, at the same address for LFH9EE. In return the ROM explains two forum observations: why the buttons are free for other uses when the main switch is off, and where the limit of 100 km/h seen with a Japanese calibration comes from.</p>
+</div>
+<h2 id="tuning"><span class="secno">6</span>Tuning notes<a class="anchor" href="#tuning" aria-label="Link to this section">#</a></h2>
+<p>A cruise control that works needs no tuning. The points below follow from the mechanism.</p>
+<ul>
+<li><strong>The thresholds are shared.</strong> Functions added by the community patches read the same buttons. Changing the four voltage thresholds changes them all.</li>
+<li><strong>The speed limits are plain constants.</strong> Arming speed, minimum target and the two maximum targets are single values with known addresses. Which condition selects the 100 km/h limit is not known; changing the constant is the direct way around it. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li><strong>The response is set by tables by gear.</strong> A car whose gearing or power is far from stock may hold its speed less smoothly; the sensitivity tables of the definition are the place to look. Nobody reports having tuned them. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><strong>Throttle monitoring.</strong> The throttle rate monitor has its own threshold in cruise mode, <code>TP Delta - Fault Threshold | Cruise Control</code> (see <a href="drive-by-wire.html">Electronic throttle</a>).</li>
+<li><strong>Retrofit.</strong> By the forum, a car without cruise control needs the stalk switch, a suitable brake switch and, on the 1.8 L ECU, added components. This is hardware work, outside the calibration.</li>
+</ul>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Measurement of the four pressed bands on a car with LFH9EE: record <code>SCCS_V</code> while pressing each button. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Call period of the chain and of <code>FUN_00027E0C</code>, hence the real duration of the debounce (2 calls), of the hold (62 calls) and of the P0564 delay (15000 calls). <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Role of <code>FUN_00026D28</code>, <code>FUN_00026E9C</code>, <code>FUN_00026FBA</code>, <code>FUN_00028B7C</code>, <code>FUN_00028CBC</code>, <code>FUN_00029118</code> and <code>FUN_00027FB2</code>, and exact role of the flags <code>0xFFFF58DC</code> to <code>0xFFFF58E4</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Where the brake pedal stops the control. No reader of the brake inputs is identified in the chain. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Source of the flag <code>0xFFFF5930</code> that selects the 100 km/h limit. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Detail of the branches of <code>CC_TargetSpeed_Update</code>: step per press, ramps. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Final choice between the driver's pedal and the virtual pedal in the torque chain. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Which status bit of frame <code>0x4EC</code> lights which lamp colour. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Real function of channel AN15, and renaming of the <code>CC_*AN15*</code> symbols. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li><code>FUN_0002A938</code> (2.6 KB) and <code>FUN_0002B5EE</code> (1.2 KB) handle "SpeedState" tables related to speed and gears. No link with the cruise control is proven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>A hardware note links one pulse generator channel (compare register <code>0xFFFFF510</code>) to a cruise control output. No function of the chain described here drives an output, so this link is unconfirmed. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>In the decoding rule the latch toggles on the second consecutive call that sees ON/OFF; one sentence of the notes says the third. The rule as written, and its replay, give the second. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="idle.html"><span>Previous</span>Idle speed control</a><a class="next" href="fan-control.html"><span>Next</span>Cooling fan control</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#a-speed-loop-that-asks-for-torque">A speed loop that asks for torque</a></li><li><a href="#several-buttons-on-one-wire">Several buttons on one wire</a></li><li><a href="#why-brake-and-clutch-must-cancel-at-once">Why brake and clutch must cancel at once</a></li></ul></li><li><a href="#implementation">What the ECU does</a><ul><li><a href="#chain">The chain</a></li><li><a href="#stalk">Reading the stalk switch</a></li><li><a href="#bands">Voltage bands</a></li><li><a href="#decoding">Button decoding</a></li><li><a href="#p0564">Fault P0564</a></li><li><a href="#execution">Execution chain</a></li><li><a href="#states">States and transitions</a></li><li><a href="#target">Target speed</a></li><li><a href="#output">Output to the engine control and to the CAN bus</a></li><li><a href="#names">Misleading names</a></li></ul></li><li><a href="#calibration">Calibration data</a><ul><li><a href="#constants-of-the-switch-and-of-the-target">Constants of the switch and of the target</a></li><li><a href="#tables-of-the-virtual-pedal">Tables of the virtual pedal</a></li></ul></li><li><a href="#variables">Variables to observe</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#tuning">Tuning notes</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>

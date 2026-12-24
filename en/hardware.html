@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The microcontroller and its peripherals · Mazda MX-5 NC engine ECU</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body class="chapter">
+<button id="menu-btn" aria-label="Open the menu">&#9776;</button>
+<aside id="side">
+  <a class="brand" href="index.html">Mazda MX-5 NC engine ECU<small>Knowledge base · calibration LFH9EE</small></a>
+  <div class="lang"><span class="on" aria-current="true">EN</span><a href="../fr/hardware.html" hreflang="fr" lang="fr" title="Version française">FR</a></div>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search: word, name, address…" autocomplete="off" aria-label="Search">
+    <div id="results" hidden></div>
+  </div>
+  <nav id="nav">
+<details class="part" data-part="introduction"><summary><span class="num">1</span>Introduction</summary><ul>
+<li><a href="scope.html">Scope, validity and method</a></li>
+<li><a href="sources.html">Sources and people</a></li>
+<li><a href="conventions.html">Reading conventions</a></li>
+<li><a href="primer.html">Engine control in ten ideas</a></li>
+</ul></details>
+<details class="part" data-part="ecu" open><summary><span class="num">2</span>The ECU</summary><ul>
+<li><a href="hardware.html" class="cur">The microcontroller and its peripherals</a></li>
+<li><a href="pinout.html">Connector, sensors and actuators</a></li>
+<li><a href="memory-map.html">Memory map and key symbols</a></li>
+<li><a href="rom-layout.html">ROM layout, identifiers and checksums</a></li>
+<li><a href="boot-reflash.html">Boot block, reprogramming principle and learned values</a></li>
+</ul></details>
+<details class="part" data-part="architecture"><summary><span class="num">3</span>Architecture</summary><ul>
+<li><a href="architecture.html">Firmware architecture: scheduler and tasks</a></li>
+<li><a href="tables.html">Calibration tables and interpolation</a></li>
+<li><a href="startup.html">Engine start: ignition, starter, first revolution</a></li>
+<li><a href="can-bus.html">CAN bus: frames, identifiers and signals</a></li>
+<li><a href="diagnostics.html">Diagnostic protocol: services over CAN</a></li>
+</ul></details>
+<details class="part" data-part="functions"><summary><span class="num">4</span>Functions</summary><ul>
+<li><a href="functions-overview.html">Overview of the functions</a></li>
+<li class="grp">Air and load</li>
+<li><a href="load-model.html">Engine load model</a></li>
+<li><a href="load-scaling.html">Load scaling and volumetric efficiency correction</a></li>
+<li><a href="maf-ltft-grid.html">Air-flow breakpoints and the long-term trim grid</a></li>
+<li><a href="vct.html">Variable cam timing</a></li>
+<li class="grp">Fuel</li>
+<li><a href="fuel-modes.html">Fuel modes: open loop and closed loop</a></li>
+<li><a href="fuel-trims.html">Fuel trims and injector pulse width</a></li>
+<li><a href="dfco.html">Deceleration fuel cut-off</a></li>
+<li><a href="transients.html">Tip-in and transients</a></li>
+<li class="grp">Ignition</li>
+<li><a href="spark-timing.html">Spark timing</a></li>
+<li><a href="knock.html">Knock detection and HiDet mode</a></li>
+<li><a href="misfire.html">Misfire detection</a></li>
+<li class="grp">Torque and throttle</li>
+<li><a href="torque.html">Torque model and torque management</a></li>
+<li><a href="drive-by-wire.html">Electronic throttle</a></li>
+<li><a href="idle.html">Idle speed control</a></li>
+<li><a href="cruise.html">Cruise control</a></li>
+<li class="grp">Auxiliaries</li>
+<li><a href="fan-control.html">Cooling fan control</a></li>
+<li><a href="switches.html">Switch inputs and air-conditioning request</a></li>
+<li><a href="evap.html">Fuel vapour purge and leak detection</a></li>
+<li class="grp">Supervision</li>
+<li><a href="mil-dtc.html">Fault codes and the warning lamp</a></li>
+<li><a href="self-test.html">ECU self-tests and the processor fault P0606</a></li>
+</ul></details>
+<details class="part" data-part="measurement"><summary><span class="num">5</span>Measurements and metrics</summary><ul>
+<li><a href="logging.html">What can be measured, and how</a></li>
+<li><a href="pid-did.html">PIDs, DIDs and RAM addresses</a></li>
+<li><a href="polling.html">Logging throughput</a></li>
+<li><a href="live-control.html">Actuator tests and live calibration</a></li>
+<li><a href="metrics.html">Metrics and formulas: reading a log</a></li>
+</ul></details>
+<details class="part" data-part="tuning"><summary><span class="num">6</span>Tuning strategy</summary><ul>
+<li><a href="tuning-method.html">Method and order of work</a></li>
+<li><a href="tuning-fuel.html">Fuel: injectors, air-flow meter, load scaling and mixture targets</a></li>
+<li><a href="tuning-spark.html">Spark and knock</a></li>
+<li><a href="tuning-vct.html">Cam timing, intake flaps and manual blending</a></li>
+<li><a href="tuning-driveability.html">Driveability, limiters and protections</a></li>
+<li><a href="tuning-displacement.html">Larger displacement: the 2.5 L case</a></li>
+</ul></details>
+<details class="part" data-part="appendix"><summary><span class="num">7</span>Appendix</summary><ul>
+<li><a href="open-points.html">Open points and remaining work</a></li>
+<li><a href="symbols.html">Index of names and addresses</a></li>
+<li><a href="glossary.html">Glossary</a></li>
+</ul></details>
+  </nav>
+</aside>
+<div id="shade"></div>
+<main>
+  <div class="page">
+    <article>
+      <div class="crumb">Part 2 · The ECU</div>
+<h1>The microcontroller and its peripherals</h1>
+<div class="callout c-in-short"><div class="c-label">In short</div>
+<ul>
+<li>The <abbr title="Engine Control Unit — The electronic computer that runs the engine. In this project: the Mazda MX-5 NC engine controller built around an SH7058.">ECU</abbr> <span class="acr">(Engine Control Unit)</span> is a Denso unit built around a single chip, the Renesas SH7058: a 32-bit processor, 1 MiB of flash memory, <abbr title="Random Access Memory — Working memory of the SH7058, mapped from 0xFFFF0000. Most RAM names carry the RAM_ prefix.">RAM</abbr> <span class="acr">(Random Access Memory)</span> and every peripheral an engine needs, in one package.</li>
+<li>An engine event is an angle, and at a given speed an angle is a time. The timer unit <abbr title="Advanced Timer Unit — SH7058 timer peripheral (ATU-II) used for input capture, injection/ignition timing and PWM outputs.">ATU-II</abbr> <span class="acr">(Advanced Timer Unit)</span> does this work: it timestamps the crank and cam edges (capture) and switches injectors and coils at programmed instants (compare and one-shot pulses).</li>
+<li>A second, simpler timer, CMT1, gives the periodic tick: one interrupt every 2500 timer counts, which paces the task scheduler. Its period in milliseconds is not established.</li>
+<li>The analogue-to-digital converter reads 32 channels on 10 bits. About twenty are used by the firmware.</li>
+<li>The <abbr title="Controller Area Network — The vehicle&#x27;s serial bus (500 kbit/s class) linking ECU, ABS/DSC, cluster, etc.">CAN</abbr> <span class="acr">(Controller Area Network)</span> controller links the ECU to the rest of the car. Serial interfaces talk to circuits on the board: a switch input circuit, a power driver, the knock circuit.</li>
+<li>The on-chip watchdog is not left to reset the chip by itself. The firmware polls it as an interval timer and toggles a pin at each overflow, most likely to feed a supervisor circuit outside the chip.</li>
+</ul>
+</div>
+<h2 id="principle"><span class="secno">1</span>The principle<a class="anchor" href="#principle" aria-label="Link to this section">#</a></h2>
+<h3 id="one-chip-that-does-everything"><span class="secno">1.1</span>One chip that does everything<a class="anchor" href="#one-chip-that-does-everything" aria-label="Link to this section">#</a></h3>
+<p>A microcontroller is a small computer on one chip. It holds a processor, the memory for the program (flash), the memory for the variables (RAM) and a set of peripherals. A peripheral is a circuit that links the processor to the outside world: it measures a voltage, counts time, drives a pin, speaks on a bus.</p>
+<p>The processor only does arithmetic. Everything that touches the engine goes through a peripheral, and the program talks to a peripheral by reading and writing registers. A register is a memory cell at a fixed address whose bits have a hardware meaning: one bit starts a timer, another reads the level of a pin. This is why the register addresses of this chapter matter: they are the points where the software meets the engine.</p>
+<h3 id="why-an-engine-needs-timers-an-angle-is-a-time"><span class="secno">1.2</span>Why an engine needs timers: an angle is a time<a class="anchor" href="#why-an-engine-needs-timers-an-angle-is-a-time" aria-label="Link to this section">#</a></h3>
+<p>The spark must occur a given number of degrees before top dead centre. The injector must open during a given part of the cycle. The engine thinks in crank angle, but a processor cannot see an angle. It sees time.</p>
+<p>The link between the two is the engine speed. At N revolutions per minute the crankshaft turns 6 × N degrees per second, so one degree lasts:</p>
+<pre><code class="language-text">time for one degree (seconds) = 1 / (6 x engine speed in rpm)
+
+ 800 rpm :  208 microseconds per degree
+3000 rpm :   56 microseconds per degree
+6000 rpm :   28 microseconds per degree
+</code></pre>
+<figure class="fig fig-plot" id="fig-1"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" height="300" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp9"><rect x="49.6" y="33" width="614.4" height="224"/></clipPath><line x1="49.6" y1="34" x2="49.6" y2="256" stroke="#e3e6ea"/><text x="49.6" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">500</text><line x1="137.4" y1="34" x2="137.4" y2="256" stroke="#e3e6ea"/><text x="137.4" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">1500</text><line x1="225.2" y1="34" x2="225.2" y2="256" stroke="#e3e6ea"/><text x="225.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">2500</text><line x1="312.9" y1="34" x2="312.9" y2="256" stroke="#e3e6ea"/><text x="312.9" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">3500</text><line x1="400.7" y1="34" x2="400.7" y2="256" stroke="#e3e6ea"/><text x="400.7" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">4500</text><line x1="488.5" y1="34" x2="488.5" y2="256" stroke="#e3e6ea"/><text x="488.5" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">5500</text><line x1="576.2" y1="34" x2="576.2" y2="256" stroke="#e3e6ea"/><text x="576.2" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">6500</text><line x1="664" y1="34" x2="664" y2="256" stroke="#e3e6ea"/><text x="664" y="272" font-size="10.5" text-anchor="middle" fill="#5f6770">7500</text><line x1="49.6" y1="256" x2="664" y2="256" stroke="#e3e6ea"/><text x="42.6" y="259.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="49.6" y1="224.3" x2="664" y2="224.3" stroke="#e3e6ea"/><text x="42.6" y="227.8" font-size="10.5" text-anchor="end" fill="#5f6770">50</text><line x1="49.6" y1="192.6" x2="664" y2="192.6" stroke="#e3e6ea"/><text x="42.6" y="196.1" font-size="10.5" text-anchor="end" fill="#5f6770">100</text><line x1="49.6" y1="160.9" x2="664" y2="160.9" stroke="#e3e6ea"/><text x="42.6" y="164.4" font-size="10.5" text-anchor="end" fill="#5f6770">150</text><line x1="49.6" y1="129.1" x2="664" y2="129.1" stroke="#e3e6ea"/><text x="42.6" y="132.6" font-size="10.5" text-anchor="end" fill="#5f6770">200</text><line x1="49.6" y1="97.4" x2="664" y2="97.4" stroke="#e3e6ea"/><text x="42.6" y="100.9" font-size="10.5" text-anchor="end" fill="#5f6770">250</text><line x1="49.6" y1="65.7" x2="664" y2="65.7" stroke="#e3e6ea"/><text x="42.6" y="69.2" font-size="10.5" text-anchor="end" fill="#5f6770">300</text><line x1="49.6" y1="34" x2="664" y2="34" stroke="#e3e6ea"/><text x="42.6" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">350</text><path d="M49.6 34 V256 H664" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="356.8" y="292" font-size="11.5" text-anchor="middle" fill="#1f2328">Engine speed (rpm)</text><text transform="translate(13 145) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Time for one degree (microseconds)</text><path d="M49.6 44.6 L53.5 61.6 L57.3 76.1 L61.2 88.5 L65 99.4 L68.8 108.9 L72.7 117.4 L76.5 124.9 L80.4 131.6 L84.2 137.7 L88 143.2 L91.9 148.3 L95.7 152.9 L99.6 157.1 L103.4 161 L107.2 164.6 L111.1 167.9 L114.9 171 L118.8 173.9 L122.6 176.6 L126.4 179.1 L130.3 181.5 L134.1 183.7 L138 185.8 L141.8 187.8 L145.6 189.7 L149.5 191.4 L153.3 193.1 L157.2 194.7 L161 196.2 L164.8 197.7 L168.7 199 L172.5 200.4 L176.4 201.6 L180.2 202.8 L184 204 L187.9 205.1 L191.7 206.1 L195.6 207.1 L199.4 208.1 L203.2 209 L207.1 209.9 L210.9 210.8 L214.7 211.6 L218.6 212.4 L222.4 213.2 L226.3 213.9 L230.1 214.6 L233.9 215.3 L237.8 216 L241.6 216.7 L245.5 217.3 L249.3 217.9 L253.1 218.5 L257 219.1 L260.8 219.6 L264.7 220.2 L268.5 220.7 L272.3 221.2 L276.2 221.7 L280 222.2 L283.9 222.6 L287.7 223.1 L291.5 223.5 L295.4 224 L299.2 224.4 L303.1 224.8 L306.9 225.2 L310.7 225.6 L314.6 226 L318.4 226.3 L322.3 226.7 L326.1 227 L329.9 227.4 L333.8 227.7 L337.6 228 L341.5 228.4 L345.3 228.7 L349.1 229 L353 229.3 L356.8 229.6 L360.7 229.9 L364.5 230.1 L368.3 230.4 L372.2 230.7 L376 230.9 L379.9 231.2 L383.7 231.5 L387.5 231.7 L391.4 231.9 L395.2 232.2 L399.1 232.4 L402.9 232.6 L406.7 232.9 L410.6 233.1 L414.4 233.3 L418.3 233.5 L422.1 233.7 L425.9 233.9 L429.8 234.1 L433.6 234.3 L437.5 234.5 L441.3 234.7 L445.1 234.9 L449 235.1 L452.8 235.2 L456.7 235.4 L460.5 235.6 L464.3 235.8 L468.2 235.9 L472 236.1 L475.9 236.3 L479.7 236.4 L483.5 236.6 L487.4 236.7 L491.2 236.9 L495.1 237 L498.9 237.2 L502.7 237.3 L506.6 237.5 L510.4 237.6 L514.2 237.8 L518.1 237.9 L521.9 238 L525.8 238.2 L529.6 238.3 L533.4 238.4 L537.3 238.5 L541.1 238.7 L545 238.8 L548.8 238.9 L552.6 239 L556.5 239.2 L560.3 239.3 L564.2 239.4 L568 239.5 L571.8 239.6 L575.7 239.7 L579.5 239.8 L583.4 239.9 L587.2 240 L591 240.1 L594.9 240.3 L598.7 240.4 L602.6 240.5 L606.4 240.6 L610.2 240.7 L614.1 240.7 L617.9 240.8 L621.8 240.9 L625.6 241 L629.4 241.1 L633.3 241.2 L637.1 241.3 L641 241.4 L644.8 241.5 L648.6 241.6 L652.5 241.7 L656.3 241.7 L660.2 241.8 L664 241.9" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp9)"/><text x="84.7" y="119.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">800 rpm: 208</text><text x="277.8" y="208.4" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">3000 rpm: 56</text><text x="532.4" y="225.6" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">6000 rpm: 28</text><line x1="49.6" y1="13" x2="73.6" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="79.6" y="16.5" font-size="10.5" fill="#1f2328">1 / (6 x speed)</text></svg></div><figcaption><b>Figure 1.</b> Time taken by one degree of crank rotation. At high speed one degree of spark timing is less than 30 microseconds: the instant of the spark cannot be left to software that is busy with other tasks.</figcaption></figure>
+<p>A program that reads a pin "from time to time" would miss this precision by far. The solution is to let hardware do the two time-critical operations.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What the hardware does</th>
+<th>Use on an engine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Input capture</td>
+<td>A counter runs freely at a fixed rate. When an edge arrives on a pin, the hardware copies the counter into a register at that exact instant.</td>
+<td>Timestamp each tooth of the crank and cam wheels. The difference between two captures is the time between two teeth, hence the engine speed.</td>
+</tr>
+<tr>
+<td>Output compare</td>
+<td>The software writes a future counter value into a register. When the counter reaches it, the hardware switches a pin, with no software delay.</td>
+<td>Start the injection, start charging the coil, fire the spark.</td>
+</tr>
+<tr>
+<td>One-shot pulse</td>
+<td>A down-counter is loaded with a duration. It holds a pin active until it reaches zero.</td>
+<td>Injector opening time, knock listening window.</td>
+</tr>
+<tr>
+<td>Pulse-width modulation (<abbr title="Pulse-Width Modulation — Driving an output with a fixed-frequency signal whose duty cycle carries the command.">PWM</abbr>)</td>
+<td>A pin switches at a fixed frequency; the fraction of the time spent active (the duty cycle) is programmable.</td>
+<td>Solenoid valves, heaters, throttle motor.</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-plot" id="fig-2"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 330" width="700" height="330" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp10"><rect x="55.5" y="33" width="628.5" height="254"/></clipPath><line x1="55.5" y1="34" x2="55.5" y2="286" stroke="#e3e6ea"/><text x="55.5" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="134.1" y1="34" x2="134.1" y2="286" stroke="#e3e6ea"/><text x="134.1" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="212.6" y1="34" x2="212.6" y2="286" stroke="#e3e6ea"/><text x="212.6" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="291.2" y1="34" x2="291.2" y2="286" stroke="#e3e6ea"/><text x="291.2" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="369.8" y1="34" x2="369.8" y2="286" stroke="#e3e6ea"/><text x="369.8" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="448.3" y1="34" x2="448.3" y2="286" stroke="#e3e6ea"/><text x="448.3" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="526.9" y1="34" x2="526.9" y2="286" stroke="#e3e6ea"/><text x="526.9" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="605.4" y1="34" x2="605.4" y2="286" stroke="#e3e6ea"/><text x="605.4" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="684" y1="34" x2="684" y2="286" stroke="#e3e6ea"/><text x="684" y="302" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="55.5" y1="286" x2="684" y2="286" stroke="#e3e6ea"/><text x="48.5" y="289.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="55.5" y1="254.5" x2="684" y2="254.5" stroke="#e3e6ea"/><text x="48.5" y="258" font-size="10.5" text-anchor="end" fill="#5f6770">1000</text><line x1="55.5" y1="223" x2="684" y2="223" stroke="#e3e6ea"/><text x="48.5" y="226.5" font-size="10.5" text-anchor="end" fill="#5f6770">2000</text><line x1="55.5" y1="191.5" x2="684" y2="191.5" stroke="#e3e6ea"/><text x="48.5" y="195" font-size="10.5" text-anchor="end" fill="#5f6770">3000</text><line x1="55.5" y1="160" x2="684" y2="160" stroke="#e3e6ea"/><text x="48.5" y="163.5" font-size="10.5" text-anchor="end" fill="#5f6770">4000</text><line x1="55.5" y1="128.5" x2="684" y2="128.5" stroke="#e3e6ea"/><text x="48.5" y="132" font-size="10.5" text-anchor="end" fill="#5f6770">5000</text><line x1="55.5" y1="97" x2="684" y2="97" stroke="#e3e6ea"/><text x="48.5" y="100.5" font-size="10.5" text-anchor="end" fill="#5f6770">6000</text><line x1="55.5" y1="65.5" x2="684" y2="65.5" stroke="#e3e6ea"/><text x="48.5" y="69" font-size="10.5" text-anchor="end" fill="#5f6770">7000</text><line x1="55.5" y1="34" x2="684" y2="34" stroke="#e3e6ea"/><text x="48.5" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">8000</text><path d="M55.5 34 V286 H684" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="369.8" y="322" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text transform="translate(13 160) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Counter value (counts)</text><path d="M55.5 286 L684 34" fill="none" stroke="#1f2328" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp10)"/><circle cx="79.1" cy="276.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="122.8" cy="259" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="166.4" cy="241.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="210" cy="224" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="253.6" cy="206.6" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><circle cx="297.3" cy="189" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><line x1="55.5" y1="109.6" x2="684" y2="109.6" stroke="#7a828c" stroke-dasharray="4 3"/><text x="679" y="104.6" font-size="10" text-anchor="end" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">compare value written by the software</text><line x1="495.5" y1="34" x2="495.5" y2="286" stroke="#7a828c" stroke-dasharray="4 3"/><text x="500.5" y="46" font-size="10" fill="#7a828c" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">match: the output switches</text><text x="310.8" y="200.9" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">the software reads the captures</text><text x="310.8" y="215.1" font-size="10.5" fill="#5f6770" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">and computes the next event</text><line x1="55.5" y1="13" x2="79.5" y2="13" stroke="#1f2328" stroke-width="2.0"/><text x="85.5" y="16.5" font-size="10.5" fill="#1f2328">Free-running counter</text><circle cx="217.4" cy="13" r="3" fill="#ffffff" stroke="#1f4e79" stroke-width="1.6"/><text x="235.4" y="16.5" font-size="10.5" fill="#1f2328">Captured at each tooth edge</text></svg></div><figcaption><b>Figure 2.</b> Capture and compare on one free-running counter (illustrative: 3000 rpm, one tooth every 10 degrees, one count per microsecond). Each tooth edge freezes the counter value. From these values the software computes when the next event must happen and writes that value; the hardware acts when the counter reaches it.</figcaption></figure>
+<figure class="fig fig-timing" id="fig-3"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 222" width="720" height="222" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="107.4" y1="10" x2="107.4" y2="180" stroke="#e3e6ea"/><text x="107.4" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="182.2" y1="10" x2="182.2" y2="180" stroke="#e3e6ea"/><text x="182.2" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="257.1" y1="10" x2="257.1" y2="180" stroke="#e3e6ea"/><text x="257.1" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="331.9" y1="10" x2="331.9" y2="180" stroke="#e3e6ea"/><text x="331.9" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="406.7" y1="10" x2="406.7" y2="180" stroke="#e3e6ea"/><text x="406.7" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="481.5" y1="10" x2="481.5" y2="180" stroke="#e3e6ea"/><text x="481.5" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="556.4" y1="10" x2="556.4" y2="180" stroke="#e3e6ea"/><text x="556.4" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">6</text><line x1="631.2" y1="10" x2="631.2" y2="180" stroke="#e3e6ea"/><text x="631.2" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">7</text><line x1="706" y1="10" x2="706" y2="180" stroke="#e3e6ea"/><text x="706" y="195" font-size="10.5" text-anchor="middle" fill="#5f6770">8</text><line x1="107.4" y1="180" x2="706" y2="180" stroke="#444c56" stroke-width="1.2"/><text x="406.7" y="214" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text x="98.4" y="31" font-size="11" text-anchor="end" fill="#1f2328">Crank sensor</text><line x1="107.4" y1="37" x2="706" y2="37" stroke="#e3e6ea"/><path d="M107.4 37 L129.9 37 L129.9 17 L150.7 17 L150.7 37 L171.5 37 L171.5 17 L192.3 17 L192.3 37 L213 37 L213 17 L233.8 17 L233.8 37 L254.6 37 L254.6 17 L275.4 17 L275.4 37 L296.1 37 L296.1 17 L316.9 17 L316.9 37 L337.7 37 L337.7 17 L358.5 17 L358.5 37 L379.2 37 L379.2 17 L400 17 L400 37 L420.8 37 L420.8 17 L441.6 17 L441.6 37 L462.4 37 L462.4 17 L483.2 17 L483.2 37 L504 37 L504 17 L524.8 17 L524.8 37 L545.6 37 L545.6 17 L566.4 17 L566.4 37 L587.1 37 L587.1 17 L607.9 17 L607.9 37 L628.7 37 L628.7 17 L649.5 17 L649.5 37 L670.2 37 L670.2 17 L691 17 L691 37 L706 37" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="98.4" y="65" font-size="11" text-anchor="end" fill="#1f2328">Captures</text><line x1="107.4" y1="61" x2="706" y2="61" stroke="#e3e6ea"/><path d="M129.9 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M171.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M213 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M254.6 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M296.1 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M337.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M379.2 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M420.8 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M462.4 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M504 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M545.6 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M587.1 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M628.7 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M670.2 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="98.4" y="99" font-size="11" text-anchor="end" fill="#1f2328">Software</text><rect x="215.9" y="82" width="41.2" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="262.1" y="98.5" font-size="10.5" fill="#1f4e79" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">computes</text><text x="98.4" y="133" font-size="11" text-anchor="end" fill="#1f2328">Coil command</text><line x1="107.4" y1="139" x2="706" y2="139" stroke="#e3e6ea"/><path d="M107.4 139 L302 139 L302 119 L526.4 119 L526.4 139 L706 139" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="98.4" y="167" font-size="11" text-anchor="end" fill="#1f2328">Compare matches</text><line x1="107.4" y1="163" x2="706" y2="163" stroke="#e3e6ea"/><path d="M302 154 V172" stroke="#8f3a2b" stroke-width="2.2"/><text x="307" y="166.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">start of charge</text><path d="M526.4 154 V172" stroke="#8f3a2b" stroke-width="2.2"/><text x="531.4" y="166.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">spark</text></svg></div><figcaption><b>Figure 3.</b> The same event seen as signals (illustrative values). The captures follow the crank teeth. The software programs two instants; the hardware raises the coil command at the first and drops it at the second, which fires the spark.</figcaption></figure>
+<h3 id="interrupts-and-the-tick"><span class="secno">1.3</span>Interrupts and the tick<a class="anchor" href="#interrupts-and-the-tick" aria-label="Link to this section">#</a></h3>
+<p>A processor runs one instruction after the other. An interrupt is a signal from a peripheral that makes it drop what it is doing, run a short routine (the interrupt service routine), and come back. Each source has a number, the vector, which selects the routine, and a priority.</p>
+<p>Two kinds of interrupts pace an engine ECU:</p>
+<ul>
+<li><strong>event interrupts</strong>, tied to the engine: a crank tooth has passed, a compare match has fired. Their rhythm follows the engine speed;</li>
+<li><strong>the tick</strong>, tied to the clock: a timer raises an interrupt at a fixed interval. The scheduler uses it to run the periodic work: read the sensors, filter, compute the tables.</li>
+</ul>
+<figure class="fig fig-timing" id="fig-4"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 188" width="720" height="188" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="136" y1="10" x2="136" y2="146" stroke="#e3e6ea"/><text x="136" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="278.5" y1="10" x2="278.5" y2="146" stroke="#e3e6ea"/><text x="278.5" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="421" y1="10" x2="421" y2="146" stroke="#e3e6ea"/><text x="421" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="563.5" y1="10" x2="563.5" y2="146" stroke="#e3e6ea"/><text x="563.5" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">15</text><line x1="706" y1="10" x2="706" y2="146" stroke="#e3e6ea"/><text x="706" y="161" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="136" y1="146" x2="706" y2="146" stroke="#444c56" stroke-width="1.2"/><text x="421" y="180" font-size="11.5" text-anchor="middle" fill="#1f2328">CMT1 interrupts (one every 2500 timer counts)</text><text x="127" y="31" font-size="11" text-anchor="end" fill="#1f2328">CMT1 compare match</text><line x1="136" y1="27" x2="706" y2="27" stroke="#e3e6ea"/><path d="M136 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M164.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M193 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M221.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M250 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M278.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M307 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M335.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M364 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M392.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M421 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M449.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M478 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M506.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M535 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M563.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M592 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M620.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M649 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M677.5 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 18 V36" stroke="#8f3a2b" stroke-width="2.2"/><text x="127" y="65" font-size="11" text-anchor="end" fill="#1f2328">Every fifth: kernel entry</text><line x1="136" y1="61" x2="706" y2="61" stroke="#e3e6ea"/><path d="M278.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M421 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M563.5 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><path d="M706 52 V70" stroke="#8f3a2b" stroke-width="2.2"/><text x="127" y="99" font-size="11" text-anchor="end" fill="#1f2328">Crank tooth capture</text><line x1="136" y1="95" x2="706" y2="95" stroke="#e3e6ea"/><path d="M153.1 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M232.9 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M312.7 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M392.5 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M472.3 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M552.1 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><path d="M631.9 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><text x="127" y="133" font-size="11" text-anchor="end" fill="#1f2328">Background task</text><rect x="136" y="116" width="570" height="26" rx="2" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="421" y="132.5" font-size="10.5" text-anchor="middle" fill="#5f6770">runs when nothing else is ready</text></svg></div><figcaption><b>Figure 4.</b> Two rhythms in one processor. The tick comes from CMT1 at a fixed interval; every fifth tick hands an entry to the task kernel. The engine events come at their own pace and interrupt whatever is running. The positions of the engine events are illustrative.</figcaption></figure>
+<h3 id="what-an-analogue-to-digital-converter-does"><span class="secno">1.4</span>What an analogue-to-digital converter does<a class="anchor" href="#what-an-analogue-to-digital-converter-does" aria-label="Link to this section">#</a></h3>
+<p>Most sensors give a voltage between 0 and 5 V. The analogue-to-digital converter (<abbr title="Analog-to-Digital Converter — Converts sensor voltages to numbers; the SH7058 exposes channels AN0-AN31.">ADC</abbr>) turns this voltage into a whole number. With 10 bits it distinguishes 1024 levels, so one step is 5 V / 1024, about 4.9 mV.</p>
+<figure class="fig fig-plot" id="fig-5"><div class="fig-body"><svg class="dg dg-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 280" width="620" height="280" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm13" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><clipPath id="cp13"><rect x="37.9" y="33" width="566.1" height="204"/></clipPath><line x1="37.9" y1="34" x2="37.9" y2="236" stroke="#e3e6ea"/><text x="37.9" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="151.1" y1="34" x2="151.1" y2="236" stroke="#e3e6ea"/><text x="151.1" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">1</text><line x1="264.3" y1="34" x2="264.3" y2="236" stroke="#e3e6ea"/><text x="264.3" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">2</text><line x1="377.6" y1="34" x2="377.6" y2="236" stroke="#e3e6ea"/><text x="377.6" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">3</text><line x1="490.8" y1="34" x2="490.8" y2="236" stroke="#e3e6ea"/><text x="490.8" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">4</text><line x1="604" y1="34" x2="604" y2="236" stroke="#e3e6ea"/><text x="604" y="252" font-size="10.5" text-anchor="middle" fill="#5f6770">5</text><line x1="37.9" y1="236" x2="604" y2="236" stroke="#e3e6ea"/><text x="30.9" y="239.5" font-size="10.5" text-anchor="end" fill="#5f6770">0</text><line x1="37.9" y1="210.8" x2="604" y2="210.8" stroke="#e3e6ea"/><text x="30.9" y="214.2" font-size="10.5" text-anchor="end" fill="#5f6770">1</text><line x1="37.9" y1="185.5" x2="604" y2="185.5" stroke="#e3e6ea"/><text x="30.9" y="189" font-size="10.5" text-anchor="end" fill="#5f6770">2</text><line x1="37.9" y1="160.2" x2="604" y2="160.2" stroke="#e3e6ea"/><text x="30.9" y="163.8" font-size="10.5" text-anchor="end" fill="#5f6770">3</text><line x1="37.9" y1="135" x2="604" y2="135" stroke="#e3e6ea"/><text x="30.9" y="138.5" font-size="10.5" text-anchor="end" fill="#5f6770">4</text><line x1="37.9" y1="109.8" x2="604" y2="109.8" stroke="#e3e6ea"/><text x="30.9" y="113.2" font-size="10.5" text-anchor="end" fill="#5f6770">5</text><line x1="37.9" y1="84.5" x2="604" y2="84.5" stroke="#e3e6ea"/><text x="30.9" y="88" font-size="10.5" text-anchor="end" fill="#5f6770">6</text><line x1="37.9" y1="59.2" x2="604" y2="59.2" stroke="#e3e6ea"/><text x="30.9" y="62.8" font-size="10.5" text-anchor="end" fill="#5f6770">7</text><line x1="37.9" y1="34" x2="604" y2="34" stroke="#e3e6ea"/><text x="30.9" y="37.5" font-size="10.5" text-anchor="end" fill="#5f6770">8</text><path d="M37.9 34 V236 H604" fill="none" stroke="#444c56" stroke-width="1.2"/><text x="320.9" y="272" font-size="11.5" text-anchor="middle" fill="#1f2328">Input voltage (V)</text><text transform="translate(13 135) rotate(-90)" font-size="11.5" text-anchor="middle" fill="#1f2328">Code returned</text><path d="M37.9 236 L108.6 236 L108.6 210.8 L179.4 210.8 L179.4 185.5 L250.2 185.5 L250.2 160.2 L320.9 160.2 L320.9 135 L391.7 135 L391.7 109.8 L462.5 109.8 L462.5 84.5 L533.2 84.5 L533.2 59.2 L604 59.2 L604 59.2" fill="none" stroke="#1f4e79" stroke-width="2.0" stroke-linejoin="round" clip-path="url(#cp13)"/><path d="M37.9 236 L604 34" fill="none" stroke="#7a828c" stroke-width="2.0" stroke-linejoin="round" stroke-dasharray="6 4" clip-path="url(#cp13)"/><line x1="37.9" y1="13" x2="61.9" y2="13" stroke="#1f4e79" stroke-width="2.0"/><text x="67.9" y="16.5" font-size="10.5" fill="#1f2328">Converter output</text><line x1="167.9" y1="13" x2="191.9" y2="13" stroke="#7a828c" stroke-width="2.0" stroke-dasharray="6 4"/><text x="197.9" y="16.5" font-size="10.5" fill="#1f2328">Ideal straight line</text></svg></div><figcaption><b>Figure 5.</b> Principle of the conversion, drawn with 3 bits (8 levels) to keep the steps visible. The real converter has 10 bits: 1024 steps of 4.9 mV.</figcaption></figure>
+<div class="callout c-example"><div class="c-label">Example</div><p>A coolant sensor that gives 0.9 V is read as 0.9 / 5 × 1024 = 184 on 10 bits. The SH7058 stores the result in the upper bits of a 16-bit register, so the register holds 184 × 64 = 11776, and the voltage is recovered by <code>value × 5 / 65536</code>.</p>
+</div>
+<h3 id="what-a-watchdog-is-for"><span class="secno">1.5</span>What a watchdog is for<a class="anchor" href="#what-a-watchdog-is-for" aria-label="Link to this section">#</a></h3>
+<p>Software can hang: an endless loop, a corrupted variable. In a car this must never last. A watchdog is a timer that the software must reset regularly. If the software stops doing it, the timer runs out and forces a restart of the processor.</p>
+<p>The check can be inside the chip (the timer overflow resets the processor) or outside it: a small supervisor circuit watches a pin that the software must keep toggling, and resets the chip when the pin stops moving. The second form also covers the case where the chip itself is stuck.</p>
+<figure class="fig fig-timing" id="fig-6"><div class="fig-body"><svg class="dg dg-timing" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 154" width="720" height="154" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm14" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><line x1="77.8" y1="10" x2="77.8" y2="112" stroke="#e3e6ea"/><text x="77.8" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">0</text><line x1="182.5" y1="10" x2="182.5" y2="112" stroke="#e3e6ea"/><text x="182.5" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">10</text><line x1="287.2" y1="10" x2="287.2" y2="112" stroke="#e3e6ea"/><text x="287.2" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">20</text><line x1="391.9" y1="10" x2="391.9" y2="112" stroke="#e3e6ea"/><text x="391.9" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">30</text><line x1="496.6" y1="10" x2="496.6" y2="112" stroke="#e3e6ea"/><text x="496.6" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">40</text><line x1="601.3" y1="10" x2="601.3" y2="112" stroke="#e3e6ea"/><text x="601.3" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">50</text><line x1="706" y1="10" x2="706" y2="112" stroke="#e3e6ea"/><text x="706" y="127" font-size="10.5" text-anchor="middle" fill="#5f6770">60</text><line x1="77.8" y1="112" x2="706" y2="112" stroke="#444c56" stroke-width="1.2"/><text x="391.9" y="146" font-size="11.5" text-anchor="middle" fill="#1f2328">Time (ms)</text><text x="68.8" y="31" font-size="11" text-anchor="end" fill="#1f2328">Software</text><rect x="77.8" y="14" width="324.6" height="26" rx="2" fill="#f3f4f6" stroke="#444c56"/><text x="240.1" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f2328">running</text><rect x="402.4" y="14" width="198.9" height="26" rx="2" fill="#faf2f0" stroke="#8f3a2b"/><text x="501.8" y="30.5" font-size="10.5" text-anchor="middle" fill="#8f3a2b">stuck</text><rect x="601.3" y="14" width="104.7" height="26" rx="2" fill="#eef3f8" stroke="#1f4e79"/><text x="653.7" y="30.5" font-size="10.5" text-anchor="middle" fill="#1f4e79">restart</text><text x="68.8" y="65" font-size="11" text-anchor="end" fill="#1f2328">Watched pin</text><line x1="77.8" y1="71" x2="706" y2="71" stroke="#e3e6ea"/><path d="M77.8 71 L112.4 71 L112.4 51 L146.9 51 L146.9 71 L181.5 71 L181.5 51 L216 51 L216 71 L250.6 71 L250.6 51 L285.1 51 L285.1 71 L319.7 71 L319.7 51 L354.2 51 L354.2 71 L388.8 71 L388.8 51 L601.3 51 L601.3 71 L635.9 71 L635.9 51 L670.4 51 L670.4 71 L706 71" fill="none" stroke="#1f2328" stroke-width="1.6"/><text x="68.8" y="99" font-size="11" text-anchor="end" fill="#1f2328">Supervisor</text><line x1="77.8" y1="95" x2="706" y2="95" stroke="#e3e6ea"/><path d="M601.3 86 V104" stroke="#8f3a2b" stroke-width="2.2"/><text x="606.3" y="98.5" font-size="10.5" fill="#8f3a2b" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">reset</text></svg></div><figcaption><b>Figure 6.</b> Principle of a supervisor fed by a square wave (illustrative: the delay tolerated by the supervisor is not known). While the software runs, it toggles the pin at each timer overflow. When the software hangs, the pin stops moving and the supervisor restarts the processor.</figcaption></figure>
+<h2 id="ecu"><span class="secno">2</span>The ECU as an object<a class="anchor" href="#ecu" aria-label="Link to this section">#</a></h2>
+<p>Mazda calls the engine ECU the <abbr title="Powertrain Control Module — Mazda&#x27;s name for the engine ECU; the service manual&#x27;s terminal tables (1A, 2B, ...) refer to PCM connector terminals.">PCM</abbr> <span class="acr">(Powertrain Control Module)</span>. It is a sealed box with two harness connectors.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>What is known</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Maker</td>
+<td>Denso. The <abbr title="Read-Only Memory — Here: the 1 MiB flash image holding the firmware code and the calibration tables. Addresses 0x00000-0xFFFFF.">ROM</abbr> <span class="acr">(Read-Only Memory)</span> carries the strings <code>LFH9EE0W.Z02</code>, <code>Copr.DENSO2005SSW-LFH9EE000.HEX</code>, <code>PF_J04C_58 Ver2.20rb</code> and <code>OBD_J56Y Ver.1.20r2</code> at <code>0x000B8000</code> to <code>0x000B80F0</code>.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Processor</td>
+<td>Renesas SH7058, in the 256-pin package FP-256H, used in single-chip mode: no external memory, all the program is in the chip.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> table 1.3</a></td>
+</tr>
+<tr>
+<td>Connectors</td>
+<td>Two connectors of 60 positions each. Connector 1 carries the terminals <code>1A</code> to <code>1BH</code>, connector 2 the terminals <code>2A</code> to <code>2BH</code>. 83 of the 120 positions carry a signal.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> PCM terminals voltage specification table</a></td>
+</tr>
+<tr>
+<td>Case</td>
+<td>Base plate, circuit board and cover are separable once the sealant is cut.</td>
+<td><a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.85, speeps</a></td>
+</tr>
+<tr>
+<td>Supply</td>
+<td>Battery through the main relay (terminals 1AW, 1BE), ignition switch (1AY), permanent supply (1BA) that keeps the learned values alive.</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-sm" href="sources.html#src-sm" title="Mazda MX-5 workshop manual, engine control system"><b>Service manual</b> terminals 1AW, 1AY, 1BA, 1BE</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The microcontroller cannot drive an injector or read a knock sensor directly. Around it, the board carries interface circuits. The ROM does not name them, but it shows how it talks to them: <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<ul>
+<li>a regulated 5 V supply for the sensors (terminals 1AJ, 1AL, 2AO, 2AU);</li>
+<li>a serial input and output circuit on the interface SCI0: three bytes of switch inputs, two bytes of outputs;</li>
+<li>a power driver circuit on the interface SCI4;</li>
+<li>a knock circuit that filters and integrates the sensor signal, described in <a href="knock.html">Knock detection</a>;</li>
+<li>an analogue stage for the upstream air/fuel sensor;</li>
+<li>a barometric pressure sensor soldered on the board, read on channel AN13;</li>
+<li>a transceiver between the CAN controller and the bus wires.</li>
+</ul>
+<p>The terminals, the sensors and the actuators are the subject of <a href="pinout.html">Connector, sensors and actuators</a>.</p>
+<h2 id="sh7058"><span class="secno">3</span>The SH7058<a class="anchor" href="#sh7058" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Value</th>
+<th>Consequence for the reader</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core</td>
+<td>SH-2E, of the Renesas (formerly Hitachi) SuperH family: 32-bit registers, 16-bit instructions</td>
+<td>Code addresses are even.</td>
+</tr>
+<tr>
+<td>Byte order</td>
+<td>Big-endian: the most significant byte comes first</td>
+<td>The number 1.0 is stored as the bytes <code>3F 80 00 00</code>. A tool that reads the ROM must be set to big-endian.</td>
+</tr>
+<tr>
+<td>Floating-point unit</td>
+<td>Present, single precision (32 bits)</td>
+<td>Most tables and most variables are 32-bit floating-point numbers, not scaled integers.</td>
+</tr>
+<tr>
+<td>Flash</td>
+<td>1 MiB, <code>0x00000000</code> to <code>0x000FFFFF</code>, in 16 erase blocks</td>
+<td>The whole firmware and its calibration fit in one image: see <a href="rom-layout.html">ROM layout</a>.</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td>Starts at <code>0xFFFF0000</code></td>
+<td>Three segments, see the figure below and <a href="memory-map.html">Memory map</a>.</td>
+</tr>
+<tr>
+<td>On-chip registers</td>
+<td>At the top of the address space, above the RAM</td>
+<td>Timers from <code>0xFFFFF400</code>, converter from <code>0xFFFFF800</code>, watchdog at <code>0xFFFFEC10</code>.</td>
+</tr>
+<tr>
+<td>Clock</td>
+<td>The manual gives its timing tables for a system clock of 40 MHz. The CAN bit timing of this ROM is computed with a peripheral clock Pφ of 20 MHz.</td>
+<td>The real frequencies of this board are not proven. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="fig fig-memmap" id="fig-7"><div class="fig-body"><svg class="dg dg-memmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 308" width="720" height="308" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><text x="135.4" y="22.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00000000..0x000DEFFF</text><rect x="143.4" y="4" width="164.9" height="30" fill="#eef3f8" stroke="#1f4e79"/><text x="225.8" y="23" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Main ROM</text><text x="320.3" y="23" font-size="11" fill="#5f6770">code and calibration</text><text x="135.4" y="52.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000F8000..0x000FBFFF</text><rect x="143.4" y="34" width="164.9" height="30" fill="#f3f4f6" stroke="#444c56"/><text x="225.8" y="53" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">Secondary flash region</text><text x="320.3" y="53" font-size="11" fill="#5f6770">second flash area</text><text x="135.4" y="82.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF0000..0xFFFF1FFF</text><rect x="143.4" y="64" width="164.9" height="30" fill="#ffffff" stroke="#444c56"/><text x="225.8" y="83" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">RAM, segment 1</text><text x="320.3" y="83" font-size="11" fill="#5f6770">state of the task kernel</text><text x="135.4" y="112.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF2000..0xFFFF3FFF</text><rect x="143.4" y="94" width="164.9" height="30" fill="#ffffff" stroke="#444c56"/><text x="225.8" y="113" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">RAM, segment 2</text><text x="320.3" y="113" font-size="11" fill="#5f6770">values kept while the battery is connected, then volatile signals</text><text x="135.4" y="142.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFF4000..0xFFFFBFBB</text><rect x="143.4" y="124" width="164.9" height="30" fill="#ffffff" stroke="#444c56"/><text x="225.8" y="143" font-size="12" text-anchor="middle" fill="#1f2328" font-weight="600">RAM, segment 3</text><text x="320.3" y="143" font-size="11" fill="#5f6770">current engine variables; initial stack at 0xFFFFBFA0</text><text x="135.4" y="172.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFEC10..0xFFFFEC13</text><rect x="143.4" y="154" width="164.9" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="225.8" y="173" font-size="12" text-anchor="middle" fill="#5f6770">Watchdog</text><text x="320.3" y="173" font-size="11" fill="#5f6770">TCSR, TCNT, RSTCSR</text><text x="135.4" y="202.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFF400..0xFFFFF6D0</text><rect x="143.4" y="184" width="164.9" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="225.8" y="203" font-size="12" text-anchor="middle" fill="#5f6770">ATU-II</text><text x="320.3" y="203" font-size="11" fill="#5f6770">timer unit: counters, captures, compares</text><text x="135.4" y="232.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFF710..0xFFFFF71C</text><rect x="143.4" y="214" width="164.9" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="225.8" y="233" font-size="12" text-anchor="middle" fill="#5f6770">CMT</text><text x="320.3" y="233" font-size="11" fill="#5f6770">compare-match timers</text><text x="135.4" y="262.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFF720..0xFFFFF778</text><rect x="143.4" y="244" width="164.9" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="225.8" y="263" font-size="12" text-anchor="middle" fill="#5f6770">Ports</text><text x="320.3" y="263" font-size="11" fill="#5f6770">pin function and port data registers</text><text x="135.4" y="292.5" font-size="10.5" text-anchor="end" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFF800..0xFFFFF840</text><rect x="143.4" y="274" width="164.9" height="30" fill="#ffffff" stroke="#aab1b9" stroke-dasharray="4 3"/><text x="225.8" y="293" font-size="12" text-anchor="middle" fill="#5f6770">A/D converter</text><text x="320.3" y="293" font-size="11" fill="#5f6770">data registers ADDRn, three groups</text></svg></div><figcaption><b>Figure 7.</b> The address space as the firmware uses it. Flash at the bottom, RAM and registers at the very top. The ranges of the registers are those quoted in this chapter, not the full extent of each peripheral.</figcaption></figure>
+<p><strong>Floating-point settings.</strong> <code>App_Entry_SetVBR</code> (<code>0x0000EA54</code>) loads the floating-point status and control register <abbr title="Floating-Point Status and Control Register — Register of the SuperH processor that selects the rounding mode and the floating-point exceptions.">FPSCR</abbr> with <code>0x00040001</code>. The exceptions "division by zero" and "invalid operation" are not enabled. A division by zero therefore gives infinity, and an invalid operation gives a "not a number" value, without stopping the program. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>Self-test.</strong> The firmware tests the processor and the floating-point unit; the constants of this test sit at <code>0x00011100</code>. The start-up memory test (<code>0x0000EF00</code>) walks the three RAM segments listed in the table at <code>0x00010B78</code>. See <a href="self-test.html">Self-tests</a>.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>Floating-point instructions of this processor start with the hexadecimal digit F. In the instruction stream they produce byte pairs such as <code>F444</code>, <code>F44A</code>, <code>F508</code> or <code>F40C</code>, which look exactly like the low half of a register address. Only a value found in a constant pool or in a data reference is a real register address.</p>
+</div>
+<h2 id="peripherals"><span class="secno">4</span>The peripherals in this firmware<a class="anchor" href="#peripherals" aria-label="Link to this section">#</a></h2>
+<figure class="fig fig-flow" id="fig-8"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 868 606.5" width="868" height="606.5" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><rect x="226" y="6" width="416" height="562.5" rx="6" fill="#fafbfc" stroke="#c3c9d0" stroke-dasharray="4 3"/><text x="235" y="20" font-size="9.5" fill="#5f6770" font-weight="600" letter-spacing="0.6">SH7058 MICROCONTROLLER</text><path d="M190 63.5 L238 63.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)"/><path d="M630 63.5 L678 63.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)"/><path d="M190 165.8 L238 165.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)"/><path d="M630 165.8 L678 165.8" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)"/><path d="M190 254.5 L238 254.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)"/><path d="M630 254.5 L678 254.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)" marker-start="url(#ahi15)"/><path d="M190 350 L238 350" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)" marker-start="url(#ahi15)"/><path d="M630 350 L678 350" fill="none" stroke="#444c56" stroke-width="1.25" stroke-dasharray="5 4" marker-end="url(#ahi15)" marker-start="url(#ahi15)"/><path d="M190 444.5 L238 444.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)" marker-start="url(#ahi15)"/><path d="M630 444.5 L678 444.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)"/><path d="M410 531 L458 531" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi15)"/><rect x="18" y="26" width="172" height="75" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="52.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Crank, cam and vehicle</text><text x="104" y="68.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">speed sensors</text><text x="104" y="82.8" font-size="11" text-anchor="middle" fill="#5f6770">edges of toothed wheels</text><rect x="238" y="26" width="172" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="60.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ATU-II, input capture</text><text x="324" y="74.8" font-size="11" text-anchor="middle" fill="#5f6770">ICR0A, ICR10A, ICR0C</text><rect x="458" y="26" width="172" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="544" y="46" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">ATU-II, compare and</text><text x="544" y="62" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">one-shot</text><text x="544" y="76" font-size="11" text-anchor="middle" fill="#5f6770">channels 1, 2 and 8; PWM on</text><text x="544" y="89.5" font-size="11" text-anchor="middle" fill="#5f6770">6 and 7</text><rect x="678" y="26" width="172" height="75" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="764" y="60.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Injectors, ignition coils</text><text x="764" y="74.8" font-size="11" text-anchor="middle" fill="#5f6770">PWM solenoids</text><rect x="18" y="135" width="172" height="61.5" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="156.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Analogue sensors</text><text x="104" y="170.2" font-size="11" text-anchor="middle" fill="#5f6770">air flow, pressure, pedal,</text><text x="104" y="183.8" font-size="11" text-anchor="middle" fill="#5f6770">throttle, temperatures</text><rect x="238" y="135" width="172" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="156.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">A/D converter</text><text x="324" y="170.2" font-size="11" text-anchor="middle" fill="#5f6770">32 channels, 10 bits</text><text x="324" y="183.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFF800</text><rect x="458" y="135" width="172" height="61.5" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="544" y="163" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Port outputs</text><text x="544" y="177" font-size="11" text-anchor="middle" fill="#5f6770">ports E and F</text><rect x="678" y="135" width="172" height="61.5" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="764" y="155" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Relays, EGR stepper</text><text x="764" y="171" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">motor</text><text x="764" y="185" font-size="11" text-anchor="middle" fill="#5f6770">variable intake valve</text><rect x="18" y="230.5" width="172" height="48" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="104" y="250.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Ignition and brake</text><text x="104" y="266.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">switches</text><rect x="238" y="230.5" width="172" height="48" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="251.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Port inputs</text><text x="324" y="265.8" font-size="11" text-anchor="middle" fill="#5f6770">port F</text><rect x="458" y="230.5" width="172" height="48" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="544" y="251.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">SCI4</text><text x="544" y="265.8" font-size="11" text-anchor="middle" fill="#5f6770">synchronous serial (SPI)</text><rect x="678" y="230.5" width="172" height="48" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="764" y="258.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Power driver circuit</text><rect x="18" y="312.5" width="172" height="75" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="104" y="332.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Serial input and output</text><text x="104" y="348.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">circuit</text><text x="104" y="362.5" font-size="11" text-anchor="middle" fill="#5f6770">switches in; knock channel</text><text x="104" y="376" font-size="11" text-anchor="middle" fill="#5f6770">and gain out</text><rect x="238" y="312.5" width="172" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="347.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">SCI0</text><text x="324" y="361.2" font-size="11" text-anchor="middle" fill="#5f6770">3 bytes in, 2 bytes out</text><rect x="458" y="312.5" width="172" height="75" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="544" y="347.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">SCI3</text><text x="544" y="361.2" font-size="11" text-anchor="middle" fill="#5f6770">synchronous serial</text><rect x="678" y="312.5" width="172" height="75" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="764" y="354" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Unidentified circuit</text><rect x="18" y="421.5" width="172" height="46" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="104" y="441.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CAN bus</text><text x="104" y="455.8" font-size="11" text-anchor="middle" fill="#5f6770">terminals 1AI, 1AM</text><rect x="238" y="421.5" width="172" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="441.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">HCAN-II</text><text x="324" y="455.8" font-size="11" text-anchor="middle" fill="#5f6770">CAN controller</text><rect x="458" y="421.5" width="172" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="544" y="441.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Watchdog timer</text><text x="544" y="455.8" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFEC10</text><rect x="678" y="421.5" width="172" height="46" rx="22" fill="#ffffff" stroke="#1f2328" stroke-width="2.2"/><text x="764" y="441.8" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Pin PB15</text><text x="764" y="455.8" font-size="11" text-anchor="middle" fill="#5f6770">toggled at each overflow</text><rect x="238" y="501.5" width="172" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="324" y="521.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CMT1</text><text x="324" y="535.5" font-size="11" text-anchor="middle" fill="#5f6770">periodic tick</text><text x="324" y="549" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0xFFFFF718</text><rect x="458" y="501.5" width="172" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="544" y="521.5" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">SH-2E core</text><text x="544" y="535.5" font-size="11" text-anchor="middle" fill="#5f6770">flash, RAM, floating point,</text><text x="544" y="549" font-size="11" text-anchor="middle" fill="#5f6770">interrupt controller</text><rect x="8" y="582.5" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="592.5" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="582.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="135.4" y="592.5" font-size="10" fill="#5f6770">sensor / input</text><rect x="216.8" y="582.5" width="24" height="12" rx="6" fill="#ffffff" stroke="#1f2328" stroke-width="2"/><text x="246.8" y="592.5" font-size="10" fill="#5f6770">actuator / output</text><rect x="341.4" y="582.5" width="24" height="12" rx="3" fill="#e6e8eb" stroke="#8b939c" stroke-width="1"/><text x="371.4" y="592.5" font-size="10" fill="#5f6770">other module</text><rect x="449.1" y="582.5" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="479.1" y="592.5" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 8.</b> The SH7058 and what each peripheral connects to in this ECU. Left: what comes in. Right: what goes out. The boxes marked as other modules are circuits on the ECU board or the CAN bus, outside the microcontroller.</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Peripheral</th>
+<th>Registers</th>
+<th>Role in this firmware</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ATU-II, the advanced timer unit</td>
+<td><code>0xFFFFF400</code> to <code>0xFFFFF6D0</code></td>
+<td>crank, cam and speed captures; injection and ignition pulses; knock window; PWM</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> function, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> some channels</td>
+</tr>
+<tr>
+<td><abbr title="Compare Match Timer — SH7058 timer that raises an interrupt when its counter matches a set value; used as the system tick.">CMT</abbr> <span class="acr">(Compare Match Timer)</span>, the compare-match timers</td>
+<td><code>0xFFFFF710</code> to <code>0xFFFFF71C</code></td>
+<td>CMT1 is the periodic tick; CMT0 is not used for scheduling</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Watchdog timer</td>
+<td><code>0xFFFFEC10</code> to <code>0xFFFFEC13</code></td>
+<td>polled as an interval timer; time-out of the kernel loop; toggles a pin</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> use, <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> purpose of the pin</td>
+</tr>
+<tr>
+<td>A/D converter</td>
+<td><code>ADDRn</code> from <code>0xFFFFF800</code></td>
+<td>analogue sensors</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td><abbr title="Hitachi CAN controller — The SH7058&#x27;s on-chip CAN module (HCAN-II).">HCAN-II</abbr> <span class="acr">(Hitachi CAN controller)</span></td>
+<td>pins PL10, PL11</td>
+<td>CAN bus, diagnostics</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>SCI0, SCI3, SCI4</td>
+<td>pins of ports A, B, L</td>
+<td>serial links to circuits on the board</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> mechanism</td>
+</tr>
+<tr>
+<td>Ports and pin function controller</td>
+<td><code>0xFFFFF720</code> to <code>0xFFFFF778</code></td>
+<td>relays, switches, stepper motor; selection of the function of each pin</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></td>
+</tr>
+<tr>
+<td>Interrupt controller</td>
+<td>priority registers <code>IPRA</code> to <code>IPRL</code></td>
+<td>routes the timer, converter, serial, watchdog and CAN sources</td>
+<td><span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> interrupt controller</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="atu"><span class="secno">4.1</span>Timer unit ATU-II<a class="anchor" href="#atu" aria-label="Link to this section">#</a></h3>
+<p>The ATU-II has one 32-bit channel and eleven 16-bit channels. It provides input capture, output compare, PWM outputs, one-shot pulse outputs, event counters, interval interrupts, a trigger for the A/D converter, activation of the direct memory access controller from selected timer events, and 75 interrupt sources. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> ATU-II</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>What the manual says</th>
+<th>Use seen in the ROM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>32-bit free-running counter; input captures; interval interrupts; can start an A/D conversion</td>
+<td>fine time base <code>TCNT0</code>; captures <code>ICR0A</code>, <code>ICR0C</code></td>
+</tr>
+<tr>
+<td>1 and 2</td>
+<td>output compare and general registers; can be linked to the one-shot counters of channel 8</td>
+<td>start instants of injection (<code>GR1A</code> to <code>GR1D</code>), ignition (<code>GR2A</code> to <code>GR2D</code>), air/fuel sensor drive (<code>GR1F</code> to <code>GR1H</code>), knock window (<code>GR2E</code>)</td>
+</tr>
+<tr>
+<td>3 to 5</td>
+<td>input capture, output compare and PWM mode</td>
+<td>pins configured, role not traced</td>
+</tr>
+<tr>
+<td>6 and 7</td>
+<td>PWM cycle and duty registers</td>
+<td>PWM outputs 6A, 7A, 7B, 7C</td>
+</tr>
+<tr>
+<td>8</td>
+<td>sixteen one-shot down-counters</td>
+<td>pulse outputs <code>DCNT8A</code> to <code>DCNT8M</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>compare, capture, free-running, reload and event-counter features</td>
+<td>capture <code>ICR10A</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Address map.</strong> The manual places the common registers and the channels 0 and 1 in the <code>0xFFFFF400</code> range. The later channels continue in the <code>0xFFFFF500</code> and <code>0xFFFFF600</code> ranges. The ATU-II therefore does not start at <code>0xFFFFF600</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> ATU-II register table</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Manual name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFFF400</code></td>
+<td><code>TSTR2</code></td>
+<td>timer start register 2</td>
+</tr>
+<tr>
+<td><code>0xFFFFF401</code></td>
+<td><code>TSTR1</code></td>
+<td>timer start register 1</td>
+</tr>
+<tr>
+<td><code>0xFFFFF402</code></td>
+<td><code>TSTR3</code></td>
+<td>timer start register 3</td>
+</tr>
+<tr>
+<td><code>0xFFFFF404</code> to <code>0xFFFFF40A</code></td>
+<td><code>PSCR1</code> to <code>PSCR4</code></td>
+<td>prescalers: they divide the clock that feeds the counters</td>
+</tr>
+<tr>
+<td><code>0xFFFFF424</code> to <code>0xFFFFF428</code></td>
+<td><code>ITVRR1</code>, <code>ITVRR2A</code>, <code>ITVRR2B</code></td>
+<td>channel 0 interval interrupt request registers</td>
+</tr>
+<tr>
+<td><code>0xFFFFF42A</code></td>
+<td><code>TIOR0</code></td>
+<td>channel 0 timer input/output control</td>
+</tr>
+<tr>
+<td><code>0xFFFFF42C</code></td>
+<td><code>TSR0</code></td>
+<td>channel 0 status</td>
+</tr>
+<tr>
+<td><code>0xFFFFF42E</code></td>
+<td><code>TIER0</code></td>
+<td>channel 0 interrupt enable</td>
+</tr>
+<tr>
+<td><code>0xFFFFF430</code></td>
+<td><code>TCNT0H</code>, <code>TCNT0L</code></td>
+<td>channel 0 free-running counter, 32 bits</td>
+</tr>
+<tr>
+<td><code>0xFFFFF434</code></td>
+<td><code>ICR0AH</code>, <code>ICR0AL</code></td>
+<td>channel 0A input capture, 32 bits</td>
+</tr>
+<tr>
+<td><code>0xFFFFF440</code></td>
+<td><code>TCNT1A</code></td>
+<td>channel 1A free-running counter</td>
+</tr>
+<tr>
+<td><code>0xFFFFF442</code></td>
+<td><code>TCNT1B</code></td>
+<td>channel 1B free-running counter</td>
+</tr>
+<tr>
+<td><code>0xFFFFF600</code></td>
+<td><code>TCNT2A</code></td>
+<td>channel 2A free-running counter</td>
+</tr>
+<tr>
+<td><code>0xFFFFF602</code></td>
+<td><code>TCNT2B</code></td>
+<td>channel 2B free-running counter</td>
+</tr>
+<tr>
+<td><code>0xFFFFF6D0</code></td>
+<td><code>ICR10AH</code>, <code>ICR10AL</code></td>
+<td>channel 10A input capture, 32 bits</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The fine time base.</strong> The counter that the firmware reads at <code>0xFFFFF430</code> is the 32-bit free-running counter of channel 0, labelled <code>IO_ATU_TCR0_FreeRunningCounter32</code> (also written <code>IO_ATU0_TCNT0_FreeRunningCounter32</code>). It is not a separate timer block. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> It is the most used hardware counter:</p>
+<ul>
+<li>short delays of the software serial exchange <code>RTOS_TaskTiming_BitBangTransferBytes</code> (3 and 5 counts ahead);</li>
+<li>time-outs of about 12000 counts;</li>
+<li>scheduled delays of the form <code>parameter × 4000 + counter</code>.</li>
+</ul>
+<p>It is the best candidate for all short delays. It is not proven that it triggers a periodic interrupt by itself. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Captures.</strong> <code>ATU_CaptureSamples_UpdateAndMeasureInterval</code> (<code>0x000093D4</code>) reads the two capture registers <code>ICR0A</code> (<code>0xFFFFF434</code>) and <code>ICR10A</code> (<code>0xFFFFF6D0</code>); both addresses are confirmed by the manual. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> register tables, pp. 251 and 259</a> The firmware uses the difference between successive channel 0A captures to measure the interval between engine events; the sum of six intervals, stored at <code>0xFFFF4CE8</code>, gives the engine speed. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> The fast engine task <code>TASK_Engine_Fast_ATU</code> takes half of this sum through <code>ATU_CaptureSixIntervalHalfSum_Sample</code> (<code>0x0005BB74</code>) for the misfire monitor (see <a href="misfire.html">Misfire detection</a>). The register address alone does not say which pin, crank or cam, feeds which capture. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> A third capture, <code>ICR0C</code> (<code>0xFFFFF43C</code>), measures the period of the vehicle speed signal. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p><strong>Pulse outputs.</strong> Injection and ignition use the same pattern: a compare register of channel 1 or 2 sets the instant, and a one-shot down-counter of channel 8 sets the length of the pulse. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Two tables in ROM list the four channels of each function.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Table in ROM</th>
+<th>One-shot counters</th>
+<th>Compare registers</th>
+<th>Pins</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Injectors</td>
+<td><code>0x00010D3C</code></td>
+<td><code>DCNT8A</code> to <code>DCNT8D</code></td>
+<td><code>GR1A</code> to <code>GR1D</code></td>
+<td>PK0 to PK3 (TO8A to TO8D)</td>
+</tr>
+<tr>
+<td>Ignition coils</td>
+<td><code>0x00010CDC</code></td>
+<td><code>DCNT8I</code> to <code>DCNT8L</code></td>
+<td><code>GR2A</code> to <code>GR2D</code>, <code>OCR2A</code> to <code>OCR2D</code>, counter <code>TCNT2B</code></td>
+<td>PK8 to PK11 (TO8I to TO8L)</td>
+</tr>
+<tr>
+<td>Upstream air/fuel sensor drive</td>
+<td>none</td>
+<td><code>DCNT8F</code> to <code>DCNT8H</code></td>
+<td><code>GR1F</code> to <code>GR1H</code></td>
+<td>PK5 to PK7 (TO8F to TO8H)</td>
+</tr>
+<tr>
+<td>Knock listening window</td>
+<td>none</td>
+<td><code>DCNT8M</code></td>
+<td><code>GR2E</code>, <code>OCR2E</code></td>
+<td>PK12 (TO8M)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The routines, the terminals and the evidence level of each line are in <a href="pinout.html#outputs">Outputs</a>.</p>
+<p><strong>Register roles observed in the ROM.</strong> The table below lists roles deduced from how the firmware uses the registers. The block names <abbr title="Programmable Pulse Generator — SH7058 peripheral that outputs pulse patterns synchronised to a timer.">PPG</abbr> (programmable pulse generator) and ATU used there are provisional: all the addresses in the <code>0xFFFFF4xx</code> to <code>0xFFFFF6xx</code> range belong to the ATU-II. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Observed role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFFF400</code></td>
+<td>PPG enable and control (the manual's <code>TSTR2</code>)</td>
+</tr>
+<tr>
+<td><code>0xFFFFF440</code></td>
+<td>PPG group 0 period or counter (the manual's <code>TCNT1A</code>)</td>
+</tr>
+<tr>
+<td><code>0xFFFFF444</code> to <code>0xFFFFF44A</code></td>
+<td>PPG group 0 channels 0 to 3, duty (injection)</td>
+</tr>
+<tr>
+<td><code>0xFFFFF500</code></td>
+<td>PPG group 1 channel A, period</td>
+</tr>
+<tr>
+<td><code>0xFFFFF508</code></td>
+<td>PPG group 1 channel B, period</td>
+</tr>
+<tr>
+<td><code>0xFFFFF510</code></td>
+<td>PPG group 1 channel C, compare (PWM of the cruise-control output) <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td><code>0xFFFFF518</code></td>
+<td>PPG group 1 channel D, period</td>
+</tr>
+<tr>
+<td><code>0xFFFFF600</code> to <code>0xFFFFF66F</code></td>
+<td>ATU-II channels (the manual's <code>TCNT2A</code> is <code>0xFFFFF600</code>)</td>
+</tr>
+<tr>
+<td><code>0xFFFFF640</code> to <code>0xFFFFF646</code></td>
+<td>period registers, channels 0 to 3</td>
+</tr>
+<tr>
+<td><code>0xFFFFF650</code> to <code>0xFFFFF656</code></td>
+<td>duty registers, channels 0 to 3</td>
+</tr>
+<tr>
+<td><code>0xFFFFF666</code></td>
+<td>start register (<code>TSTR</code>)</td>
+</tr>
+<tr>
+<td><code>0xFFFFF66C</code></td>
+<td>channel 3 <code>GRB</code>, duty</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="cmt"><span class="secno">4.2</span>Compare-match timer and the periodic tick<a class="anchor" href="#cmt" aria-label="Link to this section">#</a></h3>
+<p>The CMT is a separate, simple module with two 16-bit channels. It exists to raise an interrupt at a fixed interval. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> CMT</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Manual name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFFF710</code></td>
+<td><code>CMSTR</code></td>
+<td>start register; bits <code>STR0</code> and <code>STR1</code> start counters 0 and 1</td>
+</tr>
+<tr>
+<td><code>0xFFFFF712</code></td>
+<td><code>CMCSR0</code></td>
+<td>channel 0 control and status</td>
+</tr>
+<tr>
+<td><code>0xFFFFF714</code></td>
+<td><code>CMCNT0</code></td>
+<td>channel 0 counter</td>
+</tr>
+<tr>
+<td><code>0xFFFFF716</code></td>
+<td><code>CMCOR0</code></td>
+<td>channel 0 compare constant</td>
+</tr>
+<tr>
+<td><code>0xFFFFF718</code></td>
+<td><code>CMCSR1</code></td>
+<td>channel 1 control and status</td>
+</tr>
+<tr>
+<td><code>0xFFFFF71A</code></td>
+<td><code>CMCNT1</code></td>
+<td>channel 1 counter</td>
+</tr>
+<tr>
+<td><code>0xFFFFF71C</code></td>
+<td><code>CMCOR1</code></td>
+<td>channel 1 compare constant</td>
+</tr>
+</tbody>
+</table></div>
+<p>How a channel works:</p>
+<ul>
+<li>it counts one clock chosen among <code>Pphi/8</code>, <code>Pphi/32</code>, <code>Pphi/128</code> and <code>Pphi/512</code>, where <code>Pphi</code> (Pφ) is the peripheral clock;</li>
+<li>when the counter <code>CMCNT</code> equals the constant <code>CMCOR</code>, the counter returns to zero and the flag <code>CMF</code> is set;</li>
+<li>if the enable bit <code>CMIE</code> is set, a compare-match interrupt is requested;</li>
+<li>the flag <code>CMF</code> is cleared by writing zero after reading one.</li>
+</ul>
+<p><strong>Initialisation.</strong> <code>CMT1_Init_ProgramCompareAndStart</code> (<code>0x00007040</code>) programs channel 1 only: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">CMSTR  &lt;- 0x0000      stop both counters before configuration
+CMCSR1 &lt;- 0x00C0
+CMCOR1 &lt;- 0x09C3      2499 in decimal
+CMCNT1 &lt;- 0x0000
+CMSTR  &lt;- 0x0002      start CMT1 only
+</code></pre>
+<p>The compare constant <code>0x09C3</code> gives exactly 2499 + 1 = 2500 timer counts per interrupt. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>From the interrupt to the scheduler.</strong> CMT1 is a regular periodic interrupt source whose routine feeds the task kernel. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<figure class="fig fig-flow" id="fig-9"><div class="fig-body"><svg class="dg dg-flow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 635" width="720" height="635" font-family="'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" role="img"><defs><marker id="ahi16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#444c56"/></marker><marker id="aha16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#1f4e79"/></marker><marker id="ahr16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8f3a2b"/></marker><marker id="ahm16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 z" fill="#8b939c"/></marker></defs><path d="M171 52 L171 86" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi16)"/><path d="M171 145 L171 179" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi16)"/><path d="M171 238 L171 272" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi16)"/><path d="M171 331 L171 365" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi16)"/><path d="M171 411 L171 445" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi16)"/><path d="M171 504 L171 538" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi16)"/><path d="M384 208.5 L336 208.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi16)"/><path d="M384 301.5 L336 301.5" fill="none" stroke="#444c56" stroke-width="1.25" marker-end="url(#ahi16)"/><rect x="6" y="6" width="330" height="46" rx="22" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="26.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">CMT1 compare match</text><text x="171" y="40.2" font-size="11" text-anchor="middle" fill="#5f6770">vector 192, every 2500 timer counts</text><rect x="6" y="86" width="330" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="106" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Clear the flag CMF</text><text x="171" y="120" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CMT1_CompareMatch_ClearFlag_DispatchScheduler</text><text x="171" y="133.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00005740</text><rect x="6" y="179" width="330" height="59" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="171" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Sub-tick scheduler</text><text x="171" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CMT1_SubTickScheduler_DispatchRTOSGroup1</text><text x="171" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x0000706E</text><rect x="6" y="272" width="330" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Every fifth interrupt</text><text x="171" y="306" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">CMT1_DispatchGroup1_Index10</text><text x="171" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x00006C28</text><rect x="6" y="365" width="330" height="46" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="385.2" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Kernel dispatch table, group 1, index 10</text><text x="171" y="399.2" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RTOS_DispatchTable_InvokeOrQueue</text><rect x="6" y="445" width="330" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="465" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Two thunks</text><text x="171" y="479" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RTOS_Group1_Index10_PeriodicWrapperThunk 0x000063F0</text><text x="171" y="492.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RTOS_Thunk_To_TaskWrapper_TickScheduled 0x000114A0</text><rect x="6" y="538" width="330" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="171" y="558" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Timing wrapper</text><text x="171" y="572" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RTOS_TaskWrapper_TickScheduled</text><text x="171" y="585.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">0x000193FA</text><rect x="384" y="272" width="330" height="59" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="549" y="292" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Counters</text><text x="549" y="306" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_wCMT1_SubTickCounter 0xFFFF4C54</text><text x="549" y="319.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">RAM_g_bCMT1_Div5Counter 0xFFFF4C56</text><rect x="384" y="179" width="330" height="59" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="384" y="179" width="5" height="59" rx="1.5" fill="#9aa2ab"/><text x="551" y="199" font-size="12.5" text-anchor="middle" fill="#1f2328" font-weight="600">Routines called at each tick</text><text x="551" y="213" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_CMT1_SubTickCallbackTable 0x00010BBC</text><text x="551" y="226.5" font-size="10.5" text-anchor="middle" fill="#5f6770" font-family="Consolas,'Cascadia Mono','SFMono-Regular',Menlo,monospace">ROM_CMT1_SubTickDispatchOrder 0x00010C24</text><rect x="8" y="611" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="38" y="621" font-size="10" fill="#5f6770">processing</text><rect x="105.4" y="611" width="24" height="12" rx="3" fill="#f3f4f6" stroke="#444c56" stroke-width="1.1"/><rect x="105.4" y="611" width="5" height="12" rx="1.5" fill="#9aa2ab"/><text x="135.4" y="621" font-size="10" fill="#5f6770">calibration table</text><rect x="226.8" y="611" width="24" height="12" rx="3" fill="#ffffff" stroke="#444c56" stroke-width="1.1" stroke-dasharray="5 3"/><text x="256.8" y="621" font-size="10" fill="#5f6770">RAM variable</text><rect x="336.1" y="611" width="24" height="12" rx="6" fill="#ffffff" stroke="#444c56" stroke-width="1.1"/><text x="366.1" y="621" font-size="10" fill="#5f6770">sensor / input</text><rect x="447.5" y="611" width="24" height="12" rx="3" fill="#eef3f8" stroke="#1f4e79" stroke-width="1.6"/><text x="477.5" y="621" font-size="10" fill="#5f6770">key step</text></svg></div><figcaption><b>Figure 9.</b> The path of the tick. Every CMT1 interrupt runs the sub-tick scheduler, which calls routines from a table. Every fifth interrupt, one entry is handed to the task kernel, which reaches the timing wrapper through two thunks (small jump routines).</figcaption></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Name</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00002F08</code></td>
+<td><code>ROM_ISRDesc_CMT0_CMTI0</code></td>
+<td>descriptor of the CMT0 interrupt; routine pointer at <code>0x00002F18</code></td>
+</tr>
+<tr>
+<td><code>0x00005724</code></td>
+<td><code>CMT0_CompareMatch_ClearFlag_FatalTrap</code></td>
+<td>clears <code>CMCSR0.CMF</code>, then enters the fatal trap</td>
+</tr>
+<tr>
+<td><code>0x00002F20</code></td>
+<td><code>ROM_ISRDesc_CMT1_CMTI1</code></td>
+<td>descriptor of the CMT1 interrupt; routine pointer at <code>0x00002F30</code></td>
+</tr>
+<tr>
+<td><code>0x00005740</code></td>
+<td><code>CMT1_CompareMatch_ClearFlag_DispatchScheduler</code></td>
+<td>clears <code>CMCSR1.CMF</code> with the mask <code>0xFF7E</code>, then jumps to the scheduler</td>
+</tr>
+<tr>
+<td><code>0x00007040</code></td>
+<td><code>CMT1_Init_ProgramCompareAndStart</code></td>
+<td>programs and starts CMT1</td>
+</tr>
+<tr>
+<td><code>0x0000706E</code></td>
+<td><code>CMT1_SubTickScheduler_DispatchRTOSGroup1</code></td>
+<td>software sub-tick scheduler</td>
+</tr>
+<tr>
+<td><code>0x00010BBC</code></td>
+<td><code>ROM_CMT1_SubTickCallbackTable</code></td>
+<td>table of the routines called by the sub-tick scheduler</td>
+</tr>
+<tr>
+<td><code>0x00010C24</code></td>
+<td><code>ROM_CMT1_SubTickDispatchOrder</code></td>
+<td>order bytes <code>01 02 04 05 06 07 08 09 0A</code></td>
+</tr>
+<tr>
+<td><code>0xFFFF4C54</code></td>
+<td><code>RAM_g_wCMT1_SubTickCounter</code></td>
+<td>incremented at every CMT1 interrupt</td>
+</tr>
+<tr>
+<td><code>0xFFFF4C56</code></td>
+<td><code>RAM_g_bCMT1_Div5Counter</code></td>
+<td>triggers routine 13 of the table every 5 interrupts</td>
+</tr>
+<tr>
+<td><code>0x00006C28</code></td>
+<td><code>CMT1_DispatchGroup1_Index10</code></td>
+<td>hands entry 10 of group 1 to the kernel</td>
+</tr>
+<tr>
+<td><code>0x000063F0</code></td>
+<td><code>RTOS_Group1_Index10_PeriodicWrapperThunk</code></td>
+<td>queued thunk to the timing wrapper</td>
+</tr>
+<tr>
+<td><code>0x000114A0</code></td>
+<td><code>RTOS_Thunk_To_TaskWrapper_TickScheduled</code></td>
+<td>second thunk, to <code>0x000193FA</code></td>
+</tr>
+<tr>
+<td><code>0x000193FA</code></td>
+<td><code>RTOS_TaskWrapper_TickScheduled</code></td>
+<td>tests the tick masks and calls the timing services</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>CMT0_CompareMatch_ClearFlag_FatalTrap</code> reads and writes <code>IO_CMT_CMCSR0</code> (<code>0xFFFFF712</code>), clears the flag with the mask <code>0xFF7E</code> and goes to <code>FatalTrap_SaveIRQ_LogAndHalt</code>. CMT0 is therefore not a scheduling path: an interrupt from it is treated as a fault. <code>CMT1_CompareMatch_ClearFlag_DispatchScheduler</code> does the same clearing on <code>IO_CMT_CMCSR1</code> (<code>0xFFFFF718</code>) and continues to the scheduler. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p>The rest of the chain (dispatch groups, task queues, the periodic engine group) is described in <a href="architecture.html">Firmware architecture</a>.</p>
+<div class="callout c-caution"><div class="c-label">Caution</div><p>The period of the tick in milliseconds is not established. It depends on the real value of Pφ and on the clock selected by the low bits of <code>CMCSR1</code>. With Pφ = 20 MHz and the <code>Pphi/8</code> clock, 2500 counts last 1 ms. With 40 MHz and the same clock they last 0.5 ms. The value written, <code>0x00C0</code>, leaves the low bits at zero, and the CAN bit timing of this ROM is computed with Pφ = 20 MHz, which points to 1 ms; neither clue is a proof. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> Task names that contain "10ms" are descriptive and must not be read as a measured period.</p>
+</div>
+<h3 id="wdt"><span class="secno">4.3</span>Watchdog<a class="anchor" href="#wdt" aria-label="Link to this section">#</a></h3>
+<p>The registers seen in the firmware match the manual. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> WDT</a></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Address</th>
+<th>Manual name</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xFFFFEC10</code>, write with the upper byte <code>0xA5</code></td>
+<td><code>TCSR</code></td>
+<td>timer control and status register</td>
+</tr>
+<tr>
+<td><code>0xFFFFEC10</code>, write with the upper byte <code>0x5A</code></td>
+<td><code>TCNT</code></td>
+<td>timer counter</td>
+</tr>
+<tr>
+<td><code>0xFFFFEC10</code>, byte read</td>
+<td><code>TCSR</code></td>
+<td>status and control byte</td>
+</tr>
+<tr>
+<td><code>0xFFFFEC11</code>, byte read</td>
+<td><code>TCNT</code></td>
+<td>counter byte</td>
+</tr>
+<tr>
+<td><code>0xFFFFEC12</code>, word write</td>
+<td><code>RSTCSR</code></td>
+<td>reset control and status, protected write</td>
+</tr>
+<tr>
+<td><code>0xFFFFEC13</code>, byte read</td>
+<td><code>RSTCSR</code></td>
+<td>reset control and status byte</td>
+</tr>
+</tbody>
+</table></div>
+<p>The watchdog registers are protected against accidental writes: a write is accepted only if its upper byte is a fixed key.</p>
+<ul>
+<li>write <code>0x5Axx</code> to <code>0xFFFFEC10</code> to load the counter <code>TCNT</code>;</li>
+<li>write <code>0xA5xx</code> to <code>0xFFFFEC10</code> to write <code>TCSR</code>;</li>
+<li>write <code>0xA500</code> to <code>0xFFFFEC12</code> to clear the overflow flag <code>RSTCSR.WOVF</code>;</li>
+<li>write <code>0x5Axx</code> to <code>0xFFFFEC12</code> to modify the reset bits <code>RSTCSR.RSTE</code> and <code>RSTS</code>.</li>
+</ul>
+<p>Bits of <code>TCSR</code>: bit 7 <code>OVF</code> (overflow flag of the interval timer); bit 6 <code>WT/IT</code> (0 = interval timer that raises an interrupt, 1 = watchdog that raises the overflow signal); bit 5 <code>TME</code> (timer enable); bits 2 to 0 <code>CKS</code> (clock divider).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>CKS</code></th>
+<th>Clock</th>
+<th>Overflow interval at <code>phi</code> = 40 MHz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>000</code></td>
+<td><code>phi/2</code></td>
+<td>12.8 µs</td>
+</tr>
+<tr>
+<td><code>001</code></td>
+<td><code>phi/64</code></td>
+<td>409.6 µs</td>
+</tr>
+<tr>
+<td><code>010</code></td>
+<td><code>phi/128</code></td>
+<td>0.8 ms</td>
+</tr>
+<tr>
+<td><code>011</code></td>
+<td><code>phi/256</code></td>
+<td>1.6 ms</td>
+</tr>
+<tr>
+<td><code>100</code></td>
+<td><code>phi/512</code></td>
+<td>3.3 ms</td>
+</tr>
+<tr>
+<td><code>101</code></td>
+<td><code>phi/1024</code></td>
+<td>6.6 ms</td>
+</tr>
+<tr>
+<td><code>110</code></td>
+<td><code>phi/4096</code></td>
+<td>26.2 ms</td>
+</tr>
+<tr>
+<td><code>111</code></td>
+<td><code>phi/8192</code></td>
+<td>52.4 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What the firmware does with it.</strong> <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><code>RTOS_Init_Counters</code> initialises the pair <code>0xFFFFEC10</code> and <code>0xFFFFEC12</code>. These addresses are the watchdog registers, not ordinary RAM. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>The values written are <code>0xA53C</code> to <code>IO_WDT_TCSR_TCNT_ProtectedAccess</code> (<code>0xFFFFEC10</code>) and <code>0x5A1F</code> to <code>IO_WDT_RSTCSR_ProtectedAccess</code> (<code>0xFFFFEC12</code>). Both are exactly the protected forms of the manual.</li>
+<li><code>WDT_PollOverflow_IncrementRTOSWaitCounter</code> tests the bit <code>0x8000</code> read at <code>0xFFFFEC10</code>. When it is set, the routine writes <code>0xA53C</code> again, toggles the bit <code>0x8000</code> of <code>0xFFFFF738</code> and increments <code>RAM_g_wRTOS_WaitTimeoutCounter</code> (<code>0xFFFFBFA0</code>).</li>
+<li>The kernel loop <code>RTOS_Task_Dispatch</code> uses this counter as a time-out: threshold <code>0x2D</code> while a short wait is in progress, otherwise <code>0x5F5</code>, after which the kernel context is reset.</li>
+</ul>
+<p>Read with the bit fields above, the byte <code>0x3C</code> written to <code>TCSR</code> enables the timer, keeps it in interval-timer mode and selects <code>CKS</code> = <code>100</code>: one overflow every 3.3 ms if <code>phi</code> is 40 MHz. The thresholds <code>0x2D</code> (45) and <code>0x5F5</code> (1525) would then be about 0.15 s and 5 s. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<p>The watchdog is therefore used here as a polled interval timer that times the kernel loop. It is not the scheduler of the engine tasks. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<p><strong>The toggled pin.</strong> The address <code>0xFFFFF738</code> is the data register of port B, and its bit <code>0x8000</code> is the pin PB15, configured as an output. A pin toggled at each overflow gives a square wave: one edge every 3.3 ms, about 150 Hz with a 40 MHz clock. The simplest reading is that this square wave feeds a supervisor circuit outside the microcontroller, which restarts the ECU when it stops. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> One routine relies on such a restart: <code>Pwr_HaltForWatchdogReset</code> (<code>0x000069E6</code>) loops forever, on purpose, when the ignition comes back during shutdown.</p>
+<p>The interval-timer interrupt of the watchdog, <code>ITI</code>, has the vector 224. Its routine has not been examined. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<h3 id="adc"><span class="secno">4.4</span>Analogue-to-digital converter<a class="anchor" href="#adc" aria-label="Link to this section">#</a></h3>
+<p>The converter has 10 bits and 32 channels in three groups: AN0 to AN11, AN12 to AN23, AN24 to AN31. The results are in the registers <code>ADDRn</code>, left-justified on 16 bits. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> section 17</a></p>
+<pre><code class="language-text">ADDRn = 0xFFFFF800 + 2n            for n below 12
+ADDRn = 0xFFFFF820 + 2(n - 12)     for n from 12 to 23
+ADDRn = 0xFFFFF840 + 2(n - 24)     for n from 24 to 31
+voltage = value x 5 / 65536
+</code></pre>
+<p>The firmware never reads these registers from the strategies. Three routines copy them into a table of 32 words in RAM at <code>0xFFFF4C74</code>, and a distribution routine, <code>FUN_0003E1D8</code> (<code>0x0003E1D8</code>), fills the sensor variables from this copy. The channel-by-channel list is in <a href="pinout.html#analogue-inputs">Analogue inputs</a>.</p>
+<p>The pin PL4 is configured as <code>ADTRG0</code>, the external trigger input of the converter, and the manual says that ATU-II channel 0 can start a conversion. How the conversions are started in this firmware has not been traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>No digital-to-analogue converter block appears in the code: every output is a switched pin, a timer output or a CAN message. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></p>
+<h3 id="hcan"><span class="secno">4.5</span>CAN controller<a class="anchor" href="#hcan" aria-label="Link to this section">#</a></h3>
+<p>The HCAN-II module sends and receives CAN frames. The two channels of the module share one pair of pins: PL10 carries <code>HTxD0</code> and <code>HTxD1</code>, PL11 carries <code>HRxD0</code> and <code>HRxD1</code>. They lead, through a transceiver, to the terminals 1AI and 1AM. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li>The controller is initialised very early, before the task kernel starts: <code>HCAN_Driver_Init</code> calls <code>HCAN2_Init_InterruptRegs</code> and <code>HCAN_Init_ConfigMailboxes</code>.</li>
+<li>A mailbox is a hardware buffer for one frame. In the mailbox descriptors, the flag at offset 4 is 0 for transmission and 1 for reception, as shown by <code>HCAN_SetupMailboxDirectionFromDescriptor</code> (<code>0x0000CA72</code>). <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></li>
+<li>The bit rate is 500 kbit/s: <code>BCR1 = 0xE320</code> and <code>BCR0 = 1</code>, that is 20 time quanta per bit with Pφ = 20 MHz.</li>
+<li>At kernel start, <code>RTOS_Init_TaskSystem</code> masks the HCAN interrupts (<code>RAM_HCAN0_IMR = 0xFFFF</code>).</li>
+</ul>
+<p>The frames and their signals are in <a href="can-bus.html">CAN bus</a>; the diagnostic protocol is in <a href="diagnostics.html">Diagnostic services</a>.</p>
+<h3 id="sci"><span class="secno">4.6</span>Serial interfaces<a class="anchor" href="#sci" aria-label="Link to this section">#</a></h3>
+<p>The serial communication interfaces are used in synchronous mode: a clock pin and a data pin in each direction, like the serial peripheral interface found on most integrated circuits. They do not go to the connector. They link the microcontroller to circuits on the board. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> mechanism, <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> nature of the circuits.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Interface</th>
+<th>Pins</th>
+<th>Partner</th>
+<th>What passes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SCI0</td>
+<td>PA14 <code>TxD0</code>, PA15 <code>RxD0</code>, PB13 <code>SCK0</code>; selects PH14, PH15</td>
+<td>serial input and output circuit</td>
+<td>three bytes of switch inputs; two output bytes for the channel and the gain of the knock circuit</td>
+</tr>
+<tr>
+<td>SCI4</td>
+<td>PB10 <code>TxD4</code>, PB11 <code>RxD4</code>, PL9 <code>SCK4</code>; chip select PF11</td>
+<td>power driver circuit</td>
+<td>command and data bytes; output bits such as the second command of the fuel pump relay</td>
+</tr>
+<tr>
+<td>SCI3</td>
+<td>PB8 <code>TxD3</code>, PB9 <code>RxD3</code>, PL8 <code>SCK3</code>; chip select PF10</td>
+<td>not identified</td>
+<td>not traced</td>
+</tr>
+<tr>
+<td>SCI1, SCI2</td>
+<td>PC0 <code>TxD1</code>, PC1 <code>RxD1</code>, PB14 <code>SCK1</code>; PC3 <code>RxD2</code></td>
+<td>not established</td>
+<td>not traced</td>
+</tr>
+</tbody>
+</table></div>
+<p>A fourth exchange is done without any serial interface, by moving port pins in software: <code>RTOS_TaskTiming_BitBangTransferBytes</code> uses the registers <code>0xFFFFF754</code> and <code>0xFFFFF74E</code> (the latter is the data register of port F) and times its bits with the counter at <code>0xFFFFF430</code>. The device at the other end is not identified. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span> See <a href="architecture.html">Firmware architecture</a>.</p>
+<p>The pin numbers and the routines are in <a href="pinout.html#io-architecture">Connector, sensors and actuators</a>.</p>
+<h3 id="pfc"><span class="secno">4.7</span>Ports and the pin function controller<a class="anchor" href="#pfc" aria-label="Link to this section">#</a></h3>
+<p>Most pins of the SH7058 can do several jobs: a plain input or output (a port pin), or the pin of a peripheral (timer, serial, CAN). The pin function controller (<abbr title="Pin Function Controller — SH7058 block that selects the function (port, timer, serial, ...) of each pin.">PFC</abbr>) is the set of registers that chooses, pin by pin. For each port there is a direction register <code>PxIOR</code> (which pins are outputs), a function register <code>PxCR</code> (port or peripheral) and a data register <code>PxDR</code> (the level).</p>
+<p>The firmware sets the pins in two steps: <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ol>
+<li><code>HW_Init_PeripheralRegisters</code> (<code>0x00000AF0</code>) sets a minimal, safe configuration at reset: almost every pin is an input, and the data registers hold the idle levels.</li>
+<li><code>FUN_0000C104</code> then <code>FUN_0000C0A0</code> write the working configuration: timer pins on ports A, B, J, K and L, serial pins on ports A, B, C and L, CAN on port L, three external interrupt inputs on port G, plain ports elsewhere.</li>
+</ol>
+<p>Port outputs are written through one routine, <code>Reg_BitWrite_u16</code> (<code>0x00004B9C</code>), which takes the port, a mask and a value. The full decoded table, port by port, is in <a href="pinout.html#pfc">Pin configuration</a>.</p>
+<h3 id="interrupts"><span class="secno">4.8</span>Interrupt controller and vectors<a class="anchor" href="#interrupts" aria-label="Link to this section">#</a></h3>
+<p>The interrupt controller collects the requests of the ATU-II, the CMT, the A/D converter, the serial interfaces, the watchdog and the HCAN-II. The priority of each source is set in the registers <code>IPRA</code> to <code>IPRL</code>. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span> <a class="src src-hw" href="sources.html#src-hw" title="Renesas SH7058 hardware manual REJ09B0046"><b>SH7058 manual</b> interrupt controller</a></p>
+<p>A vector is a 4-byte entry in a table at the start of the ROM. The entry of vector number n is at offset 4 × n.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Vector number</th>
+<th>Offset in the vector table</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ATU-II channel 10, <code>CMI10A</code></td>
+<td>176</td>
+<td><code>0x000002C0</code> to <code>0x000002C3</code></td>
+</tr>
+<tr>
+<td>ATU-II channel 10, <code>CMI10B</code></td>
+<td>178</td>
+<td><code>0x000002C8</code> to <code>0x000002CB</code></td>
+</tr>
+<tr>
+<td>ATU-II channel 10, <code>ICI10A</code> and <code>CMI10G</code></td>
+<td>180</td>
+<td><code>0x000002D0</code> to <code>0x000002D3</code></td>
+</tr>
+<tr>
+<td>ATU-II channel 11, <code>IMI11A</code></td>
+<td>184</td>
+<td><code>0x000002E0</code> to <code>0x000002E3</code></td>
+</tr>
+<tr>
+<td>ATU-II channel 11, <code>IMI11B</code></td>
+<td>186</td>
+<td><code>0x000002E8</code> to <code>0x000002EB</code></td>
+</tr>
+<tr>
+<td>ATU-II channel 11, <code>OVI11</code></td>
+<td>187</td>
+<td><code>0x000002EC</code> to <code>0x000002EF</code></td>
+</tr>
+<tr>
+<td>CMT0, <code>CMTI0</code></td>
+<td>188</td>
+<td><code>0x000002F0</code> to <code>0x000002F3</code></td>
+</tr>
+<tr>
+<td>CMT1, <code>CMTI1</code></td>
+<td>192</td>
+<td><code>0x00000300</code> to <code>0x00000303</code></td>
+</tr>
+<tr>
+<td>Watchdog interval timer, <code>ITI</code></td>
+<td>224</td>
+<td><code>0x00000380</code> to <code>0x00000383</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Three facts are specific to this firmware. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<ul>
+<li><strong>The first vectors.</strong> The table starts with <code>00000AAC FFFFBFA0 00000AAC FFFFBFA0</code>: program counter and stack pointer for the power-on reset (<code>Vector_Table_Initial_ProgramCounter</code>, <code>Vector_Table_Initial_StackPointer</code>), then the same pair for the manual reset (<code>Vector_Table_ManualReset_ProgramCounter</code>, <code>Vector_Table_ManualReset_StackPointer</code>). The general exception vectors that follow all point to <code>0x00000AA8</code>.</li>
+<li><strong>A descriptor table instead of raw pointers.</strong> The entries at <code>0x000002F0</code> and <code>0x00000300</code> do not hold the address of the CMT routines directly. The firmware goes through a table of interrupt descriptors around <code>0x00002E80</code> to <code>0x000030F8</code>, made of records of <code>0x18</code> bytes; the routine pointer of a record is 16 bytes after its start (<code>0x00002F18</code> for the record at <code>0x00002F08</code>).</li>
+<li><strong>Unexpected interrupts are fatal.</strong> A source that should never fire, such as CMT0, leads to <code>FatalTrap_SaveIRQ_LogAndHalt</code> (<code>0x00004C98</code>). This routine masks the interrupts (mask <code>0xE0</code>), records an event of class <code>0xC8</code> with the code of the caller through <code>FatalEvent_LogClassC8_AndHalt</code> (<code>0x00006E7C</code>) and <code>FatalEventLog_PushUnique</code> (<code>0x00006F84</code>), then stops in <code>HaltLoop_Forever</code> (<code>0x0000700A</code>). The log is a ring of 5 records of 8 bytes, <code>RAM_FatalEventLog_Records</code> (<code>0xFFFF2008</code>), in the memory kept while the battery is connected.</li>
+</ul>
+<p>The external interrupt inputs IRQ1, IRQ2 and IRQ3 (pins PG1, PG2, PG3) are enabled by the pin configuration. Their use has not been traced. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></p>
+<p>The kernel protects short critical sections by raising the interrupt mask of the processor status register: <code>Mutex_HW_Lock(level)</code>. This is described in <a href="architecture.html">Firmware architecture</a>.</p>
+<h3 id="hw-init"><span class="secno">4.9</span>Start-up of the hardware<a class="anchor" href="#hw-init" aria-label="Link to this section">#</a></h3>
+<p>The first instructions after a reset only deal with the hardware. <span class="ev ev-ok" title="Proven: read in the ROM code or data, in a manual, or recomputed on real files">●</span></p>
+<pre><code class="language-text">reset vector
+  -&gt; CPU_ResetEntryPoint            0x00000AAC
+       -&gt; HW_Init_BuseStateController   0x00000AC0    low-level registers, then wait for a status bit
+       -&gt; HCAN2_StartupInit             0x00000AB0    reached by falling through
+            -&gt; HW_Init_PeripheralRegisters  0x00000AF0    registers 0xFFFFF72x to 0xFFFFF77x: ports and pin functions
+            -&gt; HCAN_Driver_Init(0)          0x0000066C    CAN hardware, interrupts, mailboxes
+                 -&gt; RTOS_KernelEntry        0x000012C0    in normal mode
+</code></pre>
+<p>In normal mode <code>HCAN_Driver_Init</code> hands over to the task kernel. Another path leads to <code>0x00000868</code>; it depends on the content of <code>0xFFFFBFFC</code>, on the constant <code>0x5AA5A55A</code> and on the result of <code>FUN_0000074C(7)</code>. It is probably a special mode, but its role is not established. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span> The sequence that follows is described in <a href="startup.html">Engine start</a> and <a href="architecture.html">Firmware architecture</a>.</p>
+<h2 id="variables"><span class="secno">5</span>Registers and variables to know<a class="anchor" href="#variables" aria-label="Link to this section">#</a></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Name</th>
+<th>Address</th>
+<th>Remark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fine time base</td>
+<td><code>IO_ATU_TCR0_FreeRunningCounter32</code></td>
+<td><code>0xFFFFF430</code></td>
+<td>32-bit counter of ATU-II channel 0</td>
+</tr>
+<tr>
+<td>Crank or cam capture</td>
+<td><code>ICR0A</code></td>
+<td><code>0xFFFFF434</code></td>
+<td>32 bits</td>
+</tr>
+<tr>
+<td>Crank or cam capture</td>
+<td><code>ICR10A</code></td>
+<td><code>0xFFFFF6D0</code></td>
+<td>32 bits</td>
+</tr>
+<tr>
+<td>Vehicle speed capture</td>
+<td><code>ICR0C</code></td>
+<td><code>0xFFFFF43C</code></td>
+<td>used without the stability control unit</td>
+</tr>
+<tr>
+<td>Tick control</td>
+<td><code>IO_CMT_CMCSR1</code></td>
+<td><code>0xFFFFF718</code></td>
+<td>flag <code>CMF</code> cleared at every tick</td>
+</tr>
+<tr>
+<td>Tick counter</td>
+<td><code>RAM_g_wCMT1_SubTickCounter</code></td>
+<td><code>0xFFFF4C54</code></td>
+<td>one count per CMT1 interrupt</td>
+</tr>
+<tr>
+<td>Divider by 5</td>
+<td><code>RAM_g_bCMT1_Div5Counter</code></td>
+<td><code>0xFFFF4C56</code></td>
+<td>0 to 4</td>
+</tr>
+<tr>
+<td>Watchdog control</td>
+<td><code>IO_WDT_TCSR_TCNT_ProtectedAccess</code></td>
+<td><code>0xFFFFEC10</code></td>
+<td>protected write</td>
+</tr>
+<tr>
+<td>Watchdog reset control</td>
+<td><code>IO_WDT_RSTCSR_ProtectedAccess</code></td>
+<td><code>0xFFFFEC12</code></td>
+<td>protected write</td>
+</tr>
+<tr>
+<td>Kernel wait time-out</td>
+<td><code>RAM_g_wRTOS_WaitTimeoutCounter</code></td>
+<td><code>0xFFFFBFA0</code></td>
+<td>one count per watchdog overflow</td>
+</tr>
+<tr>
+<td>Copy of the converter</td>
+<td>table of 32 words</td>
+<td><code>0xFFFF4C74</code></td>
+<td>word n at <code>0xFFFF4C74 + 2n</code></td>
+</tr>
+<tr>
+<td>Port F data</td>
+<td><code>PFDR</code></td>
+<td><code>0xFFFFF74E</code></td>
+<td>ignition switch, brake switches, main relay, fuel pump relay</td>
+</tr>
+<tr>
+<td>Fatal event log</td>
+<td><code>RAM_FatalEventLog_Records</code></td>
+<td><code>0xFFFF2008</code></td>
+<td>5 records of 8 bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Counting the tick is the direct way to measure its period: read <code>RAM_g_wCMT1_SubTickCounter</code> twice with a known delay between the two reads, by the memory-read service described in <a href="polling.html">Logging throughput</a>. The counter is a 16-bit word and wraps around; the delay must stay short.</p>
+<h2 id="cross-check"><span class="secno">6</span>Cross-check with the community sources<a class="anchor" href="#cross-check" aria-label="Link to this section">#</a></h2>
+<p>The tuning guide does not describe the hardware of the ECU: no section names the processor, the timers or the pins. The forum thread does, in a few posts, mostly around the recovery of an ECU that no longer starts.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>What the sources say</th>
+<th>What the ROM shows</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Processor</td>
+<td>The chip on the board is an SH7058; the tables are mostly 32-bit floating-point values that "must be read big endian" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.14, speeps</a></td>
+<td>Register map, vectors and instruction set are those of the SH7058; tables and variables are big-endian floats.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Maker</td>
+<td>The ECU is a Denso unit, like those of other Japanese makes <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.10, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a></td>
+<td>String <code>Copr.DENSO2005SSW-LFH9EE000.HEX</code> in the ROM.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Other engines</td>
+<td>The factory 2.5 L cars use another ECU, not based on the SH7058; a Renesas M32R is reported second-hand <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.82, speeps</a></td>
+<td>Outside the scope: only the 2.0 L LFH9EE image is described here.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>Clock and time base</td>
+<td>"The SH7058 processor is a 40 Mhz processor"; the delays of the calibration would be counts of 25 ms, given as a theory <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.132, NyxOne</a></td>
+<td>The manual tables are for 40 MHz. The tick is 2500 counts of CMT1; its period, and the number of ticks per calibration count, are not established.</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>Watchdog pin</td>
+<td>The bench recovery circuit feeds the pad PB15 with a square wave from a timer chip, about 144 Hz at 50 % duty, target 120 to 150 Hz, to "keep the watchdog happy" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.39, speeps</a></td>
+<td>The firmware toggles PB15 at each watchdog overflow. With the decoded setting and a 40 MHz clock this is an edge every 3.3 ms, about 150 Hz.</td>
+<td>Agrees <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></td>
+</tr>
+<tr>
+<td>Boot mode of the chip</td>
+<td>Thirteen pads on the board lead to the SH7058 and give access to its low-level boot mode; the pin MD1 must be tied low to enter it <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.38, speeps</a> <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.77, speeps</a></td>
+<td>The application has no boot-mode selection. The choice is made by the program built into the chip, from its mode pins; that program is not in the 1 MiB image. See <a href="boot-reflash.html">Boot and reflash</a>.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Pads against the manual pinout</td>
+<td>A member could not match the pads of the board edge with the pins of the manual by continuity <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.128, mr47</a></td>
+<td>No information: the board wiring is not in the ROM.</td>
+<td>Not covered by the ROM</td>
+</tr>
+<tr>
+<td>One-shot counters</td>
+<td>The knock window "starts and stops one of the down counters on the chip and fires an interrupt" <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a></td>
+<td>The window is programmed on the one-shot counter <code>DCNT8M</code> with the compare registers <code>GR2E</code> and <code>OCR2E</code>.</td>
+<td>Agrees, more precise</td>
+</tr>
+<tr>
+<td>Engine speed from the crank signal</td>
+<td><code>RPM = 120,000,000 / CKP Delta</code> <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Calculated inputs</a>; the delta is the sum of six consecutive stored intervals, believed to be tooth to tooth <a class="src src-forum" href="sources.html#src-forum" title="forum.miata.net thread 630805, DIY Tuning Toolkit Development (Rabbit Hole)"><b>Forum</b> p.84, speeps</a></td>
+<td>The capture routine sums six intervals; the engine speed is derived from this sum.</td>
+<td>Agrees</td>
+</tr>
+<tr>
+<td>Spare inputs</td>
+<td>External sensors are logged through the logging interface, not through the ECU <a class="src src-guide" href="sources.html#src-guide" title="NC Miata tuning – RomDrop edition (NyxOne)"><b>Guide</b> Monitoring external sensors</a></td>
+<td>Several converter channels are copied but never read. See <a href="pinout.html#cross-check">Connector, sensors and actuators</a>.</td>
+<td>Not covered by the sources</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout c-cross"><div class="c-label">Cross-check</div><p>The community sources confirm the identity of the chip, the maker and the number format, and say little else about the hardware. The useful addition is the watchdog: the frequency that the recovery circuit must supply on PB15 matches the rate at which the firmware toggles that pin, which supports the reading of an external supervisor. The period of the tick remains the main unknown on both sides.</p>
+</div>
+<h2 id="open-points"><span class="secno">7</span>Open points<a class="anchor" href="#open-points" aria-label="Link to this section">#</a></h2>
+<ul>
+<li>Period of the CMT1 tick in milliseconds: it needs the real value of Pφ and the clock selected in <code>CMCSR1</code>. A timed read of <code>RAM_g_wCMT1_SubTickCounter</code> settles it. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Role of the watchdog interval interrupt, vector 224 at <code>0x00000380</code>: its routine must be read to know whether it takes part in the scheduling. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Link between the interval interrupts of ATU-II channel 0 and the periodic dispatcher: no direct link is proven. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Which pin, crank or cam, feeds the captures <code>ICR0A</code> and <code>ICR10A</code>. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Nature of the supervisor circuit behind PB15, and the delay it tolerates. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+<li>Nature of the circuits on SCI3 and SCI4, of the device reached by the software serial exchange, and use of SCI1, SCI2 and of the inputs IRQ1 to IRQ3. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>How the A/D conversions are started. <span class="ev ev-open" title="Open: not established, or reported by an outside source without confirmation in the ROM">○</span></li>
+<li>Real clock frequencies of the board. <span class="ev ev-inf" title="Inferred: consistent with the evidence, not proven end to end">◐</span></li>
+</ul>
+<nav class="pager"><a class="prev" href="primer.html"><span>Previous</span>Engine control in ten ideas</a><a class="next" href="pinout.html"><span>Next</span>Connector, sensors and actuators</a></nav>
+      <footer class="foot">Addresses, names and values are those of calibration <b>LFH9EE</b> (MX-5 NC1, 2.0 L). The logic is expected to apply to the other NC calibrations, at different addresses.</footer>
+    </article>
+    <aside class="toc"><div class="toc-title">On this page</div><ul><li><a href="#principle">The principle</a><ul><li><a href="#one-chip-that-does-everything">One chip that does everything</a></li><li><a href="#why-an-engine-needs-timers-an-angle-is-a-time">Why an engine needs timers: an angle is a time</a></li><li><a href="#interrupts-and-the-tick">Interrupts and the tick</a></li><li><a href="#what-an-analogue-to-digital-converter-does">What an analogue-to-digital converter does</a></li><li><a href="#what-a-watchdog-is-for">What a watchdog is for</a></li></ul></li><li><a href="#ecu">The ECU as an object</a></li><li><a href="#sh7058">The SH7058</a></li><li><a href="#peripherals">The peripherals in this firmware</a><ul><li><a href="#atu">Timer unit ATU-II</a></li><li><a href="#cmt">Compare-match timer and the periodic tick</a></li><li><a href="#wdt">Watchdog</a></li><li><a href="#adc">Analogue-to-digital converter</a></li><li><a href="#hcan">CAN controller</a></li><li><a href="#sci">Serial interfaces</a></li><li><a href="#pfc">Ports and the pin function controller</a></li><li><a href="#interrupts">Interrupt controller and vectors</a></li><li><a href="#hw-init">Start-up of the hardware</a></li></ul></li><li><a href="#variables">Registers and variables to know</a></li><li><a href="#cross-check">Cross-check with the community sources</a></li><li><a href="#open-points">Open points</a></li></ul></aside>
+  </div>
+</main>
+<div id="lightbox" hidden><div class="lb-hint">click or press Esc to close</div><div class="lb-body"></div></div>
+<script src="assets/site.js"></script>
+</body>
+</html>
